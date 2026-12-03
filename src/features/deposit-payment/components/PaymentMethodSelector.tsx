@@ -89,7 +89,7 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
                   <img src={vnpayLogo} alt="VNPAY" className="shrink-0" />
                 </div>
               ) : (
-                <div className="w-12 h-10 rounded-sm bg-[#a50064] flex items-center justify-center shrink-0">
+                <div className="w-12 h-10 rounded-sm bg-payment-momo flex items-center justify-center shrink-0">
                   <span className="text-xs font-heading font-bold text-white">
                     {gateway.badgeText || 'MoMo'}
                   </span>

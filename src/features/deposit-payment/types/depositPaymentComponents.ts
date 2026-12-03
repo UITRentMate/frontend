@@ -32,6 +32,5 @@ export interface DepositSummaryCardProps {
 export interface DepositPaymentSuccessViewProps {
   transaction: CreateDepositTransactionResponse;
   summary: DepositPaymentSummary;
-  onChangeMethod: () => void;
   onBackToDetail: () => void;
 }

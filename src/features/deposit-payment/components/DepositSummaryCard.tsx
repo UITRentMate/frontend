@@ -111,7 +111,7 @@ export const DepositSummaryCard: React.FC<DepositSummaryCardProps> = ({
             className="w-full h-10 border-border-subtle text-text-secondary hover:bg-canvas inline-flex items-center justify-center gap-2"
           >
             <ArrowLeftIcon className="w-3.5 h-3.5 shrink-0" />
-            <span>Quay lại thông tin đặt phòng</span>
+            <span>Quay lại chi tiết phòng</span>
           </Button>
         </div>
 

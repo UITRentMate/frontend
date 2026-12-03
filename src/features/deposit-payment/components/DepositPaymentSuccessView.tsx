@@ -10,7 +10,6 @@ import type { DepositPaymentSuccessViewProps } from '../types';
 export const DepositPaymentSuccessView: React.FC<DepositPaymentSuccessViewProps> = ({
   transaction,
   summary,
-  onChangeMethod,
   onBackToDetail,
 }) => {
   const gatewayLabel =
@@ -23,7 +22,7 @@ export const DepositPaymentSuccessView: React.FC<DepositPaymentSuccessViewProps>
       </div>
 
       <h2 className="text-xl font-heading font-bold text-text-primary">
-        Đã khởi tạo giao dịch thanh toán!
+{transaction.status === 'PAID' ? 'Tiền cọc đã được thanh toán' : 'Đã khởi tạo giao dịch thanh toán!'}
       </h2>
 
       <p className="text-xs sm:text-sm text-text-muted mt-2 leading-relaxed">
@@ -35,19 +34,15 @@ export const DepositPaymentSuccessView: React.FC<DepositPaymentSuccessViewProps>
       </p>
 
       <div className="mt-4 p-3 bg-brand-50 border border-brand-200 rounded-lg text-xs text-brand-700 leading-normal">
-        {transaction.message}
+        <p role="status">{transaction.message}</p>
+        {transaction.status === 'PENDING_GATEWAY' && (
+          <p className="mt-2">
+            Giao dịch đang chờ cổng thanh toán xác nhận. Thời hạn phiên: {transaction.sessionExpiresInMinutes} phút kể từ lúc tạo.
+          </p>
+        )}
       </div>
 
       <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-        <Button
-          type="button"
-          variant="primary"
-          size="md"
-          onClick={onChangeMethod}
-          className="w-full sm:w-auto"
-        >
-          Đổi phương thức thanh toán
-        </Button>
         <Button
           type="button"
           variant="outline"

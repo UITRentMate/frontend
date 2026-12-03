@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -9,7 +9,7 @@ import Loading from '@/components/ui/Loading';
 import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { useDepositPaymentSummary, useCreateDepositTransaction } from '../hooks';
-import { MOCK_PAYMENT_GATEWAYS } from '../services/mockData';
+import { PAYMENT_GATEWAYS } from '../constants';
 import { canSubmitDepositPayment, validatePaymentMethod } from '../utils/validation';
 import { DepositPaymentBreadcrumb } from './DepositPaymentBreadcrumb';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
@@ -23,7 +23,7 @@ export const DepositPaymentFeature: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const roomId = id?.trim() || 'room-ag-302';
+  const roomId = id?.trim() || '';
   const {
     data: summary,
     isLoading: isLoadingSummary,
@@ -32,6 +32,7 @@ export const DepositPaymentFeature: React.FC = () => {
   } = useDepositPaymentSummary(roomId);
   const { mutate: createTransaction, isPending: isSubmitting } = useCreateDepositTransaction();
 
+  const transactionLocked = useRef(false);
   const [selectedGateway, setSelectedGateway] = useState<PaymentGateway>('VNPAY');
   const [gatewayError, setGatewayError] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
@@ -50,7 +51,7 @@ export const DepositPaymentFeature: React.FC = () => {
   };
 
   const handleSubmit = () => {
-    if (!summary || isSubmitting) return;
+    if (!summary || isSubmitting || createdTransaction || transactionLocked.current) return;
 
     const methodErr = validatePaymentMethod(selectedGateway);
     setGatewayError(methodErr);
@@ -64,6 +65,7 @@ export const DepositPaymentFeature: React.FC = () => {
       return;
     }
 
+    transactionLocked.current = true;
     setFeedbackError(null);
     createTransaction(
       {
@@ -77,6 +79,7 @@ export const DepositPaymentFeature: React.FC = () => {
           setCreatedTransaction(response);
         },
         onError: (err) => {
+          transactionLocked.current = false;
           setFeedbackError(
             err.message || 'Không thể khởi tạo giao dịch thanh toán. Vui lòng thử lại.'
           );
@@ -153,7 +156,6 @@ export const DepositPaymentFeature: React.FC = () => {
         <DepositPaymentSuccessView
           transaction={createdTransaction}
           summary={resolvedSummary}
-          onChangeMethod={() => setCreatedTransaction(null)}
           onBackToDetail={handleBack}
         />
       ) : (
@@ -193,7 +195,7 @@ export const DepositPaymentFeature: React.FC = () => {
             )}
 
             <PaymentMethodSelector
-              gateways={MOCK_PAYMENT_GATEWAYS}
+              gateways={PAYMENT_GATEWAYS}
               selectedGateway={selectedGateway}
               onSelectGateway={handleSelectGateway}
               inlineError={gatewayError}

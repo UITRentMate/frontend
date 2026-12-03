@@ -123,3 +123,5 @@ assert.strictEqual(canSubmitDepositPayment('VNPAY', false, Number.NaN), false);
 assert.strictEqual(canSubmitDepositPayment(null, false, 4500000), false);
 
 console.log('✅ All validation unit tests passed successfully!');
+
+await import('./test-deposit-payment-api.js');
