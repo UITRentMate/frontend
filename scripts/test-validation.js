@@ -115,3 +115,5 @@ assert.strictEqual(canProceedDepositPayment('PAID', false), false);
 assert.strictEqual(canProceedDepositPayment('EXPIRED', false), false);
 
 console.log('✅ All validation unit tests passed successfully!');
+
+await import('./test-booking-detail-api.js');

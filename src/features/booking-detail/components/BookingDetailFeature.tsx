@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -20,7 +20,7 @@ export const BookingDetailFeature: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const roomId = id?.trim() || 'room-ag-302';
+  const roomId = id?.trim() || '';
   const {
     data,
     isLoading: isLoadingDetail,
@@ -30,6 +30,8 @@ export const BookingDetailFeature: React.FC = () => {
   const { mutate: initiatePayment, isPending: isInitiatingPayment } =
     useInitiateDepositPayment();
 
+  const paymentLocked = useRef(false);
+  const [hasInitiatedPayment, setHasInitiatedPayment] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -42,17 +44,19 @@ export const BookingDetailFeature: React.FC = () => {
     if (!data) return;
     setErrorMessage(null);
     setActionNotice(
-      `Đã mở kênh trao đổi chính thức trên RentMate với chủ nhà ${data.landlord.name}.`
+      `Tính năng nhắn tin đang được hoàn thiện. Bạn đang xem thông tin chủ nhà ${data.landlord.name}.`
     );
   };
 
   const handleProceedPayment = () => {
-    if (!data || isInitiatingPayment) return;
+    if (!data || isInitiatingPayment || hasInitiatedPayment || paymentLocked.current) return;
     if (!canProceedDepositPayment(data.deposit.status, data.holdWindow.isExpired)) {
       setErrorMessage('Yêu cầu đặt cọc hiện không khả dụng hoặc đã hết hạn giữ chỗ.');
       return;
     }
 
+    paymentLocked.current = true;
+    setActionNotice(null);
     setErrorMessage(null);
     initiatePayment(
       {
@@ -62,9 +66,11 @@ export const BookingDetailFeature: React.FC = () => {
       },
       {
         onSuccess: (response) => {
+          setHasInitiatedPayment(true);
           setActionNotice(response.message);
         },
         onError: (err) => {
+          paymentLocked.current = false;
           setErrorMessage(
             err.message || 'Không thể khởi tạo thanh toán tiền cọc lúc này. Vui lòng thử lại.'
           );
@@ -124,7 +130,7 @@ export const BookingDetailFeature: React.FC = () => {
     ...data.contract,
     tenantName: user?.name || data.contract.tenantName,
   };
-  const canProceedPayment = canProceedDepositPayment(
+  const canProceedPayment = !hasInitiatedPayment && canProceedDepositPayment(
     data.deposit.status,
     data.holdWindow.isExpired
   );
@@ -191,7 +197,7 @@ export const BookingDetailFeature: React.FC = () => {
             canProceedPayment={canProceedPayment}
             isInitiatingPayment={isInitiatingPayment}
             onProceedPayment={handleProceedPayment}
-            onBackToRequests={handleBackToRoomOrList}
+            onBackToRoom={handleBackToRoomOrList}
           />
         </div>
       </div>

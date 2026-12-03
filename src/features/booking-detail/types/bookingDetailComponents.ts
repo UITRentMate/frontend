@@ -31,5 +31,5 @@ export interface HoldDeadlineCardProps {
   canProceedPayment: boolean;
   isInitiatingPayment: boolean;
   onProceedPayment: () => void;
-  onBackToRequests: () => void;
+  onBackToRoom: () => void;
 }

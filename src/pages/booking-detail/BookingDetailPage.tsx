@@ -1,9 +1,23 @@
 import React from 'react';
+import { Link, useParams } from 'react-router-dom';
+
+import { ROUTES } from '@/routes/paths';
 
 import BookingDetailFeature from '@/features/booking-detail';
 
 export const BookingDetailPage: React.FC = () => {
-  return <BookingDetailFeature />;
+  const { id } = useParams();
+  if (!id?.trim()) {
+    return (
+      <div className="mx-auto my-16 max-w-md space-y-4 text-center">
+        <h1 className="font-heading text-xl font-bold">Vui lòng chọn phòng để xem đặt phòng</h1>
+        <Link to={ROUTES.ROOMS} className="text-brand-500 underline focus-visible:outline-2">
+          Tìm phòng
+        </Link>
+      </div>
+    );
+  }
+  return <BookingDetailFeature key={id} />;
 };
 
 export default BookingDetailPage;

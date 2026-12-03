@@ -13,7 +13,7 @@ export const HoldDeadlineCard: React.FC<HoldDeadlineCardProps> = ({
   canProceedPayment,
   isInitiatingPayment,
   onProceedPayment,
-  onBackToRequests,
+  onBackToRoom,
 }) => {
   return (
     <section
@@ -68,10 +68,10 @@ export const HoldDeadlineCard: React.FC<HoldDeadlineCardProps> = ({
           type="button"
           variant="outline"
           size="md"
-          onClick={onBackToRequests}
+          onClick={onBackToRoom}
           className="w-full h-11 border-border-subtle text-text-primary hover:bg-canvas"
         >
-          Quay lại danh sách yêu cầu thuê
+          Quay lại chi tiết phòng
         </Button>
       </div>
 
