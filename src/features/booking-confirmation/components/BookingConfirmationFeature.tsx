@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -33,6 +33,8 @@ export const BookingConfirmationFeature: React.FC = () => {
   } = useBookingConfirmation(roomId);
   const { mutate: confirmBooking, isPending: isConfirming } = useConfirmRoomBooking();
 
+  const submissionLocked = useRef(false);
+  const [isReviewing, setIsReviewing] = useState(false);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [messageNotice, setMessageNotice] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export const BookingConfirmationFeature: React.FC = () => {
   };
 
   const handleContinue = () => {
-    if (!data || isConfirming) return;
+    if (!data || isConfirming || confirmedResult || submissionLocked.current) return;
 
     const termsError = validateBookingConfirmationTerms(isConfirmed);
     if (termsError) {
@@ -59,6 +61,7 @@ export const BookingConfirmationFeature: React.FC = () => {
       return;
     }
 
+    submissionLocked.current = true;
     setErrorMessage(null);
     confirmBooking(
       {
@@ -72,6 +75,7 @@ export const BookingConfirmationFeature: React.FC = () => {
           setConfirmedResult(response);
         },
         onError: (err) => {
+          submissionLocked.current = false;
           setErrorMessage(
             err.message || 'Không thể xác nhận đặt phòng lúc này. Vui lòng thử lại sau.'
           );
@@ -152,12 +156,12 @@ export const BookingConfirmationFeature: React.FC = () => {
         pageSubtitle={data.pageSubtitle}
       />
 
-      {confirmedResult ? (
+      {confirmedResult && !isReviewing ? (
         <BookingConfirmationSuccessView
           confirmation={confirmedResult}
           room={data.room}
           backToDetailPath={backToDetailPath}
-          onEditConfirmation={() => setConfirmedResult(null)}
+          onEditConfirmation={() => setIsReviewing(true)}
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -165,16 +169,22 @@ export const BookingConfirmationFeature: React.FC = () => {
             <ApprovedRequestSummaryCard summary={data.approvedSummary} />
             <TenantContactCard tenant={resolvedTenantContact} />
             <DepositHoldCard depositHold={data.depositHold} />
-            <BookingConfirmationCard
-              terms={data.confirmationTerms}
-              isConfirmed={isConfirmed}
-              onConfirmChange={handleConfirmChange}
-              backToRentalRequestPath={backToRentalRequestPath}
-              onContinue={handleContinue}
-              isSubmitting={isConfirming}
-              errorMessage={errorMessage}
-              onDismissError={() => setErrorMessage(null)}
-            />
+            {confirmedResult ? (
+              <p role="status" className="rounded-md border border-brand-200 bg-brand-50 p-4 text-brand-700">
+                Yêu cầu {confirmedResult.bookingCode} đã được xác nhận. Thông tin đang ở chế độ chỉ đọc.
+              </p>
+            ) : (
+              <BookingConfirmationCard
+                terms={data.confirmationTerms}
+                isConfirmed={isConfirmed}
+                onConfirmChange={handleConfirmChange}
+                backToRentalRequestPath={backToRentalRequestPath}
+                onContinue={handleContinue}
+                isSubmitting={isConfirming}
+                errorMessage={errorMessage}
+                onDismissError={() => setErrorMessage(null)}
+              />
+            )}
           </div>
 
           <div className="lg:col-span-5">

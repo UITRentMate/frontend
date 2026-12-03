@@ -46,10 +46,8 @@ export const BookingConfirmationSuccessView: React.FC<BookingConfirmationSuccess
         >
           Xem lại thông tin đặt phòng
         </Button>
-        <Link to={backToDetailPath} className="w-full sm:w-auto">
-          <Button type="button" variant="outline" size="md" className="w-full">
+        <Link to={backToDetailPath} className="w-full rounded-md border border-border-subtle px-4 py-2.5 text-sm font-semibold text-text-primary hover:bg-canvas focus-visible:outline-2 focus-visible:outline-brand-500 sm:w-auto">
             Quay lại chi tiết phòng
-          </Button>
         </Link>
       </div>
     </div>
