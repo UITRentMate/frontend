@@ -24,11 +24,12 @@ export const BookingConfirmationFeature: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const roomId = id?.trim() || 'room-ag-302';
+  const roomId = id?.trim() || '';
   const {
     data,
     isLoading: isLoadingBooking,
     isError: isErrorBooking,
+    isFetching: isRefreshingBooking,
     refetch: refetchBooking,
   } = useBookingConfirmation(roomId);
   const { mutate: confirmBooking, isPending: isConfirming } = useConfirmRoomBooking();
@@ -87,7 +88,7 @@ export const BookingConfirmationFeature: React.FC = () => {
   const handleMessageLandlord = () => {
     if (!data) return;
     setMessageNotice(
-      `Đã ghi nhận yêu cầu liên hệ chủ trọ ${data.landlord.name}. Kênh nhắn tin trực tiếp đang được kết nối.`
+      `Tính năng nhắn tin đang được hoàn thiện. Bạn đang xem thông tin chủ trọ ${data.landlord.name}.`
     );
   };
 
@@ -99,7 +100,7 @@ export const BookingConfirmationFeature: React.FC = () => {
     );
   }
 
-  if (isErrorBooking || !data) {
+  if (!data) {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
@@ -155,6 +156,27 @@ export const BookingConfirmationFeature: React.FC = () => {
         pageTitle={data.pageTitle}
         pageSubtitle={data.pageSubtitle}
       />
+
+      {isErrorBooking && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-border bg-danger-soft p-4 text-sm text-danger"
+        >
+          <span>Chưa thể cập nhật thông tin mới nhất. Thông tin hiện có vẫn được hiển thị.</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isLoading={isRefreshingBooking}
+            disabled={isRefreshingBooking}
+            onClick={() => {
+              void refetchBooking();
+            }}
+          >
+            Thử cập nhật lại
+          </Button>
+        </div>
+      )}
 
       {confirmedResult && !isReviewing ? (
         <BookingConfirmationSuccessView

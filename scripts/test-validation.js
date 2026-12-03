@@ -119,3 +119,5 @@ assert.strictEqual(calculateMonthlyFixedTotal(4500000, 150000), 4650000);
 assert.strictEqual(calculateMonthlyFixedTotal(Number.NaN, 150000), 150000);
 
 console.log('✅ All validation unit tests passed successfully!');
+
+await import('./test-booking-confirmation-api.js');
