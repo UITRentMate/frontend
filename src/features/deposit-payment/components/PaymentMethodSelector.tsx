@@ -67,6 +67,8 @@ export const PaymentMethodSelector: React.FC<PaymentMethodSelectorProps> = ({
                 name="paymentGateway"
                 value={gateway.id}
                 checked={isSelected}
+                aria-invalid={Boolean(inlineError)}
+                aria-describedby={inlineError ? 'payment-gateway-error' : undefined}
                 onChange={() => onSelectGateway(gateway.id)}
                 className="peer sr-only"
               />

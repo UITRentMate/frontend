@@ -16,30 +16,46 @@ export const DepositPaymentBreadcrumb: React.FC<DepositPaymentBreadcrumbProps> =
 
   return (
     <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs sm:text-sm">
-      <Link to={ROUTES.HOME} className="text-text-muted hover:text-brand-500 transition-colors">
+      <Link
+        to={ROUTES.HOME}
+        className="text-text-muted hover:text-brand-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+      >
         Trang chủ
       </Link>
-      <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
-      <Link to={ROUTES.ROOMS} className="text-text-muted hover:text-brand-500 transition-colors">
+      <span aria-hidden="true" className="inline-flex shrink-0">
+        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+      </span>
+      <Link
+        to={ROUTES.ROOMS}
+        className="text-text-muted hover:text-brand-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+      >
         Tìm phòng
       </Link>
-      <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
+      <span aria-hidden="true" className="inline-flex shrink-0">
+        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+      </span>
       <Link
         to={roomDetailPath}
-        className="text-text-muted hover:text-brand-500 transition-colors"
+        className="text-text-muted hover:text-brand-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
       >
         {buildingName}
       </Link>
-      <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
+      <span aria-hidden="true" className="inline-flex shrink-0">
+        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+      </span>
       <Link
         to={roomDetailPath}
-        className="text-text-muted hover:text-brand-500 transition-colors truncate max-w-[200px] sm:max-w-[260px]"
+        className="text-text-muted hover:text-brand-500 transition-colors truncate max-w-[200px] sm:max-w-[260px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
       >
         {roomTitle}
       </Link>
-      <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
+      <span aria-hidden="true" className="inline-flex shrink-0">
+        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+      </span>
       <span className="text-text-muted">Xác nhận đặt phòng</span>
-      <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
+      <span aria-hidden="true" className="inline-flex shrink-0">
+        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+      </span>
       <span aria-current="page" className="font-semibold text-text-primary">
         Thanh toán tiền cọc
       </span>

@@ -9,7 +9,7 @@ import Loading from '@/components/ui/Loading';
 import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { useDepositPaymentSummary, useCreateDepositTransaction } from '../hooks';
-import { PAYMENT_GATEWAYS } from '../constants';
+import { DEFAULT_PAYMENT_SESSION_MINUTES, PAYMENT_GATEWAYS } from '../constants';
 import { canSubmitDepositPayment, validatePaymentMethod } from '../utils/validation';
 import { DepositPaymentBreadcrumb } from './DepositPaymentBreadcrumb';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
@@ -30,7 +30,8 @@ export const DepositPaymentFeature: React.FC = () => {
     isError: isErrorSummary,
     refetch: refetchSummary,
   } = useDepositPaymentSummary(roomId);
-  const { mutate: createTransaction, isPending: isSubmitting } = useCreateDepositTransaction();
+  const { mutate: createTransaction, isPending: isSubmitting } =
+    useCreateDepositTransaction(roomId);
 
   const transactionLocked = useRef(false);
   const [selectedGateway, setSelectedGateway] = useState<PaymentGateway>('VNPAY');
@@ -96,7 +97,7 @@ export const DepositPaymentFeature: React.FC = () => {
     );
   }
 
-  if (isErrorSummary || !summary) {
+  if ((isErrorSummary && !createdTransaction) || !summary) {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
@@ -105,7 +106,7 @@ export const DepositPaymentFeature: React.FC = () => {
         <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải thông tin thanh toán
         </h2>
-        <p className="text-xs text-text-muted leading-relaxed">
+        <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Phiên giữ chỗ không tồn tại, đã hết hạn hoặc kết nối máy chủ tạm thời gián đoạn.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
@@ -136,8 +137,15 @@ export const DepositPaymentFeature: React.FC = () => {
 
   const resolvedSummary = {
     ...summary,
-    tenantName: user?.name || summary.tenantName,
+    tenantName: user?.name || summary.tenantName || 'Thành viên RentMate',
   };
+  const isDepositAmountValid =
+    Number.isFinite(resolvedSummary.depositAmount) && resolvedSummary.depositAmount > 0;
+  const unavailableReason = resolvedSummary.isHoldExpired
+    ? 'Phiên giữ chỗ đã hết hạn nên không thể khởi tạo giao dịch thanh toán mới.'
+    : !isDepositAmountValid
+      ? 'Khoản tiền cọc hiện không hợp lệ. Vui lòng kiểm tra lại thông tin đặt phòng.'
+      : null;
   const canSubmit = canSubmitDepositPayment(
     selectedGateway,
     resolvedSummary.isHoldExpired,
@@ -177,6 +185,15 @@ export const DepositPaymentFeature: React.FC = () => {
               </p>
             </div>
 
+            {unavailableReason && (
+              <div
+                role="alert"
+                className="p-3.5 bg-danger-soft border border-danger-border rounded-md text-xs text-danger font-medium"
+              >
+                {unavailableReason}
+              </div>
+            )}
+
             {feedbackError && (
               <div
                 role="alert"
@@ -201,7 +218,7 @@ export const DepositPaymentFeature: React.FC = () => {
               inlineError={gatewayError}
             />
 
-            <SecurityNoticeCard sessionMinutes={15} />
+            <SecurityNoticeCard sessionMinutes={DEFAULT_PAYMENT_SESSION_MINUTES} />
           </div>
 
           {/* Right Column (~40% - 5 cols) */}

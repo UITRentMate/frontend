@@ -22,7 +22,9 @@ export const depositPaymentApi = {
     const response = await apiClient.get<ApiResponse<DepositPaymentSummary>>(
       ENDPOINTS.DEPOSIT_PAYMENT.SUMMARY(roomId)
     );
-    if (!response.data?.data) throw new Error('Không tìm thấy thông tin giao dịch đặt cọc.');
+    if (response.data?.data === undefined || response.data?.data === null) {
+      throw new Error('Không tìm thấy thông tin giao dịch đặt cọc.');
+    }
     return response.data.data;
   },
 
@@ -49,7 +51,9 @@ export const depositPaymentApi = {
       ENDPOINTS.DEPOSIT_PAYMENT.TRANSACTIONS,
       payload
     );
-    if (!response.data?.data) throw new Error('Phản hồi khởi tạo giao dịch thanh toán không hợp lệ.');
+    if (response.data?.data === undefined || response.data?.data === null) {
+      throw new Error('Phản hồi khởi tạo giao dịch thanh toán không hợp lệ.');
+    }
     return response.data.data;
   },
 };

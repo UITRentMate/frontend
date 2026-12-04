@@ -129,7 +129,7 @@ export const DepositSummaryCard: React.FC<DepositSummaryCardProps> = ({
         </div>
         <a
           href={`tel:${summary.supportHotline.replace(/\s+/g, '')}`}
-          className="font-bold text-brand-500 hover:text-brand-600 transition-colors shrink-0"
+          className="font-bold text-brand-500 hover:text-brand-600 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
         >
           {summary.supportHotline}
         </a>

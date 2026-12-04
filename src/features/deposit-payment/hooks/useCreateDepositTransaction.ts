@@ -7,7 +7,7 @@ import type {
   CreateDepositTransactionResponse,
 } from '../types';
 
-export function useCreateDepositTransaction() {
+export function useCreateDepositTransaction(routeRoomId?: string) {
   const queryClient = useQueryClient();
 
   return useMutation<CreateDepositTransactionResponse, Error, CreateDepositTransactionPayload>({
@@ -15,9 +15,14 @@ export function useCreateDepositTransaction() {
     mutationFn: (payload: CreateDepositTransactionPayload) =>
       depositPaymentApi.createDepositTransaction(payload),
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: depositPaymentKeys.detail(variables.roomId),
-      });
+      const targetRoomIds = Array.from(
+        new Set([variables.roomId, routeRoomId].filter((id): id is string => Boolean(id)))
+      );
+      for (const targetRoomId of targetRoomIds) {
+        void queryClient.invalidateQueries({
+          queryKey: depositPaymentKeys.detail(targetRoomId),
+        });
+      }
     },
   });
 }

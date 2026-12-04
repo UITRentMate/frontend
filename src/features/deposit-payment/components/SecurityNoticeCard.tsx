@@ -5,10 +5,11 @@ import sslIcon from '@/assets/deposit-payment/6caa9.svg';
 import sessionClockIcon from '@/assets/deposit-payment/5c426.svg';
 import cardLockIcon from '@/assets/deposit-payment/412dd.svg';
 
+import { DEFAULT_PAYMENT_SESSION_MINUTES } from '../constants';
 import type { SecurityNoticeCardProps } from '../types';
 
 export const SecurityNoticeCard: React.FC<SecurityNoticeCardProps> = ({
-  sessionMinutes = 15,
+  sessionMinutes = DEFAULT_PAYMENT_SESSION_MINUTES,
 }) => {
   return (
     <section
