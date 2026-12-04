@@ -12,10 +12,16 @@ import {
 } from '../src/features/rental-request/utils/validation.ts';
 import {
   validateBookingConfirmationTerms,
-  calculateMonthlyFixedTotal,
+  calculateMonthlyFixedTotal as calculateConfirmationMonthlyFixedTotal,
 } from '../src/features/booking-confirmation/utils/validation.ts';
+import {
+  calculateMonthlyFixedTotal as calculateDetailMonthlyFixedTotal,
+  canProceedDepositPayment,
+} from '../src/features/booking-detail/utils/validation.ts';
 
-console.log('🧪 Running Schedule Tour, Rental Request & Booking Confirmation validation unit tests...');
+console.log(
+  '🧪 Running Schedule Tour, Rental Request, Booking Confirmation & Booking Detail validation unit tests...'
+);
 
 // 1. parseDate tests
 const valid = parseDate('25/12/2026');
@@ -115,9 +121,23 @@ assert.strictEqual(
 const confirmedTermsErr = validateBookingConfirmationTerms(true);
 assert.strictEqual(confirmedTermsErr, null, 'Should accept confirmed booking terms');
 
-assert.strictEqual(calculateMonthlyFixedTotal(4500000, 150000), 4650000);
-assert.strictEqual(calculateMonthlyFixedTotal(Number.NaN, 150000), 150000);
+assert.strictEqual(calculateConfirmationMonthlyFixedTotal(4500000, 150000), 4650000);
+assert.strictEqual(calculateConfirmationMonthlyFixedTotal(Number.NaN, 150000), 150000);
+
+// 8. Booking Detail validation & cost helpers
+assert.strictEqual(calculateDetailMonthlyFixedTotal(4500000, 150000), 4650000);
+assert.strictEqual(calculateDetailMonthlyFixedTotal(Number.NaN, 150000), 150000);
+assert.strictEqual(calculateDetailMonthlyFixedTotal(-100, 150000), 150000);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false), true);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, 4500000), true);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', true), false);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, 0), false);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, -500), false);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, Number.NaN), false);
+assert.strictEqual(canProceedDepositPayment('PAID', false), false);
+assert.strictEqual(canProceedDepositPayment('EXPIRED', false), false);
 
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
+await import('./test-booking-detail-api.js');

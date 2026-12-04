@@ -27,6 +27,7 @@ const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPa
 const BookingConfirmationPage = lazy(
   () => import('@/pages/booking-confirmation/BookingConfirmationPage')
 );
+const BookingDetailPage = lazy(() => import('@/pages/booking-detail/BookingDetailPage'));
 
 const authRouteFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -137,6 +138,22 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
                 <BookingConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'booking-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/booking-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingDetailPage />
               </Suspense>
             ),
           },

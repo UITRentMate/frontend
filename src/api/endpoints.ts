@@ -28,4 +28,8 @@ export const ENDPOINTS = {
     DETAIL: (roomId: string) => `/rooms/${roomId}/booking-confirmation`,
     CONFIRM: '/booking-confirmations',
   },
+  BOOKING_DETAIL: {
+    DETAIL: (roomId: string) => `/rooms/${roomId}/booking-detail`,
+    INITIATE_PAYMENT: '/booking-deposits/initiate',
+  },
 } as const;
