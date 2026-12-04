@@ -28,6 +28,7 @@ const BookingConfirmationPage = lazy(
   () => import('@/pages/booking-confirmation/BookingConfirmationPage')
 );
 const BookingDetailPage = lazy(() => import('@/pages/booking-detail/BookingDetailPage'));
+const DepositPaymentPage = lazy(() => import('@/pages/deposit-payment/DepositPaymentPage'));
 
 const authRouteFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -154,6 +155,22 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
                 <BookingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'deposit-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <DepositPaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/deposit-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <DepositPaymentPage />
               </Suspense>
             ),
           },

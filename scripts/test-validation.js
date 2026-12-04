@@ -18,9 +18,13 @@ import {
   calculateMonthlyFixedTotal as calculateDetailMonthlyFixedTotal,
   canProceedDepositPayment,
 } from '../src/features/booking-detail/utils/validation.ts';
+import {
+  validatePaymentMethod,
+  canSubmitDepositPayment,
+} from '../src/features/deposit-payment/utils/validation.ts';
 
 console.log(
-  '🧪 Running Schedule Tour, Rental Request, Booking Confirmation & Booking Detail validation unit tests...'
+  '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail & Deposit Payment validation unit tests...'
 );
 
 // 1. parseDate tests
@@ -137,7 +141,25 @@ assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, Number.Na
 assert.strictEqual(canProceedDepositPayment('PAID', false), false);
 assert.strictEqual(canProceedDepositPayment('EXPIRED', false), false);
 
+// 9. Deposit Payment validation tests
+assert.strictEqual(validatePaymentMethod('VNPAY'), null, 'Should accept VNPAY');
+assert.strictEqual(validatePaymentMethod('MOMO'), null, 'Should accept MOMO');
+assert.strictEqual(
+  validatePaymentMethod('CASH'),
+  'Vui lòng chọn cổng thanh toán hợp lệ (VNPAY hoặc MoMo).'
+);
+assert.strictEqual(
+  validatePaymentMethod(null),
+  'Vui lòng chọn cổng thanh toán hợp lệ (VNPAY hoặc MoMo).'
+);
+assert.strictEqual(canSubmitDepositPayment('VNPAY', false, 4500000), true);
+assert.strictEqual(canSubmitDepositPayment('MOMO', true, 4500000), false);
+assert.strictEqual(canSubmitDepositPayment('VNPAY', false, 0), false);
+assert.strictEqual(canSubmitDepositPayment('VNPAY', false, Number.NaN), false);
+assert.strictEqual(canSubmitDepositPayment(null, false, 4500000), false);
+
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');
+await import('./test-deposit-payment-api.js');

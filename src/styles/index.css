@@ -2,6 +2,7 @@
 @import "tailwindcss";
 
 @theme {
+  --color-payment-momo: #a50064;
   /* Typography */
   --font-heading: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;

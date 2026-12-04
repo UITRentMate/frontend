@@ -10,6 +10,8 @@ export const ROUTES = {
   ROOM_SCHEDULE_TOUR: '/rooms/:id/schedule-tour',
   BOOKING_DETAIL: '/booking-detail',
   ROOM_BOOKING_DETAIL: '/rooms/:id/booking-detail',
+  DEPOSIT_PAYMENT: '/deposit-payment',
+  ROOM_DEPOSIT_PAYMENT: '/rooms/:id/deposit-payment',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
