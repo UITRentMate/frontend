@@ -10,8 +10,13 @@ export const BookingDetailPage: React.FC = () => {
   if (!id?.trim()) {
     return (
       <div className="mx-auto my-16 max-w-md space-y-4 text-center">
-        <h1 className="font-heading text-xl font-bold">Vui lòng chọn phòng để xem đặt phòng</h1>
-        <Link to={ROUTES.ROOMS} className="text-brand-500 underline focus-visible:outline-2">
+        <h1 className="font-heading text-xl font-bold text-text-primary">
+          Vui lòng chọn phòng để xem đặt phòng
+        </h1>
+        <Link
+          to={ROUTES.ROOMS}
+          className="text-brand-500 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+        >
           Tìm phòng
         </Link>
       </div>

@@ -18,25 +18,42 @@ export const BookingDetailBreadcrumb: React.FC<BookingDetailBreadcrumbProps> = (
   return (
     <header className="w-full flex flex-col gap-2">
       <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 py-0.5 text-xs">
-        <Link to={ROUTES.HOME} className="text-text-muted hover:text-brand-500 transition-colors">
+        <Link
+          to={ROUTES.HOME}
+          className="text-text-muted hover:text-brand-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+        >
           Trang chủ
         </Link>
-        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
-        <Link to={ROUTES.ROOMS} className="text-text-muted hover:text-brand-500 transition-colors">
+        <span aria-hidden="true" className="inline-flex shrink-0">
+          <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+        </span>
+        <Link
+          to={ROUTES.ROOMS}
+          className="text-text-muted hover:text-brand-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+        >
           Tìm phòng
         </Link>
-        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
-        <Link to={ROUTES.ROOMS} className="text-text-muted hover:text-brand-500 transition-colors">
+        <span aria-hidden="true" className="inline-flex shrink-0">
+          <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+        </span>
+        <Link
+          to={ROUTES.ROOMS}
+          className="text-text-muted hover:text-brand-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+        >
           {district}
         </Link>
-        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
+        <span aria-hidden="true" className="inline-flex shrink-0">
+          <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+        </span>
         <Link
           to={roomDetailPath}
-          className="text-text-secondary font-medium hover:text-brand-500 transition-colors truncate max-w-[240px] sm:max-w-[320px]"
+          className="text-text-secondary font-medium hover:text-brand-500 transition-colors truncate max-w-[240px] sm:max-w-[320px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
         >
           {roomTitle} ({roomCode})
         </Link>
-        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0" />
+        <span aria-hidden="true" className="inline-flex shrink-0">
+          <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
+        </span>
         <span aria-current="page" className="font-semibold text-brand-500">
           Chi tiết đặt phòng
         </span>

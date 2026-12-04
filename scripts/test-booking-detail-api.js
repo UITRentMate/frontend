@@ -38,8 +38,10 @@ for (const dev of [true, false]) {
         error => error === failure,
       );
     }
-    const api = await loadApi(dev, 'false', { [method]: async () => ({ data: {} }) });
-    await assert.rejects(method === 'get' ? api.getBookingDetail('room-test') : api.initiateDepositPayment(payload));
+    for (const emptyData of [{}, { data: null }]) {
+      const api = await loadApi(dev, 'false', { [method]: async () => ({ data: emptyData }) });
+      await assert.rejects(method === 'get' ? api.getBookingDetail('room-test') : api.initiateDepositPayment(payload));
+    }
   }
 }
 let calls = 0;

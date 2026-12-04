@@ -25,12 +25,12 @@ export const HoldDeadlineCard: React.FC<HoldDeadlineCardProps> = ({
           <div className="w-8 h-8 rounded-sm bg-surface-muted/60 flex items-center justify-center shrink-0">
             <img src={holdClockIcon} alt="" aria-hidden="true" className="shrink-0" />
           </div>
-          <h3
+          <h2
             id="hold-deadline-heading"
             className="text-base font-heading font-bold text-text-primary"
           >
             Thời hạn giữ chỗ &amp; Hành động
-          </h3>
+          </h2>
         </div>
 
         <div className="inline-flex items-center gap-1.5 bg-warning-soft border border-warning-border text-text-primary rounded-xs px-2.5 py-1 text-xs font-semibold w-fit">

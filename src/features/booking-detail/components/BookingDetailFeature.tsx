@@ -28,7 +28,7 @@ export const BookingDetailFeature: React.FC = () => {
     refetch: refetchDetail,
   } = useBookingDetail(roomId);
   const { mutate: initiatePayment, isPending: isInitiatingPayment } =
-    useInitiateDepositPayment();
+    useInitiateDepositPayment(roomId);
 
   const paymentLocked = useRef(false);
   const [hasInitiatedPayment, setHasInitiatedPayment] = useState(false);
@@ -96,7 +96,7 @@ export const BookingDetailFeature: React.FC = () => {
         <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải chi tiết đặt phòng
         </h2>
-        <p className="text-xs text-text-muted leading-relaxed">
+        <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Thông tin đặt phòng này hiện không tồn tại, đã hết hạn giữ chỗ hoặc gặp sự cố kết nối.
         </p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
@@ -128,7 +128,7 @@ export const BookingDetailFeature: React.FC = () => {
   const actualRoomId = data.room.id || roomId;
   const resolvedContract = {
     ...data.contract,
-    tenantName: user?.name || data.contract.tenantName,
+    tenantName: user?.name || data.contract.tenantName || 'Thành viên RentMate',
   };
   const canProceedPayment = !hasInitiatedPayment && canProceedDepositPayment(
     data.deposit.status,

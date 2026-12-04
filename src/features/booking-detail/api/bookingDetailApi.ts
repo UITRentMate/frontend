@@ -25,7 +25,9 @@ export const bookingDetailApi = {
     const response = await apiClient.get<ApiResponse<BookingDetailData>>(
       ENDPOINTS.BOOKING_DETAIL.DETAIL(roomId)
     );
-    if (!response.data?.data) throw new Error('Không tìm thấy dữ liệu chi tiết đặt phòng.');
+    if (response.data?.data === undefined || response.data?.data === null) {
+      throw new Error('Không tìm thấy dữ liệu chi tiết đặt phòng.');
+    }
     return response.data.data;
   },
 
@@ -49,7 +51,9 @@ export const bookingDetailApi = {
       ENDPOINTS.BOOKING_DETAIL.INITIATE_PAYMENT,
       payload
     );
-    if (!response.data?.data) throw new Error('Phản hồi khởi tạo thanh toán không hợp lệ.');
+    if (response.data?.data === undefined || response.data?.data === null) {
+      throw new Error('Phản hồi khởi tạo thanh toán không hợp lệ.');
+    }
     return response.data.data;
   },
 };

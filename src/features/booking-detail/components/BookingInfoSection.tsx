@@ -20,6 +20,12 @@ import {
 import { calculateMonthlyFixedTotal } from '../utils/validation';
 import type { BookingInfoSectionProps } from '../types';
 
+const AMENITY_ICONS: Record<string, string> = {
+  'Ban công': balconyIcon,
+  'Máy lạnh': airconIcon,
+  'Nước nóng NLMT': solarWaterIcon,
+};
+
 export const BookingInfoSection: React.FC<BookingInfoSectionProps> = ({
   room,
   landlord,
@@ -27,12 +33,6 @@ export const BookingInfoSection: React.FC<BookingInfoSectionProps> = ({
   recurringCost,
   onMessageLandlord,
 }) => {
-  const amenityIcons: Record<string, string> = {
-    'Ban công': balconyIcon,
-    'Máy lạnh': airconIcon,
-    'Nước nóng NLMT': solarWaterIcon,
-  };
-
   const monthlyTotal = calculateMonthlyFixedTotal(
     recurringCost.monthlyRent,
     recurringCost.serviceFee
@@ -92,7 +92,7 @@ export const BookingInfoSection: React.FC<BookingInfoSectionProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {room.amenities.map((amenity) => {
-              const iconSrc = amenityIcons[amenity];
+              const iconSrc = AMENITY_ICONS[amenity];
               return (
                 <span
                   key={amenity}
@@ -149,9 +149,9 @@ export const BookingInfoSection: React.FC<BookingInfoSectionProps> = ({
 
       {/* Contract Summary 2x2 Grid */}
       <div className="flex flex-col gap-3 pt-1">
-        <h4 className="text-xs font-bold text-text-muted uppercase tracking-wider">
+        <h3 className="text-xs font-bold text-text-muted uppercase tracking-wider">
           THÔNG TIN HỢP ĐỒNG ĐĂNG KÝ
-        </h4>
+        </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="bg-canvas border border-border-subtle rounded-sm p-3 flex flex-col gap-0.5">
