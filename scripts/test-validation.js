@@ -110,7 +110,11 @@ assert.strictEqual(calculateMonthlyFixedTotal(4500000, 150000), 4650000);
 assert.strictEqual(calculateMonthlyFixedTotal(Number.NaN, 150000), 150000);
 assert.strictEqual(calculateMonthlyFixedTotal(-100, 150000), 150000);
 assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false), true);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, 4500000), true);
 assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', true), false);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, 0), false);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, -500), false);
+assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, Number.NaN), false);
 assert.strictEqual(canProceedDepositPayment('PAID', false), false);
 assert.strictEqual(canProceedDepositPayment('EXPIRED', false), false);
 

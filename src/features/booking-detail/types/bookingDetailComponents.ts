@@ -22,6 +22,11 @@ export interface BookingInfoSectionProps {
   onMessageLandlord: () => void;
 }
 
+export interface BookingContractCostCardProps {
+  contract: BookingContractSummary;
+  recurringCost: BookingRecurringCost;
+}
+
 export interface DepositStatusCardProps {
   deposit: BookingDepositInfo;
 }

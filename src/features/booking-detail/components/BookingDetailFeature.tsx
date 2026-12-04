@@ -50,7 +50,13 @@ export const BookingDetailFeature: React.FC = () => {
 
   const handleProceedPayment = () => {
     if (!data || isInitiatingPayment || hasInitiatedPayment || paymentLocked.current) return;
-    if (!canProceedDepositPayment(data.deposit.status, data.holdWindow.isExpired)) {
+    if (
+      !canProceedDepositPayment(
+        data.deposit.status,
+        data.holdWindow.isExpired,
+        data.deposit.depositAmount
+      )
+    ) {
       setErrorMessage('Yêu cầu đặt cọc hiện không khả dụng hoặc đã hết hạn giữ chỗ.');
       return;
     }
@@ -87,7 +93,7 @@ export const BookingDetailFeature: React.FC = () => {
     );
   }
 
-  if (isErrorDetail || !data) {
+  if ((isErrorDetail && !hasInitiatedPayment) || !data) {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
@@ -130,10 +136,21 @@ export const BookingDetailFeature: React.FC = () => {
     ...data.contract,
     tenantName: user?.name || data.contract.tenantName || 'Thành viên RentMate',
   };
-  const canProceedPayment = !hasInitiatedPayment && canProceedDepositPayment(
-    data.deposit.status,
-    data.holdWindow.isExpired
-  );
+  const isDepositAmountValid =
+    Number.isFinite(data.deposit.depositAmount) && data.deposit.depositAmount > 0;
+  const unavailableAlert =
+    data.deposit.status === 'EXPIRED' || data.holdWindow.isExpired
+      ? 'Thời hạn giữ chỗ đã hết hạn nên không thể khởi tạo thanh toán tiền cọc.'
+      : !isDepositAmountValid
+        ? 'Số tiền đặt cọc không hợp lệ. Vui lòng kiểm tra lại thông tin đặt phòng.'
+        : null;
+  const canProceedPayment =
+    !hasInitiatedPayment &&
+    canProceedDepositPayment(
+      data.deposit.status,
+      data.holdWindow.isExpired,
+      data.deposit.depositAmount
+    );
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
@@ -143,6 +160,25 @@ export const BookingDetailFeature: React.FC = () => {
         roomTitle={data.room.title}
         roomCode={data.room.roomCode}
       />
+
+      {data.deposit.status === 'PAID' && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="p-3.5 bg-secondary-50 border border-secondary-200 rounded-md text-xs text-secondary-700 font-medium"
+        >
+          Khoản tiền cọc giữ phòng này đã được thanh toán hoàn tất.
+        </div>
+      )}
+
+      {unavailableAlert && (
+        <div
+          role="alert"
+          className="p-3.5 bg-danger-soft border border-danger-border rounded-md text-xs text-danger font-medium"
+        >
+          {unavailableAlert}
+        </div>
+      )}
 
       {errorMessage && (
         <div

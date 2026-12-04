@@ -6,7 +6,12 @@ export function calculateMonthlyFixedTotal(monthlyRent: number, serviceFee: numb
   return safeRent + safeFee;
 }
 
-export function canProceedDepositPayment(status: DepositStatus, isExpired = false): boolean {
+export function canProceedDepositPayment(
+  status: DepositStatus,
+  isExpired = false,
+  depositAmount = 1
+): boolean {
   if (isExpired) return false;
+  if (!Number.isFinite(depositAmount) || depositAmount <= 0) return false;
   return status === 'AWAITING_PAYMENT';
 }
