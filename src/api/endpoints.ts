@@ -36,4 +36,10 @@ export const ENDPOINTS = {
     SUMMARY: (roomId: string) => `/rooms/${roomId}/deposit-payment`,
     TRANSACTIONS: '/deposit-transactions',
   },
+  CONTRACT_RENEWAL: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    RENEWALS: (contractId: string) => `/contracts/${contractId}/renewals`,
+    CANCEL: (contractId: string, renewalId: string) =>
+      `/contracts/${contractId}/renewals/${renewalId}/cancel`,
+  },
 } as const;

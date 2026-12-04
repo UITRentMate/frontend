@@ -1,0 +1,35 @@
+import React from 'react';
+import { Link, useParams } from 'react-router-dom';
+
+import { ROUTES } from '@/routes/paths';
+
+import ContractRenewalFeature from '@/features/contract-renewal';
+
+export const ContractRenewalPage: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+
+  if (!id?.trim()) {
+    return (
+      <div className="mx-auto my-16 max-w-md space-y-4 text-center">
+        <h1 className="font-heading text-xl font-bold text-text-primary">
+          Vui lòng chọn hợp đồng để gửi yêu cầu gia hạn
+        </h1>
+        <p className="text-sm text-text-muted">
+          Mở trang chi tiết hợp đồng đang hiệu lực để đề xuất thời hạn thuê mới với chủ trọ.
+        </p>
+        <div className="pt-1">
+          <Link
+            to={ROUTES.ROOMS}
+            className="text-brand-500 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+          >
+            Tìm phòng
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return <ContractRenewalFeature key={id} />;
+};
+
+export default ContractRenewalPage;
