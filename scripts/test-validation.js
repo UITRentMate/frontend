@@ -22,6 +22,14 @@ import {
   validatePaymentMethod,
   canSubmitDepositPayment,
 } from '../src/features/deposit-payment/utils/validation.ts';
+import {
+  parseTerminationDMYDate,
+  addDaysToDMY,
+  validatePlannedMoveoutDate,
+  isShortNoticeMoveout,
+  validateTerminationNote,
+  getTerminationIneligibleReason,
+} from '../src/features/contract-termination/utils/validation.ts';
 
 console.log(
   '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail & Deposit Payment validation unit tests...'
@@ -158,8 +166,63 @@ assert.strictEqual(canSubmitDepositPayment('VNPAY', false, 0), false);
 assert.strictEqual(canSubmitDepositPayment('VNPAY', false, Number.NaN), false);
 assert.strictEqual(canSubmitDepositPayment(null, false, 4500000), false);
 
+// 10. Contract Termination validation & short-notice tests
+assert.strictEqual(parseTerminationDMYDate('31/02/2027'), null);
+assert.strictEqual(parseTerminationDMYDate('25abc/10/2027'), null);
+const fixedToday = new Date(2027, 9, 1); // 01/10/2027
+assert.strictEqual(addDaysToDMY(fixedToday, 30), '31/10/2027');
+assert.strictEqual(
+  validatePlannedMoveoutDate('', fixedToday),
+  'Vui lòng nhập ngày dự kiến trả phòng.'
+);
+assert.strictEqual(
+  validatePlannedMoveoutDate('31/02/2027', fixedToday),
+  'Ngày dự kiến trả phòng không hợp lệ (định dạng chuẩn: DD/MM/YYYY).'
+);
+assert.strictEqual(
+  validatePlannedMoveoutDate('30/09/2027', fixedToday),
+  'Ngày dự kiến trả phòng không thể là ngày trong quá khứ.'
+);
+assert.strictEqual(validatePlannedMoveoutDate('15/10/2027', fixedToday), null);
+assert.strictEqual(isShortNoticeMoveout('15/10/2027', 30, fixedToday), true);
+assert.strictEqual(isShortNoticeMoveout('31/10/2027', 30, fixedToday), false);
+assert.strictEqual(isShortNoticeMoveout('15/11/2027', 30, fixedToday), false);
+assert.strictEqual(validateTerminationNote(''), null);
+assert.strictEqual(
+  validateTerminationNote('z'.repeat(501)),
+  'Lời nhắn gửi chủ trọ không được vượt quá 500 ký tự.'
+);
+
+const baseTerminationContract = {
+  id: 'rm-ctr-001',
+  contractCode: 'RM-CTR-001',
+  status: 'ACTIVE',
+  viewerRole: 'PRIMARY_TENANT',
+  minimumNoticeDays: 30,
+  room: { id: 'r1', roomCode: 'AG-302', title: 'Phòng', address: 'Q10' },
+  primaryTenant: { id: 't1', name: 'Tenant' },
+  landlord: { id: 'l1', name: 'Landlord' },
+  startDate: '01/11/2026',
+  endDate: '31/10/2027',
+  durationMonths: 12,
+  paperSignedDate: '28/10/2026',
+  monthlyRent: 4500000,
+  depositAmount: 4500000,
+  hasLiquidationStatement: false,
+  settlementStatusNote: 'Chưa hoàn tất',
+  activeNotice: null,
+};
+assert.strictEqual(getTerminationIneligibleReason(baseTerminationContract), null);
+assert(
+  getTerminationIneligibleReason({ ...baseTerminationContract, viewerRole: 'CO_RESIDENT' }) !== null
+);
+assert(
+  getTerminationIneligibleReason({ ...baseTerminationContract, status: 'TERMINATED' }) !== null
+);
+
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');
 await import('./test-deposit-payment-api.js');
+await import('./test-contract-termination-api.js');
