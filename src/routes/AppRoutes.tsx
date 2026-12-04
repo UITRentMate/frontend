@@ -29,6 +29,7 @@ const BookingConfirmationPage = lazy(
 );
 const BookingDetailPage = lazy(() => import('@/pages/booking-detail/BookingDetailPage'));
 const DepositPaymentPage = lazy(() => import('@/pages/deposit-payment/DepositPaymentPage'));
+const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
 
 const authRouteFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -171,6 +172,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
                 <DepositPaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractsPage />
               </Suspense>
             ),
           },

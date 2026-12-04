@@ -22,9 +22,18 @@ import {
   validatePaymentMethod,
   canSubmitDepositPayment,
 } from '../src/features/deposit-payment/utils/validation.ts';
+import {
+  isValidContractStatusFilter,
+  normalizeContractSearch,
+  matchesContractStatusFilter,
+  filterAndPaginateContracts,
+  formatPaginationRange,
+  resolveContractDepositMode,
+} from '../src/features/contracts/utils/validation.ts';
+import { MOCK_CONTRACTS } from '../src/features/contracts/services/mockData.ts';
 
 console.log(
-  '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail & Deposit Payment validation unit tests...'
+  '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail, Deposit Payment & Contracts validation unit tests...'
 );
 
 // 1. parseDate tests
@@ -158,8 +167,38 @@ assert.strictEqual(canSubmitDepositPayment('VNPAY', false, 0), false);
 assert.strictEqual(canSubmitDepositPayment('VNPAY', false, Number.NaN), false);
 assert.strictEqual(canSubmitDepositPayment(null, false, 4500000), false);
 
+// 10. Contracts validation, filter & pagination tests
+assert.strictEqual(isValidContractStatusFilter('ALL'), true);
+assert.strictEqual(isValidContractStatusFilter('ACTIVE'), true);
+assert.strictEqual(isValidContractStatusFilter('INVALID_STATUS'), false);
+assert.strictEqual(normalizeContractSearch('  RM-CTR-001   AG-302  '), 'RM-CTR-001 AG-302');
+assert.strictEqual(matchesContractStatusFilter('AWAITING_DEPOSIT', 'DEPOSIT_CONFIRMED'), true);
+assert.strictEqual(matchesContractStatusFilter('DRAFT', 'PENDING_TENANT_CONFIRMATION'), true);
+assert.strictEqual(matchesContractStatusFilter('LIQUIDATING', 'TERMINATED'), true);
+assert.strictEqual(matchesContractStatusFilter('CANCELLED', 'ACTIVE'), false);
+
+const pagedContracts = filterAndPaginateContracts(MOCK_CONTRACTS, { page: 2, limit: 2 });
+assert.strictEqual(pagedContracts.total, 6);
+assert.strictEqual(pagedContracts.items.length, 2);
+assert.strictEqual(pagedContracts.items[0].contractCode, 'RM-CTR-003');
+
+const emptyFiltered = filterAndPaginateContracts(MOCK_CONTRACTS, {
+  status: 'ACTIVE',
+  search: 'khong-ton-tai',
+});
+assert.strictEqual(emptyFiltered.total, 0);
+assert.strictEqual(emptyFiltered.items.length, 0);
+
+assert.deepStrictEqual(formatPaginationRange(1, 6, 6), { start: 1, end: 6, totalPages: 1 });
+assert.deepStrictEqual(formatPaginationRange(1, 6, 0), { start: 0, end: 0, totalPages: 1 });
+assert.strictEqual(
+  resolveContractDepositMode({ ...MOCK_CONTRACTS[3], depositSummaryMode: undefined }),
+  'CO_RESIDENT_NOTE'
+);
+
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');
 await import('./test-deposit-payment-api.js');
+await import('./test-contracts-api.js');
