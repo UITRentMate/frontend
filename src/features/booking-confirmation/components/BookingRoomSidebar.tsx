@@ -1,9 +1,6 @@
 import React from 'react';
 
 import studioPhotoImg from '@/assets/room-preview.png';
-import { formatCurrency } from '@/utils/formatCurrency';
-
-import Button from '@/components/ui/Button';
 import areaMetricIcon from '@/assets/booking-confirmation/a6e37.svg';
 import capacityMetricIcon from '@/assets/booking-confirmation/ccc8f.svg';
 import verifiedBadgeIcon from '@/assets/booking-confirmation/ba259.svg';
@@ -11,6 +8,9 @@ import approvalIcon from '@/assets/booking-confirmation/ada8f.svg';
 import responseIcon from '@/assets/booking-confirmation/36008.svg';
 import messageIcon from '@/assets/booking-confirmation/fc6c4.svg';
 import supportIcon from '@/assets/booking-confirmation/d16d4.svg';
+import { formatCurrency } from '@/utils/formatCurrency';
+
+import Button from '@/components/ui/Button';
 
 import { calculateMonthlyFixedTotal } from '../utils/validation';
 import type { BookingRoomSidebarProps } from '../types';
@@ -153,11 +153,11 @@ export const BookingRoomSidebar: React.FC<BookingRoomSidebarProps> = ({
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border-subtle pt-2 text-xs text-text-muted">
           <p className="flex items-center gap-1">
-            <img src={approvalIcon} alt="" />
+            <img src={approvalIcon} alt="" aria-hidden="true" className="shrink-0" />
             <span>Tỷ lệ duyệt: <strong className="text-text-primary">{landlord.approvalRate}%</strong></span>
           </p>
           <p className="flex items-center gap-1">
-            <img src={responseIcon} alt="" />
+            <img src={responseIcon} alt="" aria-hidden="true" className="shrink-0" />
             <span>Phản hồi: <strong className="text-text-primary">{landlord.responseTime}</strong></span>
           </p>
         </div>
@@ -194,7 +194,7 @@ export const BookingRoomSidebar: React.FC<BookingRoomSidebarProps> = ({
 
       {/* 4. Support note */}
       <div className="flex items-center gap-2 rounded-md border border-border-subtle bg-surface-muted/40 p-3 text-xs text-text-muted">
-        <img src={supportIcon} alt="" className="shrink-0" />
+        <img src={supportIcon} alt="" aria-hidden="true" className="shrink-0" />
         <p>{supportNote.description} <strong className="text-text-primary">{supportNote.hotline}</strong> (nhánh 2).</p>
       </div>
     </aside>

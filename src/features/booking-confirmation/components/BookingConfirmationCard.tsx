@@ -110,7 +110,7 @@ export const BookingConfirmationCard: React.FC<BookingConfirmationCardProps> = (
         <div className="pt-1 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <Link
             to={backToRentalRequestPath}
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-border-subtle bg-surface-card px-4 py-2.5 text-sm font-semibold text-text-primary hover:bg-surface-muted/40 transition-colors button-press"
+            className="inline-flex items-center justify-center gap-2 rounded-md border border-border-subtle bg-surface-card px-4 py-2.5 text-sm font-semibold text-text-primary hover:bg-surface-muted/40 focus-visible:outline-2 focus-visible:outline-brand-500 transition-colors button-press"
           >
             <img src={backArrowIcon} alt="" aria-hidden="true" className="shrink-0" />
             <span>{terms.backButtonLabel}</span>

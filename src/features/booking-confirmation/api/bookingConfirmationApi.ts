@@ -25,7 +25,7 @@ export const bookingConfirmationApi = {
     const response = await apiClient.get<ApiResponse<BookingConfirmationData>>(
       ENDPOINTS.BOOKING_CONFIRMATION.DETAIL(roomId)
     );
-    if (!response.data?.data) {
+    if (response.data?.data === undefined || response.data?.data === null) {
       throw new Error('Không tìm thấy dữ liệu xác nhận đặt phòng.');
     }
     return response.data.data;
@@ -51,7 +51,7 @@ export const bookingConfirmationApi = {
       ENDPOINTS.BOOKING_CONFIRMATION.CONFIRM,
       payload
     );
-    if (!response.data?.data) {
+    if (response.data?.data === undefined || response.data?.data === null) {
       throw new Error('Phản hồi xác nhận đặt phòng không hợp lệ.');
     }
     return response.data.data;

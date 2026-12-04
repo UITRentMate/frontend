@@ -160,7 +160,7 @@ export const BookingConfirmationFeature: React.FC = () => {
       {isErrorBooking && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-border bg-danger-soft p-4 text-sm text-danger"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-danger-border bg-danger-soft p-4 text-xs sm:text-sm font-medium text-danger"
         >
           <span>Chưa thể cập nhật thông tin mới nhất. Thông tin hiện có vẫn được hiển thị.</span>
           <Button
@@ -192,9 +192,24 @@ export const BookingConfirmationFeature: React.FC = () => {
             <TenantContactCard tenant={resolvedTenantContact} />
             <DepositHoldCard depositHold={data.depositHold} />
             {confirmedResult ? (
-              <p role="status" className="rounded-md border border-brand-200 bg-brand-50 p-4 text-brand-700">
-                Yêu cầu {confirmedResult.bookingCode} đã được xác nhận. Thông tin đang ở chế độ chỉ đọc.
-              </p>
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-brand-200 bg-brand-50 p-4 text-xs sm:text-sm font-medium text-brand-700"
+              >
+                <span>
+                  Yêu cầu <strong className="font-mono">{confirmedResult.bookingCode}</strong> đã được
+                  xác nhận. Thông tin đang ở chế độ chỉ đọc.
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsReviewing(false)}
+                >
+                  Xem mã xác nhận
+                </Button>
+              </div>
             ) : (
               <BookingConfirmationCard
                 terms={data.confirmationTerms}
