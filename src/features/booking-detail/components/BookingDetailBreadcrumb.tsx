@@ -60,17 +60,9 @@ export const BookingDetailBreadcrumb: React.FC<BookingDetailBreadcrumbProps> = (
       </nav>
 
       <div className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-2xl sm:text-[30px] font-heading font-bold text-text-primary tracking-tight leading-tight">
-            Chi tiết đặt phòng
-          </h1>
-          <span className="bg-brand-50 border border-brand-200 text-brand-700 text-xs font-semibold px-3 py-1 rounded-xs">
-            BƯỚC C04
-          </span>
-          <span className="bg-surface-muted/60 text-text-secondary text-xs font-semibold px-3 py-1 rounded-xs">
-            SRS UC-13
-          </span>
-        </div>
+        <h1 className="text-2xl sm:text-[30px] font-heading font-bold text-text-primary tracking-tight leading-tight">
+          Chi tiết đặt phòng
+        </h1>
         <p className="text-sm text-text-muted">
           Theo dõi trạng thái đặt cọc và thông tin thuê phòng của bạn.
         </p>

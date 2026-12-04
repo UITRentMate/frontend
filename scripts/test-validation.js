@@ -11,11 +11,17 @@ import {
   validateTenantCount,
 } from '../src/features/rental-request/utils/validation.ts';
 import {
-  calculateMonthlyFixedTotal,
+  validateBookingConfirmationTerms,
+  calculateMonthlyFixedTotal as calculateConfirmationMonthlyFixedTotal,
+} from '../src/features/booking-confirmation/utils/validation.ts';
+import {
+  calculateMonthlyFixedTotal as calculateDetailMonthlyFixedTotal,
   canProceedDepositPayment,
 } from '../src/features/booking-detail/utils/validation.ts';
 
-console.log('🧪 Running Schedule Tour, Rental Request & Booking Detail validation unit tests...');
+console.log(
+  '🧪 Running Schedule Tour, Rental Request, Booking Confirmation & Booking Detail validation unit tests...'
+);
 
 // 1. parseDate tests
 const valid = parseDate('25/12/2026');
@@ -105,10 +111,23 @@ assert.strictEqual(exceedTenantErr, 'Số người ở vượt quá giới hạn
 const validTenant = validateTenantCount(2, 4);
 assert.strictEqual(validTenant, null, 'Should accept valid tenant count within room capacity');
 
-// 7. Booking Detail validation & cost helpers
-assert.strictEqual(calculateMonthlyFixedTotal(4500000, 150000), 4650000);
-assert.strictEqual(calculateMonthlyFixedTotal(Number.NaN, 150000), 150000);
-assert.strictEqual(calculateMonthlyFixedTotal(-100, 150000), 150000);
+// 7. Booking Confirmation validation tests
+const unconfirmedTermsErr = validateBookingConfirmationTerms(false);
+assert.strictEqual(
+  unconfirmedTermsErr,
+  'Vui lòng kiểm tra thông tin và tích xác nhận trước khi tiếp tục thanh toán.'
+);
+
+const confirmedTermsErr = validateBookingConfirmationTerms(true);
+assert.strictEqual(confirmedTermsErr, null, 'Should accept confirmed booking terms');
+
+assert.strictEqual(calculateConfirmationMonthlyFixedTotal(4500000, 150000), 4650000);
+assert.strictEqual(calculateConfirmationMonthlyFixedTotal(Number.NaN, 150000), 150000);
+
+// 8. Booking Detail validation & cost helpers
+assert.strictEqual(calculateDetailMonthlyFixedTotal(4500000, 150000), 4650000);
+assert.strictEqual(calculateDetailMonthlyFixedTotal(Number.NaN, 150000), 150000);
+assert.strictEqual(calculateDetailMonthlyFixedTotal(-100, 150000), 150000);
 assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false), true);
 assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', false, 4500000), true);
 assert.strictEqual(canProceedDepositPayment('AWAITING_PAYMENT', true), false);
@@ -120,4 +139,5 @@ assert.strictEqual(canProceedDepositPayment('EXPIRED', false), false);
 
 console.log('✅ All validation unit tests passed successfully!');
 
+await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');

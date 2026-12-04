@@ -60,7 +60,7 @@ export const HoldDeadlineCard: React.FC<HoldDeadlineCardProps> = ({
           onClick={onProceedPayment}
           className="w-full h-11 inline-flex items-center justify-center gap-2"
         >
-          <span>Tiếp tục thanh toán [C02]</span>
+          <span>Tiếp tục thanh toán</span>
           <ArrowRightIcon className="w-4 h-4 shrink-0" />
         </Button>
 

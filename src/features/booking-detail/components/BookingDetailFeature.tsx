@@ -24,6 +24,7 @@ export const BookingDetailFeature: React.FC = () => {
   const {
     data,
     isLoading: isLoadingDetail,
+    isFetching: isRefreshingDetail,
     isError: isErrorDetail,
     refetch: refetchDetail,
   } = useBookingDetail(roomId);
@@ -46,6 +47,9 @@ export const BookingDetailFeature: React.FC = () => {
     setActionNotice(
       `Tính năng nhắn tin đang được hoàn thiện. Bạn đang xem thông tin chủ nhà ${data.landlord.name}.`
     );
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleProceedPayment = () => {
@@ -74,12 +78,18 @@ export const BookingDetailFeature: React.FC = () => {
         onSuccess: (response) => {
           setHasInitiatedPayment(true);
           setActionNotice(response.message);
+          if (typeof window !== 'undefined') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
         },
         onError: (err) => {
           paymentLocked.current = false;
           setErrorMessage(
             err.message || 'Không thể khởi tạo thanh toán tiền cọc lúc này. Vui lòng thử lại.'
           );
+          if (typeof window !== 'undefined') {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
         },
       }
     );
@@ -160,6 +170,30 @@ export const BookingDetailFeature: React.FC = () => {
         roomTitle={data.room.title}
         roomCode={data.room.roomCode}
       />
+
+      {isErrorDetail && hasInitiatedPayment && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
+        >
+          <span>
+            Chưa thể cập nhật trạng thái mới nhất từ máy chủ. Thông tin đặt phòng và giao dịch hiện
+            có vẫn được hiển thị.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isLoading={isRefreshingDetail}
+            disabled={isRefreshingDetail}
+            onClick={() => {
+              void refetchDetail();
+            }}
+          >
+            Thử cập nhật lại
+          </Button>
+        </div>
+      )}
 
       {data.deposit.status === 'PAID' && (
         <div
