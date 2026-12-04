@@ -22,6 +22,16 @@ import {
   validatePaymentMethod,
   canSubmitDepositPayment,
 } from '../src/features/deposit-payment/utils/validation.ts';
+import {
+  calculateServiceFeesTotal,
+  calculateContractMonthlyFixedTotal,
+  formatMeterIndex,
+  formatPartyInitials,
+  formatCoResidentCountLabel,
+  canMutateContractLifecycle,
+  isWithinRenewalWindow,
+  canConfirmPendingContract,
+} from '../src/features/contract-detail/utils/validation.ts';
 
 console.log(
   '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail & Deposit Payment validation unit tests...'
@@ -158,8 +168,40 @@ assert.strictEqual(canSubmitDepositPayment('VNPAY', false, 0), false);
 assert.strictEqual(canSubmitDepositPayment('VNPAY', false, Number.NaN), false);
 assert.strictEqual(canSubmitDepositPayment(null, false, 4500000), false);
 
+// 10. Contract Detail validation & calculation tests
+assert.strictEqual(
+  calculateServiceFeesTotal([
+    { id: '1', name: 'Vệ sinh', amount: 150000 },
+    { id: '2', name: 'Gửi xe', amount: 100000 },
+    { id: '3', name: 'Lỗi', amount: -50000 },
+  ]),
+  250000
+);
+assert.strictEqual(
+  calculateContractMonthlyFixedTotal(4500000, [{ id: '1', name: 'Vệ sinh', amount: 150000 }]),
+  4650000
+);
+assert.strictEqual(calculateContractMonthlyFixedTotal(Number.NaN, []), 0);
+assert.strictEqual(formatMeterIndex(1420), '1.420');
+assert.strictEqual(formatMeterIndex(85), '85');
+assert.strictEqual(formatMeterIndex(-10), '0');
+assert.strictEqual(formatPartyInitials('Nguyễn Văn An'), 'NVA');
+assert.strictEqual(formatPartyInitials('   '), 'RM');
+assert.strictEqual(formatCoResidentCountLabel(0), 'Chưa có người ở cùng');
+assert.strictEqual(formatCoResidentCountLabel(1), '01 người ở cùng');
+assert.strictEqual(formatCoResidentCountLabel(12), '12 người ở cùng');
+assert.strictEqual(canMutateContractLifecycle('PRIMARY_TENANT', 'ACTIVE'), true);
+assert.strictEqual(canMutateContractLifecycle('CO_RESIDENT', 'ACTIVE'), false);
+assert.strictEqual(canMutateContractLifecycle('PRIMARY_TENANT', 'TERMINATED'), false);
+assert.strictEqual(isWithinRenewalWindow(25, 30), true);
+assert.strictEqual(isWithinRenewalWindow(300, 30), false);
+assert.strictEqual(isWithinRenewalWindow(null, 30), false);
+assert.strictEqual(canConfirmPendingContract('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
+assert.strictEqual(canConfirmPendingContract('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
+
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');
 await import('./test-deposit-payment-api.js');
+await import('./test-contract-detail-api.js');
