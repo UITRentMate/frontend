@@ -13,6 +13,7 @@ export const DepositPaymentBreadcrumb: React.FC<DepositPaymentBreadcrumbProps> =
   roomTitle,
 }) => {
   const roomDetailPath = ROUTES.ROOM_DETAIL.replace(':id', roomId);
+  const bookingConfirmationPath = ROUTES.ROOM_BOOKING_CONFIRMATION.replace(':id', roomId);
 
   return (
     <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs sm:text-sm">
@@ -52,7 +53,12 @@ export const DepositPaymentBreadcrumb: React.FC<DepositPaymentBreadcrumbProps> =
       <span aria-hidden="true" className="inline-flex shrink-0">
         <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
       </span>
-      <span className="text-text-muted">Xác nhận đặt phòng</span>
+      <Link
+        to={bookingConfirmationPath}
+        className="text-text-muted hover:text-brand-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
+      >
+        Xác nhận đặt phòng
+      </Link>
       <span aria-hidden="true" className="inline-flex shrink-0">
         <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted" />
       </span>

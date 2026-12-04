@@ -11,7 +11,7 @@ export const MOCK_DEPOSIT_PAYMENT_SUMMARY: DepositPaymentSummary = {
   requestCreatedAt: '15:30 — 24/10/2026',
   depositAmount: 4500000,
   depositPolicyNote:
-    'Khoản đặt cọc độc lập để giữ chỗ theo thỏa thuận đã duyệt tại bước B04, tách biệt hoàn toàn với tiền thuê tháng đầu và các chi phí sinh hoạt định kỳ.',
+    'Khoản đặt cọc độc lập để giữ chỗ theo thỏa thuận đã duyệt, tách biệt hoàn toàn với tiền thuê tháng đầu và các chi phí sinh hoạt định kỳ.',
   holdRemainingLabel: 'Còn lại 18 giờ 25 phút',
   holdExpiresAt: '15:30 — 25/10/2026',
   holdPolicyNote:

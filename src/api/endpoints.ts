@@ -24,6 +24,14 @@ export const ENDPOINTS = {
     ROOM_SLOTS: (roomId: string) => `/rooms/${roomId}/tour-slots`,
     BOOKINGS: '/tour-bookings',
   },
+  BOOKING_CONFIRMATION: {
+    DETAIL: (roomId: string) => `/rooms/${roomId}/booking-confirmation`,
+    CONFIRM: '/booking-confirmations',
+  },
+  BOOKING_DETAIL: {
+    DETAIL: (roomId: string) => `/rooms/${roomId}/booking-detail`,
+    INITIATE_PAYMENT: '/booking-deposits/initiate',
+  },
   DEPOSIT_PAYMENT: {
     SUMMARY: (roomId: string) => `/rooms/${roomId}/deposit-payment`,
     TRANSACTIONS: '/deposit-transactions',
