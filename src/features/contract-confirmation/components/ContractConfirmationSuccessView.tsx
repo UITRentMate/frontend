@@ -38,11 +38,11 @@ export const ContractConfirmationSuccessView: React.FC<ContractConfirmationSucce
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <h2 className="text-xl sm:text-2xl font-heading font-bold text-text-primary">
+        <h1 className="text-xl sm:text-2xl font-heading font-bold text-text-primary">
           {isAccepted
             ? 'Đã xác nhận thông tin hợp đồng'
             : 'Đã gửi yêu cầu chỉnh sửa hợp đồng'}
-        </h2>
+        </h1>
         <p className="text-sm text-text-secondary leading-relaxed">{result.data.message}</p>
       </div>
 

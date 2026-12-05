@@ -3,6 +3,7 @@ import React from 'react';
 import actionConfirmSvg from '@/assets/contract-confirmation/action-confirm.svg';
 import actionReportIssueSvg from '@/assets/contract-confirmation/action-report-issue.svg';
 
+import { CONTRACT_CONFIRMATION_STATUS_MAP } from '../constants';
 import { ContractRevisionFeedbackPanel } from './ContractRevisionFeedbackPanel';
 import type { ContractActionControlsCardProps } from '../types';
 
@@ -38,7 +39,7 @@ export const ContractActionControlsCard: React.FC<ContractActionControlsCardProp
         >
           {viewerRole === 'CO_RESIDENT'
             ? 'Bạn đang xem hợp đồng với vai trò Người ở cùng (Chỉ xem). Chỉ chủ hợp đồng chính mới có quyền xác nhận hoặc gửi yêu cầu chỉnh sửa.'
-            : `Hợp đồng hiện ở trạng thái ${status} nên không yêu cầu xác nhận bản nháp mới.`}
+            : `${CONTRACT_CONFIRMATION_STATUS_MAP[status].label}. Hợp đồng không yêu cầu xác nhận bản nháp mới.`}
         </div>
       )}
 
