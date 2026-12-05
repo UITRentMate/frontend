@@ -198,6 +198,8 @@ assert.strictEqual(isWithinRenewalWindow(300, 30), false);
 assert.strictEqual(isWithinRenewalWindow(null, 30), false);
 assert.strictEqual(canConfirmPendingContract('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
 assert.strictEqual(canConfirmPendingContract('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
+assert.strictEqual(canMutateContractLifecycle('LANDLORD', 'ACTIVE'), false);
+assert.strictEqual(canConfirmPendingContract('LANDLORD', 'PENDING_TENANT_CONFIRMATION'), false);
 
 console.log('✅ All validation unit tests passed successfully!');
 

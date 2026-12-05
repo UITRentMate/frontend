@@ -43,6 +43,17 @@ export const ContractActionsCard: React.FC<ContractActionsCardProps> = ({
         </div>
       )}
 
+      {contract.viewerRole === 'LANDLORD' && (
+        <div
+          role="status"
+          className="bg-surface-muted/60 border border-border-subtle rounded-sm p-3 text-xs text-text-secondary leading-relaxed"
+        >
+          Bạn đang xem với vai trò <strong>Chủ trọ</strong>. Các thao tác trên trang này dành
+          cho chủ hợp đồng chính. Quyền gửi yêu cầu gia hạn, trả phòng và xác nhận thông tin
+          không áp dụng cho vai trò của bạn tại đây.
+        </div>
+      )}
+
       {canConfirmInfo && (
         <div className="flex flex-col gap-1.5">
           <button
