@@ -14,6 +14,12 @@ export interface ContractsFilterBarProps {
   onResetFilters: () => void;
 }
 
+export interface ContractStatusDropdownProps {
+  statusFilter: ContractFilterStatus;
+  statusOptions: ContractStatusFilterOption[];
+  onStatusChange: (status: ContractFilterStatus) => void;
+}
+
 export interface ContractCardProps {
   contract: ContractListItem;
   onSelectContract: (contract: ContractListItem) => void;

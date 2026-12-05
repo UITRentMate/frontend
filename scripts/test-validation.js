@@ -29,6 +29,9 @@ import {
   filterAndPaginateContracts,
   formatPaginationRange,
   resolveContractDepositMode,
+  requiresContractTenantReview,
+  buildPaginationItems,
+  CONTRACTS_PAGE_SIZE,
 } from '../src/features/contracts/utils/validation.ts';
 import { MOCK_CONTRACTS } from '../src/features/contracts/services/mockData.ts';
 
@@ -195,6 +198,34 @@ assert.strictEqual(
   resolveContractDepositMode({ ...MOCK_CONTRACTS[3], depositSummaryMode: undefined }),
   'CO_RESIDENT_NOTE'
 );
+
+// 10b. Contracts review helper, page size & compact pagination
+assert.strictEqual(CONTRACTS_PAGE_SIZE, 6);
+assert.strictEqual(filterAndPaginateContracts(MOCK_CONTRACTS, {}).limit, CONTRACTS_PAGE_SIZE);
+assert.strictEqual(formatPaginationRange(1, Number.NaN, 20).totalPages, Math.ceil(20 / CONTRACTS_PAGE_SIZE));
+assert.strictEqual(
+  requiresContractTenantReview({ viewerRole: 'PRIMARY_TENANT', status: 'PENDING_TENANT_CONFIRMATION' }),
+  true
+);
+assert.strictEqual(
+  requiresContractTenantReview({ viewerRole: 'PRIMARY_TENANT', status: 'ACTIVE', requiresTenantReview: true }),
+  true
+);
+assert.strictEqual(
+  requiresContractTenantReview({ viewerRole: 'CO_RESIDENT', status: 'PENDING_TENANT_CONFIRMATION' }),
+  false
+);
+assert.strictEqual(requiresContractTenantReview({ viewerRole: 'PRIMARY_TENANT', status: 'ACTIVE' }), false);
+
+const describePages = (items) =>
+  items.map((item) => (item.kind === 'page' ? String(item.page) : '…')).join(' ');
+assert.strictEqual(describePages(buildPaginationItems(1, 1)), '1');
+assert.strictEqual(describePages(buildPaginationItems(2, 7)), '1 2 3 4 5 6 7');
+assert.strictEqual(describePages(buildPaginationItems(1, 20)), '1 2 … 20');
+assert.strictEqual(describePages(buildPaginationItems(10, 20)), '1 … 9 10 11 … 20');
+assert.strictEqual(describePages(buildPaginationItems(20, 20)), '1 … 19 20');
+assert.strictEqual(describePages(buildPaginationItems(99, 20)), '1 … 19 20');
+assert(buildPaginationItems(10, 100).length <= 7, 'Compact pagination must stay short for many pages');
 
 console.log('✅ All validation unit tests passed successfully!');
 

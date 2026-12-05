@@ -6,7 +6,7 @@ import type {
   ContractViewerRole,
 } from './types';
 
-export const CONTRACTS_PAGE_SIZE = 6;
+export { CONTRACTS_PAGE_SIZE } from './utils/validation';
 
 export const CONTRACT_STATUS_FILTER_OPTIONS: ContractStatusFilterOption[] = [
   { value: 'ALL', label: 'Tất cả trạng thái' },

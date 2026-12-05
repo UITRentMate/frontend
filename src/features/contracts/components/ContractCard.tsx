@@ -7,15 +7,13 @@ import confirmCheckIcon from '@/assets/contracts/0d390.svg';
 import { formatCurrency } from '@/utils/formatCurrency';
 
 import { CONTRACT_STATUS_META, CONTRACT_VIEWER_ROLE_META } from '../constants';
-import { resolveContractDepositMode } from '../utils/validation';
+import { requiresContractTenantReview, resolveContractDepositMode } from '../utils/validation';
 import type { ContractCardProps } from '../types';
 
 export const ContractCard: React.FC<ContractCardProps> = ({ contract, onSelectContract }) => {
   const statusMeta = CONTRACT_STATUS_META[contract.status];
   const roleMeta = CONTRACT_VIEWER_ROLE_META[contract.viewerRole];
-  const requiresReview =
-    contract.viewerRole === 'PRIMARY_TENANT' &&
-    (contract.status === 'PENDING_TENANT_CONFIRMATION' || Boolean(contract.requiresTenantReview));
+  const requiresReview = requiresContractTenantReview(contract);
   const depositMode = resolveContractDepositMode(contract);
 
   const cardSurfaceClass = requiresReview

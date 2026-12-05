@@ -9,7 +9,7 @@ import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { useContracts } from '../hooks';
 import { CONTRACTS_PAGE_SIZE, CONTRACT_STATUS_FILTER_OPTIONS } from '../constants';
-import { normalizeContractSearch } from '../utils/validation';
+import { normalizeContractSearch, requiresContractTenantReview } from '../utils/validation';
 import { ContractsBreadcrumbHeader } from './ContractsBreadcrumbHeader';
 import { ContractsFilterBar } from './ContractsFilterBar';
 import { ContractCard } from './ContractCard';
@@ -28,11 +28,16 @@ export const ContractsFeature: React.FC = () => {
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    const nextSearch = normalizeContractSearch(searchInput);
+    if (nextSearch === debouncedSearch) return;
+    // Update keyword and reset page in the same (batched) render so no intermediate
+    // request with (page 1 + old keyword) is sent.
     const timer = window.setTimeout(() => {
-      setDebouncedSearch(normalizeContractSearch(searchInput));
+      setDebouncedSearch(nextSearch);
+      setCurrentPage(1);
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, debouncedSearch]);
 
   const {
     data,
@@ -51,7 +56,6 @@ export const ContractsFeature: React.FC = () => {
 
   const handleSearchChange = (value: string) => {
     setSearchInput(value);
-    setCurrentPage(1);
     setActionNotice(null);
   };
 
@@ -80,9 +84,7 @@ export const ContractsFeature: React.FC = () => {
   };
 
   const handleSelectContract = (contract: ContractListItem) => {
-    const requiresReview =
-      contract.viewerRole === 'PRIMARY_TENANT' &&
-      (contract.status === 'PENDING_TENANT_CONFIRMATION' || Boolean(contract.requiresTenantReview));
+    const requiresReview = requiresContractTenantReview(contract);
     const targetScreenName = requiresReview
       ? 'Xác nhận thông tin hợp đồng'
       : 'Chi tiết hợp đồng';

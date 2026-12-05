@@ -69,3 +69,7 @@ export interface ContractListResponse {
   limit: number;
   total: number;
 }
+
+export type ContractPaginationItem =
+  | { kind: 'page'; page: number }
+  | { kind: 'ellipsis'; key: 'start' | 'end' };
