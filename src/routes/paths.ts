@@ -13,9 +13,8 @@ export const ROUTES = {
   DEPOSIT_PAYMENT: '/deposit-payment',
   ROOM_DEPOSIT_PAYMENT: '/rooms/:id/deposit-payment',
   CONTRACTS: '/contracts',
+  CONTRACT_DETAIL: '/contract-detail',
   CONTRACT_DETAIL_BY_ID: '/contracts/:id',
-  CONTRACT_CONFIRMATION: '/contract-confirmation',
-  CONTRACT_CONFIRMATION_BY_ID: '/contracts/:id/confirm',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
@@ -25,6 +24,8 @@ export const ROUTES = {
   LANDLORD_DASHBOARD: '/landlord/dashboard',
   LANDLORD_PROPERTIES: '/landlord/properties',
   NOT_FOUND: '*',
+  CONTRACT_CONFIRMATION: '/contract-confirmation',
+  CONTRACT_CONFIRMATION_BY_ID: '/contracts/:id/confirm',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

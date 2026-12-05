@@ -23,6 +23,30 @@ import {
   canSubmitDepositPayment,
 } from '../src/features/deposit-payment/utils/validation.ts';
 import {
+  calculateServiceFeesTotal,
+  calculateContractMonthlyFixedTotal,
+  formatMeterIndex,
+  formatPartyInitials,
+  formatCoResidentCountLabel,
+  canMutateContractLifecycle,
+  isWithinRenewalWindow,
+  canConfirmPendingContract,
+} from '../src/features/contract-detail/utils/validation.ts';
+
+import {
+  isValidContractStatusFilter,
+  normalizeContractSearch,
+  matchesContractStatusFilter,
+  filterAndPaginateContracts,
+  formatPaginationRange,
+  resolveContractDepositMode,
+  requiresContractTenantReview,
+  buildPaginationItems,
+  CONTRACTS_PAGE_SIZE,
+} from '../src/features/contracts/utils/validation.ts';
+import { MOCK_CONTRACTS } from '../src/features/contracts/services/mockData.ts';
+
+import {
   canActOnContractConfirmation,
   validateContractConfirmationCheck,
   validateContractRevisionNote,
@@ -165,6 +189,96 @@ assert.strictEqual(canSubmitDepositPayment('VNPAY', false, 0), false);
 assert.strictEqual(canSubmitDepositPayment('VNPAY', false, Number.NaN), false);
 assert.strictEqual(canSubmitDepositPayment(null, false, 4500000), false);
 
+// 10. Contract Detail validation & calculation tests
+assert.strictEqual(
+  calculateServiceFeesTotal([
+    { id: '1', name: 'Vệ sinh', amount: 150000 },
+    { id: '2', name: 'Gửi xe', amount: 100000 },
+    { id: '3', name: 'Lỗi', amount: -50000 },
+  ]),
+  250000
+);
+assert.strictEqual(
+  calculateContractMonthlyFixedTotal(4500000, [{ id: '1', name: 'Vệ sinh', amount: 150000 }]),
+  4650000
+);
+assert.strictEqual(calculateContractMonthlyFixedTotal(Number.NaN, []), 0);
+assert.strictEqual(formatMeterIndex(1420), '1.420');
+assert.strictEqual(formatMeterIndex(85), '85');
+assert.strictEqual(formatMeterIndex(-10), '0');
+assert.strictEqual(formatPartyInitials('Nguyễn Văn An'), 'NVA');
+assert.strictEqual(formatPartyInitials('   '), 'RM');
+assert.strictEqual(formatCoResidentCountLabel(0), 'Chưa có người ở cùng');
+assert.strictEqual(formatCoResidentCountLabel(1), '01 người ở cùng');
+assert.strictEqual(formatCoResidentCountLabel(12), '12 người ở cùng');
+assert.strictEqual(canMutateContractLifecycle('PRIMARY_TENANT', 'ACTIVE'), true);
+assert.strictEqual(canMutateContractLifecycle('CO_RESIDENT', 'ACTIVE'), false);
+assert.strictEqual(canMutateContractLifecycle('PRIMARY_TENANT', 'TERMINATED'), false);
+assert.strictEqual(isWithinRenewalWindow(25, 30), true);
+assert.strictEqual(isWithinRenewalWindow(300, 30), false);
+assert.strictEqual(isWithinRenewalWindow(null, 30), false);
+assert.strictEqual(canConfirmPendingContract('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
+assert.strictEqual(canConfirmPendingContract('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
+assert.strictEqual(canMutateContractLifecycle('LANDLORD', 'ACTIVE'), false);
+assert.strictEqual(canConfirmPendingContract('LANDLORD', 'PENDING_TENANT_CONFIRMATION'), false);
+
+// 10. Contracts validation, filter & pagination tests
+assert.strictEqual(isValidContractStatusFilter('ALL'), true);
+assert.strictEqual(isValidContractStatusFilter('ACTIVE'), true);
+assert.strictEqual(isValidContractStatusFilter('INVALID_STATUS'), false);
+assert.strictEqual(normalizeContractSearch('  RM-CTR-001   AG-302  '), 'RM-CTR-001 AG-302');
+assert.strictEqual(matchesContractStatusFilter('AWAITING_DEPOSIT', 'DEPOSIT_CONFIRMED'), true);
+assert.strictEqual(matchesContractStatusFilter('DRAFT', 'PENDING_TENANT_CONFIRMATION'), true);
+assert.strictEqual(matchesContractStatusFilter('LIQUIDATING', 'TERMINATED'), true);
+assert.strictEqual(matchesContractStatusFilter('CANCELLED', 'ACTIVE'), false);
+
+const pagedContracts = filterAndPaginateContracts(MOCK_CONTRACTS, { page: 2, limit: 2 });
+assert.strictEqual(pagedContracts.total, 6);
+assert.strictEqual(pagedContracts.items.length, 2);
+assert.strictEqual(pagedContracts.items[0].contractCode, 'RM-CTR-003');
+
+const emptyFiltered = filterAndPaginateContracts(MOCK_CONTRACTS, {
+  status: 'ACTIVE',
+  search: 'khong-ton-tai',
+});
+assert.strictEqual(emptyFiltered.total, 0);
+assert.strictEqual(emptyFiltered.items.length, 0);
+
+assert.deepStrictEqual(formatPaginationRange(1, 6, 6), { start: 1, end: 6, totalPages: 1 });
+assert.deepStrictEqual(formatPaginationRange(1, 6, 0), { start: 0, end: 0, totalPages: 1 });
+assert.strictEqual(
+  resolveContractDepositMode({ ...MOCK_CONTRACTS[3], depositSummaryMode: undefined }),
+  'CO_RESIDENT_NOTE'
+);
+
+// 10b. Contracts review helper, page size & compact pagination
+assert.strictEqual(CONTRACTS_PAGE_SIZE, 6);
+assert.strictEqual(filterAndPaginateContracts(MOCK_CONTRACTS, {}).limit, CONTRACTS_PAGE_SIZE);
+assert.strictEqual(formatPaginationRange(1, Number.NaN, 20).totalPages, Math.ceil(20 / CONTRACTS_PAGE_SIZE));
+assert.strictEqual(
+  requiresContractTenantReview({ viewerRole: 'PRIMARY_TENANT', status: 'PENDING_TENANT_CONFIRMATION' }),
+  true
+);
+assert.strictEqual(
+  requiresContractTenantReview({ viewerRole: 'PRIMARY_TENANT', status: 'ACTIVE', requiresTenantReview: true }),
+  true
+);
+assert.strictEqual(
+  requiresContractTenantReview({ viewerRole: 'CO_RESIDENT', status: 'PENDING_TENANT_CONFIRMATION' }),
+  false
+);
+assert.strictEqual(requiresContractTenantReview({ viewerRole: 'PRIMARY_TENANT', status: 'ACTIVE' }), false);
+
+const describePages = (items) =>
+  items.map((item) => (item.kind === 'page' ? String(item.page) : '…')).join(' ');
+assert.strictEqual(describePages(buildPaginationItems(1, 1)), '1');
+assert.strictEqual(describePages(buildPaginationItems(2, 7)), '1 2 3 4 5 6 7');
+assert.strictEqual(describePages(buildPaginationItems(1, 20)), '1 2 … 20');
+assert.strictEqual(describePages(buildPaginationItems(10, 20)), '1 … 9 10 11 … 20');
+assert.strictEqual(describePages(buildPaginationItems(20, 20)), '1 … 19 20');
+assert.strictEqual(describePages(buildPaginationItems(99, 20)), '1 … 19 20');
+assert(buildPaginationItems(10, 100).length <= 7, 'Compact pagination must stay short for many pages');
+
 // 10. Contract Confirmation validation tests
 assert.strictEqual(canActOnContractConfirmation('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
 assert.strictEqual(canActOnContractConfirmation('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
@@ -201,4 +315,8 @@ console.log('✅ All validation unit tests passed successfully!');
 await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');
 await import('./test-deposit-payment-api.js');
+await import('./test-contract-detail-api.js');
+
+await import('./test-contracts-api.js');
+
 await import('./test-contract-confirmation-api.js');

@@ -54,6 +54,18 @@ export const Navbar: React.FC = () => {
           >
             Phòng trọ & KTX
           </Link>
+          {isAuthenticated && (
+            <Link
+              to={ROUTES.CONTRACTS}
+              className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+                isActive(ROUTES.CONTRACTS)
+                  ? 'text-brand-500 bg-brand-50 font-semibold'
+                  : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
+              }`}
+            >
+              Hợp đồng
+            </Link>
+          )}
           {isAuthenticated && user?.role === 'admin' && (
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
