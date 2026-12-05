@@ -12,12 +12,14 @@ export function useCancelContractRenewal(contractId: string) {
     mutationKey: contractRenewalKeys.cancel(),
     mutationFn: (payload: CancelContractRenewalPayload) =>
       contractRenewalApi.cancelContractRenewal(payload),
-    onSuccess: () => {
-      if (!trimmedId) return;
-      queryClient.setQueryData<ContractRenewalContext>(
-        contractRenewalKeys.detail(trimmedId),
-        (prev) => (prev ? { ...prev, activeRenewal: null } : prev)
-      );
+    onSuccess: (_, variables) => {
+      const contractIds = new Set([trimmedId, variables.contractId.trim()].filter(Boolean));
+      for (const id of contractIds) {
+        queryClient.setQueryData<ContractRenewalContext>(
+          contractRenewalKeys.detail(id),
+          (prev) => (prev ? { ...prev, activeRenewal: null } : prev)
+        );
+      }
     },
   });
 }

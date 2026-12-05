@@ -245,3 +245,6 @@ await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');
 await import('./test-deposit-payment-api.js');
 await import('./test-contract-renewal-api.js');
+
+assert.match(getRenewalIneligibleReason({ ...baseRenewalContract, viewerRole: 'LANDLORD' }), /Chủ trọ/);
+await import('./test-contract-renewal-hooks.js');

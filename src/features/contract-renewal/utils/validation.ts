@@ -147,6 +147,9 @@ export function validateRenewalNote(note: string): string | null {
 }
 
 export function getRenewalIneligibleReason(contract: ContractRenewalContext): string | null {
+  if (contract.viewerRole === 'LANDLORD') {
+    return 'Bạn đang xem hợp đồng với vai trò Chủ trọ (Chỉ xem). Chỉ chủ hợp đồng chính mới có quyền gửi yêu cầu gia hạn.';
+  }
   if (contract.viewerRole !== 'PRIMARY_TENANT') {
     return 'Bạn đang xem hợp đồng với vai trò Người ở cùng (Chỉ xem). Chỉ chủ hợp đồng chính mới có quyền gửi yêu cầu gia hạn.';
   }

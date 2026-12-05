@@ -44,6 +44,7 @@ export const ContractRenewalFeature: React.FC = () => {
   const { mutate: cancelRenewal, isPending: isCancelling } = useCancelContractRenewal(contractId);
 
   const submissionLocked = useRef(false);
+  const cancelLocked = useRef(false);
   const [selectedPresetMonths, setSelectedPresetMonths] = useState<RenewalPresetMonths | null>(null);
   const [proposedEndDate, setProposedEndDate] = useState('');
   const [hasTouchedDate, setHasTouchedDate] = useState(false);
@@ -157,7 +158,8 @@ export const ContractRenewalFeature: React.FC = () => {
   };
 
   const handleCancelRenewal = () => {
-    if (!data?.activeRenewal || isCancelling) return;
+    if (!data?.activeRenewal || isCreating || isCancelling || cancelLocked.current) return;
+    cancelLocked.current = true;
     setErrorMessage(null);
     cancelRenewal(
       {
@@ -166,6 +168,7 @@ export const ContractRenewalFeature: React.FC = () => {
       },
       {
         onSuccess: (response) => {
+          cancelLocked.current = false;
           setSelectedPresetMonths(null);
           setProposedEndDate('');
           setHasTouchedDate(false);
@@ -177,6 +180,7 @@ export const ContractRenewalFeature: React.FC = () => {
           scrollToTop();
         },
         onError: (err) => {
+          cancelLocked.current = false;
           setErrorMessage(
             err.message || 'Không thể hủy đề nghị gia hạn lúc này. Vui lòng thử lại.'
           );

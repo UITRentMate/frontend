@@ -108,7 +108,7 @@ export const CurrentContractSummaryCard: React.FC<CurrentContractSummaryCardProp
       <div className="bg-brand-50/70 rounded-sm p-3 flex items-start gap-2.5">
         <img src={contractVerifiedSealSvg} alt="" aria-hidden="true" className="shrink-0 mt-0.5" />
         <p className="text-xs text-text-secondary leading-relaxed">
-          Hợp đồng văn bản giấy ký ngày {contract.paperSignedDate}, được lưu trữ và theo dõi đối
+          Hợp đồng văn bản giấy ký ngày {contract.paperSignedDate || 'Đang cập nhật'}, được lưu trữ và theo dõi đối
           soát trên RentMate.
         </p>
       </div>
