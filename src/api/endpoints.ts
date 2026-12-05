@@ -36,6 +36,18 @@ export const ENDPOINTS = {
     SUMMARY: (roomId: string) => `/rooms/${roomId}/deposit-payment`,
     TRANSACTIONS: '/deposit-transactions',
   },
+  CONTRACT_DETAIL: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+  },
+  CONTRACTS: {
+    LIST: '/contracts',
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+  },
+  CONTRACT_CONFIRMATION: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    ACCEPT: (contractId: string) => `/contracts/${contractId}/accept`,
+    REQUEST_REVISION: (contractId: string) => `/contracts/${contractId}/request-revision`,
+  },
   CONTRACT_RENEWAL: {
     DETAIL: (contractId: string) => `/contracts/${contractId}`,
     RENEWALS: (contractId: string) => `/contracts/${contractId}/renewals`,

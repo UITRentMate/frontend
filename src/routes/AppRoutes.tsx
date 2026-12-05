@@ -29,6 +29,14 @@ const BookingConfirmationPage = lazy(
 );
 const BookingDetailPage = lazy(() => import('@/pages/booking-detail/BookingDetailPage'));
 const DepositPaymentPage = lazy(() => import('@/pages/deposit-payment/DepositPaymentPage'));
+const ContractDetailPage = lazy(() => import('@/pages/contract-detail/ContractDetailPage'));
+
+const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
+
+const ContractConfirmationPage = lazy(
+  () => import('@/pages/contract-confirmation/ContractConfirmationPage')
+);
+
 const ContractRenewalPage = lazy(() => import('@/pages/contract-renewal/ContractRenewalPage'));
 
 const authRouteFallback = <Loading message="Đang tải trang..." fullScreen />;
@@ -176,6 +184,22 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: 'contract-confirmation',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/confirm',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
             path: 'contract-renewal',
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
@@ -188,6 +212,30 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
                 <ContractRenewalPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractDetailPage />
               </Suspense>
             ),
           },

@@ -66,7 +66,7 @@ export const ContractRenewalFeature: React.FC = () => {
     navigate(
       targetContractId
         ? ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', targetContractId)
-        : ROUTES.ROOMS
+        : ROUTES.CONTRACTS
     );
   };
 
@@ -229,10 +229,10 @@ export const ContractRenewalFeature: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => navigate(ROUTES.ROOMS)}
+            onClick={() => navigate(ROUTES.CONTRACTS)}
             className="w-full sm:w-auto"
           >
-            Khám phá phòng thuê
+            Danh sách hợp đồng
           </Button>
         </div>
       </div>
