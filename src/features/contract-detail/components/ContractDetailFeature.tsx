@@ -142,10 +142,10 @@ export const ContractDetailFeature: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => navigate(ROUTES.ROOMS)}
+            onClick={() => navigate(ROUTES.CONTRACTS)}
             className="w-full sm:w-auto"
           >
-            Khám phá phòng thuê
+            Danh sách hợp đồng
           </Button>
         </div>
       </div>

@@ -20,10 +20,10 @@ export const ContractDetailPage: React.FC = () => {
         </p>
         <div className="pt-1">
           <Link
-            to={ROUTES.ROOMS}
+            to={ROUTES.CONTRACTS}
             className="text-brand-500 underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 rounded-xs"
           >
-            Tìm phòng
+            Danh sách hợp đồng
           </Link>
         </div>
       </div>

@@ -39,4 +39,8 @@ export const ENDPOINTS = {
   CONTRACT_DETAIL: {
     DETAIL: (contractId: string) => `/contracts/${contractId}`,
   },
+  CONTRACTS: {
+    LIST: '/contracts',
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+  },
 } as const;
