@@ -109,6 +109,9 @@ export function validateTerminationNote(note: string): string | null {
 export function getTerminationIneligibleReason(
   contract: ContractTerminationContext
 ): string | null {
+  if (contract.viewerRole === 'LANDLORD') {
+    return 'Bạn đang xem hợp đồng với vai trò Chủ trọ (Chỉ xem). Chỉ chủ hợp đồng chính mới có quyền gửi yêu cầu trả phòng.';
+  }
   if (contract.viewerRole !== 'PRIMARY_TENANT') {
     return 'Bạn đang xem hợp đồng với vai trò Người ở cùng (Chỉ xem). Chỉ chủ hợp đồng chính mới có quyền gửi yêu cầu trả phòng.';
   }

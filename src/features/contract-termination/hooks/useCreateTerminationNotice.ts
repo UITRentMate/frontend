@@ -12,26 +12,28 @@ export function useCreateTerminationNotice(contractId: string) {
     mutationKey: contractTerminationKeys.createNotice(),
     mutationFn: (payload: CreateTerminationNoticePayload) =>
       contractTerminationApi.createTerminationNotice(payload),
-    onSuccess: (response) => {
-      if (!trimmedId) return;
-      queryClient.setQueryData<ContractTerminationContext>(
-        contractTerminationKeys.detail(trimmedId),
-        (prev) =>
-          prev
-            ? {
-                ...prev,
-                activeNotice: {
-                  id: response.noticeId,
-                  status: response.status,
-                  plannedMoveout: response.plannedMoveout,
-                  reasonLabel: response.reasonLabel,
-                  note: response.note,
-                  isShortNotice: response.isShortNotice,
-                  submittedAt: response.submittedAt,
-                },
-              }
-            : prev
-      );
+    onSuccess: (response, variables) => {
+      const contractIds = new Set([trimmedId, variables.contractId.trim()].filter(Boolean));
+      for (const id of contractIds) {
+        queryClient.setQueryData<ContractTerminationContext>(
+          contractTerminationKeys.detail(id),
+          (prev) =>
+            prev
+              ? {
+                  ...prev,
+                  activeNotice: {
+                    id: response.noticeId,
+                    status: response.status,
+                    plannedMoveout: response.plannedMoveout,
+                    reasonLabel: response.reasonLabel,
+                    note: response.note,
+                    isShortNotice: response.isShortNotice,
+                    submittedAt: response.submittedAt,
+                  },
+                }
+              : prev
+        );
+      }
     },
   });
 }

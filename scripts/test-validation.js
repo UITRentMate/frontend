@@ -226,3 +226,6 @@ await import('./test-booking-confirmation-api.js');
 await import('./test-booking-detail-api.js');
 await import('./test-deposit-payment-api.js');
 await import('./test-contract-termination-api.js');
+
+assert.match(getTerminationIneligibleReason({ ...baseTerminationContract, viewerRole: 'LANDLORD' }), /Chủ trọ/);
+await import('./test-contract-termination-hooks.js');
