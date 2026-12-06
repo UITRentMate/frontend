@@ -39,7 +39,9 @@ export const ContractActionControlsCard: React.FC<ContractActionControlsCardProp
         >
           {viewerRole === 'CO_RESIDENT'
             ? 'Bạn đang xem hợp đồng với vai trò Người ở cùng (Chỉ xem). Chỉ chủ hợp đồng chính mới có quyền xác nhận hoặc gửi yêu cầu chỉnh sửa.'
-            : `${CONTRACT_CONFIRMATION_STATUS_MAP[status].label}. Hợp đồng không yêu cầu xác nhận bản nháp mới.`}
+            : viewerRole === 'LANDLORD'
+              ? 'Bạn đang xem hợp đồng với vai trò Chủ trọ (Chỉ xem). Thao tác xác nhận hoặc gửi yêu cầu chỉnh sửa bản nháp dành cho chủ hợp đồng chính.'
+              : `${CONTRACT_CONFIRMATION_STATUS_MAP[status].label}. Hợp đồng không yêu cầu xác nhận bản nháp mới.`}
         </div>
       )}
 

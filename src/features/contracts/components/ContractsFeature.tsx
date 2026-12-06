@@ -9,7 +9,7 @@ import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { useContracts } from '../hooks';
 import { CONTRACTS_PAGE_SIZE, CONTRACT_STATUS_FILTER_OPTIONS } from '../constants';
-import { normalizeContractSearch } from '../utils/validation';
+import { normalizeContractSearch, requiresContractTenantReview } from '../utils/validation';
 import { ContractsBreadcrumbHeader } from './ContractsBreadcrumbHeader';
 import { ContractsFilterBar } from './ContractsFilterBar';
 import { ContractCard } from './ContractCard';
@@ -80,7 +80,11 @@ export const ContractsFeature: React.FC = () => {
   };
 
   const handleSelectContract = (contract: ContractListItem) => {
-    navigate(ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(contract.id)));
+    const encodedId = encodeURIComponent(contract.id);
+    const targetPath = requiresContractTenantReview(contract)
+      ? ROUTES.CONTRACT_CONFIRMATION_BY_ID.replace(':id', encodedId)
+      : ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodedId);
+    navigate(targetPath);
   };
 
   if (isLoading && !data) {
