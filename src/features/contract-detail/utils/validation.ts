@@ -56,6 +56,13 @@ export function canMutateContractLifecycle(
   return viewerRole === 'PRIMARY_TENANT' && status === 'ACTIVE';
 }
 
+export function canRequestContractTermination(
+  viewerRole: ContractViewerRole,
+  status: ContractLifecycleStatus
+): boolean {
+  return viewerRole === 'PRIMARY_TENANT' && (status === 'ACTIVE' || status === 'EXPIRED');
+}
+
 export function isWithinRenewalWindow(
   daysRemaining: number | null,
   renewalWindowDays = 30

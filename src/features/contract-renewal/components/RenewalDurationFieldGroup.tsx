@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 
 import durationClockSvg from '@/assets/contract-renewal/duration-clock.svg';
 import helperCaretSvg from '@/assets/contract-renewal/helper-caret.svg';
@@ -18,6 +18,26 @@ export const RenewalDurationFieldGroup: React.FC<RenewalDurationFieldGroupProps>
   onProposedEndDateChange,
   onProposedEndDateBlur,
 }) => {
+  const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleRadioKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (disabled || presetOptions.length === 0) return;
+    const isNext = event.key === 'ArrowRight' || event.key === 'ArrowDown';
+    const isPrev = event.key === 'ArrowLeft' || event.key === 'ArrowUp';
+    if (!isNext && !isPrev) return;
+
+    event.preventDefault();
+    const currentIdx = presetOptions.findIndex((opt) => opt.months === selectedPresetMonths);
+    const baseIdx = currentIdx >= 0 ? currentIdx : 0;
+    const nextIdx =
+      (baseIdx + (isNext ? 1 : -1) + presetOptions.length) % presetOptions.length;
+    const nextOption = presetOptions[nextIdx];
+    if (nextOption) {
+      onSelectPreset(nextOption.months);
+      radioRefs.current[nextIdx]?.focus();
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
@@ -26,16 +46,22 @@ export const RenewalDurationFieldGroup: React.FC<RenewalDurationFieldGroupProps>
           <div
             role="radiogroup"
             aria-label="Chọn nhanh thời hạn gia hạn"
+            onKeyDown={handleRadioKeyDown}
             className="flex flex-wrap items-center gap-2"
           >
-            {presetOptions.map((option) => {
+            {presetOptions.map((option, index) => {
               const isSelected = selectedPresetMonths === option.months;
+              const isFocusable = isSelected || (selectedPresetMonths === null && index === 0);
               return (
                 <button
                   key={option.months}
+                  ref={(el) => {
+                    radioRefs.current[index] = el;
+                  }}
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={isFocusable ? 0 : -1}
                   disabled={disabled}
                   onClick={() => onSelectPreset(option.months)}
                   className={`px-3.5 py-1.5 rounded-pill border text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
@@ -44,7 +70,7 @@ export const RenewalDurationFieldGroup: React.FC<RenewalDurationFieldGroupProps>
                       : 'bg-canvas border-border-subtle text-text-secondary font-medium hover:border-brand-300'
                   }`}
                 >
-                  {isSelected ? `${option.label} (Đang chọn)` : option.label}
+                  {option.label}
                 </button>
               );
             })}
@@ -77,7 +103,11 @@ export const RenewalDurationFieldGroup: React.FC<RenewalDurationFieldGroupProps>
             placeholder="Ví dụ: 31/10/2028"
             aria-invalid={Boolean(dateError)}
             aria-describedby={dateError ? 'proposed-end-date-error' : 'proposed-end-date-hint'}
-            className="w-full h-11 pl-11 pr-4 rounded-sm border border-border-subtle bg-brand-50/70 focus:bg-surface-card text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`w-full h-11 pl-11 pr-4 rounded-sm border bg-brand-50/70 focus:bg-surface-card text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+              dateError
+                ? 'border-danger focus:border-danger focus:ring-danger/20'
+                : 'border-border-subtle focus:border-brand-500 focus:ring-brand-500/20'
+            }`}
           />
         </div>
 

@@ -21,6 +21,11 @@ export interface ContractStatusBadgeMeta {
   tone: ContractStatusTone;
 }
 
+export interface ContractStatusBadgeStyle {
+  pill: string;
+  dot: string;
+}
+
 export interface ContractRoomSummary {
   id: string;
   roomCode: string;

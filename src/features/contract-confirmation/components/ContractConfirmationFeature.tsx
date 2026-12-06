@@ -198,15 +198,18 @@ export const ContractConfirmationFeature: React.FC = () => {
 
   if ((isError && !submissionResult && !data) || !data) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
+      <div
+        role="alert"
+        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
+      >
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
           <span aria-hidden="true">
             <AlertCircleIcon className="w-6 h-6" />
           </span>
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải thông tin hợp đồng
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Bản nháp hợp đồng này không tồn tại, bạn không có quyền truy cập hoặc kết nối máy chủ bị
           gián đoạn.
@@ -240,7 +243,7 @@ export const ContractConfirmationFeature: React.FC = () => {
   const resolvedPrimaryTenantName =
     data.viewerRole === 'PRIMARY_TENANT'
       ? user?.name || data.primaryTenantName || 'Thành viên RentMate'
-      : data.primaryTenantName;
+      : data.primaryTenantName || 'Thành viên RentMate';
   const canAct = !submissionResult && canActOnContractConfirmation(data.viewerRole, data.status);
 
   return (

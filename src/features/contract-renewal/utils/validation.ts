@@ -140,7 +140,7 @@ export function calculateEstimatedRenewalDuration(
 }
 
 export function validateRenewalNote(note: string): string | null {
-  if (note.trim().length > RENEWAL_NOTE_MAX_LENGTH) {
+  if (note.length > RENEWAL_NOTE_MAX_LENGTH || note.trim().length > RENEWAL_NOTE_MAX_LENGTH) {
     return `Lời nhắn gửi chủ trọ không được vượt quá ${RENEWAL_NOTE_MAX_LENGTH} ký tự.`;
   }
   return null;
@@ -161,6 +161,13 @@ export function getRenewalIneligibleReason(contract: ContractRenewalContext): st
   }
   if (contract.hasOverdueInvoices) {
     return 'Vui lòng hoàn tất thanh toán các hóa đơn quá hạn trước khi gửi yêu cầu gia hạn.';
+  }
+  if (
+    contract.daysRemaining !== null &&
+    Number.isFinite(contract.daysRemaining) &&
+    contract.daysRemaining < 0
+  ) {
+    return 'Hợp đồng đã quá ngày kết thúc ghi nhận nên không thể gửi yêu cầu gia hạn.';
   }
   if (
     contract.daysRemaining !== null &&

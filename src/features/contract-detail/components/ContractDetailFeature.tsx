@@ -12,7 +12,7 @@ import { useContractDetail } from '../hooks';
 import {
   canConfirmPendingContract,
   canMutateContractLifecycle,
-  isWithinRenewalWindow,
+  canRequestContractTermination,
 } from '../utils/validation';
 import { ContractActionsCard } from './ContractActionsCard';
 import { ContractDetailHeader } from './ContractDetailHeader';
@@ -65,24 +65,18 @@ export const ContractDetailFeature: React.FC = () => {
     }
 
     setErrorMessage(null);
-    const eligibleNow = isWithinRenewalWindow(data.daysRemaining, data.renewalWindowDays);
-    if (!eligibleNow && data.daysRemaining !== null) {
-      setActionNotice(
-        `Hợp đồng ${data.contractCode} hiện còn ${data.daysRemaining} ngày hiệu lực. Bạn có thể gửi yêu cầu gia hạn khi thời hạn còn từ ${data.renewalWindowDays} ngày trở xuống.`
-      );
-    } else {
-      setActionNotice(
-        `Luồng gửi Yêu cầu gia hạn hợp đồng cho mã ${data.contractCode} đang được tích hợp ở bước tiếp theo.`
-      );
-    }
-    scrollToTop();
+    navigate(
+      ROUTES.CONTRACT_RENEWAL_BY_ID.replace(':id', encodeURIComponent(data.id || contractId))
+    );
   };
 
   const handleRequestTermination = () => {
     if (!data) return;
-    if (!canMutateContractLifecycle(data.viewerRole, data.status)) {
+    if (!canRequestContractTermination(data.viewerRole, data.status)) {
       setActionNotice(null);
-      setErrorMessage('Chỉ chủ hợp đồng chính của hợp đồng đang hiệu lực mới có thể gửi yêu cầu trả phòng.');
+      setErrorMessage(
+        'Chỉ chủ hợp đồng chính của hợp đồng đang hiệu lực hoặc vừa hết hạn mới có thể gửi yêu cầu trả phòng.'
+      );
       scrollToTop();
       return;
     }
@@ -97,10 +91,9 @@ export const ContractDetailFeature: React.FC = () => {
   const handleConfirmContractInfo = () => {
     if (!data || !canConfirmPendingContract(data.viewerRole, data.status)) return;
     setErrorMessage(null);
-    setActionNotice(
-      `Màn hình Xác nhận thông tin hợp đồng cho mã ${data.contractCode} đang được tích hợp ở bước tiếp theo.`
+    navigate(
+      ROUTES.CONTRACT_CONFIRMATION_BY_ID.replace(':id', encodeURIComponent(data.id || contractId))
     );
-    scrollToTop();
   };
 
   if (isLoading && !data) {
@@ -113,15 +106,18 @@ export const ContractDetailFeature: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
+      <div
+        role="alert"
+        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
+      >
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
           <span aria-hidden="true">
             <AlertCircleIcon className="w-6 h-6" />
           </span>
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải chi tiết hợp đồng
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Hợp đồng này không tồn tại, bạn không thuộc danh sách lưu trú hợp lệ hoặc kết nối tạm thời
           gián đoạn.
@@ -158,7 +154,10 @@ export const ContractDetailFeature: React.FC = () => {
           ...data.primaryTenant,
           name: user?.name || data.primaryTenant.name || 'Thành viên RentMate',
         }
-      : data.primaryTenant;
+      : {
+          ...data.primaryTenant,
+          name: data.primaryTenant.name || 'Thành viên RentMate',
+        };
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col gap-6">

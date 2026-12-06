@@ -85,12 +85,15 @@ export const ContractRenewalFeature: React.FC = () => {
     setProposedEndDate(value);
     if (!data) return;
 
+    const trimmed = value.trim();
     const matchedPreset = RENEWAL_PRESET_OPTIONS.find(
-      (opt) => addMonthsToDMYDate(data.endDate, opt.months) === value.trim()
+      (opt) => addMonthsToDMYDate(data.endDate, opt.months) === trimmed
     );
     setSelectedPresetMonths(matchedPreset ? matchedPreset.months : null);
 
-    if (hasTouchedDate || dateError) {
+    const shouldValidateImmediately =
+      trimmed.length > 0 && (!/^[\d/]+$/.test(trimmed) || trimmed.length >= 10);
+    if (hasTouchedDate || dateError || shouldValidateImmediately) {
       setDateError(validateProposedRenewalEndDate(value, data.endDate));
     }
   };
@@ -110,8 +113,14 @@ export const ContractRenewalFeature: React.FC = () => {
     setNoteError(validateRenewalNote(note));
   };
 
+  const blockingRenewal =
+    data?.activeRenewal &&
+    (data.activeRenewal.status === 'PENDING' || data.activeRenewal.status === 'ACCEPTED')
+      ? data.activeRenewal
+      : null;
+
   const handleSubmit = () => {
-    if (!data || isCreating || isCancelling || data.activeRenewal || submissionLocked.current) {
+    if (!data || isCreating || isCancelling || blockingRenewal || submissionLocked.current) {
       return;
     }
 
@@ -158,13 +167,22 @@ export const ContractRenewalFeature: React.FC = () => {
   };
 
   const handleCancelRenewal = () => {
-    if (!data?.activeRenewal || isCreating || isCancelling || cancelLocked.current) return;
+    if (
+      !data ||
+      !blockingRenewal ||
+      blockingRenewal.status !== 'PENDING' ||
+      isCreating ||
+      isCancelling ||
+      cancelLocked.current
+    ) {
+      return;
+    }
     cancelLocked.current = true;
     setErrorMessage(null);
     cancelRenewal(
       {
         contractId: data.id || contractId,
-        renewalId: data.activeRenewal.id,
+        renewalId: blockingRenewal.id,
       },
       {
         onSuccess: (response) => {
@@ -200,15 +218,18 @@ export const ContractRenewalFeature: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
+      <div
+        role="alert"
+        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
+      >
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
           <span aria-hidden="true">
             <AlertCircleIcon className="w-6 h-6" />
           </span>
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải thông tin hợp đồng
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Hợp đồng này không tồn tại, bạn không có quyền thao tác hoặc kết nối máy chủ tạm thời gián
           đoạn.
@@ -242,7 +263,7 @@ export const ContractRenewalFeature: React.FC = () => {
   const resolvedTenantName =
     data.viewerRole === 'PRIMARY_TENANT'
       ? user?.name || data.primaryTenant.name || 'Thành viên RentMate'
-      : data.primaryTenant.name;
+      : data.primaryTenant.name || 'Thành viên RentMate';
   const ineligibleReason = getRenewalIneligibleReason(data);
   const estimatedDurationText = calculateEstimatedRenewalDuration(data.endDate, proposedEndDate);
   const canSubmit =
@@ -315,12 +336,12 @@ export const ContractRenewalFeature: React.FC = () => {
         </div>
       )}
 
-      {data.activeRenewal && !isInspectingOriginal ? (
+      {blockingRenewal && !isInspectingOriginal ? (
         <ContractRenewalSuccessView
-          renewal={data.activeRenewal}
+          renewal={blockingRenewal}
           contract={data}
           isCancelling={isCancelling}
-          canCancel={data.viewerRole === 'PRIMARY_TENANT' && data.activeRenewal.status === 'PENDING'}
+          canCancel={data.viewerRole === 'PRIMARY_TENANT' && blockingRenewal.status === 'PENDING'}
           onReviewContract={() => setIsInspectingOriginal(true)}
           onCancelRenewal={handleCancelRenewal}
         />
@@ -334,7 +355,7 @@ export const ContractRenewalFeature: React.FC = () => {
           </div>
 
           <div className="lg:col-span-7">
-            {data.activeRenewal ? (
+            {blockingRenewal ? (
               <div
                 role="status"
                 aria-live="polite"
@@ -343,8 +364,10 @@ export const ContractRenewalFeature: React.FC = () => {
                 <p className="text-sm text-text-secondary leading-relaxed">
                   Hợp đồng <strong className="text-text-primary">{data.contractCode}</strong> đang có
                   đề nghị gia hạn đến ngày{' '}
-                  <strong className="text-brand-500">{data.activeRenewal.proposedEndDate}</strong> ở
-                  trạng thái chờ chủ trọ phản hồi.
+                  <strong className="text-brand-500">{blockingRenewal.proposedEndDate}</strong>{' '}
+                  {blockingRenewal.status === 'ACCEPTED'
+                    ? 'đã được chủ trọ chấp thuận.'
+                    : 'ở trạng thái chờ chủ trọ phản hồi.'}
                 </p>
                 <div>
                   <Button
