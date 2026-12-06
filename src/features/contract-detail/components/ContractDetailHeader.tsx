@@ -7,9 +7,13 @@ import chevronBreadcrumbSvg from '@/assets/contract-detail/chevron-breadcrumb.sv
 import { ROUTES } from '@/routes/paths';
 
 import { CONTRACT_STATUS_BADGE_MAP, CONTRACT_VIEWER_ROLE_LABELS } from '../constants';
-import type { ContractDetailHeaderProps, ContractStatusTone } from '../types';
+import type {
+  ContractDetailHeaderProps,
+  ContractStatusBadgeStyle,
+  ContractStatusTone,
+} from '../types';
 
-const STATUS_BADGE_STYLES: Record<ContractStatusTone, { pill: string; dot: string }> = {
+const STATUS_BADGE_STYLES: Record<ContractStatusTone, ContractStatusBadgeStyle> = {
   success: {
     pill: 'bg-secondary-50 border-secondary-200 text-secondary-700',
     dot: 'bg-secondary-500',
@@ -46,7 +50,7 @@ export const ContractDetailHeader: React.FC<ContractDetailHeaderProps> = ({
   const badgeMeta = CONTRACT_STATUS_BADGE_MAP[status];
   const badgeStyle = STATUS_BADGE_STYLES[badgeMeta.tone];
   const roleLabel = CONTRACT_VIEWER_ROLE_LABELS[viewerRole];
-  const isReadOnlyViewer = viewerRole === 'CO_RESIDENT';
+  const isReadOnlyViewer = viewerRole !== 'PRIMARY_TENANT';
 
   return (
     <header className="w-full flex flex-col">

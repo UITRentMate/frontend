@@ -43,7 +43,11 @@ export const ContractRevisionFeedbackPanel: React.FC<ContractRevisionFeedbackPan
         placeholder="Ví dụ: Chỉ số điện đầu kỳ thực tế trên công tơ là 1.415 kWh hoặc cần bổ sung thông tin người ở cùng..."
         aria-invalid={Boolean(revisionNoteError)}
         aria-describedby={revisionNoteError ? 'contract-revision-note-error' : undefined}
-        className="w-full rounded-sm border border-border-subtle bg-surface-card focus:bg-surface-card px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+        className={`w-full rounded-sm border bg-surface-card focus:bg-surface-card px-3.5 py-2.5 text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 ${
+          revisionNoteError
+            ? 'border-danger focus:border-danger focus:ring-danger/20'
+            : 'border-border-subtle focus:border-brand-500 focus:ring-brand-500/20'
+        }`}
       />
 
       {revisionNoteError && (

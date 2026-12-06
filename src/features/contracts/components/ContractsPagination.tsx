@@ -7,7 +7,7 @@ import { buildPaginationItems, formatPaginationRange } from '../utils/validation
 import type { ContractsPaginationProps } from '../types';
 
 const NAV_BUTTON_CLASS =
-  'h-9 px-3 rounded-sm bg-canvas border border-border-subtle text-sm font-medium text-text-secondary inline-flex items-center gap-1.5 transition-colors hover:bg-surface-muted/40 disabled:text-text-disabled disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
+  'h-9 px-3 rounded-sm bg-canvas border border-border-subtle text-sm font-medium text-text-secondary inline-flex items-center gap-1.5 transition-colors hover:bg-surface-muted/40 disabled:text-text-disabled disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
 
 export const ContractsPagination: React.FC<ContractsPaginationProps> = ({
   page,

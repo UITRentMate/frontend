@@ -28,7 +28,7 @@ export const ContractConfirmationHeaderCard: React.FC<ContractConfirmationHeader
   const statusMeta = CONTRACT_CONFIRMATION_STATUS_MAP[status];
   const statusTagStyle = STATUS_TAG_STYLES[statusMeta.tone];
   const roleLabel = CONTRACT_CONFIRMATION_ROLE_LABELS[viewerRole];
-  const isReadOnlyRole = viewerRole === 'CO_RESIDENT';
+  const isReadOnlyRole = viewerRole !== 'PRIMARY_TENANT';
 
   return (
     <section

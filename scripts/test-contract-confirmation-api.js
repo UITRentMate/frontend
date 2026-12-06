@@ -115,6 +115,7 @@ const client = {
 const mockApi = await loadApi(true, 'true', client);
 assert.equal((await mockApi.getContractForConfirmation('contract-test')).id, 'contract-test');
 assert.equal((await mockApi.getContractForConfirmation('RM-CTR-002')).viewerRole, 'CO_RESIDENT');
+assert.equal((await mockApi.getContractForConfirmation('ctr-003')).room.title, 'Phòng C-104');
 assert.equal((await mockApi.acceptContractTerms(acceptPayload)).nextStatus, 'AWAITING_DEPOSIT');
 assert.equal((await mockApi.requestContractRevision(revisionPayload)).nextStatus, 'DRAFT');
 assert.equal(calls, 0);

@@ -14,7 +14,10 @@ export const ContractsEmptyState: React.FC<ContractsEmptyStateProps> = ({
 }) => {
   return (
     <div className="bg-surface-card border border-border-subtle rounded-lg p-10 text-center flex flex-col items-center gap-3 shadow-soft-xs">
-      <div className="w-12 h-12 rounded-pill bg-brand-50 text-brand-500 flex items-center justify-center">
+      <div
+        aria-hidden="true"
+        className="w-12 h-12 rounded-pill bg-brand-50 text-brand-500 flex items-center justify-center"
+      >
         <FileTextIcon className="w-6 h-6" />
       </div>
 

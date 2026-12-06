@@ -21,12 +21,13 @@ export const contractConfirmationApi = {
   getContractForConfirmation: async (contractId: string): Promise<ContractConfirmationDetail> => {
     if (useMock) {
       await new Promise((resolve) => setTimeout(resolve, 250));
-      const normalizedKey = contractId.trim().toLowerCase();
+      const cleanId = contractId.trim();
+      const normalizedKey = cleanId.toLowerCase();
       const matched =
         MOCK_CONTRACT_CONFIRMATION_BY_ID[normalizedKey] ?? MOCK_CONTRACT_CONFIRMATION_DETAIL;
       return {
         ...matched,
-        id: contractId,
+        id: cleanId || matched.id,
       };
     }
 
