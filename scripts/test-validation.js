@@ -395,6 +395,9 @@ assert(
   getRenewalIneligibleReason({ ...baseRenewalContract, daysRemaining: 90 }) !== null
 );
 assert(
+  getRenewalIneligibleReason({ ...baseRenewalContract, daysRemaining: -1 }) !== null
+);
+assert(
   getRenewalIneligibleReason({ ...baseRenewalContract, hasOverdueInvoices: true }) !== null
 );
 

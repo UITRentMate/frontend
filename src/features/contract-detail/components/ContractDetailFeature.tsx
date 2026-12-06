@@ -13,7 +13,6 @@ import {
   canConfirmPendingContract,
   canMutateContractLifecycle,
   canRequestContractTermination,
-  isWithinRenewalWindow,
 } from '../utils/validation';
 import { ContractActionsCard } from './ContractActionsCard';
 import { ContractDetailHeader } from './ContractDetailHeader';
@@ -66,17 +65,9 @@ export const ContractDetailFeature: React.FC = () => {
     }
 
     setErrorMessage(null);
-    const eligibleNow = isWithinRenewalWindow(data.daysRemaining, data.renewalWindowDays);
-    if (!eligibleNow && data.daysRemaining !== null) {
-      setActionNotice(
-        `Hợp đồng ${data.contractCode} hiện còn ${data.daysRemaining} ngày hiệu lực. Bạn có thể gửi yêu cầu gia hạn khi thời hạn còn từ ${data.renewalWindowDays} ngày trở xuống.`
-      );
-    } else {
-      setActionNotice(
-        `Luồng gửi Yêu cầu gia hạn hợp đồng cho mã ${data.contractCode} đang được tích hợp ở bước tiếp theo.`
-      );
-    }
-    scrollToTop();
+    navigate(
+      ROUTES.CONTRACT_RENEWAL_BY_ID.replace(':id', encodeURIComponent(data.id || contractId))
+    );
   };
 
   const handleRequestTermination = () => {

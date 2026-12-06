@@ -89,7 +89,11 @@ export const RenewalProposalFormCard: React.FC<RenewalProposalFormCardProps> = (
             placeholder="Nhập nội dung trao đổi thêm nếu cần (ví dụ: mong muốn giữ nguyên các điều khoản hiện tại, lịch sinh hoạt cá nhân...)..."
             aria-invalid={Boolean(noteError)}
             aria-describedby={noteError ? 'renewal-note-error' : undefined}
-            className="w-full rounded-sm border border-border-subtle bg-brand-50/70 focus:bg-surface-card p-3 text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`w-full rounded-sm border bg-brand-50/70 focus:bg-surface-card p-3 text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+              noteError
+                ? 'border-danger focus:border-danger focus:ring-danger/20'
+                : 'border-border-subtle focus:border-brand-500 focus:ring-brand-500/20'
+            }`}
           />
 
           {noteError && (
