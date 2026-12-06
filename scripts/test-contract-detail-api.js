@@ -75,6 +75,7 @@ const client = {
 const mockApi = await loadApi(true, 'true', client);
 assert.equal((await mockApi.getContractDetail('contract-test')).id, 'contract-test');
 assert.equal((await mockApi.getContractDetail('RM-CTR-002')).viewerRole, 'CO_RESIDENT');
+assert.equal((await mockApi.getContractDetail('ctr-003')).room.title, 'Phòng C-104');
 assert.equal(calls, 0);
 
 const productionApi = await loadApi(false, 'true', client);

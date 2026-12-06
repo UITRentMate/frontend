@@ -11,11 +11,12 @@ export const contractDetailApi = {
   getContractDetail: async (contractId: string): Promise<ContractDetail> => {
     if (useMock) {
       await new Promise((resolve) => setTimeout(resolve, 250));
-      const normalizedKey = contractId.trim().toLowerCase();
+      const cleanId = contractId.trim();
+      const normalizedKey = cleanId.toLowerCase();
       const matched = MOCK_CONTRACT_DETAILS_BY_ID[normalizedKey] ?? MOCK_CONTRACT_DETAIL;
       return {
         ...matched,
-        id: contractId,
+        id: cleanId || matched.id,
       };
     }
 
