@@ -107,13 +107,19 @@ export const ContractsFeature: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
-        <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
+      <div
+        role="alert"
+        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
+      >
+        <div
+          aria-hidden="true"
+          className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center"
+        >
           <AlertCircleIcon className="w-6 h-6" />
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải danh sách hợp đồng
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Đã xảy ra sự cố kết nối khi tải thông tin hợp đồng thuê phòng của bạn. Vui lòng thử lại.
         </p>
@@ -204,7 +210,13 @@ export const ContractsFeature: React.FC = () => {
           onResetFilters={handleResetFilters}
         />
       ) : (
-        <section aria-label="Danh sách hợp đồng của tôi" className="flex flex-col gap-4 py-1">
+        <section
+          aria-label="Danh sách hợp đồng của tôi"
+          aria-busy={isFetching}
+          className={`flex flex-col gap-4 py-1 transition-opacity ${
+            isFetching ? 'opacity-60' : ''
+          }`}
+        >
           {data.items.map((contract) => (
             <ContractCard
               key={contract.id}

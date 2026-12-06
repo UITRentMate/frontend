@@ -40,6 +40,7 @@ export const ContractStatusDropdown: React.FC<ContractStatusDropdownProps> = ({
 
   const focusOption = (index: number) => {
     const count = statusOptions.length;
+    if (count === 0) return;
     optionRefs.current[(index + count) % count]?.focus();
   };
 
@@ -47,10 +48,10 @@ export const ContractStatusDropdown: React.FC<ContractStatusDropdownProps> = ({
     const currentIndex = optionRefs.current.findIndex((el) => el === document.activeElement);
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      focusOption(currentIndex + 1);
+      focusOption(currentIndex === -1 ? 0 : currentIndex + 1);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      focusOption(currentIndex - 1);
+      focusOption(currentIndex === -1 ? statusOptions.length - 1 : currentIndex - 1);
     } else if (event.key === 'Home') {
       event.preventDefault();
       focusOption(0);

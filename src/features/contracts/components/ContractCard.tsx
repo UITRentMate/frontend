@@ -4,7 +4,7 @@ import locationPinIcon from '@/assets/contracts/a8e47.svg';
 import brandArrowIcon from '@/assets/contracts/0fe49.svg';
 import neutralChevronIcon from '@/assets/contracts/9aa7d.svg';
 import confirmCheckIcon from '@/assets/contracts/0d390.svg';
-import { formatCurrency } from '@/utils/formatCurrency';
+import { formatCurrency } from '@/utils';
 
 import { CONTRACT_STATUS_META, CONTRACT_VIEWER_ROLE_META } from '../constants';
 import { requiresContractTenantReview, resolveContractDepositMode } from '../utils/validation';
@@ -111,6 +111,7 @@ export const ContractCard: React.FC<ContractCardProps> = ({ contract, onSelectCo
           {requiresReview ? (
             <button
               type="button"
+              aria-label={`Kiểm tra và xác nhận hợp đồng ${contract.contractCode}`}
               onClick={() => onSelectContract(contract)}
               className="px-3.5 py-2 rounded-sm bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 shadow-soft-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             >
@@ -120,6 +121,7 @@ export const ContractCard: React.FC<ContractCardProps> = ({ contract, onSelectCo
           ) : contract.status === 'ACTIVE' ? (
             <button
               type="button"
+              aria-label={`Xem chi tiết hợp đồng ${contract.contractCode}`}
               onClick={() => onSelectContract(contract)}
               className="px-3.5 py-2 rounded-sm border border-brand-500 bg-surface-card hover:bg-brand-50 text-brand-500 text-sm font-semibold inline-flex items-center gap-1.5 shadow-soft-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             >
@@ -129,6 +131,7 @@ export const ContractCard: React.FC<ContractCardProps> = ({ contract, onSelectCo
           ) : (
             <button
               type="button"
+              aria-label={`Xem chi tiết hợp đồng ${contract.contractCode}`}
               onClick={() => onSelectContract(contract)}
               className="px-3.5 py-2 rounded-sm border border-border-subtle bg-surface-card hover:bg-canvas text-text-secondary text-sm font-semibold inline-flex items-center gap-1.5 shadow-soft-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             >
