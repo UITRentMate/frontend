@@ -82,10 +82,9 @@ export const ContractDetailFeature: React.FC = () => {
     }
 
     setErrorMessage(null);
-    setActionNotice(
-      `Luồng gửi Yêu cầu trả phòng và thanh lý cho hợp đồng ${data.contractCode} (báo trước tối thiểu ${data.terminationNoticeDays} ngày) đang được tích hợp ở bước tiếp theo.`
+    navigate(
+      ROUTES.CONTRACT_TERMINATION_BY_ID.replace(':id', encodeURIComponent(data.id || contractId))
     );
-    scrollToTop();
   };
 
   const handleConfirmContractInfo = () => {

@@ -19,12 +19,13 @@ export const contractTerminationApi = {
   getTerminationContext: async (contractId: string): Promise<ContractTerminationContext> => {
     if (useMock) {
       await new Promise((resolve) => setTimeout(resolve, 250));
-      const normalizedKey = contractId.trim().toLowerCase();
+      const cleanId = contractId.trim();
+      const normalizedKey = cleanId.toLowerCase();
       const matched =
         MOCK_CONTRACT_TERMINATION_BY_ID[normalizedKey] ?? MOCK_CONTRACT_TERMINATION_CONTEXT;
       return {
         ...matched,
-        id: contractId,
+        id: cleanId || matched.id,
       };
     }
 
@@ -71,6 +72,7 @@ export const contractTerminationApi = {
       ENDPOINTS.CONTRACT_TERMINATION.NOTICES(payload.contractId),
       {
         plannedMoveout: trimmedDate,
+        reasonCode: payload.reasonCode || undefined,
         reason: combinedReason || undefined,
       }
     );

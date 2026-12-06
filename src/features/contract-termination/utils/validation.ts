@@ -1,6 +1,7 @@
 import type { ContractTerminationContext } from '../types';
 
 export const TERMINATION_NOTE_MAX_LENGTH = 500;
+export const TERMINATION_MAX_ADVANCE_DAYS = 730;
 
 export function parseTerminationDMYDate(dateStr: string): Date | null {
   if (!dateStr) return null;
@@ -70,6 +71,16 @@ export function validatePlannedMoveoutDate(
     return 'Ngày dự kiến trả phòng không thể là ngày trong quá khứ.';
   }
 
+  const maxAllowedDate = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() + TERMINATION_MAX_ADVANCE_DAYS
+  );
+  maxAllowedDate.setHours(0, 0, 0, 0);
+  if (plannedDate.getTime() > maxAllowedDate.getTime()) {
+    return 'Ngày dự kiến trả phòng không được vượt quá 24 tháng tính từ hiện tại.';
+  }
+
   return null;
 }
 
@@ -100,7 +111,7 @@ export function isShortNoticeMoveout(
 }
 
 export function validateTerminationNote(note: string): string | null {
-  if (note.trim().length > TERMINATION_NOTE_MAX_LENGTH) {
+  if (note.length > TERMINATION_NOTE_MAX_LENGTH || note.trim().length > TERMINATION_NOTE_MAX_LENGTH) {
     return `Lời nhắn gửi chủ trọ không được vượt quá ${TERMINATION_NOTE_MAX_LENGTH} ký tự.`;
   }
   return null;

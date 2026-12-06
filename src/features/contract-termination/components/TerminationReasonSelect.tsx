@@ -30,6 +30,7 @@ export const TerminationReasonSelect: React.FC<TerminationReasonSelectProps> = (
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setIsOpen(false);
         triggerRef.current?.focus();
       }
@@ -57,9 +58,9 @@ export const TerminationReasonSelect: React.FC<TerminationReasonSelectProps> = (
         type="button"
         disabled={disabled}
         aria-haspopup="listbox"
-        aria-expanded={isOpen}
+        aria-expanded={isOpen && !disabled}
         aria-controls={isOpen && !disabled ? 'termination-reason-options' : undefined}
-        aria-labelledby="termination-reason-label"
+        aria-labelledby="termination-reason-label termination-reason-value"
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -69,7 +70,10 @@ export const TerminationReasonSelect: React.FC<TerminationReasonSelectProps> = (
         }}
         className="w-full h-11 px-4 rounded-sm border border-border-subtle bg-brand-50/70 hover:bg-brand-50 focus:bg-surface-card text-sm text-left flex items-center justify-between gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
-        <span className={selectedValue ? 'text-text-primary' : 'text-text-muted'}>
+        <span
+          id="termination-reason-value"
+          className={selectedValue ? 'text-text-primary' : 'text-text-muted'}
+        >
           {currentOption?.label}
         </span>
         <img
@@ -97,10 +101,13 @@ export const TerminationReasonSelect: React.FC<TerminationReasonSelectProps> = (
             const buttons = Array.from(
               event.currentTarget.querySelectorAll<HTMLButtonElement>('button')
             );
+            if (buttons.length === 0) return;
             const currentIndex = buttons.findIndex((button) => button === document.activeElement);
             const nextIndex = event.key === 'Home' ? 0
               : event.key === 'End' ? buttons.length - 1
-              : (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
+              : currentIndex === -1
+                ? (event.key === 'ArrowDown' ? 0 : buttons.length - 1)
+                : (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length;
             buttons[nextIndex]?.focus();
           }}
           className="absolute left-0 right-0 top-full mt-1 z-20 bg-surface-card border border-border-subtle rounded-sm shadow-soft-md py-1 max-h-60 overflow-auto"
@@ -113,6 +120,7 @@ export const TerminationReasonSelect: React.FC<TerminationReasonSelectProps> = (
                   type="button"
                   role="option"
                   aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => {
                     onSelect(option.value);
                     setIsOpen(false);

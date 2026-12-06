@@ -10,8 +10,8 @@ import type { ContractTerminationBreadcrumbHeaderProps } from '../types';
 
 export const ContractTerminationBreadcrumbHeader: React.FC<
   ContractTerminationBreadcrumbHeaderProps
-> = ({ contractId }) => {
-  const contractDetailPath = ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', contractId);
+> = ({ contractId, contractCode }) => {
+  const contractDetailPath = ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(contractId));
 
   return (
     <header className="w-full flex flex-col gap-4">
@@ -35,7 +35,7 @@ export const ContractTerminationBreadcrumbHeader: React.FC<
             to={contractDetailPath}
             className="text-text-secondary hover:text-brand-500 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
-            Chi tiết hợp đồng
+            {contractCode ? `Chi tiết hợp đồng ${contractCode}` : 'Chi tiết hợp đồng'}
           </Link>
           <img src={chevronBreadcrumbSvg} alt="" aria-hidden="true" className="shrink-0" />
           <span aria-current="page" className="font-semibold text-text-primary">

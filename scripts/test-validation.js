@@ -427,6 +427,10 @@ assert.strictEqual(
   validatePlannedMoveoutDate('30/09/2027', fixedToday),
   'Ngày dự kiến trả phòng không thể là ngày trong quá khứ.'
 );
+assert.strictEqual(
+  validatePlannedMoveoutDate('31/12/9999', fixedToday),
+  'Ngày dự kiến trả phòng không được vượt quá 24 tháng tính từ hiện tại.'
+);
 assert.strictEqual(validatePlannedMoveoutDate('15/10/2027', fixedToday), null);
 assert.strictEqual(isShortNoticeMoveout('15/10/2027', 30, fixedToday), true);
 assert.strictEqual(isShortNoticeMoveout('31/10/2027', 30, fixedToday), false);

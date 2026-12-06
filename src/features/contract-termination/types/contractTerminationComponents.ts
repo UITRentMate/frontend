@@ -7,6 +7,7 @@ import type {
 
 export interface ContractTerminationBreadcrumbHeaderProps {
   contractId: string;
+  contractCode?: string;
 }
 
 export interface TerminationContractSummaryCardProps {

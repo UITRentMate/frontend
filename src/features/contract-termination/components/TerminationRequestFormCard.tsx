@@ -23,9 +23,12 @@ export const TerminationRequestFormCard: React.FC<TerminationRequestFormCardProp
 
   return (
     <section
-      aria-label="Biểu mẫu gửi yêu cầu trả phòng"
+      aria-labelledby="termination-form-heading"
       className="bg-surface-card border border-border-subtle rounded-lg p-5 sm:p-6 shadow-soft-xs flex flex-col gap-5"
     >
+      <h2 id="termination-form-heading" className="sr-only">
+        Biểu mẫu gửi yêu cầu trả phòng
+      </h2>
       <div className="bg-info-soft border border-info-border rounded-sm p-3.5 flex items-start gap-2.5">
         <img src={noticeRuleInfoSvg} alt="" aria-hidden="true" className="shrink-0 mt-0.5" />
         <div className="flex flex-col gap-0.5">
@@ -83,7 +86,11 @@ export const TerminationRequestFormCard: React.FC<TerminationRequestFormCardProp
             placeholder="Nhập nội dung trao đổi thêm về lịch hẹn kiểm tra phòng hoặc bàn giao chìa khóa..."
             aria-invalid={Boolean(noteError)}
             aria-describedby={noteError ? 'termination-note-error' : undefined}
-            className="w-full rounded-sm border border-border-subtle bg-brand-50/70 focus:bg-surface-card p-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`w-full rounded-sm border bg-brand-50/70 focus:bg-surface-card p-3 text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+              noteError
+                ? 'border-danger focus:border-danger focus:ring-danger/20'
+                : 'border-border-subtle focus:border-brand-500 focus:ring-brand-500/20'
+            }`}
           />
 
           {noteError && (

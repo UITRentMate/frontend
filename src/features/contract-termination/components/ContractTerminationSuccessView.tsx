@@ -14,7 +14,9 @@ export const ContractTerminationSuccessView: React.FC<ContractTerminationSuccess
   contract,
   onReviewContract,
 }) => {
-  const contractDetailPath = ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', contract.id);
+  const contractDetailPath = contract.id
+    ? ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(contract.id))
+    : ROUTES.CONTRACTS;
 
   return (
     <section

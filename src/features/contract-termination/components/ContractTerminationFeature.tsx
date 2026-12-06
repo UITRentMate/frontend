@@ -73,7 +73,10 @@ export const ContractTerminationFeature: React.FC = () => {
 
   const handlePlannedMoveoutChange = (value: string) => {
     setPlannedMoveout(value);
-    if (hasTouchedDate || dateError) {
+    const trimmed = value.trim();
+    const shouldValidateImmediately =
+      trimmed.length > 0 && (!/^[\d/]+$/.test(trimmed) || trimmed.length >= 10);
+    if (hasTouchedDate || dateError || shouldValidateImmediately) {
       setDateError(validatePlannedMoveoutDate(value, referenceToday));
     }
   };
@@ -135,7 +138,6 @@ export const ContractTerminationFeature: React.FC = () => {
       },
       {
         onSuccess: () => {
-          submissionLocked.current = false;
           setIsInspectingOriginal(false);
           scrollToTop();
         },
@@ -160,15 +162,18 @@ export const ContractTerminationFeature: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
+      <div
+        role="alert"
+        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
+      >
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
           <span aria-hidden="true">
             <AlertCircleIcon className="w-6 h-6" />
           </span>
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải thông tin hợp đồng
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Hợp đồng này không tồn tại, bạn không có quyền thao tác hoặc kết nối máy chủ tạm thời gián
           đoạn.
@@ -202,7 +207,7 @@ export const ContractTerminationFeature: React.FC = () => {
   const resolvedTenantName =
     data.viewerRole === 'PRIMARY_TENANT'
       ? user?.name || data.primaryTenant.name || 'Thành viên RentMate'
-      : data.primaryTenant.name;
+      : data.primaryTenant.name || 'Thành viên RentMate';
   const earliestStandardDate = addDaysToDMY(referenceToday, data.minimumNoticeDays);
   const ineligibleReason = getTerminationIneligibleReason(data);
   const isShortNoticeWarning = isShortNoticeMoveout(
@@ -217,7 +222,10 @@ export const ContractTerminationFeature: React.FC = () => {
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col gap-6">
-      <ContractTerminationBreadcrumbHeader contractId={data.id || contractId} />
+      <ContractTerminationBreadcrumbHeader
+        contractId={data.id || contractId}
+        contractCode={data.contractCode}
+      />
 
       {isError && (
         <div

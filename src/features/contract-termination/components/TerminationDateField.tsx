@@ -42,7 +42,11 @@ export const TerminationDateField: React.FC<TerminationDateFieldProps> = ({
           placeholder={`Ví dụ: ${earliestStandardDate}`}
           aria-invalid={Boolean(dateError)}
           aria-describedby={dateError ? 'planned-moveout-error' : 'planned-moveout-hint'}
-          className="w-full h-11 pl-11 pr-4 rounded-sm border border-border-subtle bg-brand-50/70 focus:bg-surface-card text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 disabled:opacity-60 disabled:cursor-not-allowed"
+          className={`w-full h-11 pl-11 pr-4 rounded-sm border bg-brand-50/70 focus:bg-surface-card text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed ${
+            dateError
+              ? 'border-danger focus:border-danger focus:ring-danger/20'
+              : 'border-border-subtle focus:border-brand-500 focus:ring-brand-500/20'
+          }`}
         />
       </div>
 
@@ -65,7 +69,7 @@ export const TerminationDateField: React.FC<TerminationDateFieldProps> = ({
         <div id="planned-moveout-hint" className="flex items-start gap-1.5 pt-0.5">
           <img src={ruleCheckCircleSvg} alt="" aria-hidden="true" className="shrink-0 mt-0.5" />
           <p className="text-xs text-text-secondary leading-relaxed">
-            Ngày trả phòng phải cách ngày gửi yêu cầu tối thiểu {minimumNoticeDays} ngày để chủ trọ
+            Ngày trả phòng nên cách ngày gửi yêu cầu tối thiểu {minimumNoticeDays} ngày để chủ trọ
             kịp đối soát và chuẩn bị bàn giao.
           </p>
         </div>
@@ -74,8 +78,8 @@ export const TerminationDateField: React.FC<TerminationDateFieldProps> = ({
       <div className="bg-brand-50/80 rounded-xs px-2.5 py-1.5 inline-flex flex-wrap items-center gap-1.5 w-fit">
         <img src={earliestDateClockSvg} alt="" aria-hidden="true" className="shrink-0" />
         <span className="text-xs font-semibold text-brand-800">
-          Ngày tạo yêu cầu: {todayFormatted} • Ngày trả phòng hợp lệ sớm nhất:{' '}
-          {earliestStandardDate}
+          Ngày tạo yêu cầu: {todayFormatted} • Mốc trả phòng tiêu chuẩn (đủ {minimumNoticeDays}{' '}
+          ngày): {earliestStandardDate}
         </span>
       </div>
     </div>
