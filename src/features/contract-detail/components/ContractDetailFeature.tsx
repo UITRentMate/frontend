@@ -12,6 +12,7 @@ import { useContractDetail } from '../hooks';
 import {
   canConfirmPendingContract,
   canMutateContractLifecycle,
+  canRequestContractTermination,
   isWithinRenewalWindow,
 } from '../utils/validation';
 import { ContractActionsCard } from './ContractActionsCard';
@@ -80,9 +81,11 @@ export const ContractDetailFeature: React.FC = () => {
 
   const handleRequestTermination = () => {
     if (!data) return;
-    if (!canMutateContractLifecycle(data.viewerRole, data.status)) {
+    if (!canRequestContractTermination(data.viewerRole, data.status)) {
       setActionNotice(null);
-      setErrorMessage('Chỉ chủ hợp đồng chính của hợp đồng đang hiệu lực mới có thể gửi yêu cầu trả phòng.');
+      setErrorMessage(
+        'Chỉ chủ hợp đồng chính của hợp đồng đang hiệu lực hoặc vừa hết hạn mới có thể gửi yêu cầu trả phòng.'
+      );
       scrollToTop();
       return;
     }
@@ -113,15 +116,18 @@ export const ContractDetailFeature: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
+      <div
+        role="alert"
+        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
+      >
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
           <span aria-hidden="true">
             <AlertCircleIcon className="w-6 h-6" />
           </span>
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải chi tiết hợp đồng
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Hợp đồng này không tồn tại, bạn không thuộc danh sách lưu trú hợp lệ hoặc kết nối tạm thời
           gián đoạn.
@@ -158,7 +164,10 @@ export const ContractDetailFeature: React.FC = () => {
           ...data.primaryTenant,
           name: user?.name || data.primaryTenant.name || 'Thành viên RentMate',
         }
-      : data.primaryTenant;
+      : {
+          ...data.primaryTenant,
+          name: data.primaryTenant.name || 'Thành viên RentMate',
+        };
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col gap-6">

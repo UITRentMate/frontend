@@ -1,1 +1,14 @@
 /// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_API_BASE_URL?: string;
+  readonly VITE_CONTRACTS_MOCK?: string;
+  readonly VITE_CONTRACT_DETAIL_MOCK?: string;
+  readonly VITE_CONTRACT_CONFIRMATION_MOCK?: string;
+  readonly VITE_CONTRACT_RENEWAL_MOCK?: string;
+  readonly VITE_CONTRACT_TERMINATION_MOCK?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}

@@ -81,7 +81,7 @@ export const CONTRACT_VIEWER_ROLE_META: Record<ContractViewerRole, ContractRoleB
     badgeClassName: 'bg-canvas border border-border-subtle text-text-secondary',
   },
   LANDLORD: {
-    label: 'Chủ nhà trọ',
+    label: 'Chủ trọ',
     badgeClassName: 'bg-brand-50 text-brand-700',
   },
 };

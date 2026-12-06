@@ -8,6 +8,7 @@ import contractActionsSvg from '@/assets/contract-detail/contract-actions.svg';
 import {
   canConfirmPendingContract,
   canMutateContractLifecycle,
+  canRequestContractTermination,
 } from '../utils/validation';
 import type { ContractActionsCardProps } from '../types';
 
@@ -18,6 +19,7 @@ export const ContractActionsCard: React.FC<ContractActionsCardProps> = ({
   onConfirmContractInfo,
 }) => {
   const canMutateLifecycle = canMutateContractLifecycle(contract.viewerRole, contract.status);
+  const canTerminate = canRequestContractTermination(contract.viewerRole, contract.status);
   const canConfirmInfo = canConfirmPendingContract(contract.viewerRole, contract.status);
   const isCoResident = contract.viewerRole === 'CO_RESIDENT';
 
@@ -88,7 +90,7 @@ export const ContractActionsCard: React.FC<ContractActionsCardProps> = ({
         <div className="flex flex-col gap-1.5">
           <button
             type="button"
-            disabled={!canMutateLifecycle}
+            disabled={!canTerminate}
             onClick={onRequestTermination}
             className="w-full h-11 rounded-sm bg-surface-card hover:bg-brand-50 disabled:opacity-50 disabled:cursor-not-allowed border border-border-subtle text-text-primary text-sm font-semibold px-5 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >

@@ -9,7 +9,7 @@ import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { useContracts } from '../hooks';
 import { CONTRACTS_PAGE_SIZE, CONTRACT_STATUS_FILTER_OPTIONS } from '../constants';
-import { normalizeContractSearch, requiresContractTenantReview } from '../utils/validation';
+import { normalizeContractSearch } from '../utils/validation';
 import { ContractsBreadcrumbHeader } from './ContractsBreadcrumbHeader';
 import { ContractsFilterBar } from './ContractsFilterBar';
 import { ContractCard } from './ContractCard';
@@ -25,7 +25,6 @@ export const ContractsFeature: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ContractFilterStatus>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const nextSearch = normalizeContractSearch(searchInput);
@@ -56,13 +55,11 @@ export const ContractsFeature: React.FC = () => {
 
   const handleSearchChange = (value: string) => {
     setSearchInput(value);
-    setActionNotice(null);
   };
 
   const handleStatusChange = (nextStatus: ContractFilterStatus) => {
     setStatusFilter(nextStatus);
     setCurrentPage(1);
-    setActionNotice(null);
   };
 
   const handleResetFilters = () => {
@@ -70,7 +67,6 @@ export const ContractsFeature: React.FC = () => {
     setDebouncedSearch('');
     setStatusFilter('ALL');
     setCurrentPage(1);
-    setActionNotice(null);
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -84,17 +80,7 @@ export const ContractsFeature: React.FC = () => {
   };
 
   const handleSelectContract = (contract: ContractListItem) => {
-    const requiresReview = requiresContractTenantReview(contract);
-    const targetScreenName = requiresReview
-      ? 'Xác nhận thông tin hợp đồng'
-      : 'Chi tiết hợp đồng';
-
-    setActionNotice(
-      `Trang ${targetScreenName} cho mã ${contract.contractCode} (${contract.roomTitle}) đang được hoàn thiện ở bước tích hợp tiếp theo.`
-    );
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    navigate(ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(contract.id)));
   };
 
   if (isLoading && !data) {
@@ -107,13 +93,19 @@ export const ContractsFeature: React.FC = () => {
 
   if (!data) {
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
-        <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
+      <div
+        role="alert"
+        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
+      >
+        <div
+          aria-hidden="true"
+          className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center"
+        >
           <AlertCircleIcon className="w-6 h-6" />
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
           Không thể tải danh sách hợp đồng
-        </h2>
+        </h1>
         <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
           Đã xảy ra sự cố kết nối khi tải thông tin hợp đồng thuê phòng của bạn. Vui lòng thử lại.
         </p>
@@ -170,24 +162,6 @@ export const ContractsFeature: React.FC = () => {
         </div>
       )}
 
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-brand-50 border border-brand-200 rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <span>{actionNotice}</span>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-700 hover:text-brand-900 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
       <ContractsFilterBar
         searchQuery={searchInput}
         statusFilter={statusFilter}
@@ -204,7 +178,13 @@ export const ContractsFeature: React.FC = () => {
           onResetFilters={handleResetFilters}
         />
       ) : (
-        <section aria-label="Danh sách hợp đồng của tôi" className="flex flex-col gap-4 py-1">
+        <section
+          aria-label="Danh sách hợp đồng của tôi"
+          aria-busy={isFetching}
+          className={`flex flex-col gap-4 py-1 transition-opacity ${
+            isFetching ? 'opacity-60' : ''
+          }`}
+        >
           {data.items.map((contract) => (
             <ContractCard
               key={contract.id}
