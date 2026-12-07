@@ -27,6 +27,7 @@ export interface InvoiceListItem {
   contractCode: string;
   roomId: string;
   roomTitle: string;
+  roomShortLabel?: string;
   viewerRole: InvoiceViewerRole;
   status: InvoiceStatus;
   totalAmount: number;
@@ -64,6 +65,8 @@ export interface InvoiceStatusVisualMeta {
   leftBorderClass: string;
   pillClassName: string;
   remainingAmountClass: string;
+  timelineIconSrc: string;
+  badgeIconSrc: string;
 }
 
 export type InvoicePaginationEntry =

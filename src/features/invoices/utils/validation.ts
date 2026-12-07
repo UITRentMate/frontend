@@ -84,7 +84,7 @@ export function extractInvoiceFilterCatalog(invoices: readonly InvoiceListItem[]
         contractId: item.contractId,
         contractCode: item.contractCode,
         roomId: item.roomId,
-        roomLabel: `${item.roomTitle} (${item.contractCode})`,
+        roomLabel: `${item.roomShortLabel || item.roomTitle} (${item.contractCode})`,
       });
     }
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(item.billingMonth.trim())) {
@@ -123,7 +123,7 @@ export function filterAndPaginateInvoices(
     }
     if (normalizedKeyword) {
       const searchable =
-        `${item.invoiceCode} ${item.roomTitle} ${item.contractCode}`.toLowerCase();
+        `${item.invoiceCode} ${item.roomTitle} ${item.roomShortLabel || ''} ${item.contractCode}`.toLowerCase();
       if (!searchable.includes(normalizedKeyword)) {
         return false;
       }

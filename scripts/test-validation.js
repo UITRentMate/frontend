@@ -478,6 +478,7 @@ for (const summary of MOCK_INVOICES) {
   const detail = MOCK_INVOICE_DETAILS_BY_ID[summary.id];
   assert(detail, `Missing MOCK_INVOICE_DETAILS_BY_ID entry for ${summary.id}`);
   assert.strictEqual(detail.invoiceCode, summary.invoiceCode);
+  assert.strictEqual(detail.roomTitle, summary.roomTitle);
   assert.strictEqual(detail.status, summary.status);
   assert.strictEqual(detail.viewerRole, summary.viewerRole);
   assert.strictEqual(detail.totalAmount, summary.totalAmount);

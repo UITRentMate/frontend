@@ -72,7 +72,7 @@ export const InvoicesFeature: React.FC = () => {
           seen.add(item.contractId);
           base.push({
             value: item.contractId,
-            label: `${item.roomTitle} (${item.contractCode})`,
+            label: `${item.roomShortLabel || item.roomTitle} (${item.contractCode})`,
           });
         }
       }
@@ -209,7 +209,7 @@ export const InvoicesFeature: React.FC = () => {
   }
 
   return (
-    <div className="w-full flex flex-col gap-5">
+    <div className="w-full flex flex-col gap-6">
       <InvoicesBreadcrumbHeader onOpenPaymentHistory={handleOpenPaymentHistory} />
 
       {isError && (
