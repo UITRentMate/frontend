@@ -1,5 +1,6 @@
 import React from 'react';
 
+import dropdownChevronSvg from '@/assets/invoices/dropdown-chevron.svg';
 import filterResetSvg from '@/assets/payment-history/filter-reset.svg';
 import searchSvg from '@/assets/payment-history/search.svg';
 
@@ -46,7 +47,7 @@ export const PaymentHistoryFilterBar: React.FC<PaymentHistoryFilterBarProps> = (
       </div>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="sm:min-w-[160px]">
+        <div className="relative sm:min-w-[160px]">
           <label htmlFor="payment-history-period-filter" className="sr-only">
             Lọc theo kỳ thanh toán
           </label>
@@ -54,7 +55,7 @@ export const PaymentHistoryFilterBar: React.FC<PaymentHistoryFilterBarProps> = (
             id="payment-history-period-filter"
             value={periodFilter}
             onChange={(e) => onPeriodChange(e.target.value)}
-            className="w-full h-11 appearance-none py-2.5 pl-4 pr-7 leading-5 rounded-sm bg-surface-card border border-brand-200 text-sm text-text-primary cursor-pointer transition-colors focus:bg-surface-card focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20"
+            className="w-full h-11 appearance-none py-2.5 pl-4 pr-9 leading-5 rounded-sm bg-surface-card border border-brand-200 text-sm text-text-primary cursor-pointer transition-colors focus:bg-surface-card focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20"
           >
             {periodOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -62,9 +63,15 @@ export const PaymentHistoryFilterBar: React.FC<PaymentHistoryFilterBarProps> = (
               </option>
             ))}
           </select>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center"
+          >
+            <img src={dropdownChevronSvg} alt="" className="block shrink-0" />
+          </span>
         </div>
 
-        <div className="sm:min-w-[170px]">
+        <div className="relative sm:min-w-[170px]">
           <label htmlFor="payment-history-status-filter" className="sr-only">
             Lọc theo kết quả xác nhận
           </label>
@@ -72,7 +79,7 @@ export const PaymentHistoryFilterBar: React.FC<PaymentHistoryFilterBarProps> = (
             id="payment-history-status-filter"
             value={statusFilter}
             onChange={(e) => onStatusChange(e.target.value as PaymentHistoryFilterStatus)}
-            className="w-full h-11 appearance-none py-2.5 pl-4 pr-7 leading-5 rounded-sm bg-surface-card border border-brand-200 text-sm text-text-primary cursor-pointer transition-colors focus:bg-surface-card focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20"
+            className="w-full h-11 appearance-none py-2.5 pl-4 pr-9 leading-5 rounded-sm bg-surface-card border border-brand-200 text-sm text-text-primary cursor-pointer transition-colors focus:bg-surface-card focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20"
           >
             {statusOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -80,6 +87,12 @@ export const PaymentHistoryFilterBar: React.FC<PaymentHistoryFilterBarProps> = (
               </option>
             ))}
           </select>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center"
+          >
+            <img src={dropdownChevronSvg} alt="" className="block shrink-0" />
+          </span>
         </div>
 
         <button
