@@ -47,6 +47,14 @@ import {
 } from '../src/features/contracts/utils/validation.ts';
 import { MOCK_CONTRACTS } from '../src/features/contracts/services/mockData.ts';
 
+import {
+  canActOnContractConfirmation,
+  validateContractConfirmationCheck,
+  validateContractRevisionNote,
+  formatOccupantCountLabel,
+  formatConfirmationMeterReading,
+} from '../src/features/contract-confirmation/utils/validation.ts';
+
 console.log(
   '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail & Deposit Payment validation unit tests...'
 );
@@ -277,6 +285,37 @@ assert.strictEqual(describePages(buildPaginationItems(20, 20)), '1 … 19 20');
 assert.strictEqual(describePages(buildPaginationItems(99, 20)), '1 … 19 20');
 assert(buildPaginationItems(10, 100).length <= 7, 'Compact pagination must stay short for many pages');
 
+// 10. Contract Confirmation validation tests
+assert.strictEqual(canActOnContractConfirmation('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
+assert.strictEqual(canActOnContractConfirmation('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
+assert.strictEqual(canActOnContractConfirmation('PRIMARY_TENANT', 'ACTIVE'), false);
+assert.strictEqual(
+  validateContractConfirmationCheck(false),
+  'Vui lòng tích xác nhận bạn đã kiểm tra thông tin hợp đồng và chỉ số ban đầu.'
+);
+assert.strictEqual(validateContractConfirmationCheck(true), null);
+assert.strictEqual(
+  validateContractRevisionNote('   '),
+  'Vui lòng nhập nội dung thông tin chưa chính xác cần chủ trọ chỉnh sửa.'
+);
+assert.strictEqual(
+  validateContractRevisionNote('Ngắn quá'),
+  'Nội dung phản hồi cần tối thiểu 10 ký tự để chủ trọ dễ dàng đối chiếu.'
+);
+assert.strictEqual(
+  validateContractRevisionNote('a'.repeat(501)),
+  'Nội dung phản hồi không được vượt quá 500 ký tự.'
+);
+assert.strictEqual(
+  validateContractRevisionNote('Chỉ số điện đầu kỳ thực tế trên công tơ là 1.415 kWh.'),
+  null
+);
+assert.strictEqual(formatOccupantCountLabel(2), '02 người');
+assert.strictEqual(formatOccupantCountLabel(12), '12 người');
+assert.strictEqual(formatOccupantCountLabel(0), '01 người');
+assert.strictEqual(formatConfirmationMeterReading(1420), '1.420');
+assert.strictEqual(formatConfirmationMeterReading(-5), '0');
+
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
@@ -285,3 +324,5 @@ await import('./test-deposit-payment-api.js');
 await import('./test-contract-detail-api.js');
 
 await import('./test-contracts-api.js');
+
+await import('./test-contract-confirmation-api.js');

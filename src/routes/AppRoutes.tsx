@@ -33,6 +33,10 @@ const ContractDetailPage = lazy(() => import('@/pages/contract-detail/ContractDe
 
 const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
 
+const ContractConfirmationPage = lazy(
+  () => import('@/pages/contract-confirmation/ContractConfirmationPage')
+);
+
 const authRouteFallback = <Loading message="Đang tải trang..." fullScreen />;
 
 export const router = createBrowserRouter([
@@ -174,6 +178,22 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
                 <DepositPaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-confirmation',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/confirm',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
               </Suspense>
             ),
           },

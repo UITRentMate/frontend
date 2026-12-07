@@ -100,10 +100,9 @@ export const ContractDetailFeature: React.FC = () => {
   const handleConfirmContractInfo = () => {
     if (!data || !canConfirmPendingContract(data.viewerRole, data.status)) return;
     setErrorMessage(null);
-    setActionNotice(
-      `Màn hình Xác nhận thông tin hợp đồng cho mã ${data.contractCode} đang được tích hợp ở bước tiếp theo.`
+    navigate(
+      ROUTES.CONTRACT_CONFIRMATION_BY_ID.replace(':id', encodeURIComponent(data.id || contractId))
     );
-    scrollToTop();
   };
 
   if (isLoading && !data) {
