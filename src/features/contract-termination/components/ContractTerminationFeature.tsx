@@ -66,7 +66,7 @@ export const ContractTerminationFeature: React.FC = () => {
     const targetContractId = data?.id || contractId;
     navigate(
       targetContractId
-        ? ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', targetContractId)
+        ? ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(targetContractId))
         : ROUTES.CONTRACTS
     );
   };

@@ -5,6 +5,8 @@ import noticeRuleInfoSvg from '@/assets/contract-termination/notice-rule-info.sv
 import sendPaperPlaneSvg from '@/assets/contract-termination/send-paper-plane.svg';
 import warningAmberSvg from '@/assets/contract-termination/warning-amber.svg';
 
+import Button from '@/components/ui/Button';
+
 import { TERMINATION_NOTE_MAX_LENGTH } from '../utils/validation';
 import { LiquidationProgressTracker } from './LiquidationProgressTracker';
 import { TerminationDateField } from './TerminationDateField';
@@ -129,14 +131,19 @@ export const TerminationRequestFormCard: React.FC<TerminationRequestFormCardProp
             <span>Quay lại</span>
           </button>
 
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
+            isLoading={isSubmitting}
             disabled={!canSubmit || isSubmitting}
-            className="h-11 px-8 rounded-sm bg-brand-500 hover:bg-brand-600 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold text-white inline-flex items-center justify-center gap-2 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            className="h-11 px-8 gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
-            <img src={sendPaperPlaneSvg} alt="" aria-hidden="true" className="shrink-0" />
+            {!isSubmitting && (
+              <img src={sendPaperPlaneSvg} alt="" aria-hidden="true" className="shrink-0" />
+            )}
             <span>{isSubmitting ? 'Đang gửi thông báo...' : 'Gửi yêu cầu trả phòng'}</span>
-          </button>
+          </Button>
         </div>
       </form>
     </section>
