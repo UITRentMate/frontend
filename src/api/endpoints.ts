@@ -43,6 +43,10 @@ export const ENDPOINTS = {
     LIST: '/contracts',
     DETAIL: (contractId: string) => `/contracts/${contractId}`,
   },
+  INVOICES: {
+    LIST: '/invoices',
+    DETAIL: (invoiceId: string) => `/invoices/${encodeURIComponent(invoiceId)}`,
+  },
   CONTRACT_CONFIRMATION: {
     DETAIL: (contractId: string) => `/contracts/${contractId}`,
     ACCEPT: (contractId: string) => `/contracts/${contractId}/accept`,
