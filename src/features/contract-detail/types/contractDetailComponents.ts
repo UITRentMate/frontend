@@ -20,20 +20,18 @@ export interface ContractDetailHeaderProps {
 }
 
 export interface ContractStakeholdersSectionProps {
+  contractId: string;
   room: ContractRoomSummary;
   landlord: ContractLandlordParty;
   primaryTenant: ContractPrimaryTenantParty;
   coResidents: ContractCoResidentMember[];
-  isCoResidentsExpanded: boolean;
-  onToggleCoResidents: () => void;
   onMessageLandlord: () => void;
 }
 
 export interface ContractCoResidentsRowProps {
+  contractId: string;
   room: ContractRoomSummary;
   coResidents: ContractCoResidentMember[];
-  isExpanded: boolean;
-  onToggle: () => void;
 }
 
 export interface ContractLeaseClausesSectionProps {

@@ -76,13 +76,16 @@ export const InvoicesFeature: React.FC = () => {
           });
         }
       }
-      return base;
+    } else {
+      for (const c of data.availableContracts) {
+        base.push({ value: c.contractId, label: c.roomLabel });
+      }
     }
-    for (const c of data.availableContracts) {
-      base.push({ value: c.contractId, label: c.roomLabel });
+    if (contractFilter !== 'ALL' && !base.some((opt) => opt.value === contractFilter)) {
+      base.push({ value: contractFilter, label: contractFilter });
     }
     return base;
-  }, [data?.availableContracts, data?.items]);
+  }, [data?.availableContracts, data?.items, contractFilter]);
 
   const billingMonthOptions = useMemo<readonly InvoiceFilterOption[]>(() => {
     const base: InvoiceFilterOption[] = [{ value: 'ALL', label: 'Tất cả các kỳ' }];
@@ -95,8 +98,14 @@ export const InvoicesFeature: React.FC = () => {
     for (const month of months) {
       base.push({ value: month, label: formatBillingMonthLabel(month) });
     }
+    if (billingMonthFilter !== 'ALL' && !base.some((opt) => opt.value === billingMonthFilter)) {
+      base.push({
+        value: billingMonthFilter,
+        label: formatBillingMonthLabel(billingMonthFilter),
+      });
+    }
     return base;
-  }, [data?.availableBillingMonths, data?.items]);
+  }, [data?.availableBillingMonths, data?.items, billingMonthFilter]);
 
   const hasActiveFilters =
     Boolean(searchInput.trim()) ||

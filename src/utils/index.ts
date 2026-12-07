@@ -5,3 +5,4 @@ export * from './validators';
 export * from './formatCurrency';
 export * from './invoiceFormatters';
 export { default as formatCurrency } from './formatCurrency';
+export * from './coResidentFormatters';

@@ -158,4 +158,44 @@ assert.deepEqual(lastParams, {
   search: 'INV-202612',
 });
 
+// Regression test for PR #20 review note: filter catalog must not shrink when backend omits availableContracts/availableBillingMonths
+const unfilteredServerSnapshot = {
+  items: MOCK_INVOICES,
+  availableContracts: undefined,
+  availableBillingMonths: undefined,
+};
+const filteredNarrowSnapshot = {
+  items: [MOCK_INVOICES[4]], // only rm-ctr-002 (2026-12)
+  availableContracts: undefined,
+  availableBillingMonths: undefined,
+};
+const emptyFilteredSnapshot = {
+  items: [],
+  availableContracts: undefined,
+  availableBillingMonths: undefined,
+};
+
+const mergedWhenFiltered = validationModule.mergeInvoiceFilterCatalog([
+  unfilteredServerSnapshot,
+  filteredNarrowSnapshot,
+]);
+assert.equal(mergedWhenFiltered.availableContracts.length, 2);
+assert.deepEqual(
+  mergedWhenFiltered.availableContracts.map((c) => c.contractId),
+  ['rm-ctr-001', 'rm-ctr-002']
+);
+assert.deepEqual(mergedWhenFiltered.availableBillingMonths, [
+  '2026-12',
+  '2026-11',
+  '2026-10',
+  '2026-09',
+]);
+
+const mergedWhenEmpty = validationModule.mergeInvoiceFilterCatalog([
+  unfilteredServerSnapshot,
+  emptyFilteredSnapshot,
+]);
+assert.equal(mergedWhenEmpty.availableContracts.length, 2);
+assert.equal(mergedWhenEmpty.availableBillingMonths.length, 4);
+
 console.log('Invoices API regression tests passed.');

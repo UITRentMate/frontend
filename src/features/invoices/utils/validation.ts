@@ -99,6 +99,52 @@ export function extractInvoiceFilterCatalog(invoices: readonly InvoiceListItem[]
   };
 }
 
+export function mergeInvoiceFilterCatalog(
+  sources: readonly (
+    | Pick<InvoiceListResponse, 'items' | 'availableContracts' | 'availableBillingMonths'>
+    | null
+    | undefined
+  )[]
+): {
+  availableContracts: InvoiceContractFilterOption[];
+  availableBillingMonths: string[];
+} {
+  const contractMap = new Map<string, InvoiceContractFilterOption>();
+  const monthSet = new Set<string>();
+
+  for (const source of sources) {
+    if (!source) continue;
+
+    for (const contract of source.availableContracts || []) {
+      if (contract.contractId && !contractMap.has(contract.contractId)) {
+        contractMap.set(contract.contractId, contract);
+      }
+    }
+
+    for (const month of source.availableBillingMonths || []) {
+      const trimmed = month.trim();
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(trimmed)) {
+        monthSet.add(trimmed);
+      }
+    }
+
+    const extracted = extractInvoiceFilterCatalog(source.items || []);
+    for (const contract of extracted.availableContracts) {
+      if (!contractMap.has(contract.contractId)) {
+        contractMap.set(contract.contractId, contract);
+      }
+    }
+    for (const month of extracted.availableBillingMonths) {
+      monthSet.add(month);
+    }
+  }
+
+  return {
+    availableContracts: Array.from(contractMap.values()),
+    availableBillingMonths: Array.from(monthSet).sort((a, b) => b.localeCompare(a)),
+  };
+}
+
 export function filterAndPaginateInvoices(
   invoices: readonly InvoiceListItem[],
   params: InvoiceListQueryParams = {}

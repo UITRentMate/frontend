@@ -10,6 +10,8 @@ interface ImportMetaEnv {
   readonly VITE_CONTRACT_CONFIRMATION_MOCK?: string;
   readonly VITE_CONTRACT_RENEWAL_MOCK?: string;
   readonly VITE_CONTRACT_TERMINATION_MOCK?: string;
+  readonly VITE_CO_RESIDENTS_MOCK?: string;
+  readonly VITE_CO_RESIDENT_DETAIL_MOCK?: string;
 }
 
 interface ImportMeta {
