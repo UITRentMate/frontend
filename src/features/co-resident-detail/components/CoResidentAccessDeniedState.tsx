@@ -32,9 +32,9 @@ export const CoResidentAccessDeniedState: React.FC<CoResidentAccessDeniedStatePr
         </span>
       </div>
 
-      <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+      <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
         Hồ sơ không có quyền truy cập
-      </h1>
+      </h2>
 
       <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
         Bạn không thuộc danh sách lưu trú hợp lệ của hợp đồng này hoặc không có quyền xem thông tin
