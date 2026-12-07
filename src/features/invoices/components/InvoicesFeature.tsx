@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { ROUTES } from '@/routes/paths';
-import { formatBillingMonthLabel, formatCurrency } from '@/utils';
+import { formatBillingMonthLabel } from '@/utils';
 
 import Button from '@/components/ui/Button';
 import { AlertCircleIcon } from '@/components/ui/icons';
@@ -153,11 +153,8 @@ export const InvoicesFeature: React.FC = () => {
     }
 
     setErrorMessage(null);
-    /* shortcut: status banner until FE-15-P2 (/invoices/:id/pay) route is merged */
-    setActionNotice(
-      `Cổng nộp chứng từ chuyển khoản cho hóa đơn ${invoice.invoiceCode} (số tiền cần thanh toán: ${formatCurrency(invoice.remainingAmount)}) sẽ mở ở bản cập nhật kế tiếp.`
-    );
-    scrollToTop();
+    setActionNotice(null);
+    navigate(ROUTES.INVOICE_PAYMENT_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
   if (isLoading && !data) {

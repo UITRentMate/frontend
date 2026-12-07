@@ -16,6 +16,8 @@ export const ROUTES = {
   INVOICES: '/invoices',
   INVOICE_DETAIL: '/invoice-detail',
   INVOICE_DETAIL_BY_ID: '/invoices/:id',
+  INVOICE_PAYMENT: '/invoice-payment',
+  INVOICE_PAYMENT_BY_ID: '/invoices/:id/pay',
   CONTRACT_DETAIL: '/contract-detail',
   CONTRACT_DETAIL_BY_ID: '/contracts/:id',
   LOGIN: '/login',
