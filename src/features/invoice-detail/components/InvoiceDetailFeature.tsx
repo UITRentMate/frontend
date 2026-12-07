@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { ROUTES } from '@/routes/paths';
@@ -21,7 +21,6 @@ import type { InvoiceDetailFeatureProps } from '../types';
 
 export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invoiceId }) => {
   const navigate = useNavigate();
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   const {
     data: invoice,
@@ -45,24 +44,13 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
     [invoice]
   );
 
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
   const handlePayInvoice = () => {
     if (!invoice || !actionState.canPay) return;
-    setActionNotice(null);
     navigate(ROUTES.INVOICE_PAYMENT_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
   const handleOpenPaymentHistory = () => {
-    /* shortcut: status banner until FE-16-P2 (/invoices/payment-history) route is implemented */
-    setActionNotice(
-      'Trang Lịch sử thanh toán tổng hợp toàn bộ hóa đơn sẽ được đồng bộ ở bản cập nhật kế tiếp.'
-    );
-    scrollToTop();
+    navigate(ROUTES.PAYMENT_HISTORY);
   };
 
   if (isLoading && !invoice) {
@@ -125,24 +113,6 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col gap-6">
       <InvoiceDetailBreadcrumbHeader invoice={invoice} />
-
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-brand-50 border border-brand-200 rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <span>{actionNotice}</span>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-700 hover:text-brand-900 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
 
       <InvoiceGeneralInfoCard invoice={invoice} />
 

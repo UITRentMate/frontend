@@ -14,6 +14,7 @@ export const ROUTES = {
   ROOM_DEPOSIT_PAYMENT: '/rooms/:id/deposit-payment',
   CONTRACTS: '/contracts',
   INVOICES: '/invoices',
+  PAYMENT_HISTORY: '/invoices/payment-history',
   INVOICE_DETAIL: '/invoice-detail',
   INVOICE_DETAIL_BY_ID: '/invoices/:id',
   INVOICE_PAYMENT: '/invoice-payment',

@@ -33,6 +33,7 @@ const ContractDetailPage = lazy(() => import('@/pages/contract-detail/ContractDe
 
 const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
 const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage'));
+const PaymentHistoryPage = lazy(() => import('@/pages/payment-history/PaymentHistoryPage'));
 const InvoiceDetailPage = lazy(() => import('@/pages/invoice-detail/InvoiceDetailPage'));
 const InvoicePaymentPage = lazy(() => import('@/pages/invoice-payment/InvoicePaymentPage'));
 
@@ -287,6 +288,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
                 <InvoicesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices/payment-history',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <PaymentHistoryPage />
               </Suspense>
             ),
           },
