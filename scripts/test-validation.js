@@ -79,11 +79,22 @@ import {
   formatOccupancyLimitLabel,
   formatOccupancyBreakdownLabel,
   formatCoResidentCountBadge,
+} from '../src/features/co-residents/utils/validation.ts';
+
+import {
   formatMemberInitials,
   maskContactPhone,
   parseCoResidentDMYDate,
   formatJoinedDateLabel,
-} from '../src/features/co-residents/utils/validation.ts';
+} from '../src/utils/coResidentFormatters.ts';
+
+import {
+  extractCoResidentErrorStatus,
+  isCoResidentAccessDeniedError,
+  isCoResidentNotFoundError,
+  resolveAuthorityScopeLabel,
+  FALLBACK_AUTHORITY_SCOPE,
+} from '../src/features/co-resident-detail/utils/validation.ts';
 
 console.log(
   '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail & Deposit Payment validation unit tests...'
@@ -507,6 +518,20 @@ assert.strictEqual(formatJoinedDateLabel('1/11/2026'), '01/11/2026');
 assert.strictEqual(formatJoinedDateLabel('31/02/2026'), 'Đang cập nhật');
 assert.strictEqual(formatJoinedDateLabel(''), 'Đang cập nhật');
 
+// 12. Co-Resident Detail error & authority scope tests
+assert.strictEqual(extractCoResidentErrorStatus(null), null);
+assert.strictEqual(extractCoResidentErrorStatus('error'), null);
+assert.strictEqual(extractCoResidentErrorStatus({ statusCode: 403 }), 403);
+assert.strictEqual(isCoResidentAccessDeniedError({ statusCode: 403 }), true);
+assert.strictEqual(isCoResidentAccessDeniedError({ statusCode: 404 }), false);
+assert.strictEqual(isCoResidentNotFoundError({ statusCode: 404 }), true);
+assert.strictEqual(isCoResidentNotFoundError({ statusCode: 500 }), false);
+assert.strictEqual(resolveAuthorityScopeLabel(''), FALLBACK_AUTHORITY_SCOPE);
+assert.strictEqual(
+  resolveAuthorityScopeLabel('Không có quyền thay đổi hợp đồng (BR-10)'),
+  'Không có quyền thay đổi hợp đồng'
+);
+
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
@@ -529,3 +554,5 @@ assert.match(getTerminationIneligibleReason({ ...baseTerminationContract, viewer
 await import('./test-contract-termination-hooks.js');
 
 await import('./test-co-residents-api.js');
+
+await import('./test-co-resident-detail-api.js');

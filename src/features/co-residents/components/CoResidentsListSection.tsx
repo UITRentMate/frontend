@@ -8,8 +8,6 @@ import type { CoResidentsListSectionProps } from '../types';
 export const CoResidentsListSection: React.FC<CoResidentsListSectionProps> = ({
   contractId,
   coResidents,
-  expandedMemberId,
-  onToggleMemberDetail,
 }) => {
   return (
     <section aria-labelledby="co-residents-members-heading" className="flex flex-col gap-4">
@@ -31,11 +29,7 @@ export const CoResidentsListSection: React.FC<CoResidentsListSectionProps> = ({
         <ul className="flex flex-col gap-3">
           {coResidents.map((member) => (
             <li key={member.id}>
-              <CoResidentCard
-                member={member}
-                isExpanded={expandedMemberId === member.id}
-                onToggleDetail={onToggleMemberDetail}
-              />
+              <CoResidentCard contractId={contractId} member={member} />
             </li>
           ))}
         </ul>
