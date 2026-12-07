@@ -1,11 +1,11 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import apiClient from '@/lib/apiClient';
 import type { ApiResponse } from '@/types/api.types';
+import { isValidBillingMonth } from '@/utils';
 
 import { MOCK_INVOICES } from '../services/mockData';
 import {
   filterAndPaginateInvoices,
-  isValidBillingMonth,
   isValidInvoiceStatusFilter,
 } from '../utils/validation';
 import type { InvoiceListQueryParams, InvoiceListResponse } from '../types';

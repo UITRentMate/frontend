@@ -48,12 +48,16 @@ import {
 import { MOCK_CONTRACTS } from '../src/features/contracts/services/mockData.ts';
 
 import {
-  INVOICES_PAGE_SIZE,
-  isValidInvoiceStatusFilter,
-  normalizeInvoiceSearch,
   isValidBillingMonth,
   formatBillingMonthLabel,
   calculatePayableTotal,
+  formatMeterNumber,
+} from '../src/utils/invoiceFormatters.ts';
+
+import {
+  INVOICES_PAGE_SIZE,
+  isValidInvoiceStatusFilter,
+  normalizeInvoiceSearch,
   canPayInvoice,
   getInvoicePayActionLabel,
   formatInvoiceTimelineText,
@@ -62,6 +66,14 @@ import {
   buildInvoicePaginationItems,
 } from '../src/features/invoices/utils/validation.ts';
 import { MOCK_INVOICES } from '../src/features/invoices/services/mockData.ts';
+
+import {
+  clampWaterViolationLevel,
+  hasPendingFullPaymentProof,
+  getInvoicePaymentActionState,
+  formatPaymentStatusBoxSummary,
+} from '../src/features/invoice-detail/utils/validation.ts';
+import { MOCK_INVOICE_DETAILS_BY_ID } from '../src/features/invoice-detail/services/mockData.ts';
 
 import {
   canActOnContractConfirmation,
@@ -385,6 +397,123 @@ assert.deepStrictEqual(formatInvoicePaginationRange(1, 4, 6), {
 });
 assert(buildInvoicePaginationItems(5, 12).length <= 7);
 
+// 10d. Invoice Detail (FE-14-P2, Figma 81:384) validation & cross-feature accounting checks
+assert.strictEqual(formatMeterNumber(1550), '1.550');
+assert.strictEqual(formatMeterNumber(4.4), '4,4');
+assert.strictEqual(clampWaterViolationLevel(-2), 0);
+assert.strictEqual(clampWaterViolationLevel(0), 0);
+assert.strictEqual(clampWaterViolationLevel(1), 1);
+assert.strictEqual(clampWaterViolationLevel(2), 2);
+assert.strictEqual(clampWaterViolationLevel(5), 3);
+
+assert.strictEqual(
+  hasPendingFullPaymentProof(
+    [
+      {
+        id: 'p1',
+        installmentLabel: 'Đợt 1',
+        amountReported: 2000000,
+        confirmedAmount: null,
+        status: 'PENDING',
+        submittedAt: '07/12/2026 10:00',
+        reviewedAt: null,
+        note: null,
+        rejectionReason: null,
+      },
+    ],
+    4980000
+  ),
+  false
+);
+assert.strictEqual(
+  hasPendingFullPaymentProof(
+    [
+      {
+        id: 'p2',
+        installmentLabel: 'Đủ số dư',
+        amountReported: 4980000,
+        confirmedAmount: null,
+        status: 'PENDING',
+        submittedAt: '07/12/2026 10:00',
+        reviewedAt: null,
+        note: null,
+        rejectionReason: null,
+      },
+    ],
+    4980000
+  ),
+  true
+);
+
+assert.strictEqual(
+  getInvoicePaymentActionState(MOCK_INVOICE_DETAILS_BY_ID['inv-202611-001']).canPay,
+  true
+);
+assert.strictEqual(
+  getInvoicePaymentActionState(MOCK_INVOICE_DETAILS_BY_ID['inv-202610-001']).canPay,
+  false
+);
+assert.strictEqual(
+  getInvoicePaymentActionState({
+    viewerRole: 'PRIMARY_TENANT',
+    status: 'CANCELLED',
+    remainingAmount: 1000000,
+    paymentProofs: [],
+  }).canPay,
+  false
+);
+assert.strictEqual(
+  getInvoicePaymentActionState(MOCK_INVOICE_DETAILS_BY_ID['inv-202612-003']).canPay,
+  false,
+  'BR-10: Co-resident must have disabled payment CTA on Invoice Detail'
+);
+assert.strictEqual(
+  getInvoicePaymentActionState({
+    viewerRole: 'PRIMARY_TENANT',
+    status: 'ISSUED',
+    remainingAmount: 2000000,
+    paymentProofs: [
+      {
+        id: 'p-full',
+        installmentLabel: 'Full pending',
+        amountReported: 2000000,
+        confirmedAmount: null,
+        status: 'PENDING',
+        submittedAt: '07/12/2026 11:00',
+        reviewedAt: null,
+        note: null,
+        rejectionReason: null,
+      },
+    ],
+  }).canPay,
+  false
+);
+assert.strictEqual(
+  formatPaymentStatusBoxSummary(MOCK_INVOICE_DETAILS_BY_ID['inv-202611-001']),
+  'Quá hạn (Hạn chót: 03/12/2026)'
+);
+assert.strictEqual(
+  formatPaymentStatusBoxSummary(MOCK_INVOICE_DETAILS_BY_ID['inv-202610-001']),
+  'Đã thanh toán đủ (Hoàn tất: 04/11/2026)'
+);
+
+for (const summary of MOCK_INVOICES) {
+  const detail = MOCK_INVOICE_DETAILS_BY_ID[summary.id];
+  assert(detail, `Missing MOCK_INVOICE_DETAILS_BY_ID entry for ${summary.id}`);
+  assert.strictEqual(detail.invoiceCode, summary.invoiceCode);
+  assert.strictEqual(detail.roomTitle, summary.roomTitle);
+  assert.strictEqual(detail.status, summary.status);
+  assert.strictEqual(detail.viewerRole, summary.viewerRole);
+  assert.strictEqual(detail.totalAmount, summary.totalAmount);
+  assert.strictEqual(detail.lateFee, summary.lateFee);
+  assert.strictEqual(detail.paidAmount, summary.paidAmount);
+  assert.strictEqual(detail.remainingAmount, summary.remainingAmount);
+  const payable = calculatePayableTotal(detail.totalAmount, detail.lateFee);
+  const lineItemsSum = detail.items.reduce((acc, item) => acc + item.amount, 0);
+  assert.strictEqual(lineItemsSum, payable, `Line items sum mismatch on ${detail.invoiceCode}`);
+  assert.strictEqual(payable - detail.paidAmount, detail.remainingAmount);
+}
+
 // 10. Contract Confirmation validation tests
 assert.strictEqual(canActOnContractConfirmation('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
 assert.strictEqual(canActOnContractConfirmation('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
@@ -600,6 +729,7 @@ await import('./test-contract-detail-api.js');
 
 await import('./test-contracts-api.js');
 await import('./test-invoices-api.js');
+await import('./test-invoice-detail-api.js');
 
 await import('./test-contract-confirmation-api.js');
 
