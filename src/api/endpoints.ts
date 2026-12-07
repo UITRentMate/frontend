@@ -48,4 +48,10 @@ export const ENDPOINTS = {
     ACCEPT: (contractId: string) => `/contracts/${contractId}/accept`,
     REQUEST_REVISION: (contractId: string) => `/contracts/${contractId}/request-revision`,
   },
+  CONTRACT_RENEWAL: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    RENEWALS: (contractId: string) => `/contracts/${contractId}/renewals`,
+    CANCEL: (contractId: string, renewalId: string) =>
+      `/contracts/${contractId}/renewals/${renewalId}/cancel`,
+  },
 } as const;

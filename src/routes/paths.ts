@@ -26,6 +26,8 @@ export const ROUTES = {
   NOT_FOUND: '*',
   CONTRACT_CONFIRMATION: '/contract-confirmation',
   CONTRACT_CONFIRMATION_BY_ID: '/contracts/:id/confirm',
+  CONTRACT_RENEWAL: '/contract-renewal',
+  CONTRACT_RENEWAL_BY_ID: '/contracts/:id/renew',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;
