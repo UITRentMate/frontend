@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { ROUTES } from '@/routes/paths';
-import { formatCurrency } from '@/utils';
+import { formatBillingMonthLabel, formatCurrency } from '@/utils';
 
 import Button from '@/components/ui/Button';
 import { AlertCircleIcon } from '@/components/ui/icons';
@@ -11,7 +11,6 @@ import { INVOICES_PAGE_SIZE, INVOICE_STATUS_FILTER_OPTIONS } from '../constants'
 import { useInvoices } from '../hooks';
 import {
   canPayInvoice,
-  formatBillingMonthLabel,
   normalizeInvoiceSearch,
 } from '../utils/validation';
 import { InvoiceCard } from './InvoiceCard';
@@ -139,11 +138,8 @@ export const InvoicesFeature: React.FC = () => {
 
   const handleViewDetail = (invoice: InvoiceListItem) => {
     setErrorMessage(null);
-    /* shortcut: status banner until FE-14-P2 (/invoices/:id) route is merged */
-    setActionNotice(
-      `Chi tiết bảng kê điện nước & chứng từ của hóa đơn ${invoice.invoiceCode} (${formatBillingMonthLabel(invoice.billingMonth)}) sẽ được kết nối trực tiếp ở bản cập nhật kế tiếp.`
-    );
-    scrollToTop();
+    setActionNotice(null);
+    navigate(ROUTES.INVOICE_DETAIL_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
   const handlePayInvoice = (invoice: InvoiceListItem) => {

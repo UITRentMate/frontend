@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { formatCurrency } from '@/utils';
+import { calculatePayableTotal, formatBillingMonthLabel, formatCurrency } from '@/utils';
 
 import Button from '@/components/ui/Button';
 import {
@@ -18,9 +18,7 @@ import {
   INVOICE_VIEWER_ROLE_META,
 } from '../constants';
 import {
-  calculatePayableTotal,
   canPayInvoice,
-  formatBillingMonthLabel,
   formatInvoiceTimelineText,
   getInvoicePayActionLabel,
 } from '../utils/validation';

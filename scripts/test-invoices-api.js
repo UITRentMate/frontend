@@ -10,6 +10,10 @@ const validationSource = await readFile(
   new URL('../src/features/invoices/utils/validation.ts', import.meta.url),
   'utf8'
 );
+const formatterSource = await readFile(
+  new URL('../src/utils/invoiceFormatters.ts', import.meta.url),
+  'utf8'
+);
 const fixtureSource = await readFile(
   new URL('../src/features/invoices/services/mockData.ts', import.meta.url),
   'utf8'
@@ -20,6 +24,13 @@ const validationCode = ts.transpileModule(validationSource, {
 }).outputText;
 const validationModule = await import(
   'data:text/javascript;base64,' + Buffer.from(validationCode).toString('base64')
+);
+
+const formatterCode = ts.transpileModule(formatterSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const formatterModule = await import(
+  'data:text/javascript;base64,' + Buffer.from(formatterCode).toString('base64')
 );
 
 const fixtureCode = ts.transpileModule(fixtureSource, {
@@ -43,12 +54,16 @@ async function loadApi(dev, mock, client) {
       'const apiClient = dependencies.client;'
     )
     .replace(
+      /import\s+\{[\s\S]*?\}\s+from\s+['"]@\/utils['"];?/,
+      'const { isValidBillingMonth } = dependencies.formatters;'
+    )
+    .replace(
       /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/services\/mockData['"];?/,
       'const { MOCK_INVOICES } = dependencies.fixtures;'
     )
     .replace(
       /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/utils\/validation['"];?/,
-      'const { filterAndPaginateInvoices, isValidBillingMonth, isValidInvoiceStatusFilter } = dependencies.validation;'
+      'const { filterAndPaginateInvoices, isValidInvoiceStatusFilter } = dependencies.validation;'
     )
     .replaceAll('import.meta.env.DEV', String(dev))
     .replaceAll('import.meta.env.VITE_INVOICES_MOCK', JSON.stringify(mock));
@@ -57,6 +72,7 @@ async function loadApi(dev, mock, client) {
     client,
     fixtures: { MOCK_INVOICES },
     validation: validationModule,
+    formatters: formatterModule,
     endpoints: {
       INVOICES: {
         LIST: '/invoices',

@@ -26,25 +26,6 @@ export function normalizeInvoiceSearch(input: string): string {
   return input.trim().replace(/\s+/g, ' ');
 }
 
-export function isValidBillingMonth(month: string): boolean {
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(month.trim());
-}
-
-export function formatBillingMonthLabel(billingMonth: string): string {
-  const trimmed = billingMonth.trim();
-  if (!isValidBillingMonth(trimmed)) {
-    return trimmed || 'Đang cập nhật';
-  }
-  const [year, month] = trimmed.split('-');
-  return `Tháng ${month}/${year}`;
-}
-
-export function calculatePayableTotal(totalAmount: number, lateFee: number): number {
-  const safeBase = Number.isFinite(totalAmount) && totalAmount > 0 ? totalAmount : 0;
-  const safePenalty = Number.isFinite(lateFee) && lateFee > 0 ? lateFee : 0;
-  return safeBase + safePenalty;
-}
-
 export function canPayInvoice(
   invoice: Pick<InvoiceListItem, 'viewerRole' | 'status' | 'remainingAmount'>
 ): boolean {
@@ -106,8 +87,8 @@ export function extractInvoiceFilterCatalog(invoices: readonly InvoiceListItem[]
         roomLabel: `${item.roomTitle} (${item.contractCode})`,
       });
     }
-    if (isValidBillingMonth(item.billingMonth)) {
-      monthSet.add(item.billingMonth);
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(item.billingMonth.trim())) {
+      monthSet.add(item.billingMonth.trim());
     }
   }
 
