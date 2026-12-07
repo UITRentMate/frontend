@@ -5,6 +5,7 @@ interface ImportMetaEnv {
   readonly VITE_CONTRACTS_MOCK?: string;
   readonly VITE_INVOICES_MOCK?: string;
   readonly VITE_INVOICE_DETAIL_MOCK?: string;
+  readonly VITE_INVOICE_PAYMENT_MOCK?: string;
   readonly VITE_CONTRACT_DETAIL_MOCK?: string;
   readonly VITE_CONTRACT_CONFIRMATION_MOCK?: string;
   readonly VITE_CONTRACT_RENEWAL_MOCK?: string;

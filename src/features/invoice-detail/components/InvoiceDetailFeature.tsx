@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
-import { calculatePayableTotal, formatCurrency } from '@/utils';
+import { calculatePayableTotal } from '@/utils';
 
 import Button from '@/components/ui/Button';
 import { AlertCircleIcon } from '@/components/ui/icons';
@@ -53,11 +53,8 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
 
   const handlePayInvoice = () => {
     if (!invoice || !actionState.canPay) return;
-    /* shortcut: status banner until FE-15-P2 (/invoices/:id/pay) route is implemented */
-    setActionNotice(
-      `Màn hình Thanh toán chuyển khoản cho hóa đơn ${invoice.invoiceCode} (số dư cần thanh toán: ${formatCurrency(invoice.remainingAmount)}) sẽ mở ở bản cập nhật kế tiếp.`
-    );
-    scrollToTop();
+    setActionNotice(null);
+    navigate(ROUTES.INVOICE_PAYMENT_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
   const handleOpenPaymentHistory = () => {

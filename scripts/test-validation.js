@@ -76,6 +76,16 @@ import {
 import { MOCK_INVOICE_DETAILS_BY_ID } from '../src/features/invoice-detail/services/mockData.ts';
 
 import {
+  formatRawTransferAmount,
+  formatTransferContent,
+  buildSafeZaloUrl,
+  formatRoomContractLabel,
+  formatDueDateWithOverdue,
+  resolveInvoicePaymentAccessState,
+} from '../src/features/invoice-payment/utils/validation.ts';
+import { MOCK_INVOICE_PAYMENTS_BY_ID } from '../src/features/invoice-payment/services/mockData.ts';
+
+import {
   canActOnContractConfirmation,
   validateContractConfirmationCheck,
   validateContractRevisionNote,
@@ -514,6 +524,102 @@ for (const summary of MOCK_INVOICES) {
   assert.strictEqual(payable - detail.paidAmount, detail.remainingAmount);
 }
 
+// 9c. Invoice Payment (FE-15-P2 / Figma 82:773) validation & cross-mock tests
+assert.strictEqual(formatRawTransferAmount(5320000), '5320000');
+assert.strictEqual(formatRawTransferAmount(4965000.4), '4965000');
+assert.strictEqual(formatRawTransferAmount(0), '0');
+assert.strictEqual(formatRawTransferAmount(-250000), '0');
+assert.strictEqual(formatRawTransferAmount(Number.NaN), '0');
+
+assert.strictEqual(formatTransferContent('inv-202611-001'), 'RM-INV-202611-001');
+assert.strictEqual(formatTransferContent('  RM-INV-2027-03-01 '), 'RM-INV-2027-03-01');
+assert.strictEqual(formatTransferContent('   '), 'RM-INVOICE');
+
+assert.strictEqual(buildSafeZaloUrl('0909 123 456'), 'https://zalo.me/0909123456');
+assert.strictEqual(buildSafeZaloUrl('+84-918-234-567'), 'https://zalo.me/0918234567');
+assert.strictEqual(
+  buildSafeZaloUrl(null, 'https://zalo.me/0909123456'),
+  'https://zalo.me/0909123456'
+);
+assert.strictEqual(buildSafeZaloUrl('12345'), null);
+assert.strictEqual(buildSafeZaloUrl(null, 'javascript:alert(1)'), null);
+assert.strictEqual(buildSafeZaloUrl(null, 'https://evil.example/0909123456'), null);
+
+assert.strictEqual(
+  formatRoomContractLabel('AG-302', 'RM-CTR-001'),
+  'AG-302 (HĐ: RM-CTR-001)'
+);
+assert.strictEqual(formatRoomContractLabel('  ', '  '), 'Đang cập nhật');
+
+assert.strictEqual(
+  formatDueDateWithOverdue('03/12/2026', 'OVERDUE', 4),
+  '03/12/2026 (Quá hạn 4 ngày)'
+);
+assert.strictEqual(
+  formatDueDateWithOverdue('10/12/2026', 'PARTIALLY_PAID', 0),
+  '10/12/2026'
+);
+
+assert.strictEqual(
+  resolveInvoicePaymentAccessState(MOCK_INVOICE_PAYMENTS_BY_ID['inv-202611-001']),
+  'PAYABLE'
+);
+assert.strictEqual(
+  resolveInvoicePaymentAccessState(MOCK_INVOICE_PAYMENTS_BY_ID['inv-202612-001']),
+  'PAYABLE'
+);
+assert.strictEqual(
+  resolveInvoicePaymentAccessState(MOCK_INVOICE_PAYMENTS_BY_ID['inv-202612-002']),
+  'PAYABLE'
+);
+assert.strictEqual(
+  resolveInvoicePaymentAccessState({
+    ...MOCK_INVOICE_PAYMENTS_BY_ID['inv-202612-002'],
+    pendingProofAmount: 4980000,
+  }),
+  'PENDING_FULL_CONFIRMATION'
+);
+assert.strictEqual(
+  resolveInvoicePaymentAccessState(MOCK_INVOICE_PAYMENTS_BY_ID['inv-202610-001']),
+  'ALREADY_PAID'
+);
+assert.strictEqual(
+  resolveInvoicePaymentAccessState({
+    ...MOCK_INVOICE_PAYMENTS_BY_ID['inv-202611-001'],
+    status: 'CANCELLED',
+  }),
+  'CANCELLED'
+);
+assert.strictEqual(
+  resolveInvoicePaymentAccessState(MOCK_INVOICE_PAYMENTS_BY_ID['inv-202612-003']),
+  'CO_RESIDENT_RESTRICTION'
+);
+assert.strictEqual(
+  resolveInvoicePaymentAccessState(MOCK_INVOICE_PAYMENTS_BY_ID['inv-202609-001']),
+  'CO_RESIDENT_RESTRICTION'
+);
+
+for (const summary of MOCK_INVOICES) {
+  const payment = MOCK_INVOICE_PAYMENTS_BY_ID[summary.id];
+  assert(payment, `Missing MOCK_INVOICE_PAYMENTS_BY_ID entry for ${summary.id}`);
+  assert.strictEqual(payment.invoiceCode, summary.invoiceCode);
+  assert.strictEqual(payment.roomTitle, summary.roomTitle);
+  assert.strictEqual(payment.status, summary.status);
+  assert.strictEqual(payment.viewerRole, summary.viewerRole);
+  assert.strictEqual(payment.totalAmount, summary.totalAmount);
+  assert.strictEqual(payment.lateFee, summary.lateFee);
+  assert.strictEqual(payment.paidAmount, summary.paidAmount);
+  assert.strictEqual(payment.remainingAmount, summary.remainingAmount);
+  const payable = calculatePayableTotal(payment.totalAmount, payment.lateFee);
+  const summaryItemsSum = payment.summaryItems.reduce((acc, item) => acc + item.amount, 0);
+  assert.strictEqual(
+    summaryItemsSum,
+    payable,
+    `Payment summary items sum mismatch on ${payment.invoiceCode}`
+  );
+  assert.strictEqual(payable - payment.paidAmount, payment.remainingAmount);
+}
+
 // 10. Contract Confirmation validation tests
 assert.strictEqual(canActOnContractConfirmation('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
 assert.strictEqual(canActOnContractConfirmation('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
@@ -730,6 +836,7 @@ await import('./test-contract-detail-api.js');
 await import('./test-contracts-api.js');
 await import('./test-invoices-api.js');
 await import('./test-invoice-detail-api.js');
+await import('./test-invoice-payment-api.js');
 
 await import('./test-contract-confirmation-api.js');
 
