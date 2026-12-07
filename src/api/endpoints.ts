@@ -61,5 +61,7 @@ export const ENDPOINTS = {
   CO_RESIDENTS: {
     LIST_BY_CONTRACT: (contractId: string) =>
       `/contracts/${encodeURIComponent(contractId)}/co-residents`,
+    DETAIL_BY_CONTRACT: (contractId: string, residentId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/co-residents/${encodeURIComponent(residentId)}`,
   },
 } as const;

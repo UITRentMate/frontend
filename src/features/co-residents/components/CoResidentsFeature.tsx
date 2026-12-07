@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -26,12 +26,6 @@ export const CoResidentsFeature: React.FC = () => {
     isError,
     refetch,
   } = useContractCoResidents(contractId);
-
-  const [expandedMemberId, setExpandedMemberId] = useState<string | null>(null);
-
-  const handleToggleMemberDetail = (memberId: string) => {
-    setExpandedMemberId((prev) => (prev === memberId ? null : memberId));
-  };
 
   const handleNavigateBack = () => {
     const targetContractId = data?.contractId || contractId;
@@ -136,12 +130,7 @@ export const CoResidentsFeature: React.FC = () => {
         coResidentCount={data.coResidents.length}
       />
 
-      <CoResidentsListSection
-        contractId={resolvedContractId}
-        coResidents={data.coResidents}
-        expandedMemberId={expandedMemberId}
-        onToggleMemberDetail={handleToggleMemberDetail}
-      />
+      <CoResidentsListSection contractId={resolvedContractId} coResidents={data.coResidents} />
     </div>
   );
 };

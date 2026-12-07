@@ -13,9 +13,8 @@ export interface CoResidentsRoomSummaryCardProps {
 }
 
 export interface CoResidentCardProps {
+  contractId: string;
   member: CoResidentItem;
-  isExpanded: boolean;
-  onToggleDetail: (memberId: string) => void;
 }
 
 export interface CoResidentsEmptyStateProps {
@@ -25,6 +24,4 @@ export interface CoResidentsEmptyStateProps {
 export interface CoResidentsListSectionProps {
   contractId: string;
   coResidents: CoResidentItem[];
-  expandedMemberId: string | null;
-  onToggleMemberDetail: (memberId: string) => void;
 }
