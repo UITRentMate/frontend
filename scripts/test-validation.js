@@ -48,6 +48,22 @@ import {
 import { MOCK_CONTRACTS } from '../src/features/contracts/services/mockData.ts';
 
 import {
+  INVOICES_PAGE_SIZE,
+  isValidInvoiceStatusFilter,
+  normalizeInvoiceSearch,
+  isValidBillingMonth,
+  formatBillingMonthLabel,
+  calculatePayableTotal,
+  canPayInvoice,
+  getInvoicePayActionLabel,
+  formatInvoiceTimelineText,
+  filterAndPaginateInvoices,
+  formatInvoicePaginationRange,
+  buildInvoicePaginationItems,
+} from '../src/features/invoices/utils/validation.ts';
+import { MOCK_INVOICES } from '../src/features/invoices/services/mockData.ts';
+
+import {
   canActOnContractConfirmation,
   validateContractConfirmationCheck,
   validateContractRevisionNote,
@@ -303,6 +319,49 @@ assert.strictEqual(describePages(buildPaginationItems(20, 20)), '1 … 19 20');
 assert.strictEqual(describePages(buildPaginationItems(99, 20)), '1 … 19 20');
 assert(buildPaginationItems(10, 100).length <= 7, 'Compact pagination must stay short for many pages');
 
+// 10c. Invoices validation, BR-10 permission, filtering & pagination tests
+assert.strictEqual(INVOICES_PAGE_SIZE, 4);
+assert.strictEqual(isValidInvoiceStatusFilter('OVERDUE'), true);
+assert.strictEqual(isValidInvoiceStatusFilter('DRAFT'), false);
+assert.strictEqual(normalizeInvoiceSearch('  INV   202612  '), 'INV 202612');
+assert.strictEqual(isValidBillingMonth('2026-12'), true);
+assert.strictEqual(isValidBillingMonth('2026-13'), false);
+assert.strictEqual(formatBillingMonthLabel('2026-11'), 'Tháng 11/2026');
+assert.strictEqual(calculatePayableTotal(5120000, 200000), 5320000);
+assert.strictEqual(calculatePayableTotal(Number.NaN, -50000), 0);
+assert.strictEqual(
+  canPayInvoice({ viewerRole: 'PRIMARY_TENANT', status: 'OVERDUE', remainingAmount: 5320000 }),
+  true
+);
+assert.strictEqual(
+  canPayInvoice({ viewerRole: 'PRIMARY_TENANT', status: 'PARTIALLY_PAID', remainingAmount: 2250000 }),
+  true
+);
+assert.strictEqual(
+  canPayInvoice({ viewerRole: 'PRIMARY_TENANT', status: 'PAID', remainingAmount: 0 }),
+  false
+);
+assert.strictEqual(
+  canPayInvoice({ viewerRole: 'CO_RESIDENT', status: 'ISSUED', remainingAmount: 6450000 }),
+  false,
+  'BR-10: Co-resident cannot initiate financial payment on behalf of primary tenant'
+);
+assert.strictEqual(getInvoicePayActionLabel('PARTIALLY_PAID'), 'Thanh toán số dư');
+assert.strictEqual(getInvoicePayActionLabel('OVERDUE'), 'Thanh toán');
+assert.match(formatInvoiceTimelineText(MOCK_INVOICES[0]), /Quá hạn 4 ngày/);
+assert.match(formatInvoiceTimelineText(MOCK_INVOICES[1]), /Đã xác nhận đợt 1/);
+assert.match(formatInvoiceTimelineText(MOCK_INVOICES[3]), /Đã đối soát đủ/);
+assert.strictEqual(filterAndPaginateInvoices(MOCK_INVOICES, {}).items.length, 4);
+assert.strictEqual(filterAndPaginateInvoices(MOCK_INVOICES, { page: 2, limit: 4 }).items.length, 2);
+assert.strictEqual(filterAndPaginateInvoices(MOCK_INVOICES, { billingMonth: '2026-12' }).total, 3);
+assert.strictEqual(filterAndPaginateInvoices(MOCK_INVOICES, { search: 'sunrise' }).total, 2);
+assert.deepStrictEqual(formatInvoicePaginationRange(1, 4, 6), {
+  start: 1,
+  end: 4,
+  totalPages: 2,
+});
+assert(buildInvoicePaginationItems(5, 12).length <= 7);
+
 // 10. Contract Confirmation validation tests
 assert.strictEqual(canActOnContractConfirmation('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
 assert.strictEqual(canActOnContractConfirmation('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
@@ -476,6 +535,7 @@ await import('./test-deposit-payment-api.js');
 await import('./test-contract-detail-api.js');
 
 await import('./test-contracts-api.js');
+await import('./test-invoices-api.js');
 
 await import('./test-contract-confirmation-api.js');
 
