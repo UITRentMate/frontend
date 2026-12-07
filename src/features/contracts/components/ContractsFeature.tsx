@@ -9,7 +9,7 @@ import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { useContracts } from '../hooks';
 import { CONTRACTS_PAGE_SIZE, CONTRACT_STATUS_FILTER_OPTIONS } from '../constants';
-import { normalizeContractSearch, requiresContractTenantReview } from '../utils/validation';
+import { normalizeContractSearch } from '../utils/validation';
 import { ContractsBreadcrumbHeader } from './ContractsBreadcrumbHeader';
 import { ContractsFilterBar } from './ContractsFilterBar';
 import { ContractCard } from './ContractCard';
@@ -25,7 +25,6 @@ export const ContractsFeature: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ContractFilterStatus>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const nextSearch = normalizeContractSearch(searchInput);
@@ -56,13 +55,11 @@ export const ContractsFeature: React.FC = () => {
 
   const handleSearchChange = (value: string) => {
     setSearchInput(value);
-    setActionNotice(null);
   };
 
   const handleStatusChange = (nextStatus: ContractFilterStatus) => {
     setStatusFilter(nextStatus);
     setCurrentPage(1);
-    setActionNotice(null);
   };
 
   const handleResetFilters = () => {
@@ -70,7 +67,6 @@ export const ContractsFeature: React.FC = () => {
     setDebouncedSearch('');
     setStatusFilter('ALL');
     setCurrentPage(1);
-    setActionNotice(null);
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -84,17 +80,7 @@ export const ContractsFeature: React.FC = () => {
   };
 
   const handleSelectContract = (contract: ContractListItem) => {
-    const requiresReview = requiresContractTenantReview(contract);
-    const targetScreenName = requiresReview
-      ? 'Xác nhận thông tin hợp đồng'
-      : 'Chi tiết hợp đồng';
-
-    setActionNotice(
-      `Trang ${targetScreenName} cho mã ${contract.contractCode} (${contract.roomTitle}) đang được hoàn thiện ở bước tích hợp tiếp theo.`
-    );
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    navigate(ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(contract.id)));
   };
 
   if (isLoading && !data) {
@@ -173,24 +159,6 @@ export const ContractsFeature: React.FC = () => {
           >
             Thử cập nhật lại
           </Button>
-        </div>
-      )}
-
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-brand-50 border border-brand-200 rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <span>{actionNotice}</span>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-700 hover:text-brand-900 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
         </div>
       )}
 

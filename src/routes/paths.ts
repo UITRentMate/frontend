@@ -13,6 +13,8 @@ export const ROUTES = {
   DEPOSIT_PAYMENT: '/deposit-payment',
   ROOM_DEPOSIT_PAYMENT: '/rooms/:id/deposit-payment',
   CONTRACTS: '/contracts',
+  CONTRACT_DETAIL: '/contract-detail',
+  CONTRACT_DETAIL_BY_ID: '/contracts/:id',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',
