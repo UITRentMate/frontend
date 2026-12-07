@@ -33,7 +33,14 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
-  const { data: invoice, isLoading, isError, error, refetch } = useInvoicePayment(invoiceId);
+  const {
+    data: invoice,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useInvoicePayment(invoiceId);
 
   useEffect(() => {
     return () => {
@@ -145,7 +152,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
     return <InvoicePaymentSkeleton />;
   }
 
-  if (isError || !invoice) {
+  if (!invoice) {
     const apiErr = error as Partial<ApiError> | undefined;
     const isNotFoundOrForbidden = apiErr?.statusCode === 404 || apiErr?.statusCode === 403;
 
@@ -203,6 +210,29 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
   return (
     <div className="w-full flex flex-col gap-6">
       <InvoicePaymentBreadcrumbHeader invoiceId={invoice.id} />
+
+      {isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
+        >
+          <span>
+            Chưa thể làm mới thông tin thanh toán mới nhất. Dữ liệu hiện có vẫn đang được hiển thị.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isLoading={isFetching}
+            disabled={isFetching}
+            onClick={() => {
+              void refetch();
+            }}
+          >
+            Thử cập nhật lại
+          </Button>
+        </div>
+      )}
 
       {errorMessage && (
         <div

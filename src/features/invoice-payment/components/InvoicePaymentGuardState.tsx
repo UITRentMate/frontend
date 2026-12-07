@@ -34,7 +34,7 @@ export const InvoicePaymentGuardState: React.FC<InvoicePaymentGuardStateProps> =
 
   const getDescription = (): string => {
     if (isCoResident) {
-      return `Theo quy định phân quyền hợp đồng (BR-10), chỉ Chủ hợp đồng (${invoice.primaryTenantName}) mới đại diện thực hiện chuyển khoản và gửi đối soát tài chính cho hóa đơn ${invoice.invoiceCode} (${periodLabel}).`;
+      return `Theo quy định phân quyền trên hợp đồng thuê, chỉ Chủ hợp đồng (${invoice.primaryTenantName}) mới đại diện thực hiện chuyển khoản và gửi đối soát tài chính cho hóa đơn ${invoice.invoiceCode} (${periodLabel}).`;
     }
     if (accessState === 'ALREADY_PAID') {
       const doneText = invoice.completedDate

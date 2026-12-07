@@ -22,7 +22,14 @@ import type { InvoiceDetailFeatureProps } from '../types';
 export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invoiceId }) => {
   const navigate = useNavigate();
 
-  const { data: invoice, isLoading, isError, error, refetch } = useInvoiceDetail(invoiceId);
+  const {
+    data: invoice,
+    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useInvoiceDetail(invoiceId);
 
   const payableTotal = useMemo(
     () => (invoice ? calculatePayableTotal(invoice.totalAmount, invoice.lateFee) : 0),
@@ -50,7 +57,7 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
     return <InvoiceDetailSkeleton />;
   }
 
-  if (isError || !invoice) {
+  if (!invoice) {
     const apiErr = error as Partial<ApiError> | undefined;
     const isNotFoundOrForbidden = apiErr?.statusCode === 404 || apiErr?.statusCode === 403;
 
@@ -108,6 +115,29 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
       <InvoiceDetailBreadcrumbHeader invoice={invoice} />
 
       <InvoiceGeneralInfoCard invoice={invoice} />
+
+      {isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
+        >
+          <span>
+            Chưa thể làm mới chi tiết hóa đơn mới nhất. Dữ liệu hiện có vẫn đang được hiển thị.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            isLoading={isFetching}
+            disabled={isFetching}
+            onClick={() => {
+              void refetch();
+            }}
+          >
+            Thử cập nhật lại
+          </Button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 flex flex-col gap-6 min-w-0">

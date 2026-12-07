@@ -1,0 +1,192 @@
+import type { ContractCoResidentsOverview } from '../types';
+
+export const MOCK_CO_RESIDENTS_OVERVIEW: ContractCoResidentsOverview = {
+  contractId: 'rm-ctr-001',
+  contractCode: 'RM-CTR-001',
+  contractStatus: 'ACTIVE',
+  viewerRole: 'PRIMARY_TENANT',
+  room: {
+    id: 'room-ag-302',
+    roomCode: 'AG-302',
+    title: 'Phòng Studio gác lửng ban công AG-302',
+    address: '285/12 Cách Mạng Tháng 8, Phường 12, Quận 10',
+    maxOccupants: 2,
+    currentOccupants: 2,
+  },
+  primaryTenant: {
+    id: 'tenant-primary-001',
+    name: 'Thành viên RentMate',
+  },
+  coResidents: [
+    {
+      id: 'co-res-001',
+      fullName: 'Trần Quốc Bảo',
+      role: 'CO_RESIDENT',
+      phone: '091***456',
+      joinedDate: '01/11/2026',
+      status: 'ACTIVE',
+      relationshipLabel: 'Bạn cùng phòng đã đăng ký tạm trú',
+    },
+  ],
+};
+
+export const MOCK_CO_RESIDENTS_BY_CONTRACT_ID: Record<string, ContractCoResidentsOverview> = {
+  'rm-ctr-001': MOCK_CO_RESIDENTS_OVERVIEW,
+  'ctr-001': {
+    ...MOCK_CO_RESIDENTS_OVERVIEW,
+    contractId: 'ctr-001',
+  },
+  'rm-ctr-002': {
+    contractId: 'rm-ctr-002',
+    contractCode: 'RM-CTR-002',
+    contractStatus: 'ACTIVE',
+    viewerRole: 'CO_RESIDENT',
+    room: {
+      id: 'room-sunrise-b405',
+      roomCode: 'B-405',
+      title: 'Căn hộ dịch vụ 1PN Sunrise Q7 - B405',
+      address: '86 Nguyễn Hữu Thọ, Phường Tân Hưng, Quận 7, TP. Hồ Chí Minh',
+      maxOccupants: 3,
+      currentOccupants: 2,
+    },
+    primaryTenant: {
+      id: 'tenant-primary-002',
+      name: 'Lê Hoàng Nam',
+    },
+    coResidents: [
+      {
+        id: 'co-res-002',
+        fullName: 'Trần Quốc Bảo',
+        role: 'CO_RESIDENT',
+        phone: '0912345456',
+        joinedDate: '01/11/2026',
+        status: 'ACTIVE',
+        relationshipLabel: 'Bạn cùng phòng đã đăng ký tạm trú',
+      },
+    ],
+  },
+  'ctr-002': {
+    contractId: 'ctr-002',
+    contractCode: 'RM-CTR-002',
+    contractStatus: 'DEPOSIT_CONFIRMED',
+    viewerRole: 'PRIMARY_TENANT',
+    room: {
+      id: 'room-b-205',
+      roomCode: 'B-205',
+      title: 'Phòng B-205',
+      address: '45/3 Tô Hiến Thành, Phường 13, Quận 10, TP.HCM',
+      maxOccupants: 2,
+      currentOccupants: 1,
+    },
+    primaryTenant: {
+      id: 'tenant-primary-001',
+      name: 'Thành viên RentMate',
+    },
+    coResidents: [],
+  },
+  'ctr-003': {
+    contractId: 'ctr-003',
+    contractCode: 'RM-CTR-003',
+    contractStatus: 'PENDING_TENANT_CONFIRMATION',
+    viewerRole: 'PRIMARY_TENANT',
+    room: {
+      id: 'room-c-104',
+      roomCode: 'C-104',
+      title: 'Phòng C-104',
+      address: '118/6 Bạch Đằng, Phường 24, Quận Bình Thạnh, TP.HCM',
+      maxOccupants: 2,
+      currentOccupants: 1,
+    },
+    primaryTenant: {
+      id: 'tenant-primary-001',
+      name: 'Thành viên RentMate',
+    },
+    coResidents: [],
+  },
+  'ctr-004': {
+    contractId: 'ctr-004',
+    contractCode: 'RM-CTR-004',
+    contractStatus: 'EXPIRED',
+    viewerRole: 'CO_RESIDENT',
+    room: {
+      id: 'room-d-301',
+      roomCode: 'D-301',
+      title: 'Phòng D-301',
+      address: '354/15 Lý Thường Kiệt, Phường 14, Quận 10, TP.HCM',
+      maxOccupants: 2,
+      currentOccupants: 2,
+    },
+    primaryTenant: {
+      id: 'tenant-primary-004',
+      name: 'Phạm Quốc Huy',
+    },
+    coResidents: [
+      {
+        id: 'co-res-004',
+        fullName: 'Đặng Minh Khôi',
+        role: 'CO_RESIDENT',
+        phone: '0987123789',
+        joinedDate: '01/08/2025',
+        status: 'ACTIVE',
+        relationshipLabel: 'Người ở cùng theo phụ lục hợp đồng',
+      },
+    ],
+  },
+  'ctr-005': {
+    contractId: 'ctr-005',
+    contractCode: 'RM-CTR-005',
+    contractStatus: 'TERMINATED',
+    viewerRole: 'CO_RESIDENT',
+    room: {
+      id: 'room-e-202',
+      roomCode: 'E-202',
+      title: 'Phòng E-202',
+      address: '82/10 Nguyễn Thị Minh Khai, Phường 6, Quận 3, TP.HCM',
+      maxOccupants: 3,
+      currentOccupants: 3,
+    },
+    primaryTenant: {
+      id: 'tenant-primary-005',
+      name: 'Ngô Thanh Tùng',
+    },
+    coResidents: [
+      {
+        id: 'co-res-005a',
+        fullName: 'Trần Quốc Bảo',
+        role: 'CO_RESIDENT',
+        phone: '091***456',
+        joinedDate: '01/01/2025',
+        status: 'MOVED_OUT',
+        relationshipLabel: 'Bạn cùng phòng đã hoàn tất thanh lý',
+      },
+      {
+        id: 'co-res-005b',
+        fullName: 'Lý Gia Hân',
+        role: 'CO_RESIDENT',
+        phone: '0908654321',
+        joinedDate: '15/02/2025',
+        status: 'MOVED_OUT',
+        relationshipLabel: 'Bạn cùng phòng đã hoàn tất thanh lý',
+      },
+    ],
+  },
+  'ctr-006': {
+    contractId: 'ctr-006',
+    contractCode: 'RM-CTR-006',
+    contractStatus: 'CANCELLED',
+    viewerRole: 'PRIMARY_TENANT',
+    room: {
+      id: 'room-f-101',
+      roomCode: 'F-101',
+      title: 'Phòng F-101',
+      address: '215 Điện Biên Phủ, Phường 15, Quận Bình Thạnh, TP.HCM',
+      maxOccupants: 2,
+      currentOccupants: 1,
+    },
+    primaryTenant: {
+      id: 'tenant-primary-001',
+      name: 'Thành viên RentMate',
+    },
+    coResidents: [],
+  },
+};
