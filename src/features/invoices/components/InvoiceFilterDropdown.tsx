@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { ChevronDownIcon } from '@/components/ui/icons';
+import dropdownChevronSvg from '@/assets/invoices/dropdown-chevron.svg';
 
 import type { InvoiceFilterDropdownProps } from '../types';
 
@@ -10,7 +10,7 @@ export function InvoiceFilterDropdown<T extends string = string>({
   selectedValue,
   options,
   onSelect,
-  className = 'sm:min-w-[190px]',
+  className = '',
 }: InvoiceFilterDropdownProps<T>): React.ReactElement {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -87,15 +87,17 @@ export function InvoiceFilterDropdown<T extends string = string>({
         aria-label={`${ariaLabelPrefix}: ${selectedLabel}`}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
-        className="w-full h-11 pl-3.5 pr-9 rounded-sm bg-canvas border border-border-subtle text-sm font-medium text-text-primary flex items-center justify-between cursor-pointer transition-colors hover:border-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="w-full h-11 pl-3.5 pr-9 rounded-sm bg-surface-card border border-border-subtle text-sm font-normal text-text-primary flex items-center justify-between cursor-pointer transition-colors hover:border-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <span className="truncate">{selectedLabel}</span>
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-text-muted"
+          className="pointer-events-none absolute inset-y-0 right-2.5 flex items-center"
         >
-          <ChevronDownIcon
-            className={`w-4 h-4 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          <img
+            src={dropdownChevronSvg}
+            alt=""
+            className={`block shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`}
           />
         </span>
       </button>
