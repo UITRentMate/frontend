@@ -35,7 +35,6 @@ export const ContractDetailFeature: React.FC = () => {
     refetch,
   } = useContractDetail(contractId);
 
-  const [isCoResidentsExpanded, setIsCoResidentsExpanded] = useState(false);
   const [isFullClausesExpanded, setIsFullClausesExpanded] = useState(false);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -230,12 +229,11 @@ export const ContractDetailFeature: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         <div className="lg:col-span-8 flex flex-col gap-6">
           <ContractStakeholdersSection
+            contractId={data.id || contractId}
             room={data.room}
             landlord={data.landlord}
             primaryTenant={resolvedPrimaryTenant}
             coResidents={data.coResidents}
-            isCoResidentsExpanded={isCoResidentsExpanded}
-            onToggleCoResidents={() => setIsCoResidentsExpanded((prev) => !prev)}
             onMessageLandlord={handleMessageLandlord}
           />
 

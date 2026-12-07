@@ -30,6 +30,8 @@ export const ROUTES = {
   CONTRACT_RENEWAL_BY_ID: '/contracts/:id/renew',
   CONTRACT_TERMINATION: '/contract-termination',
   CONTRACT_TERMINATION_BY_ID: '/contracts/:id/terminate',
+  CO_RESIDENTS: '/co-residents',
+  CONTRACT_CO_RESIDENTS_BY_ID: '/contracts/:id/co-residents',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;
