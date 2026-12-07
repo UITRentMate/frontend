@@ -86,6 +86,19 @@ import {
 import { MOCK_INVOICE_PAYMENTS_BY_ID } from '../src/features/invoice-payment/services/mockData.ts';
 
 import {
+  PAYMENT_HISTORY_PAGE_SIZE,
+  isValidPaymentHistoryStatusFilter,
+  normalizePaymentHistorySearch,
+  formatPeriodShortLabel,
+  parseSubmittedAtParts,
+  getEffectiveTransactionAmount,
+  calculatePaymentHistorySummary,
+  extractAvailablePaymentPeriods,
+  filterAndPaginatePaymentHistory,
+} from '../src/features/payment-history/utils/validation.ts';
+import { MOCK_PAYMENT_HISTORY_RECORDS } from '../src/features/payment-history/services/mockData.ts';
+
+import {
   canActOnContractConfirmation,
   validateContractConfirmationCheck,
   validateContractRevisionNote,
@@ -597,6 +610,103 @@ for (const summary of MOCK_INVOICES) {
   assert.strictEqual(payable - payment.paidAmount, payment.remainingAmount);
 }
 
+// 9d. Payment History (FE-16-P2 / Figma 83:1140) validation & cross-mock tests
+assert.strictEqual(PAYMENT_HISTORY_PAGE_SIZE, 10);
+assert.strictEqual(isValidPaymentHistoryStatusFilter('ALL'), true);
+assert.strictEqual(isValidPaymentHistoryStatusFilter('PENDING'), true);
+assert.strictEqual(isValidPaymentHistoryStatusFilter('CONFIRMED'), true);
+assert.strictEqual(isValidPaymentHistoryStatusFilter('REJECTED'), true);
+assert.strictEqual(isValidPaymentHistoryStatusFilter('INVALID'), false);
+
+assert.strictEqual(normalizePaymentHistorySearch('  INV-202612   AG-302  '), 'INV-202612 AG-302');
+assert.strictEqual(formatPeriodShortLabel('2026-12'), 'Kỳ 12/2026');
+assert.strictEqual(formatPeriodShortLabel('invalid-month'), 'invalid-month');
+assert.strictEqual(formatPeriodShortLabel('   '), 'Đang cập nhật');
+
+assert.deepStrictEqual(parseSubmittedAtParts('05/12/2026 09:15'), {
+  date: '05/12/2026',
+  time: '09:15',
+  sortKey: '2026-12-05T09:15',
+});
+assert.deepStrictEqual(parseSubmittedAtParts('2026-12-07T14:20:00Z'), {
+  date: '07/12/2026',
+  time: '14:20',
+  sortKey: '2026-12-07T14:20',
+});
+
+assert.strictEqual(
+  getEffectiveTransactionAmount({ amountReported: 3000000, confirmedAmount: 2800000 }),
+  2800000
+);
+assert.strictEqual(
+  getEffectiveTransactionAmount({ amountReported: 2000000, confirmedAmount: null }),
+  2000000
+);
+
+const historySummary = calculatePaymentHistorySummary(MOCK_PAYMENT_HISTORY_RECORDS);
+assert.deepStrictEqual(historySummary, {
+  totalRecords: 5,
+  confirmedAmount: 14370000,
+  pendingAmount: 2000000,
+});
+
+assert.deepStrictEqual(extractAvailablePaymentPeriods(MOCK_PAYMENT_HISTORY_RECORDS), [
+  '2026-12',
+  '2026-10',
+  '2026-09',
+]);
+
+const pendingOnlyHistory = filterAndPaginatePaymentHistory(MOCK_PAYMENT_HISTORY_RECORDS, {
+  status: 'PENDING',
+});
+assert.strictEqual(pendingOnlyHistory.totalFiltered, 1);
+assert.strictEqual(pendingOnlyHistory.items[0].id, 'proof-adj-01');
+
+const rejectedOnlyHistory = filterAndPaginatePaymentHistory(MOCK_PAYMENT_HISTORY_RECORDS, {
+  status: 'REJECTED',
+});
+assert.strictEqual(rejectedOnlyHistory.totalFiltered, 1);
+assert.strictEqual(rejectedOnlyHistory.items[0].id, 'proof-12-01');
+
+const roomB405History = filterAndPaginatePaymentHistory(MOCK_PAYMENT_HISTORY_RECORDS, {
+  search: '  b405 ',
+});
+assert.strictEqual(roomB405History.totalFiltered, 1);
+assert.strictEqual(roomB405History.items[0].invoiceCode, 'INV-202609-001');
+
+const paginatedHistory = filterAndPaginatePaymentHistory(MOCK_PAYMENT_HISTORY_RECORDS, {
+  page: 2,
+  limit: 2,
+});
+assert.strictEqual(paginatedHistory.totalFiltered, 5);
+assert.strictEqual(paginatedHistory.page, 2);
+assert.strictEqual(paginatedHistory.items.length, 2);
+
+const flattenedDetailProofs = Object.values(MOCK_INVOICE_DETAILS_BY_ID).flatMap((inv) =>
+  inv.paymentProofs.map((proof) => ({
+    id: proof.id,
+    invoiceId: inv.id,
+    invoiceCode: inv.invoiceCode,
+    status: proof.status,
+    amountReported: proof.amountReported,
+    confirmedAmount: proof.confirmedAmount,
+    reviewedAt: proof.reviewedAt,
+    rejectionReason: proof.rejectionReason,
+  }))
+);
+assert.strictEqual(flattenedDetailProofs.length, MOCK_PAYMENT_HISTORY_RECORDS.length);
+for (const expectedProof of flattenedDetailProofs) {
+  const matchedRecord = MOCK_PAYMENT_HISTORY_RECORDS.find((r) => r.id === expectedProof.id);
+  assert(matchedRecord, `Missing MOCK_PAYMENT_HISTORY_RECORDS entry for proof ${expectedProof.id}`);
+  assert.strictEqual(matchedRecord.invoiceId, expectedProof.invoiceId);
+  assert.strictEqual(matchedRecord.invoiceCode, expectedProof.invoiceCode);
+  assert.strictEqual(matchedRecord.status, expectedProof.status);
+  assert.strictEqual(matchedRecord.amountReported, expectedProof.amountReported);
+  assert.strictEqual(matchedRecord.confirmedAmount, expectedProof.confirmedAmount);
+  assert.strictEqual(matchedRecord.reviewedAt, expectedProof.reviewedAt);
+  assert.strictEqual(matchedRecord.rejectionReason, expectedProof.rejectionReason);
+}
+
 // 10. Contract Confirmation validation tests
 assert.strictEqual(canActOnContractConfirmation('PRIMARY_TENANT', 'PENDING_TENANT_CONFIRMATION'), true);
 assert.strictEqual(canActOnContractConfirmation('CO_RESIDENT', 'PENDING_TENANT_CONFIRMATION'), false);
@@ -773,6 +883,7 @@ await import('./test-contracts-api.js');
 await import('./test-invoices-api.js');
 await import('./test-invoice-detail-api.js');
 await import('./test-invoice-payment-api.js');
+await import('./test-payment-history-api.js');
 
 await import('./test-contract-confirmation-api.js');
 

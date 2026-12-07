@@ -138,11 +138,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
 
   const handleOpenPaymentHistory = () => {
     setErrorMessage(null);
-    /* shortcut: status banner until FE-16-P2 (/invoices/payment-history) route is implemented */
-    setActionNotice(
-      'Trang Lịch sử thanh toán hóa đơn sẽ được đồng bộ ở bản cập nhật kế tiếp. Bạn có thể xem chi tiết các đợt thanh toán ngay tại trang Chi tiết hóa đơn.'
-    );
-    scrollToTop();
+    navigate(ROUTES.PAYMENT_HISTORY);
   };
 
   if (isLoading && !invoice) {

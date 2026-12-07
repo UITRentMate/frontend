@@ -35,7 +35,6 @@ export const InvoicesFeature: React.FC = () => {
   const [billingMonthFilter, setBillingMonthFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<InvoiceFilterStatus>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -129,22 +128,16 @@ export const InvoicesFeature: React.FC = () => {
 
   const handleOpenPaymentHistory = () => {
     setErrorMessage(null);
-    /* shortcut: status banner until FE-16-P2 (/invoices/payment-history) route is merged */
-    setActionNotice(
-      'Trang Lịch sử thanh toán đang được đồng bộ ở bản cập nhật kế tiếp. Bạn có thể lọc trạng thái "Đã thanh toán đủ" ngay tại đây để tra cứu các kỳ đã hoàn tất.'
-    );
-    scrollToTop();
+    navigate(ROUTES.PAYMENT_HISTORY);
   };
 
   const handleViewDetail = (invoice: InvoiceListItem) => {
     setErrorMessage(null);
-    setActionNotice(null);
     navigate(ROUTES.INVOICE_DETAIL_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
   const handlePayInvoice = (invoice: InvoiceListItem) => {
     if (!canPayInvoice(invoice)) {
-      setActionNotice(null);
       setErrorMessage(
         'Chỉ Chủ hợp đồng mới có quyền nộp chứng từ thanh toán cho các hóa đơn còn dư nợ.'
       );
@@ -153,7 +146,6 @@ export const InvoicesFeature: React.FC = () => {
     }
 
     setErrorMessage(null);
-    setActionNotice(null);
     navigate(ROUTES.INVOICE_PAYMENT_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
@@ -243,24 +235,6 @@ export const InvoicesFeature: React.FC = () => {
             onClick={() => setErrorMessage(null)}
             aria-label="Đóng thông báo lỗi"
             className="text-danger hover:opacity-80 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-brand-50 border border-brand-200 rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <span>{actionNotice}</span>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-700 hover:text-brand-900 font-bold text-sm px-1 shrink-0 cursor-pointer"
           >
             ×
           </button>
