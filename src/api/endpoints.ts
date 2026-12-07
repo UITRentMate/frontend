@@ -54,4 +54,8 @@ export const ENDPOINTS = {
     CANCEL: (contractId: string, renewalId: string) =>
       `/contracts/${contractId}/renewals/${renewalId}/cancel`,
   },
+  CONTRACT_TERMINATION: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    NOTICES: (contractId: string) => `/contracts/${contractId}/termination-notices`,
+  },
 } as const;
