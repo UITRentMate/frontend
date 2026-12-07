@@ -13,12 +13,11 @@ import { ContractCoResidentsRow } from './ContractCoResidentsRow';
 import type { ContractStakeholdersSectionProps } from '../types';
 
 export const ContractStakeholdersSection: React.FC<ContractStakeholdersSectionProps> = ({
+  contractId,
   room,
   landlord,
   primaryTenant,
   coResidents,
-  isCoResidentsExpanded,
-  onToggleCoResidents,
   onMessageLandlord,
 }) => {
   const roomDetailPath = ROUTES.ROOM_DETAIL.replace(':id', room.id);
@@ -112,10 +111,9 @@ export const ContractStakeholdersSection: React.FC<ContractStakeholdersSectionPr
         </div>
 
         <ContractCoResidentsRow
+          contractId={contractId}
           room={room}
           coResidents={coResidents}
-          isExpanded={isCoResidentsExpanded}
-          onToggle={onToggleCoResidents}
         />
       </dl>
     </section>

@@ -42,6 +42,7 @@ const ContractRenewalPage = lazy(() => import('@/pages/contract-renewal/Contract
 const ContractTerminationPage = lazy(
   () => import('@/pages/contract-termination/ContractTerminationPage')
 );
+const CoResidentsPage = lazy(() => import('@/pages/co-residents/CoResidentsPage'));
 
 const authRouteFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -232,6 +233,22 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
                 <ContractTerminationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'co-residents',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/co-residents',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentsPage />
               </Suspense>
             ),
           },

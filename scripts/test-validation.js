@@ -73,6 +73,18 @@ import {
   getTerminationIneligibleReason,
 } from '../src/features/contract-termination/utils/validation.ts';
 
+import {
+  padTwoDigits,
+  resolveTotalOccupants,
+  formatOccupancyLimitLabel,
+  formatOccupancyBreakdownLabel,
+  formatCoResidentCountBadge,
+  formatMemberInitials,
+  maskContactPhone,
+  parseCoResidentDMYDate,
+  formatJoinedDateLabel,
+} from '../src/features/co-residents/utils/validation.ts';
+
 console.log(
   '🧪 Running Schedule Tour, Rental Request, Booking Confirmation, Booking Detail & Deposit Payment validation unit tests...'
 );
@@ -468,6 +480,33 @@ assert(
   getTerminationIneligibleReason({ ...baseTerminationContract, status: 'TERMINATED' }) !== null
 );
 
+// 11. Co-Residents formatting & validation tests
+assert.strictEqual(padTwoDigits(0), '00');
+assert.strictEqual(padTwoDigits(-3), '00');
+assert.strictEqual(padTwoDigits(1), '01');
+assert.strictEqual(padTwoDigits(12), '12');
+assert.strictEqual(resolveTotalOccupants(2, 1), 2);
+assert.strictEqual(resolveTotalOccupants(0, 1), 2);
+assert.strictEqual(formatOccupancyLimitLabel(2, 2, 1), '02 / 02 người tối đa');
+assert.strictEqual(formatOccupancyLimitLabel(1, 2, 0), '01 / 02 người tối đa');
+assert.strictEqual(formatOccupancyBreakdownLabel(1), '01 Chủ hợp đồng • 01 Người ở cùng');
+assert.strictEqual(formatOccupancyBreakdownLabel(0), '01 Chủ hợp đồng • 00 Người ở cùng');
+assert.strictEqual(formatCoResidentCountBadge(1), '01 người ở cùng');
+assert.strictEqual(formatCoResidentCountBadge(0), '00 người ở cùng');
+assert.strictEqual(formatMemberInitials('Trần Quốc Bảo'), 'TQB');
+assert.strictEqual(formatMemberInitials('Nguyễn Thị Minh Thư'), 'NMT');
+assert.strictEqual(formatMemberInitials('Bảo'), 'BẢ');
+assert.strictEqual(formatMemberInitials('   '), 'TV');
+assert.strictEqual(maskContactPhone('091***456'), '091***456');
+assert.strictEqual(maskContactPhone('0912345456'), '091***456');
+assert.strictEqual(maskContactPhone(''), 'Chưa cập nhật');
+assert.strictEqual(parseCoResidentDMYDate('31/02/2026'), null);
+assert.strictEqual(parseCoResidentDMYDate('01abc/11/2026'), null);
+assert(parseCoResidentDMYDate('01/11/2026') !== null);
+assert.strictEqual(formatJoinedDateLabel('1/11/2026'), '01/11/2026');
+assert.strictEqual(formatJoinedDateLabel('31/02/2026'), 'Đang cập nhật');
+assert.strictEqual(formatJoinedDateLabel(''), 'Đang cập nhật');
+
 console.log('✅ All validation unit tests passed successfully!');
 
 await import('./test-booking-confirmation-api.js');
@@ -488,3 +527,5 @@ await import('./test-contract-termination-api.js');
 
 assert.match(getTerminationIneligibleReason({ ...baseTerminationContract, viewerRole: 'LANDLORD' }), /Chủ trọ/);
 await import('./test-contract-termination-hooks.js');
+
+await import('./test-co-residents-api.js');
