@@ -1,5 +1,6 @@
 import React from 'react';
-import type { InputProps } from '../../types';
+
+import type { InputProps } from '@/types';
 
 export const Input: React.FC<InputProps> = ({
   label,
@@ -12,6 +13,7 @@ export const Input: React.FC<InputProps> = ({
   ...props
 }) => {
   const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const errorId = error && inputId ? `${inputId}-error` : undefined;
 
   return (
     <div className="flex flex-col gap-1 w-full">
@@ -29,7 +31,7 @@ export const Input: React.FC<InputProps> = ({
         <input
           id={inputId}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error && inputId ? `${inputId}-error` : undefined}
+          aria-describedby={errorId}
           className={`w-full py-2 text-sm bg-white rounded-sm text-text-primary placeholder:text-text-disabled border transition-all duration-150 outline-none
             ${leftIcon ? 'pl-10 pr-3.5' : 'pl-3.5 pr-3.5'}
             ${rightElement ? 'pr-11' : ''}
@@ -45,7 +47,11 @@ export const Input: React.FC<InputProps> = ({
           </div>
         )}
       </div>
-      {error && <span id={inputId ? `${inputId}-error` : undefined} className="text-xs text-danger font-medium">{error}</span>}
+      {error && (
+        <span id={errorId} className="text-xs text-danger font-medium">
+          {error}
+        </span>
+      )}
       {!error && helperText && <span className="text-xs text-text-muted">{helperText}</span>}
     </div>
   );

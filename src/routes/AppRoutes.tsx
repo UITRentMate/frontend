@@ -11,9 +11,14 @@ import { ROUTES } from './paths';
 
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
 const HomePage = lazy(() => import('@/pages/home/HomePage'));
 const RoomsPage = lazy(() => import('@/pages/rooms/RoomsPage'));
 const RoomDetailPage = lazy(() => import('@/pages/rooms/RoomDetailPage'));
+const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
+const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
+const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 const LandlordDashboardPage = lazy(() =>
   import('@/pages/landlord/LandlordDashboardPage').then((module) => ({
@@ -40,6 +45,22 @@ export const router = createBrowserRouter([
     element: (
       <Suspense fallback={routeFallback}>
         <RegisterPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: ROUTES.FORGOT_PASSWORD,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <ForgotPasswordPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: ROUTES.RESET_PASSWORD,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <ResetPasswordPage />
       </Suspense>
     ),
   },
@@ -99,6 +120,53 @@ export const router = createBrowserRouter([
             <RoomDetailPage />
           </Suspense>
         ),
+      },
+
+      // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
+      {
+        element: <ProtectedRoutes />,
+        children: [
+          {
+            path: 'profile',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ProfilePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rental-request',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RentalRequestPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/rental-request',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RentalRequestPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'schedule-tour',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ScheduleTourPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/schedule-tour',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ScheduleTourPage />
+              </Suspense>
+            ),
+          },
+        ],
       },
 
       // Tuyến bảo vệ dành riêng cho Quản trị viên (Admin Routes)
