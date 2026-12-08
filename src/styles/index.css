@@ -2,6 +2,7 @@
 @import "tailwindcss";
 
 @theme {
+  --color-payment-momo: #a50064;
   /* Typography */
   --font-heading: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -57,6 +58,7 @@
   --color-warning: #F59E0B;
   --color-warning-soft: #FFFBEB;
   --color-warning-border: #FDE68A;
+  --color-warning-text: #B45309;
 
   --color-danger: #EF4444;
   --color-danger-soft: #FEF2F2;
@@ -65,6 +67,16 @@
   --color-info: #0EA5E9;
   --color-info-soft: #F0F9FF;
   --color-info-border: #BAE6FD;
+
+  --color-expired: #A855F7;
+  --color-expired-soft: #FAF5FF;
+  --color-expired-border: #E9D5FF;
+  --color-expired-text: #7E22CE;
+
+  --color-settled: #2563EB;
+  --color-settled-soft: #EFF6FF;
+  --color-settled-border: #BFDBFE;
+  --color-settled-text: #1D4ED8;
 
   /* Border Radius */
   --radius-xs: 6px;

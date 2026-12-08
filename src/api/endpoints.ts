@@ -33,4 +33,50 @@ export const ENDPOINTS = {
     UPDATE_ROOM_PRICING: (propertyId: string, roomId: string) =>
       `/properties/${encodeURIComponent(propertyId)}/rooms/${encodeURIComponent(roomId)}/pricing`,
   },
+  BOOKING_CONFIRMATION: {
+    DETAIL: (roomId: string) => `/rooms/${roomId}/booking-confirmation`,
+    CONFIRM: '/booking-confirmations',
+  },
+  BOOKING_DETAIL: {
+    DETAIL: (roomId: string) => `/rooms/${roomId}/booking-detail`,
+    INITIATE_PAYMENT: '/booking-deposits/initiate',
+  },
+  DEPOSIT_PAYMENT: {
+    SUMMARY: (roomId: string) => `/rooms/${roomId}/deposit-payment`,
+    TRANSACTIONS: '/deposit-transactions',
+  },
+  CONTRACT_DETAIL: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+  },
+  CONTRACTS: {
+    LIST: '/contracts',
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+  },
+  INVOICES: {
+    LIST: '/invoices',
+    DETAIL: (invoiceId: string) => `/invoices/${encodeURIComponent(invoiceId)}`,
+    PAYMENT_PROOFS: (invoiceId: string) =>
+      `/invoices/${encodeURIComponent(invoiceId)}/payment-proofs`,
+  },
+  CONTRACT_CONFIRMATION: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    ACCEPT: (contractId: string) => `/contracts/${contractId}/accept`,
+    REQUEST_REVISION: (contractId: string) => `/contracts/${contractId}/request-revision`,
+  },
+  CONTRACT_RENEWAL: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    RENEWALS: (contractId: string) => `/contracts/${contractId}/renewals`,
+    CANCEL: (contractId: string, renewalId: string) =>
+      `/contracts/${contractId}/renewals/${renewalId}/cancel`,
+  },
+  CONTRACT_TERMINATION: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    NOTICES: (contractId: string) => `/contracts/${contractId}/termination-notices`,
+  },
+  CO_RESIDENTS: {
+    LIST_BY_CONTRACT: (contractId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/co-residents`,
+    DETAIL_BY_CONTRACT: (contractId: string, residentId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/co-residents/${encodeURIComponent(residentId)}`,
+  },
 } as const;

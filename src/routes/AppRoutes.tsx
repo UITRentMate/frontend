@@ -27,6 +27,28 @@ const LandlordDashboardPage = lazy(() =>
 );
 const LandlordPropertiesPage = lazy(() => import('@/pages/landlord/LandlordPropertiesPage'));
 const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
+const BookingConfirmationPage = lazy(
+  () => import('@/pages/booking-confirmation/BookingConfirmationPage'),
+);
+const BookingDetailPage = lazy(() => import('@/pages/booking-detail/BookingDetailPage'));
+const DepositPaymentPage = lazy(() => import('@/pages/deposit-payment/DepositPaymentPage'));
+const ContractDetailPage = lazy(() => import('@/pages/contract-detail/ContractDetailPage'));
+const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
+const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage'));
+const PaymentHistoryPage = lazy(() => import('@/pages/payment-history/PaymentHistoryPage'));
+const InvoiceDetailPage = lazy(() => import('@/pages/invoice-detail/InvoiceDetailPage'));
+const InvoicePaymentPage = lazy(() => import('@/pages/invoice-payment/InvoicePaymentPage'));
+const ContractConfirmationPage = lazy(
+  () => import('@/pages/contract-confirmation/ContractConfirmationPage'),
+);
+const ContractRenewalPage = lazy(() => import('@/pages/contract-renewal/ContractRenewalPage'));
+const ContractTerminationPage = lazy(
+  () => import('@/pages/contract-termination/ContractTerminationPage'),
+);
+const CoResidentsPage = lazy(() => import('@/pages/co-residents/CoResidentsPage'));
+const CoResidentDetailPage = lazy(
+  () => import('@/pages/co-resident-detail/CoResidentDetailPage'),
+);
 
 const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -163,6 +185,198 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <ScheduleTourPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/booking-confirmation',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'booking-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/booking-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'deposit-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <DepositPaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/deposit-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <DepositPaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-confirmation',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/confirm',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-renewal',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractRenewalPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/renew',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractRenewalPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-termination',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractTerminationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/terminate',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractTerminationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'co-residents',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/co-residents',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'co-resident-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/co-residents/:residentId',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoicesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices/payment-history',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <PaymentHistoryPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoice-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoiceDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices/:id',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoiceDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoice-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoicePaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices/:id/pay',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoicePaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractDetailPage />
               </Suspense>
             ),
           },
