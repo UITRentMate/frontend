@@ -24,6 +24,15 @@ export const ENDPOINTS = {
     ROOM_SLOTS: (roomId: string) => `/rooms/${roomId}/tour-slots`,
     BOOKINGS: '/tour-bookings',
   },
+  // Proposed FE-06 endpoints. Confirm these contracts when integrating the backend.
+  PROPERTIES: {
+    OVERVIEW: '/properties/management',
+    CREATE: '/properties',
+    UPDATE_SETTINGS: (propertyId: string) => `/properties/${encodeURIComponent(propertyId)}/settings`,
+    CREATE_ROOM: (propertyId: string) => `/properties/${encodeURIComponent(propertyId)}/rooms`,
+    UPDATE_ROOM_PRICING: (propertyId: string, roomId: string) =>
+      `/properties/${encodeURIComponent(propertyId)}/rooms/${encodeURIComponent(roomId)}/pricing`,
+  },
   BOOKING_CONFIRMATION: {
     DETAIL: (roomId: string) => `/rooms/${roomId}/booking-confirmation`,
     CONFIRM: '/booking-confirmations',

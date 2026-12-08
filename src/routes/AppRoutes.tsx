@@ -1,72 +1,79 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router-dom';
 
+import { Loading } from '@/components/ui';
 import MainLayout from '@/layouts/MainLayout';
 import OwnerLayout from '@/layouts/OwnerLayout';
-import { Loading } from '@/components/ui/Loading';
-import {
-  LoginPage,
-  RegisterPage,
-  HomePage,
-  RoomsPage,
-  RoomDetailPage,
-  AdminDashboardPage,
-  LandlordDashboardPage,
-  LandlordPropertiesPage,
-  NotFoundPage,
-} from '@/pages';
-import ProtectedRoutes from './ProtectedRoutes';
+
 import AdminRoutes from './AdminRoutes';
+import ProtectedRoutes from './ProtectedRoutes';
 import { ROUTES } from './paths';
 
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
+const HomePage = lazy(() => import('@/pages/home/HomePage'));
+const RoomsPage = lazy(() => import('@/pages/rooms/RoomsPage'));
+const RoomDetailPage = lazy(() => import('@/pages/rooms/RoomDetailPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const LandlordDashboardPage = lazy(() =>
+  import('@/pages/landlord/LandlordDashboardPage').then((module) => ({
+    default: module.LandlordDashboardPage,
+  })),
+);
+const LandlordPropertiesPage = lazy(() => import('@/pages/landlord/LandlordPropertiesPage'));
+const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
 const BookingConfirmationPage = lazy(
-  () => import('@/pages/booking-confirmation/BookingConfirmationPage')
+  () => import('@/pages/booking-confirmation/BookingConfirmationPage'),
 );
 const BookingDetailPage = lazy(() => import('@/pages/booking-detail/BookingDetailPage'));
 const DepositPaymentPage = lazy(() => import('@/pages/deposit-payment/DepositPaymentPage'));
 const ContractDetailPage = lazy(() => import('@/pages/contract-detail/ContractDetailPage'));
-
 const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
 const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage'));
 const PaymentHistoryPage = lazy(() => import('@/pages/payment-history/PaymentHistoryPage'));
 const InvoiceDetailPage = lazy(() => import('@/pages/invoice-detail/InvoiceDetailPage'));
 const InvoicePaymentPage = lazy(() => import('@/pages/invoice-payment/InvoicePaymentPage'));
-
 const ContractConfirmationPage = lazy(
-  () => import('@/pages/contract-confirmation/ContractConfirmationPage')
+  () => import('@/pages/contract-confirmation/ContractConfirmationPage'),
 );
-
 const ContractRenewalPage = lazy(() => import('@/pages/contract-renewal/ContractRenewalPage'));
-
 const ContractTerminationPage = lazy(
-  () => import('@/pages/contract-termination/ContractTerminationPage')
+  () => import('@/pages/contract-termination/ContractTerminationPage'),
 );
 const CoResidentsPage = lazy(() => import('@/pages/co-residents/CoResidentsPage'));
 const CoResidentDetailPage = lazy(
-  () => import('@/pages/co-resident-detail/CoResidentDetailPage')
+  () => import('@/pages/co-resident-detail/CoResidentDetailPage'),
 );
 
-const authRouteFallback = <Loading message="Đang tải trang..." fullScreen />;
+const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
 
 export const router = createBrowserRouter([
   // 1. Tuyến đường Đăng nhập & Đăng ký (Toàn màn hình, độc lập với MainLayout)
   {
     path: ROUTES.LOGIN,
-    element: <LoginPage />,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <LoginPage />
+      </Suspense>
+    ),
   },
   {
     path: ROUTES.REGISTER,
-    element: <RegisterPage />,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <RegisterPage />
+      </Suspense>
+    ),
   },
   {
     path: ROUTES.FORGOT_PASSWORD,
     element: (
-      <Suspense fallback={authRouteFallback}>
+      <Suspense fallback={routeFallback}>
         <ForgotPasswordPage />
       </Suspense>
     ),
@@ -74,7 +81,7 @@ export const router = createBrowserRouter([
   {
     path: ROUTES.RESET_PASSWORD,
     element: (
-      <Suspense fallback={authRouteFallback}>
+      <Suspense fallback={routeFallback}>
         <ResetPasswordPage />
       </Suspense>
     ),
@@ -85,8 +92,22 @@ export const router = createBrowserRouter([
       {
         element: <OwnerLayout />,
         children: [
-          { path: ROUTES.LANDLORD_DASHBOARD, element: <LandlordDashboardPage /> },
-          { path: ROUTES.LANDLORD_PROPERTIES, element: <LandlordPropertiesPage /> },
+          {
+            path: ROUTES.LANDLORD_DASHBOARD,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandlordDashboardPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.LANDLORD_PROPERTIES,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandlordPropertiesPage />
+              </Suspense>
+            ),
+          },
         ],
       },
     ],
@@ -100,15 +121,27 @@ export const router = createBrowserRouter([
       // Tuyến công khai (Public Routes)
       {
         index: true,
-        element: <HomePage />,
+        element: (
+          <Suspense fallback={routeFallback}>
+            <HomePage />
+          </Suspense>
+        ),
       },
       {
         path: 'rooms',
-        element: <RoomsPage />,
+        element: (
+          <Suspense fallback={routeFallback}>
+            <RoomsPage />
+          </Suspense>
+        ),
       },
       {
         path: 'rooms/:id',
-        element: <RoomDetailPage />,
+        element: (
+          <Suspense fallback={routeFallback}>
+            <RoomDetailPage />
+          </Suspense>
+        ),
       },
 
       // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
@@ -118,7 +151,7 @@ export const router = createBrowserRouter([
           {
             path: 'profile',
             element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+              <Suspense fallback={routeFallback}>
                 <ProfilePage />
               </Suspense>
             ),
@@ -126,7 +159,7 @@ export const router = createBrowserRouter([
           {
             path: 'rental-request',
             element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+              <Suspense fallback={routeFallback}>
                 <RentalRequestPage />
               </Suspense>
             ),
@@ -134,7 +167,7 @@ export const router = createBrowserRouter([
           {
             path: 'rooms/:id/rental-request',
             element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+              <Suspense fallback={routeFallback}>
                 <RentalRequestPage />
               </Suspense>
             ),
@@ -142,7 +175,7 @@ export const router = createBrowserRouter([
           {
             path: 'schedule-tour',
             element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+              <Suspense fallback={routeFallback}>
                 <ScheduleTourPage />
               </Suspense>
             ),
@@ -150,7 +183,7 @@ export const router = createBrowserRouter([
           {
             path: 'rooms/:id/schedule-tour',
             element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+              <Suspense fallback={routeFallback}>
                 <ScheduleTourPage />
               </Suspense>
             ),
@@ -356,7 +389,11 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'admin/dashboard',
-            element: <AdminDashboardPage />,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminDashboardPage />
+              </Suspense>
+            ),
           },
         ],
       },
@@ -364,7 +401,11 @@ export const router = createBrowserRouter([
       // Tuyến 404 Not Found
       {
         path: '*',
-        element: <NotFoundPage />,
+        element: (
+          <Suspense fallback={routeFallback}>
+            <NotFoundPage />
+          </Suspense>
+        ),
       },
     ],
   },
