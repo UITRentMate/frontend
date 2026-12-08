@@ -1,4 +1,4 @@
-import type { ManagedRoom } from '@/features/rooms/types';
+import type { ManagedRoom, RoomStatus } from '@/features/rooms/types';
 
 export interface ManagedProperty {
   id: string;
@@ -93,4 +93,36 @@ export interface PropertyArchiveSectionProps {
   isPending: boolean;
   error: string;
   onToggleArchive: () => void;
+}
+
+export interface PropertySelectorHeaderProps {
+  property?: ManagedProperty;
+  properties: ManagedProperty[];
+  roomCount: number;
+  vacantCount: number;
+  onSelectProperty: (id: string) => void;
+  onOpenSettings: () => void;
+  onOpenAddProperty: () => void;
+}
+
+export interface PropertyMetricsGridProps {
+  totalRooms: number;
+  occupiedCount: number;
+  vacantCount: number;
+  reservedCount: number;
+  expectedRevenue: number;
+}
+
+export interface RoomFilterToolbarProps {
+  property?: ManagedProperty;
+  rooms: ManagedRoom[];
+  search: string;
+  floor: string;
+  status: RoomStatus | 'all';
+  onSearchChange: (value: string) => void;
+  onFloorChange: (value: string) => void;
+  onStatusChange: (value: RoomStatus | 'all') => void;
+  onClearFilters: () => void;
+  onOpenAddRoom: () => void;
+  onUnsupported: () => void;
 }

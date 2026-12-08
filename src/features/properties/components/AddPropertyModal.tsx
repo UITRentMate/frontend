@@ -50,8 +50,8 @@ export function AddPropertyModal({ isPending, error, onClose, onSubmit }: AddPro
     title="Thêm Khu Trọ Mới"
     description="Khu trọ là gốc dữ liệu dùng để quản lý phòng, ký hợp đồng và cấu hình dịch vụ trực thuộc."
     size="3xl"
-    className="[&>div:first-child]:shrink-0 [&>div:last-child]:shrink-0 [&>div:nth-child(2)]:max-h-none
-      [&_button]:cursor-pointer [&_select]:cursor-pointer [&_button]:gap-[7px]"
+    className="[&_button]:cursor-pointer [&_select]:cursor-pointer [&_button]:gap-[7px]"
+    bodyClassName="p-5 max-h-none"
     footer={<div
       className="flex w-full flex-wrap items-center justify-between gap-3 [&>div]:ml-auto [&>div]:flex [&>div]:flex-wrap
         [&>div]:gap-2 [&_button]:gap-1.5 [&_button]:text-xs [&_small]:text-[11px] [&_small]:text-text-muted

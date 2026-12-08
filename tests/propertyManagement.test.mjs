@@ -36,17 +36,16 @@ async function withMockedApiClient(run) {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => null } });
   Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: { getItem: () => null } });
 
-  const { default: axios } = await import('axios');
-  const { apiClient } = await import('../src/lib/apiClient.ts');
-  const { createMockAdapter } = await import('../src/api/mockAdapter.ts');
-  const previousAdapter = apiClient.defaults.adapter;
-  apiClient.defaults.adapter = createMockAdapter(axios.getAdapter(previousAdapter));
+  const { registerPropertyMockAdapter } = await import(
+    '../src/features/properties/api/propertyMockHandler.ts'
+  );
+  const cleanup = registerPropertyMockAdapter();
 
   try {
     const { propertyApi } = await import('../src/features/properties/api/propertyApi.ts');
     await run(propertyApi);
   } finally {
-    apiClient.defaults.adapter = previousAdapter;
+    cleanup();
     if (originalLocalStorage) Object.defineProperty(globalThis, 'localStorage', originalLocalStorage);
     else delete globalThis.localStorage;
     if (originalSessionStorage) Object.defineProperty(globalThis, 'sessionStorage', originalSessionStorage);
@@ -142,17 +141,59 @@ test('Property API uses the shared Axios mock adapter and normalizes mutation fa
   });
 });
 
-test('FE-06 mock adapter delegates other feature requests to the HTTP adapter', async () => {
+test('FE-06 mock adapter delegates other feature requests, strips query strings, and distinguishes 404 vs 422', async () => {
   const { createMockAdapter } = await import('../src/api/mockAdapter.ts');
+  const { propertyMockHandler } = await import(
+    '../src/features/properties/api/propertyMockHandler.ts'
+  );
   let delegatedConfig;
-  const adapter = createMockAdapter(async (config) => {
-    delegatedConfig = config;
-    return { data: { ok: true }, status: 200, statusText: 'OK', headers: {}, config };
-  });
+  const adapter = createMockAdapter(
+    async (config) => {
+      delegatedConfig = config;
+      return { data: { ok: true }, status: 200, statusText: 'OK', headers: {}, config };
+    },
+    [propertyMockHandler],
+  );
   const config = { method: 'get', url: '/auth/me', headers: {} };
   const response = await adapter(config);
   assert.equal(delegatedConfig, config);
   assert.deepEqual(response.data, { ok: true });
+
+  await withMockedApiClient(async (propertyApi) => {
+    const { apiClient } = await import('../src/lib/apiClient.ts');
+    const withQuery = await apiClient.get('/properties/management?filter=active');
+    assert.equal(withQuery.status, 200);
+    assert.equal(withQuery.data.success, true);
+
+    await assert.rejects(
+      propertyApi.createRoom({ propertyId: 'non-existent-property', values: roomInput }),
+      (error) => {
+        assert.equal(error.statusCode, 404);
+        return true;
+      },
+    );
+
+    await assert.rejects(
+      propertyApi.updateRoomPricing({
+        propertyId: 'green-campus',
+        roomId: 'non-existent-room',
+        values: {
+          monthlyRent: '3500000',
+          depositAmount: '3500000',
+          electricityRate: '3500',
+          waterBillingMode: 'meter',
+          waterRate: '20000',
+          waterPerPersonRate: '100000',
+          serviceFees: [],
+          isPublished: false,
+        },
+      }),
+      (error) => {
+        assert.equal(error.statusCode, 404);
+        return true;
+      },
+    );
+  });
 });
 
 test('Property settings validation and API gateway update rules & block archive with active rooms', async () => {

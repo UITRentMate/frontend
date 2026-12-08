@@ -1,4 +1,5 @@
 import { managementAssets } from '@/assets/property-management';
+
 import type { RoomFormValues, RoomServiceFee, RoomStatus } from './types';
 
 export const MANAGED_ROOM_STATUSES: { value: RoomStatus; label: string }[] = [
@@ -29,6 +30,15 @@ export const EMPTY_ROOM_FORM: RoomFormValues = {
 };
 
 export const ROOM_PHOTO_LABELS = ['Phòng', 'WC', 'Ban công'];
+
+export const DEFAULT_ROOM_PRICING = {
+  ELECTRICITY_RATE: '3500',
+  WATER_RATE: '20000',
+  WATER_PER_PERSON_RATE: '100000',
+} as const;
+
+export const ROOM_TEMPLATE_CODE = 'P.201';
+export const ROOM_TEMPLATE_UNAVAILABLE_TOOLTIP = 'Khu này chưa có phòng P.201 để lấy mẫu.';
 
 export const DEFAULT_ROOM_SERVICE_FEES: RoomServiceFee[] = [
   { id: 'trash', name: 'Rác sinh hoạt', amount: 30000, unit: '/phòng', enabled: true },

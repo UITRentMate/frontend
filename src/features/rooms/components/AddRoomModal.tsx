@@ -5,7 +5,13 @@ import { managementAssets } from '@/assets/property-management';
 
 import { Button, Input, Modal } from '@/components/ui';
 
-import { EMPTY_ROOM_FORM, ROOM_AMENITIES, ROOM_PHOTO_LABELS } from '../managementConstants';
+import {
+  EMPTY_ROOM_FORM,
+  ROOM_AMENITIES,
+  ROOM_PHOTO_LABELS,
+  ROOM_TEMPLATE_CODE,
+  ROOM_TEMPLATE_UNAVAILABLE_TOOLTIP,
+} from '../managementConstants';
 import type { AddRoomModalProps, RoomFormErrors, RoomFormValues } from '../types';
 import { validateRoomForm } from '../utils/roomManagement';
 import { ManagementPhotoStrip } from './ManagementPhotoStrip';
@@ -13,7 +19,9 @@ import { ManagementPhotoStrip } from './ManagementPhotoStrip';
 export function AddRoomModal({ propertyId, propertyName, floors, rooms, isPending, error, onClose, onSubmit }: AddRoomModalProps) {
   const [values, setValues] = useState<RoomFormValues>({ ...EMPTY_ROOM_FORM, amenities: [] });
   const [errors, setErrors] = useState<RoomFormErrors>({});
-  const template = rooms.find((room) => room.propertyId === propertyId && room.code === 'P.201');
+  const template = rooms.find(
+    (room) => room.propertyId === propertyId && room.code === ROOM_TEMPLATE_CODE,
+  );
   const update = (field: keyof RoomFormValues, value: string) => {
     setValues((previous) => ({ ...previous, [field]: value }));
   };
@@ -47,8 +55,8 @@ export function AddRoomModal({ propertyId, propertyName, floors, rooms, isPendin
     title="Thêm Phòng Mới Vào Khu Trọ"
     description={propertyName}
     size="2xl"
-    className="[&>div:first-child]:shrink-0 [&>div:last-child]:shrink-0 [&>div:nth-child(2)]:max-h-none
-      [&_button]:cursor-pointer [&_select]:cursor-pointer [&_button]:gap-[7px]"
+    className="[&_button]:cursor-pointer [&_select]:cursor-pointer [&_button]:gap-[7px]"
+    bodyClassName="p-5 max-h-none"
     footer={<div
       className="flex w-full flex-wrap items-center justify-between gap-3 [&>div]:ml-auto [&>div]:flex [&>div]:flex-wrap
         [&>div]:gap-2 [&_button]:gap-1.5 [&_button]:text-xs [&_small]:text-[11px] [&_small]:text-text-muted
@@ -60,14 +68,14 @@ export function AddRoomModal({ propertyId, propertyName, floors, rooms, isPendin
         type="button"
         variant="ghost"
         disabled={!template || isPending}
-        title={!template ? 'Khu này chưa có phòng P.201 để lấy mẫu.' : undefined}
+        title={!template ? ROOM_TEMPLATE_UNAVAILABLE_TOOLTIP : undefined}
         onClick={() => template && setValues((previous) => ({ ...previous, amenities: [...template.amenities] }))}
       >
         <img
           src={managementAssets.room.copyAmenitiesIcon}
           alt=""
         />
-        Áp dụng mẫu tiện nghi từ P.201
+        Áp dụng mẫu tiện nghi từ {ROOM_TEMPLATE_CODE}
       </Button>
 
       <div>

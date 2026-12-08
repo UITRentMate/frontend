@@ -102,6 +102,7 @@ export function PropertyAddressSection({
               name="city"
               value={values.city}
               aria-invalid={Boolean(errors.city)}
+              aria-describedby={errors.city ? 'settings-city-error' : undefined}
               onChange={(e) => onChange({ ...values, city: e.target.value, district: '', ward: '' })}
               className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
             >
@@ -113,7 +114,9 @@ export function PropertyAddressSection({
               ))}
             </select>
             {errors.city && (
-              <span className="mt-1 block text-[11px] text-danger">{errors.city}</span>
+              <span id="settings-city-error" className="mt-1 block text-[11px] text-danger">
+                {errors.city}
+              </span>
             )}
           </div>
 
@@ -130,6 +133,7 @@ export function PropertyAddressSection({
               value={values.district}
               disabled={!city}
               aria-invalid={Boolean(errors.district)}
+              aria-describedby={errors.district ? 'settings-district-error' : undefined}
               onChange={(e) => onChange({ ...values, district: e.target.value, ward: '' })}
               className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
             >
@@ -141,7 +145,9 @@ export function PropertyAddressSection({
               ))}
             </select>
             {errors.district && (
-              <span className="mt-1 block text-[11px] text-danger">{errors.district}</span>
+              <span id="settings-district-error" className="mt-1 block text-[11px] text-danger">
+                {errors.district}
+              </span>
             )}
           </div>
 
@@ -158,6 +164,7 @@ export function PropertyAddressSection({
               value={values.ward}
               disabled={!district}
               aria-invalid={Boolean(errors.ward)}
+              aria-describedby={errors.ward ? 'settings-ward-error' : undefined}
               onChange={(e) => onChange({ ...values, ward: e.target.value })}
               className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
             >
@@ -169,7 +176,9 @@ export function PropertyAddressSection({
               ))}
             </select>
             {errors.ward && (
-              <span className="mt-1 block text-[11px] text-danger">{errors.ward}</span>
+              <span id="settings-ward-error" className="mt-1 block text-[11px] text-danger">
+                {errors.ward}
+              </span>
             )}
           </div>
 
@@ -186,11 +195,14 @@ export function PropertyAddressSection({
               type="text"
               value={values.street}
               aria-invalid={Boolean(errors.street)}
+              aria-describedby={errors.street ? 'settings-street-error' : undefined}
               onChange={(e) => onChange({ ...values, street: e.target.value })}
               className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
             />
             {errors.street && (
-              <span className="mt-1 block text-[11px] text-danger">{errors.street}</span>
+              <span id="settings-street-error" className="mt-1 block text-[11px] text-danger">
+                {errors.street}
+              </span>
             )}
           </div>
         </div>

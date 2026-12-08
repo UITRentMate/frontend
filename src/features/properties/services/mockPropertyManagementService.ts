@@ -1,3 +1,4 @@
+import { MockHttpError } from '@/api/mockAdapter';
 import type { ApiResponse } from '@/types';
 
 import type { CreateManagedRoomInput, UpdateRoomPricingInput } from '@/features/rooms/types';
@@ -69,7 +70,7 @@ export const mockPropertyManagementService = {
     await delay();
     const property = store.properties.find((item) => item.id === propertyId);
     if (!property) {
-      throw new Error('Khu trọ không còn tồn tại.');
+      throw new MockHttpError('Khu trọ không còn tồn tại.', 404, 'Not Found');
     }
 
     const errors = validatePropertySettings(values);
@@ -114,7 +115,7 @@ export const mockPropertyManagementService = {
     await delay();
     const property = store.properties.find((item) => item.id === propertyId);
     if (!property) {
-      throw new Error('Khu trọ không còn tồn tại.');
+      throw new MockHttpError('Khu trọ không còn tồn tại.', 404, 'Not Found');
     }
 
     const errors = validateRoomForm(values, store.rooms, propertyId, property.floors);
@@ -148,7 +149,7 @@ export const mockPropertyManagementService = {
       (item) => item.id === roomId && item.propertyId === propertyId,
     );
     if (!room) {
-      throw new Error('Phòng không còn tồn tại trong khu trọ này.');
+      throw new MockHttpError('Phòng không còn tồn tại trong khu trọ này.', 404, 'Not Found');
     }
 
     const errors = validateRoomPricingForm(values);

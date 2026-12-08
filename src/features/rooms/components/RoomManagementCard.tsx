@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { managementAssets } from '@/assets/property-management';
+import { MANAGEMENT_UNSUPPORTED } from '@/constants';
 import { rentFormatter } from '@/utils/formatCurrency';
 
 import { Button } from '@/components/ui';
@@ -295,7 +296,7 @@ export function RoomManagementCard({
         size="sm"
         variant={room.status === 'vacant' ? 'primary' : 'outline'}
         onClick={handlePrimaryAction}
-        title={room.status === 'vacant' ? undefined : 'Chưa hỗ trợ ở giai đoạn này'}
+        title={room.status === 'vacant' ? undefined : MANAGEMENT_UNSUPPORTED}
       >
         <img
           src={actionIcon}

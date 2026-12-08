@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Button } from '@/components/ui';
+import { Button, XIcon } from '@/components/ui';
 
 import type { RoomServiceFeesSectionProps } from '../types';
 
@@ -11,6 +11,7 @@ export function RoomServiceFeesSection({
   onToggleFee,
   onFeeAmountChange,
   onAddFee,
+  onRemoveFee,
   onValidationError,
 }: RoomServiceFeesSectionProps) {
   const [isAddingFee, setIsAddingFee] = useState(false);
@@ -90,15 +91,27 @@ export function RoomServiceFeesSection({
                 : 'border-border-subtle/70 bg-white opacity-70'
             }`}
           >
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-text-primary">
-              <input
-                type="checkbox"
-                checked={fee.enabled}
-                onChange={() => onToggleFee(fee.id)}
-                className="size-4 shrink-0 cursor-pointer accent-brand-500"
-              />
-              <span className="truncate">{fee.name}</span>
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex min-w-0 cursor-pointer items-center gap-2 text-xs font-medium text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={fee.enabled}
+                  onChange={() => onToggleFee(fee.id)}
+                  className="size-4 shrink-0 cursor-pointer accent-brand-500"
+                />
+                <span className="truncate">{fee.name}</span>
+              </label>
+              {fee.id.startsWith('custom-') && (
+                <button
+                  type="button"
+                  aria-label={`Xóa phụ phí ${fee.name}`}
+                  onClick={() => onRemoveFee(fee.id)}
+                  className="shrink-0 cursor-pointer rounded-xs p-0.5 text-text-muted transition hover:bg-danger-soft hover:text-danger"
+                >
+                  <XIcon className="size-3.5" />
+                </button>
+              )}
+            </div>
             <div className="flex items-center justify-between gap-1">
               <input
                 type="number"

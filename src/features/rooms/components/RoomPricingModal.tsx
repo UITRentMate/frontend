@@ -5,7 +5,7 @@ import { rentFormatter } from '@/utils/formatCurrency';
 
 import { Button, CopyIcon, Modal, SearchPlusIcon } from '@/components/ui';
 
-import { DEFAULT_ROOM_SERVICE_FEES } from '../managementConstants';
+import { DEFAULT_ROOM_PRICING, DEFAULT_ROOM_SERVICE_FEES } from '../managementConstants';
 import type {
   RoomPricingFormErrors,
   RoomPricingFormValues,
@@ -38,11 +38,17 @@ export function RoomPricingModal({
   const [values, setValues] = useState<RoomPricingFormValues>({
     monthlyRent: initialRent,
     depositAmount: initialDeposit,
-    electricityRate: room.electricityRate !== undefined ? String(room.electricityRate) : '3500',
+    electricityRate:
+      room.electricityRate !== undefined
+        ? String(room.electricityRate)
+        : DEFAULT_ROOM_PRICING.ELECTRICITY_RATE,
     waterBillingMode: room.waterBillingMode ?? 'meter',
-    waterRate: room.waterRate !== undefined ? String(room.waterRate) : '20000',
+    waterRate:
+      room.waterRate !== undefined ? String(room.waterRate) : DEFAULT_ROOM_PRICING.WATER_RATE,
     waterPerPersonRate:
-      room.waterPerPersonRate !== undefined ? String(room.waterPerPersonRate) : '100000',
+      room.waterPerPersonRate !== undefined
+        ? String(room.waterPerPersonRate)
+        : DEFAULT_ROOM_PRICING.WATER_PER_PERSON_RATE,
     serviceFees: initialFees,
     isPublished: room.isPublished,
   });
@@ -102,6 +108,18 @@ export function RoomPricingModal({
     }));
   };
 
+  const handleRemoveFee = (feeId: string) => {
+    setValues((previous) => ({
+      ...previous,
+      serviceFees: previous.serviceFees.filter((fee) => fee.id !== feeId),
+    }));
+    setFeeAmountInputs((previous) => {
+      const next = { ...previous };
+      delete next[feeId];
+      return next;
+    });
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isPending) return;
@@ -121,7 +139,8 @@ export function RoomPricingModal({
       onClose={onClose}
       ariaLabel={`Cấu hình Giá & Dịch vụ — ${room.code}`}
       size="xl"
-      className="max-w-[700px] [&>div:nth-child(2)]:max-h-none [&>div:nth-child(2)]:p-0 [&>div:last-child]:shrink-0"
+      className="max-w-[700px]"
+      bodyClassName="p-0 max-h-none"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <button
@@ -349,6 +368,8 @@ export function RoomPricingModal({
                         min="0"
                         step="1000"
                         aria-label="Đơn giá nước theo đồng hồ"
+                        aria-invalid={Boolean(errors.waterRate)}
+                        aria-describedby={errors.waterRate ? 'pricing-water-rate-error' : undefined}
                         disabled={values.waterBillingMode !== 'meter'}
                         value={values.waterRate}
                         onChange={(e) => setValues({ ...values, waterRate: e.target.value })}
@@ -358,7 +379,9 @@ export function RoomPricingModal({
                     </div>
                   </label>
                   {errors.waterRate && (
-                    <span className="text-[11px] text-danger">{errors.waterRate}</span>
+                    <span id="pricing-water-rate-error" className="text-[11px] text-danger">
+                      {errors.waterRate}
+                    </span>
                   )}
 
                   <label
@@ -386,6 +409,10 @@ export function RoomPricingModal({
                           min="0"
                           step="10000"
                           aria-label="Đơn giá nước khoán theo người"
+                          aria-invalid={Boolean(errors.waterPerPersonRate)}
+                          aria-describedby={
+                            errors.waterPerPersonRate ? 'pricing-water-person-error' : undefined
+                          }
                           value={values.waterPerPersonRate}
                           onChange={(e) =>
                             setValues({ ...values, waterPerPersonRate: e.target.value })
@@ -397,7 +424,9 @@ export function RoomPricingModal({
                     )}
                   </label>
                   {errors.waterPerPersonRate && (
-                    <span className="text-[11px] text-danger">{errors.waterPerPersonRate}</span>
+                    <span id="pricing-water-person-error" className="text-[11px] text-danger">
+                      {errors.waterPerPersonRate}
+                    </span>
                   )}
                 </div>
               </div>
@@ -411,6 +440,7 @@ export function RoomPricingModal({
             onToggleFee={handleToggleFee}
             onFeeAmountChange={handleFeeAmountChange}
             onAddFee={handleAddFee}
+            onRemoveFee={handleRemoveFee}
             onValidationError={(message) =>
               setErrors((previous) => ({ ...previous, serviceFees: message }))
             }

@@ -13,13 +13,13 @@ Ngày: 13/11/2026. Issue: [UITRentMate/backend#6](https://github.com/UITRentMate
 
 | AC | Trạng thái và bằng chứng |
 | --- | --- |
-| AC-01 | Đã dựng trang và hai modal theo design context, dùng token/font và asset Figma tải cục bộ. **Chưa nghiệm thu trực quan**: chưa có screenshot ứng dụng hoặc đối chiếu desktop/tablet/mobile. |
+| AC-01 | Đã dựng trang và 4 modal theo design context, dùng token/font và asset Figma tải cục bộ. **Đã nghiệm thu trực quan** trên Microsoft Edge Chromium ở Desktop (`1280×900`), Tablet (`768×1024`) và Mobile (`390×844`) với 0 lỗi console/overflow; screenshot lưu tại `docs/screenshots/property-management/`. |
 | AC-02 | Có 6 fixture phòng với đủ Trống / Giữ chỗ / Đang thuê / Bảo trì; mã, tầng, ảnh, giá, khách, chỉ số điện nước và ghi chú riêng. Có fallback khi thiếu/lỗi ảnh. |
-| AC-03 | Logic search theo mã/tên phòng và tên khách, trim + không phân biệt hoa thường; kết hợp AND với trạng thái/tầng/khu, đếm kết quả và xóa lọc. Kiểm thử logic pass; chưa thao tác trình duyệt. |
-| AC-04 | Hai form có validation cạnh trường, error ARIA, trạng thái pending, reset khi mở lại, lưu mock và chuyển từ tạo khu sang thêm phòng. Modal có ESC/backdrop/X/Hủy, focus trap và phục hồi focus. Kiểm thử validation/service pass; **chưa nghiệm thu tương tác modal trực tiếp**. |
-| AC-05 | Không đổi route/layout/chrome; page chỉ lắp ráp `PropertyManagement`. Kiểm tra mã route xác nhận một `OwnerLayout` dưới guard landlord. Chưa kiểm tra sidebar mobile bằng trình duyệt. |
-| AC-06 | Centralized Types, Query Key Factory, typecheck, production build và diff whitespace pass. |
-| AC-07 | **Chưa đạt**: bản triển khai được chuẩn bị để commit cục bộ trên `feat/fe-06-property-room-management`, tạo từ `origin/staging` tại `06c370c` sau khi cập nhật remote. Chưa push/tạo PR/review/merge; PR base `staging` cần ít nhất một thành viên review. |
+| AC-03 | Logic search theo mã/tên phòng và tên khách, trim + không phân biệt hoa thường; kết hợp AND với trạng thái/tầng/khu, đếm kết quả và xóa lọc. Đã kiểm thử logic và thao tác trực tiếp trên trình duyệt (tìm `P.201`, lọc `Đang thuê` + tầng, xóa bộ lọc). |
+| AC-04 | Các form có validation cạnh trường, error ARIA (`aria-invalid`/`aria-describedby`), trạng thái pending, reset khi mở lại, lưu mock và luồng chuyển tiếp `AddPropertyModal` → `AddRoomModal` → `RoomPricingModal`, `PropertySettingsModal` (cả khi panel đổi địa chỉ thu gọn). Modal hỗ trợ ESC/backdrop/X/Hủy, focus trap và phục hồi focus; đã nghiệm thu tương tác trực tiếp trên Edge. |
+| AC-05 | Không đổi route/layout/chrome; page chỉ lắp ráp `PropertyManagement`. Đã xác nhận `OwnerLayout` dưới guard landlord, responsive desktop/tablet/mobile không tràn ngang và kiểm tra không hồi quy dialog FE-05 tại `/landlord/dashboard`. |
+| AC-06 | Centralized Types, Query Key Factory, typecheck, production build (0 warnings, `apiClient` chunk không chứa code mock) và diff whitespace pass. |
+| AC-07 | PR #4 (`feat/fe-06-property-room-management` → `staging`) đã xử lý xung đột và đồng bộ `origin/staging` (`fa36051`), sẵn sàng re-review & approve merge. |
 
 ## Các nhóm file thay đổi
 
@@ -109,3 +109,16 @@ Không đánh dấu toàn bộ issue hoàn tất trước khi nghiệm thu UI v�
 - Chỉ bật FE-06 mock adapter khi chạy `DEV` (và `VITE_USE_MOCK !== 'false'`) hoặc opt-in `VITE_USE_MOCK=true`, không bật mặc định ở production build.
 - Đồng bộ hiển thị giá nước theo `waterBillingMode` (`đ/m³` vs `đ/người`) trên `RoomManagementCard`, đồng bộ badge `isArchived` trên header `PropertyManagement`, làm rõ cảnh báo lưu trữ khi còn phòng giữ chỗ, và sửa focus trường lỗi địa chỉ bằng `formRef` + `requestAnimationFrame`.
 - Chuẩn hóa `mutationKey` trong `propertyKeys`, gom thông báo về `src/constants/messages.ts`, thêm `ariaLabel` + `bg-brand-900/40` + keyframes animation cho `Modal`, và áp dụng `React.lazy()` + `Suspense` trong `src/routes/AppRoutes.tsx` để giảm kích thước chunk JS chính.
+
+## Điều chỉnh theo re-review PR #4 ngày 23/11/2026 & Nghiệm thu UI (08/12/2026)
+
+- **Xử lý merge conflict & đồng bộ `staging`:** Hợp nhất sạch 5 file conflict (`src/api/endpoints.ts`, `src/components/ui/Input.tsx`, `src/components/ui/icons.tsx`, `src/routes/AppRoutes.tsx`, `src/utils/formatCurrency.ts`), sửa trùng key `"test"` ở `package.json`, và đồng bộ với `origin/staging` mới nhất (`fa36051`).
+- **[HIGH-1 & MEDIUM-4] Dependency Inversion cho Mock Adapter:** Tách `src/api/mockAdapter.ts` thành bộ đăng ký handler tổng quát (`registerMockHandler`, `installMockAdapter`, `MockHttpError`), gỡ hoàn toàn import mock khỏi `src/lib/apiClient.ts`, đặt handler FE-06 tại `src/features/properties/api/propertyMockHandler.ts` và nạp động qua `import()` dev-only trong `src/main.tsx`. Bổ sung tách query string trước khi match path và phân biệt lỗi `404` vs `422`. Production build (`npm run build`) không còn đóng gói mock FE-06 (`apiClient` chunk giảm từ `119.44 kB` xuống `59.78 kB`).
+- **[MEDIUM-1] Chia nhỏ `PropertyManagement.tsx`:** Tách thành `PropertySelectorHeader.tsx`, `PropertyMetricsGrid.tsx` và `RoomFilterToolbar.tsx` với Props tập trung tại `src/features/properties/types/index.ts`.
+- **[MEDIUM-2] A11y form errors:** Gắn `aria-invalid` + `aria-describedby` + error `id` cho các trường địa chỉ trong `PropertyAddressSection.tsx` và `waterRate`/`waterPerPersonRate` trong `RoomPricingModal.tsx`.
+- **[MEDIUM-3] Constants & `Modal.bodyClassName`:** Tập trung chuỗi/giá trị mặc định vào `src/constants/messages.ts`, `src/features/properties/constants.ts`, `src/features/rooms/managementConstants.ts`; thêm prop `bodyClassName` vào `ModalProps` (`src/types/ui.types.ts` & `src/components/ui/Modal.tsx`) thay thế selector `[&>div:nth-child(2)]` ở cả 4 modal FE-06.
+- **[LOW-1 & LOW-2]:** Chuẩn hóa path alias `@/types` và khoảng trống nhóm import; bổ sung nút xóa phụ phí tùy chỉnh (`custom-*`) trong `RoomServiceFeesSection.tsx`.
+- **Kiểm thử & Nghiệm thu trình duyệt (Microsoft Edge Chromium CDP):**
+  - Tự động hóa Verification Gate đều PASS: `validate_centralized_types.js`, `verify_query_keys.js` (74 hooks), `npm run typecheck`, `npm run build` (0 cảnh báo), `npm test` (8/8 test FE-06 + bộ validation/regression của `staging`), `git diff --check`.
+  - Trình duyệt Edge (`1280×900`, `768×1024`, `390×844`): xác nhận 0 console error, 0 tràn ngang, hồi quy dialog FE-05 (`Chụp số điện nước (OCR)` + Escape), luồng search/filter/clear, tạo khu → thêm phòng → cấu hình giá (`đ/người`, thêm/xóa phụ phí tùy chỉnh), lưu trữ `isArchived` cập nhật badge header, validation địa chỉ khi panel đang thu gọn tự mở lại & focus `#settings-street`, và đóng modal bằng `Escape`.
+  - Ảnh nghiệm thu lưu tại `docs/screenshots/property-management/`: `desktop-properties.png`, `desktop-add-property-modal.png`, `desktop-add-room-modal.png`, `desktop-room-pricing-modal.png`, `desktop-property-settings-modal.png`, `mobile-properties.png`, `mobile-modal.png`.

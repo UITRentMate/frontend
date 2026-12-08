@@ -7,4 +7,5 @@ export const PROPERTY_MANAGEMENT_MESSAGES = {
   ROOM_CREATED_OPEN_PRICING: (code: string) =>
     `Đã thêm phòng ${code}. Tiếp tục cấu hình giá & dịch vụ.`,
   ROOM_PRICING_UPDATED: 'Đã lưu cấu hình giá & dịch vụ phòng (minh họa).',
+  PROPERTY_UPLOAD_NOTICE: 'Tải ảnh thực tế sẽ kết nối dịch vụ lưu trữ khi tích hợp Backend.',
 } as const;

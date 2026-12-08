@@ -2,10 +2,15 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { managementAssets } from '@/assets/property-management';
+import { PROPERTY_MANAGEMENT_MESSAGES } from '@/constants';
 
 import { Button, CheckCircle2Icon, ClockIcon, Modal } from '@/components/ui';
 
-import { PROPERTY_AMENITIES, PROPERTY_SETTINGS_PHOTO_LABELS } from '../constants';
+import {
+  PROPERTY_AMENITIES,
+  PROPERTY_SETTINGS_DEFAULTS,
+  PROPERTY_SETTINGS_PHOTO_LABELS,
+} from '../constants';
 import type {
   PropertySettingsErrors,
   PropertySettingsModalProps,
@@ -95,7 +100,8 @@ export function PropertySettingsModal({
       onClose={onClose}
       ariaLabel="Cài Đặt & Nội Quy Khu Trọ"
       size="3xl"
-      className="max-w-[1060px] [&>div:nth-child(2)]:max-h-none [&>div:nth-child(2)]:p-0 [&>div:last-child]:shrink-0"
+      className="max-w-[1060px]"
+      bodyClassName="p-0 max-h-none"
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-text-muted">
@@ -103,9 +109,9 @@ export function PropertySettingsModal({
             <span>
               Cập nhật gần nhất:{' '}
               <strong className="font-semibold text-text-primary">
-                {property.updatedAtLabel ?? '15/10/2026'}
+                {property.updatedAtLabel ?? PROPERTY_SETTINGS_DEFAULTS.UPDATED_AT_LABEL}
               </strong>{' '}
-              bởi Quản trị viên
+              {PROPERTY_SETTINGS_DEFAULTS.UPDATED_BY_LABEL}
             </span>
           </div>
 
@@ -170,7 +176,7 @@ export function PropertySettingsModal({
         >
           <div className="flex flex-col gap-4">
             <PropertyAddressSection
-              profileCode={property.profileCode ?? 'RM-HCM-TD-0842'}
+              profileCode={property.profileCode ?? PROPERTY_SETTINGS_DEFAULTS.PROFILE_CODE}
               values={values}
               errors={errors}
               isEditingAddress={isEditingAddress}
@@ -195,11 +201,7 @@ export function PropertySettingsModal({
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setUploadNotice(
-                      'Tải ảnh thực tế sẽ kết nối dịch vụ lưu trữ khi tích hợp Backend.',
-                    )
-                  }
+                  onClick={() => setUploadNotice(PROPERTY_MANAGEMENT_MESSAGES.PROPERTY_UPLOAD_NOTICE)}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50/70 px-3 py-1.5 text-xs font-semibold text-brand-500 transition hover:bg-brand-100"
                 >
                   <img src={managementAssets.property.uploadIcon} alt="" className="size-3.5" />

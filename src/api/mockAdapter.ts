@@ -1,86 +1,143 @@
-import { AxiosError, type AxiosAdapter, type AxiosResponse } from 'axios';
+import axios, {
+  AxiosError,
+  type AxiosAdapter,
+  type AxiosInstance,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 
-import type { ApiResponse } from '@/types';
+export class MockHttpError extends Error {
+  readonly status: number;
+  readonly statusText: string;
 
-import { mockPropertyManagementService } from '@/features/properties/services/mockPropertyManagementService';
-import type {
-  PropertyFormValues,
-  PropertyManagementData,
-  PropertySettingsValues,
-} from '@/features/properties/types';
-import type { RoomFormValues, RoomPricingFormValues } from '@/features/rooms/types';
+  constructor(message: string, status = 422, statusText = 'Unprocessable Entity') {
+    super(message);
+    this.name = 'MockHttpError';
+    this.status = status;
+    this.statusText = statusText;
+  }
+}
 
-import { ENDPOINTS } from './endpoints';
+export interface MockRequestContext {
+  method: string;
+  path: string;
+  payload: unknown;
+  config: InternalAxiosRequestConfig;
+}
 
-// Intercept only FE-06 endpoints. Other features keep the shared client's HTTP adapter.
-export function createMockAdapter(httpAdapter: AxiosAdapter): AxiosAdapter {
+export type MockRouteHandler = (
+  context: MockRequestContext,
+) => Promise<AxiosResponse | null> | AxiosResponse | null;
+
+const mockHandlers: MockRouteHandler[] = [];
+const installedClients = new WeakMap<
+  AxiosInstance,
+  { baseAdapter: AxiosAdapter; count: number }
+>();
+
+export function registerMockHandler(handler: MockRouteHandler): () => void {
+  if (!mockHandlers.includes(handler)) {
+    mockHandlers.push(handler);
+  }
+  return () => {
+    const index = mockHandlers.indexOf(handler);
+    if (index !== -1) {
+      mockHandlers.splice(index, 1);
+    }
+  };
+}
+
+export function clearMockHandlers(): void {
+  mockHandlers.length = 0;
+}
+
+function parsePayload(data: unknown): unknown {
+  if (typeof data !== 'string' || !data.trim()) {
+    return data;
+  }
+  try {
+    return JSON.parse(data) as unknown;
+  } catch {
+    return data;
+  }
+}
+
+export function createMockAdapter(
+  httpAdapter: AxiosAdapter,
+  handlers?: MockRouteHandler[],
+): AxiosAdapter {
   return async (config) => {
-    const url = config.url ?? '';
-    const method = config.method?.toLowerCase();
-    const roomMatch = /^\/properties\/([^/]+)\/rooms$/.exec(url);
-    const settingsMatch = /^\/properties\/([^/]+)\/settings$/.exec(url);
-    const pricingMatch = /^\/properties\/([^/]+)\/rooms\/([^/]+)\/pricing$/.exec(url);
+    const path = (config.url ?? '').split('?')[0];
+    const method = (config.method ?? 'get').toLowerCase();
+    const activeHandlers = handlers ?? [...mockHandlers];
 
-    const isOverview = method === 'get' && url === ENDPOINTS.PROPERTIES.OVERVIEW;
-    const isCreateProperty = method === 'post' && url === ENDPOINTS.PROPERTIES.CREATE;
-    const isUpdateSettings = method === 'patch' && settingsMatch !== null;
-    const isCreateRoom = method === 'post' && roomMatch !== null;
-    const isUpdatePricing = method === 'patch' && pricingMatch !== null;
-
-    if (!isOverview && !isCreateProperty && !isUpdateSettings && !isCreateRoom && !isUpdatePricing) {
+    if (activeHandlers.length === 0) {
       return httpAdapter(config);
     }
 
-    try {
-      // Axios serializes the typed request body before invoking the adapter.
-      const payload: unknown =
-        typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
-      let data: ApiResponse<PropertyManagementData>;
+    const context: MockRequestContext = {
+      method,
+      path,
+      payload: parsePayload(config.data),
+      config,
+    };
 
-      if (isOverview) {
-        data = await mockPropertyManagementService.getOverview();
-      } else if (isCreateProperty) {
-        data = await mockPropertyManagementService.createProperty(payload as PropertyFormValues);
-      } else if (isUpdateSettings && settingsMatch) {
-        const body = payload as { values: PropertySettingsValues; isDraft?: boolean };
-        data = await mockPropertyManagementService.updatePropertySettings({
-          propertyId: decodeURIComponent(settingsMatch[1]),
-          values: body.values,
-          isDraft: body.isDraft,
-        });
-      } else if (isCreateRoom && roomMatch) {
-        data = await mockPropertyManagementService.createRoom({
-          propertyId: decodeURIComponent(roomMatch[1]),
-          values: payload as RoomFormValues,
-        });
-      } else {
-        const body = payload as { values: RoomPricingFormValues; copyToOtherRooms?: boolean };
-        data = await mockPropertyManagementService.updateRoomPricing({
-          propertyId: decodeURIComponent(pricingMatch?.[1] ?? ''),
-          roomId: decodeURIComponent(pricingMatch?.[2] ?? ''),
-          values: body.values,
-          copyToOtherRooms: body.copyToOtherRooms,
-        });
+    try {
+      for (const handler of activeHandlers) {
+        const result = await handler(context);
+        if (result !== null) {
+          return result;
+        }
+      }
+      return httpAdapter(config);
+    } catch (error: unknown) {
+      if (error instanceof AxiosError) {
+        throw error;
       }
 
-      return { data, status: 200, statusText: 'OK', headers: {}, config };
-    } catch (error: unknown) {
+      const status = error instanceof MockHttpError ? error.status : 422;
+      const statusText = error instanceof MockHttpError ? error.statusText : 'Unprocessable Entity';
+      const message =
+        error instanceof Error ? error.message : 'Không thể xử lý yêu cầu giả lập.';
+
       const response: AxiosResponse<{ message: string }> = {
-        data: {
-          message: error instanceof Error ? error.message : 'Không thể xử lý yêu cầu khu trọ.',
-        },
-        status: 422,
-        statusText: 'Unprocessable Entity',
+        data: { message },
+        status,
+        statusText,
         headers: {},
         config,
       };
       throw new AxiosError(
-        response.data.message,
+        message,
         AxiosError.ERR_BAD_REQUEST,
         config,
         undefined,
         response,
       );
+    }
+  };
+}
+
+export function installMockAdapter(client: AxiosInstance): () => void {
+  const existing = installedClients.get(client);
+  if (existing) {
+    existing.count += 1;
+  } else {
+    const baseAdapter = axios.getAdapter(client.defaults.adapter);
+    client.defaults.adapter = createMockAdapter(baseAdapter);
+    installedClients.set(client, { baseAdapter, count: 1 });
+  }
+
+  let cleaned = false;
+  return () => {
+    if (cleaned) return;
+    cleaned = true;
+    const entry = installedClients.get(client);
+    if (!entry) return;
+    entry.count -= 1;
+    if (entry.count <= 0) {
+      client.defaults.adapter = entry.baseAdapter;
+      installedClients.delete(client);
     }
   };
 }

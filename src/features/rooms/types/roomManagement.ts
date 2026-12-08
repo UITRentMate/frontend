@@ -118,5 +118,6 @@ export interface RoomServiceFeesSectionProps {
   onToggleFee: (feeId: string) => void;
   onFeeAmountChange: (feeId: string, rawValue: string) => void;
   onAddFee: (name: string, amount: number, unit: string) => void;
+  onRemoveFee: (feeId: string) => void;
   onValidationError: (message?: string) => void;
 }

@@ -1,4 +1,5 @@
 import { managementAssets } from '@/assets/property-management';
+
 import type { PropertyFormValues } from './types';
 
 export const EMPTY_PROPERTY_FORM: PropertyFormValues = {
@@ -48,3 +49,9 @@ export const PROPERTY_SETTINGS_PHOTO_LABELS = [
   'Nhà xe có CCTV',
   'Sân phơi mái che',
 ];
+
+export const PROPERTY_SETTINGS_DEFAULTS = {
+  UPDATED_AT_LABEL: '15/10/2026',
+  UPDATED_BY_LABEL: 'bởi Quản trị viên',
+  PROFILE_CODE: 'RM-HCM-TD-0842',
+} as const;

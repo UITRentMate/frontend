@@ -12,6 +12,7 @@ export const Modal: React.FC<ModalProps> = ({
   footer,
   size = 'md',
   className = '',
+  bodyClassName = '',
 }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -79,7 +80,7 @@ export const Modal: React.FC<ModalProps> = ({
       >
         {/* Header */}
         {(title || description) && (
-          <div className="flex items-start justify-between p-5 border-b border-border-subtle bg-white">
+          <div className="flex shrink-0 items-start justify-between p-5 border-b border-border-subtle bg-white">
             <div>
               {title && (
                 <h3 id={titleId} className="text-lg font-heading font-semibold text-text-primary">
@@ -114,13 +115,19 @@ export const Modal: React.FC<ModalProps> = ({
         )}
 
         {/* Body Content */}
-        <div className="p-5 min-h-0 overflow-y-auto max-h-[calc(80vh-8rem)] text-sm text-text-secondary">
+        <div
+          className={
+            bodyClassName
+              ? `min-h-0 overflow-y-auto text-sm text-text-secondary ${bodyClassName}`
+              : 'p-5 min-h-0 overflow-y-auto max-h-[calc(80vh-8rem)] text-sm text-text-secondary'
+          }
+        >
           {children}
         </div>
 
         {/* Footer Actions */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-5 py-3.5 bg-slate-50 border-t border-border-subtle">
+          <div className="flex shrink-0 items-center justify-end gap-3 px-5 py-3.5 bg-slate-50 border-t border-border-subtle">
             {footer}
           </div>
         )}
