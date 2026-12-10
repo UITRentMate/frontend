@@ -55,6 +55,7 @@ const ComplaintDetailPage = lazy(
   () => import('@/pages/complaint-detail/ComplaintDetailPage'),
 );
 const MessagesPage = lazy(() => import('@/pages/messages/MessagesPage'));
+const NotificationsPage = lazy(() => import('@/pages/notifications/NotificationsPage'));
 
 const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -415,6 +416,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <ComplaintDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.NOTIFICATIONS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <NotificationsPage />
               </Suspense>
             ),
           },
