@@ -81,6 +81,7 @@ export const ENDPOINTS = {
   },
   INCIDENTS: {
     LIST: '/incidents',
+    CREATE: '/repair-tickets',
   },
   COMPLAINTS: {
     LIST: '/complaints',
