@@ -18,6 +18,33 @@ export interface MessageConversationItem {
   unreadCount: number;
 }
 
+export interface MessageAttachment {
+  name: string;
+  url: string;
+}
+
+export interface MessageEntry {
+  id: string;
+  direction: 'incoming' | 'outgoing';
+  text: string;
+  sentAt: string;
+  attachment?: MessageAttachment;
+}
+
+export interface MessageConversationDetail {
+  conversation: MessageConversationItem;
+  participantRoleLabel?: string;
+  roomId?: string;
+  roomLinkLabel?: string;
+  incidentCode?: string;
+  messages: MessageEntry[];
+}
+
+export interface SendMessagePayload {
+  text: string;
+  file?: File;
+}
+
 export type MessageCategoryCounts = Record<MessageFilterCategory, number>;
 
 export interface MessageListQueryParams {

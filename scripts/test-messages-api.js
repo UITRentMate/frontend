@@ -25,9 +25,13 @@ const validationModule = await import(
 const fixtureCode = ts.transpileModule(fixtureSource, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { MOCK_MESSAGES } = await import(
-  'data:text/javascript;base64,' + Buffer.from(fixtureCode).toString('base64')
-);
+const fixtureUrl = 'data:text/javascript;base64,' + Buffer.from(fixtureCode).toString('base64');
+const { MOCK_MESSAGES } = await import(fixtureUrl);
+const detailMockSource = await readFile(new URL('../src/api/messageDetailMockData.ts', import.meta.url), 'utf8');
+const detailMockCode = ts.transpileModule(detailMockSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText.replace('./messagesMockData', fixtureUrl);
+const detailMockModule = await import('data:text/javascript;base64,' + Buffer.from(detailMockCode).toString('base64'));
 
 async function loadApi(dev, mock, client) {
   let code = ts.transpileModule(apiSource, {
@@ -40,8 +44,8 @@ async function loadApi(dev, mock, client) {
       'const ENDPOINTS = dependencies.endpoints;'
     )
     .replace(
-      /import\s+.*?\s+from\s+['"]@\/api\/messagesMockData['"];?/,
-      'const { MOCK_MESSAGES } = dependencies.fixtures;'
+      /import\s+.*?\s+from\s+['"]@\/api\/messageDetailMockData['"];?/,
+      'const { getMockMessageSummaries, getMockMessageDetail, sendMockMessage } = dependencies.fixtures;'
     )
     .replace(
       /import\s+.*?\s+from\s+['"]@\/lib\/apiClient['"];?/,
@@ -49,18 +53,20 @@ async function loadApi(dev, mock, client) {
     )
     .replace(
       /import\s+\{[\s\S]*?\}\s+from\s+['"]@\/utils\/messageValidation['"];?/,
-      'const { MAX_MESSAGES_PAGE_SIZE, filterAndPaginateMessages, isValidMessageCategoryFilter, normalizeMessageListResponse, normalizeMessageSearch, normalizePositiveInt } = dependencies.validation;'
+      'const { MAX_MESSAGES_PAGE_SIZE, filterAndPaginateMessages, isValidMessageCategoryFilter, normalizeMessageConversationItem, normalizeMessageListResponse, normalizeMessageSearch, normalizePositiveInt } = dependencies.validation;'
     )
     .replaceAll('import.meta.env.DEV', String(dev))
     .replaceAll('import.meta.env.VITE_MESSAGES_MOCK', JSON.stringify(mock));
 
   const dependencies = {
     client,
-    fixtures: { MOCK_MESSAGES },
+    fixtures: detailMockModule,
     validation: validationModule,
     endpoints: {
       MESSAGES: {
         LIST: '/messages',
+        DETAIL: (id) => `/messages/${encodeURIComponent(id)}`,
+        SEND: (id) => `/messages/${encodeURIComponent(id)}/messages`,
       },
     },
   };
@@ -180,5 +186,25 @@ const sanitized = await sanitizedApi.getMessages({ page: 1, limit: 10 });
 assert.equal(sanitized.items.length, 1);
 assert.equal(sanitized.totalUnreadCount, undefined);
 assert.equal(sanitized.categoryCounts, undefined);
+
+const threadId = MOCK_MESSAGES[0].id;
+const originalThread = await mockApi.getMessageDetail(threadId, 'tenant-a');
+assert.equal(originalThread.messages.length, 4);
+assert.equal(originalThread.conversation.id, threadId);
+await assert.rejects(mockApi.getMessageDetail('missing-thread', 'tenant-a'), { statusCode: 404 });
+
+const sent = await mockApi.sendMessage(threadId, { text: 'Tin nhắn mới' }, 'tenant-a');
+assert.equal(sent.direction, 'outgoing');
+const updatedThread = await mockApi.getMessageDetail(threadId, 'tenant-a');
+assert.equal(updatedThread.messages.at(-1).id, sent.id);
+const updatedList = await mockApi.getMessages({}, 'tenant-a');
+assert.equal(updatedList.items[0].lastMessagePreview, sent.text);
+
+const otherThread = await mockApi.getMessageDetail(threadId, 'tenant-b');
+assert.equal(otherThread.messages.length, originalThread.messages.length);
+assert.equal(otherThread.conversation.lastMessagePreview, originalThread.conversation.lastMessagePreview);
+
+const productionDetail = await productionApi.getMessageDetail(threadId, 'tenant-a').catch((error) => error);
+assert.ok(productionDetail instanceof Error);
 
 console.log('[PASS] Messages API regression tests passed.');

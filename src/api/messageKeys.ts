@@ -7,8 +7,11 @@ export const messageKeys = {
   lists: (userId: string) => [...messageKeys.user(userId), 'list'] as const,
   list: (userId: string, params: MessageListQueryParams) =>
     [...messageKeys.lists(userId), params] as const,
+  detail: (userId: string, id: string) => [...messageKeys.user(userId), 'detail', id] as const,
+  send: (userId: string, id: string) => [...messageKeys.detail(userId, id), 'send'] as const,
+  searchSummaries: (userId: string) => [...messageKeys.user(userId), 'search-summary'] as const,
   searchSummary: (userId: string, search: string) =>
-    [...messageKeys.user(userId), 'search-summary', search] as const,
+    [...messageKeys.searchSummaries(userId), search] as const,
   unreadSummary: (userId: string) =>
     [...messageKeys.user(userId), 'unread-summary'] as const,
 };
