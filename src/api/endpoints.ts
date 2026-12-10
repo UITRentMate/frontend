@@ -81,6 +81,9 @@ export const ENDPOINTS = {
   },
   INCIDENTS: {
     LIST: '/incidents',
+    DETAIL: (id: string) => `/repair-tickets/${encodeURIComponent(id)}`,
+    CONFIRM: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/confirm-completion`,
+    REJECT: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/reject-completion`,
   },
   COMPLAINTS: {
     LIST: '/complaints',
