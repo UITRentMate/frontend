@@ -2,6 +2,8 @@ import type {
   MessageCategoryCounts,
   MessageCategoryTabOption,
   MessageConversationItem,
+  MessageEntry,
+  SendMessagePayload,
   MessageFilterCategory,
 } from './messages.types';
 
@@ -19,10 +21,6 @@ export interface MessagesErrorStateProps {
   onNavigateHome: () => void;
 }
 
-export interface MessagesFeatureProps {
-  onOpenConversation?: (conversation: MessageConversationItem) => void;
-}
-
 export interface MessagesFilterBarProps {
   searchQuery: string;
   categoryFilter: MessageFilterCategory;
@@ -36,7 +34,24 @@ export interface MessagesFilterBarProps {
 
 export interface MessageConversationCardProps {
   conversation: MessageConversationItem;
-  onOpenConversation: (conversation: MessageConversationItem) => void;
+}
+
+export interface MessageDetailFeatureProps {
+  id: string;
+}
+
+export interface MessageTimelineProps {
+  messages: MessageEntry[];
+}
+
+export interface SendConversationMessageInput {
+  conversationId: string;
+  payload: SendMessagePayload;
+}
+
+export interface MessageComposerProps {
+  isSending: boolean;
+  onSend: (payload: SendMessagePayload) => Promise<MessageEntry>;
 }
 
 export interface MessagesEmptyStateProps {

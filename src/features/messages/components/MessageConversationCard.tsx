@@ -1,6 +1,8 @@
 import React from 'react';
+import { Link, generatePath } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 
+import { ROUTES } from '@/routes/paths';
 import { normalizeNonNegativeInt } from '@/utils/messageValidation';
 
 import { MESSAGE_AVATAR_TONE_META } from '../constants';
@@ -8,7 +10,6 @@ import type { MessageConversationCardProps } from '../types';
 
 export const MessageConversationCard: React.FC<MessageConversationCardProps> = ({
   conversation,
-  onOpenConversation,
 }) => {
   const toneMeta = Object.hasOwn(MESSAGE_AVATAR_TONE_META, conversation.avatarTone)
     ? MESSAGE_AVATAR_TONE_META[conversation.avatarTone]
@@ -27,7 +28,11 @@ export const MessageConversationCard: React.FC<MessageConversationCardProps> = (
   const hasSecondaryMeta = Boolean(contractCode) || showRoomPillInSecondary;
 
   return (
-    <article className="bg-surface-card border border-border-subtle rounded-lg px-5 py-4 sm:py-5 shadow-soft-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-shadow hover:shadow-soft-sm">
+    <Link
+      to={generatePath(ROUTES.MESSAGE_DETAIL, { id: encodeURIComponent(conversation.id) })}
+      aria-label={`Mở cuộc trò chuyện với ${conversation.participantName}`}
+      className="bg-surface-card border border-border-subtle rounded-lg px-5 py-4 sm:py-5 shadow-soft-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-shadow hover:shadow-soft-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+    >
       <div className="flex items-start gap-4 flex-1 min-w-0">
         <div className="relative shrink-0 mt-0.5">
           <div
@@ -102,17 +107,12 @@ export const MessageConversationCard: React.FC<MessageConversationCardProps> = (
           {conversation.lastMessageAt}
         </span>
 
-        <button
-          type="button"
-          aria-label={`Mở cuộc trò chuyện với ${conversation.participantName}`}
-          onClick={() => onOpenConversation(conversation)}
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-brand-500 hover:text-brand-600 whitespace-nowrap cursor-pointer rounded-xs px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-        >
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-1.5 text-xs font-semibold text-brand-500 sm:text-sm">
           <span>Mở cuộc trò chuyện</span>
           <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-        </button>
+        </span>
       </div>
-    </article>
+    </Link>
   );
 };
 
