@@ -84,6 +84,7 @@ export const ENDPOINTS = {
   },
   COMPLAINTS: {
     LIST: '/complaints',
+    DETAIL: (complaintId: string) => `/complaints/${encodeURIComponent(complaintId)}`,
   },
   MESSAGES: {
     LIST: '/messages',
