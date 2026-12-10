@@ -75,9 +75,10 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
     setCurrentPage(1);
   };
 
+  const safeLimit = data && data.limit > 0 ? data.limit : INCIDENTS_PAGE_SIZE;
+
   const handlePageChange = (nextPage: number) => {
     if (!data) return;
-    const safeLimit = data.limit > 0 ? data.limit : INCIDENTS_PAGE_SIZE;
     const totalPages = Math.max(1, Math.ceil(data.total / safeLimit));
     if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
     setCurrentPage(nextPage);
@@ -291,10 +292,10 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
         </section>
       )}
 
-      {data.total > data.limit && (
+      {data.total > safeLimit && (
         <IncidentsPagination
           page={data.page}
-          limit={data.limit}
+          limit={safeLimit}
           total={data.total}
           onPageChange={handlePageChange}
         />

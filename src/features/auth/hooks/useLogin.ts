@@ -15,6 +15,8 @@ export function useLogin() {
       tokenStorage.setAccessToken(data.tokens.accessToken, rememberMe);
       tokenStorage.setUser(data.user, rememberMe);
 
+      // Dọn sạch cache phiên cũ trước khi lưu thông tin người dùng mới
+      queryClient.clear();
       // Cập nhật cache TanStack Query
       queryClient.setQueryData(authKeys.currentUser(), data.user);
     },
