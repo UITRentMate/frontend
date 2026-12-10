@@ -1,17 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, ShieldCheck, X } from 'lucide-react';
+import { Menu, MessageSquare, ShieldCheck, X } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
+import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
+import { formatUnreadMessagesBadge } from '@/utils/messageValidation';
 
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/ui/UserAvatar';
+
 import UserMenuDropdown from './UserMenuDropdown';
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const { data: unreadMessagesCount = 0 } = useUnreadMessagesCount();
+  const unreadBadgeLabel = formatUnreadMessagesBadge(unreadMessagesCount);
+  const messagesAriaLabel =
+    unreadMessagesCount > 0 ? `Tin nhắn (${unreadMessagesCount} chưa đọc)` : 'Tin nhắn';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -100,6 +107,28 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center gap-2 sm:gap-3">
           {isAuthenticated && user ? (
             <>
+              <Link
+                to={ROUTES.MESSAGES}
+                aria-label={messagesAriaLabel}
+                title={messagesAriaLabel}
+                aria-current={isActive(ROUTES.MESSAGES) ? 'page' : undefined}
+                className={`relative inline-flex items-center justify-center w-9 h-9 rounded-sm border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+                  isActive(ROUTES.MESSAGES)
+                    ? 'border-brand-200 bg-brand-50 text-brand-600'
+                    : 'border-border-subtle bg-surface-card text-text-primary hover:bg-canvas hover:text-brand-500'
+                }`}
+              >
+                <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
+                {unreadBadgeLabel && (
+                  <span
+                    className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-pill bg-danger text-white text-[10px] font-bold leading-none inline-flex items-center justify-center ring-2 ring-surface-card"
+                    aria-hidden="true"
+                  >
+                    {unreadBadgeLabel}
+                  </span>
+                )}
+              </Link>
+
               <div className="hidden md:block">
                 <UserMenuDropdown
                   user={user}
@@ -166,7 +195,7 @@ export const Navbar: React.FC = () => {
           <Link to={ROUTES.ROOMS} onClick={closeMobileMenu} className={mobileNavLinkClass(ROUTES.ROOMS)}>
             Phòng trọ &amp; KTX
           </Link>
-          {isAuthenticated && (
+          {isAuthenticated && user && (
             <>
               <div className="my-1.5 border-t border-border-subtle" />
               <Link
@@ -203,6 +232,23 @@ export const Navbar: React.FC = () => {
                 className={mobileNavLinkClass(ROUTES.COMPLAINTS)}
               >
                 Khiếu nại
+              </Link>
+              <Link
+                to={ROUTES.MESSAGES}
+                onClick={closeMobileMenu}
+                aria-label={messagesAriaLabel}
+                aria-current={isActive(ROUTES.MESSAGES) ? 'page' : undefined}
+                className={`${mobileNavLinkClass(ROUTES.MESSAGES)} flex items-center justify-between gap-2`}
+              >
+                <span>Tin nhắn</span>
+                {unreadBadgeLabel && (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
+                  >
+                    {unreadBadgeLabel}
+                  </span>
+                )}
               </Link>
               {user?.role === 'landlord' && (
                 <Link

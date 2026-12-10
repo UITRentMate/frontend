@@ -5,6 +5,7 @@ import {
   ChevronDown,
   FileText,
   LogOut,
+  MessageSquare,
   Receipt,
   ShieldAlert,
   ShieldCheck,
@@ -101,23 +102,33 @@ export const UserMenuDropdown: React.FC<UserMenuDropdownProps> = ({
 
     const currentIndex = items.findIndex((el) => el === document.activeElement);
 
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % items.length;
-      items[nextIndex]?.focus();
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      const prevIndex =
-        currentIndex === -1 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
-      items[prevIndex]?.focus();
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      items[0]?.focus();
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      items[items.length - 1]?.focus();
-    } else if (event.key === 'Tab') {
-      setIsOpen(false);
+    switch (event.key) {
+      case 'ArrowDown': {
+        event.preventDefault();
+        const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % items.length;
+        items[nextIndex]?.focus();
+        break;
+      }
+      case 'ArrowUp': {
+        event.preventDefault();
+        const prevIndex =
+          currentIndex === -1 ? items.length - 1 : (currentIndex - 1 + items.length) % items.length;
+        items[prevIndex]?.focus();
+        break;
+      }
+      case 'Home':
+        event.preventDefault();
+        items[0]?.focus();
+        break;
+      case 'End':
+        event.preventDefault();
+        items[items.length - 1]?.focus();
+        break;
+      case 'Tab':
+        setIsOpen(false);
+        break;
+      default:
+        break;
     }
   };
 
@@ -130,6 +141,7 @@ export const UserMenuDropdown: React.FC<UserMenuDropdownProps> = ({
     isRouteActive(ROUTES.INVOICES) ||
     isRouteActive(ROUTES.INCIDENTS) ||
     isRouteActive(ROUTES.COMPLAINTS) ||
+    isRouteActive(ROUTES.MESSAGES) ||
     isRouteActive(ROUTES.LANDLORD_DASHBOARD) ||
     isRouteActive(ROUTES.ADMIN_DASHBOARD);
 
@@ -243,6 +255,15 @@ export const UserMenuDropdown: React.FC<UserMenuDropdownProps> = ({
             >
               <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Khiếu nại</span>
+            </Link>
+            <Link
+              to={ROUTES.MESSAGES}
+              role="menuitem"
+              onClick={() => setIsOpen(false)}
+              className={menuItemClass(ROUTES.MESSAGES)}
+            >
+              <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Tin nhắn</span>
             </Link>
           </div>
 
