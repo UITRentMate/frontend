@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
 import { formatUnreadMessagesBadge } from '@/utils/messageValidation';
 
+import { NotificationBell } from '@/components/layout/NotificationBell';
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/ui/UserAvatar';
 
@@ -64,14 +65,14 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-border-subtle shadow-soft-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <Link to={ROUTES.HOME} className="flex items-center gap-2 group">
-          <div className="w-9 h-9 rounded-md bg-brand-500 flex items-center justify-center text-white font-bold text-lg shadow-soft-sm group-hover:bg-brand-600 transition-colors">
+          <div className="size-8 shrink-0 sm:size-9 rounded-md bg-brand-500 flex items-center justify-center text-white font-bold text-lg shadow-soft-sm group-hover:bg-brand-600 transition-colors">
             R
           </div>
           <div className="flex flex-col">
-            <span className="text-xl font-heading font-extrabold tracking-tight text-brand-500 leading-none">
+            <span className="text-lg sm:text-xl font-heading font-extrabold tracking-tight text-brand-500 leading-none">
               Rent<span className="text-secondary-500">Mate</span>
             </span>
             <span className="text-[10px] text-text-muted font-medium tracking-wide">
@@ -104,9 +105,10 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {isAuthenticated && user ? (
             <>
+              <NotificationBell />
               <Link
                 to={ROUTES.MESSAGES}
                 aria-label={messagesAriaLabel}

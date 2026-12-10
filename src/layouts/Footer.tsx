@@ -1,8 +1,27 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useMatch } from 'react-router-dom';
 import { ROUTES } from '@/routes/paths';
 
 export const Footer: React.FC = () => {
+  const isNotifications = useMatch(ROUTES.NOTIFICATIONS);
+
+  if (isNotifications) {
+    return (
+      <footer className="w-full border-t border-border-subtle bg-surface-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 text-xs sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link to={ROUTES.HOME} className="font-heading text-sm font-bold text-brand-500">RentMate</Link>
+            <p className="text-text-muted">© 2026 RentMate. Phát triển vì cộng đồng sinh viên UIT &amp; ĐHQG-HCM.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-semibold text-text-secondary">
+            <a href="tel:19006868" className="hover:text-brand-500 hover:underline">Hỗ trợ 1900 6868</a>
+            <a href="mailto:hotro@rentmate.vn" className="hover:text-brand-500 hover:underline">hotro@rentmate.vn</a>
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="w-full bg-white border-t border-border-subtle mt-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
