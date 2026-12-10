@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Info, X } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
@@ -29,13 +29,24 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
   onInspectIncident,
 }) => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialQuerySearch = normalizeIncidentSearch(searchParams.get('search') || '');
 
-  const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [searchInput, setSearchInput] = useState(initialQuerySearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialQuerySearch);
   const [statusFilter, setStatusFilter] = useState<IncidentFilterStatus>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const paramSearch = normalizeIncidentSearch(searchParams.get('search') || '');
+    if (paramSearch && paramSearch !== debouncedSearch) {
+      setSearchInput(paramSearch);
+      setDebouncedSearch(paramSearch);
+      setCurrentPage(1);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const nextSearch = normalizeIncidentSearch(searchInput);
@@ -73,6 +84,11 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
     setDebouncedSearch('');
     setStatusFilter('ALL');
     setCurrentPage(1);
+    if (searchParams.has('search')) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('search');
+      setSearchParams(nextParams, { replace: true });
+    }
   };
 
   const safeLimit = data && data.limit > 0 ? data.limit : INCIDENTS_PAGE_SIZE;
