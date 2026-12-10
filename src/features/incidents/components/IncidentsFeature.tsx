@@ -119,9 +119,7 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
       onViewIncidentDetail(incident);
       return;
     }
-    setActionNotice(
-      `Tính năng xem chi tiết sự cố ${incident.incidentCode} (${incident.roomShortLabel}) đang được hoàn thiện.`
-    );
+    navigate(ROUTES.INCIDENT_DETAIL.replace(':id', encodeURIComponent(incident.id)));
     scrollToTop();
   };
 
@@ -140,10 +138,7 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
       onInspectIncident(incident);
       return;
     }
-    setActionNotice(
-      `Tính năng nghiệm thu và kiểm tra kết quả cho sự cố ${incident.incidentCode} (${incident.roomShortLabel}) đang được hoàn thiện.`
-    );
-    scrollToTop();
+    handleViewDetail(incident);
   };
 
   if (isLoading && !data) {
