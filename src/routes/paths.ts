@@ -42,6 +42,7 @@ export const ROUTES = {
   CONTRACT_CO_RESIDENT_DETAIL_BY_ID: '/contracts/:id/co-residents/:residentId',
   INCIDENTS: '/incidents',
   COMPLAINTS: '/complaints',
+  MESSAGES: '/messages',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

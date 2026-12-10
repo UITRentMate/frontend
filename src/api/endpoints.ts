@@ -85,4 +85,7 @@ export const ENDPOINTS = {
   COMPLAINTS: {
     LIST: '/complaints',
   },
+  MESSAGES: {
+    LIST: '/messages',
+  },
 } as const;
