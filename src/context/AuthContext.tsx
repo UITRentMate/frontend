@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { queryClient } from '../lib/queryClient';
 import { tokenStorage } from '../utils/tokenStorage';
 import type { User, AuthContextValue, AuthProviderProps } from '../types';
 
@@ -21,6 +22,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const logout = () => {
     tokenStorage.clearAuth();
+    queryClient.clear();
     setUser(null);
   };
 

@@ -76,6 +76,16 @@ export const Navbar: React.FC = () => {
               >
                 Hóa đơn
               </Link>
+              <Link
+                to={ROUTES.INCIDENTS}
+                className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+                  isActive(ROUTES.INCIDENTS)
+                    ? 'text-brand-500 bg-brand-50 font-semibold'
+                    : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
+                }`}
+              >
+                Sự cố
+              </Link>
             </>
           )}
           {isAuthenticated && user?.role === 'admin' && (
