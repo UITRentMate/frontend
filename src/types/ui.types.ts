@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
-import type { UserRole } from './user.types';
+import type { User, UserRole } from './user.types';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'eco' | 'outline' | 'ghost';
@@ -74,5 +74,18 @@ export interface AuthLayoutProps {
 export interface OwnerLayoutProps {
   children?: ReactNode;
   title?: string;
+  className?: string;
+}
+
+export interface UserMenuDropdownProps {
+  user: User;
+  currentPath: string;
+  onLogout: () => void;
+}
+
+export interface UserAvatarProps {
+  name?: string;
+  avatarUrl?: string;
+  sizeClassName?: string;
   className?: string;
 }

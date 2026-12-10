@@ -968,3 +968,7 @@ await import('./test-co-resident-detail-api.js');
 await import('./test-incidents-validation.js');
 
 await import('./test-incidents-api.js');
+
+await import('./test-complaints-validation.js');
+
+await import('./test-complaints-api.js');

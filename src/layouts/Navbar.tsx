@@ -1,32 +1,53 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, ShieldCheck, X } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
-import { isSafeAvatarUrl } from '@/utils';
 
 import Button from '@/components/ui/Button';
+import UserAvatar from '@/components/ui/UserAvatar';
+import UserMenuDropdown from './UserMenuDropdown';
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const mobileToggleRef = useRef<HTMLButtonElement>(null);
 
   const isActive = (path: string) => {
-    if (path === '/') return location.pathname === '/';
-    return location.pathname.startsWith(path);
+    if (path === ROUTES.HOME) return location.pathname === ROUTES.HOME;
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsMobileMenuOpen(false);
+        mobileToggleRef.current?.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileMenuOpen]);
+
   const navLinkClass = (path: string) =>
-    `px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+    `px-3 py-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
       isActive(path)
         ? 'text-brand-500 bg-brand-50 font-semibold'
         : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
     }`;
 
   const mobileNavLinkClass = (path: string) =>
-    `block px-3 py-2 rounded-sm text-sm font-medium transition-colors ${
+    `block px-3 py-2 rounded-sm text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
       isActive(path)
         ? 'text-brand-500 bg-brand-50 font-semibold'
         : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
@@ -46,7 +67,9 @@ export const Navbar: React.FC = () => {
             <span className="text-xl font-heading font-extrabold tracking-tight text-brand-500 leading-none">
               Rent<span className="text-secondary-500">Mate</span>
             </span>
-            <span className="text-[10px] text-text-muted font-medium tracking-wide">Campus Community</span>
+            <span className="text-[10px] text-text-muted font-medium tracking-wide">
+              Campus Community
+            </span>
           </div>
         </Link>
 
@@ -58,29 +81,17 @@ export const Navbar: React.FC = () => {
           <Link to={ROUTES.ROOMS} className={navLinkClass(ROUTES.ROOMS)}>
             Phòng trọ &amp; KTX
           </Link>
-          {isAuthenticated && (
-            <>
-              <Link to={ROUTES.CONTRACTS} className={navLinkClass(ROUTES.CONTRACTS)}>
-                Hợp đồng
-              </Link>
-              <Link to={ROUTES.INVOICES} className={navLinkClass(ROUTES.INVOICES)}>
-                Hóa đơn
-              </Link>
-              <Link to={ROUTES.INCIDENTS} className={navLinkClass(ROUTES.INCIDENTS)}>
-                Sự cố
-              </Link>
-            </>
-          )}
           {isAuthenticated && user?.role === 'admin' && (
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
-              className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+              className={`px-3 py-1.5 rounded-sm text-sm font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                 isActive(ROUTES.ADMIN_DASHBOARD)
-                  ? 'text-purple-700 bg-purple-50 font-semibold'
-                  : 'text-purple-600 hover:bg-purple-50/60'
+                  ? 'text-brand-600 bg-brand-50 font-semibold'
+                  : 'text-brand-500 hover:bg-brand-50/70'
               }`}
             >
-              🛡️ Quản trị
+              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Quản trị hệ thống</span>
             </Link>
           )}
         </nav>
@@ -88,54 +99,27 @@ export const Navbar: React.FC = () => {
         {/* Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
           {isAuthenticated && user ? (
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              {user.role === 'landlord' && (
-                <Link
-                  to={ROUTES.LANDLORD_DASHBOARD}
-                  className="hidden sm:inline-flex rounded-sm px-2 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-                >
-                  Cổng Chủ trọ
-                </Link>
-              )}
+            <>
+              <div className="hidden md:block">
+                <UserMenuDropdown
+                  user={user}
+                  currentPath={location.pathname}
+                  onLogout={logout}
+                />
+              </div>
+
               <Link
                 to={ROUTES.PROFILE}
-                title="Cài đặt tài khoản"
-                className={`flex items-center gap-2 px-2.5 py-1 rounded-full border transition-colors ${
-                  isActive(ROUTES.PROFILE)
-                    ? 'bg-brand-50 border-brand-200'
-                    : 'bg-canvas border-border-subtle hover:border-brand-300 hover:bg-brand-50/40'
-                }`}
+                aria-label="Hồ sơ cá nhân"
+                className="md:hidden rounded-full border border-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
               >
-                <div className="w-6 h-6 rounded-full bg-brand-500 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                  {isSafeAvatarUrl(user.avatarUrl) ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.name || 'Avatar'}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    (user.name ?? '').trim().charAt(0).toUpperCase() || 'U'
-                  )}
-                </div>
-                <div className="flex-col text-left hidden sm:flex">
-                  <span className="text-xs font-semibold text-text-primary truncate max-w-[120px]">
-                    {user.name}
-                  </span>
-                  <span className="text-[10px] text-text-muted capitalize">
-                    {user.role}
-                  </span>
-                </div>
+                <UserAvatar
+                  name={user.name}
+                  avatarUrl={user.avatarUrl}
+                  sizeClassName="w-8 h-8 text-xs"
+                />
               </Link>
-
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={logout}
-                className="text-xs text-text-muted hover:text-danger"
-              >
-                Đăng xuất
-              </Button>
-            </div>
+            </>
           ) : (
             <>
               <Link to={ROUTES.ROOMS}>
@@ -152,6 +136,7 @@ export const Navbar: React.FC = () => {
           )}
 
           <button
+            ref={mobileToggleRef}
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-expanded={isMobileMenuOpen}
@@ -183,6 +168,14 @@ export const Navbar: React.FC = () => {
           </Link>
           {isAuthenticated && (
             <>
+              <div className="my-1.5 border-t border-border-subtle" />
+              <Link
+                to={ROUTES.PROFILE}
+                onClick={closeMobileMenu}
+                className={mobileNavLinkClass(ROUTES.PROFILE)}
+              >
+                Hồ sơ cá nhân
+              </Link>
               <Link
                 to={ROUTES.CONTRACTS}
                 onClick={closeMobileMenu}
@@ -204,6 +197,13 @@ export const Navbar: React.FC = () => {
               >
                 Sự cố
               </Link>
+              <Link
+                to={ROUTES.COMPLAINTS}
+                onClick={closeMobileMenu}
+                className={mobileNavLinkClass(ROUTES.COMPLAINTS)}
+              >
+                Khiếu nại
+              </Link>
               {user?.role === 'landlord' && (
                 <Link
                   to={ROUTES.LANDLORD_DASHBOARD}
@@ -219,9 +219,20 @@ export const Navbar: React.FC = () => {
                   onClick={closeMobileMenu}
                   className={mobileNavLinkClass(ROUTES.ADMIN_DASHBOARD)}
                 >
-                  🛡️ Quản trị
+                  Quản trị hệ thống
                 </Link>
               )}
+              <div className="my-1.5 border-t border-border-subtle" />
+              <button
+                type="button"
+                onClick={() => {
+                  closeMobileMenu();
+                  logout();
+                }}
+                className="w-full text-left px-3 py-2 rounded-sm text-sm font-medium text-danger hover:bg-danger-soft transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+              >
+                Đăng xuất
+              </button>
             </>
           )}
         </nav>
