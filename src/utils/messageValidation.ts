@@ -28,6 +28,17 @@ export function normalizeNonNegativeInt(value: unknown): number | undefined {
 }
 
 /**
+ * Formats unread message counts for navbar badges ("1".."5", "+5" above 5, or null when 0/invalid).
+ */
+export function formatUnreadMessagesBadge(count: unknown): string | null {
+  const safeCount = normalizeNonNegativeInt(count);
+  if (safeCount === undefined || safeCount === 0) {
+    return null;
+  }
+  return safeCount > 5 ? '+5' : String(safeCount);
+}
+
+/**
  * Normalizes a positive number (>= 1) by flooring finite values.
  */
 export function normalizePositiveInt(value: unknown): number | undefined {

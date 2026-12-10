@@ -5,6 +5,7 @@ import { Menu, MessageSquare, ShieldCheck, X } from 'lucide-react';
 import { ROUTES } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
+import { formatUnreadMessagesBadge } from '@/utils/messageValidation';
 
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/ui/UserAvatar';
@@ -15,6 +16,7 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const { data: unreadMessagesCount = 0 } = useUnreadMessagesCount();
+  const unreadBadgeLabel = formatUnreadMessagesBadge(unreadMessagesCount);
   const messagesAriaLabel =
     unreadMessagesCount > 0 ? `Tin nhắn (${unreadMessagesCount} chưa đọc)` : 'Tin nhắn';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -117,11 +119,13 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
-                {unreadMessagesCount > 0 && (
+                {unreadBadgeLabel && (
                   <span
-                    className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger ring-2 ring-surface-card"
+                    className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-pill bg-danger text-white text-[10px] font-bold leading-none inline-flex items-center justify-center ring-2 ring-surface-card"
                     aria-hidden="true"
-                  />
+                  >
+                    {unreadBadgeLabel}
+                  </span>
                 )}
               </Link>
 
@@ -237,12 +241,12 @@ export const Navbar: React.FC = () => {
                 className={`${mobileNavLinkClass(ROUTES.MESSAGES)} flex items-center justify-between gap-2`}
               >
                 <span>Tin nhắn</span>
-                {unreadMessagesCount > 0 && (
+                {unreadBadgeLabel && (
                   <span
                     aria-hidden="true"
                     className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
                   >
-                    {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
+                    {unreadBadgeLabel}
                   </span>
                 )}
               </Link>

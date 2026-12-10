@@ -18,6 +18,7 @@ import {
   computeTotalUnreadCount,
   filterAndPaginateMessages,
   formatMessagePaginationRange,
+  formatUnreadMessagesBadge,
   buildMessagePaginationItems,
 } from '../src/utils/messageValidation.ts';
 import { MOCK_MESSAGES } from '../src/api/messagesMockData.ts';
@@ -236,6 +237,14 @@ assert.strictEqual(shouldRetryMessagesQuery(0, Object.assign(new Error('unproces
 assert.strictEqual(shouldRetryMessagesQuery(0, Object.assign(new Error('rate-limit'), { statusCode: 429 })), false);
 assert.strictEqual(shouldRetryMessagesQuery(0, Object.assign(new Error('server'), { statusCode: 500 })), true);
 assert.strictEqual(shouldRetryMessagesQuery(1, Object.assign(new Error('server'), { statusCode: 500 })), false);
+
+assert.strictEqual(formatUnreadMessagesBadge(0), null);
+assert.strictEqual(formatUnreadMessagesBadge(-1), null);
+assert.strictEqual(formatUnreadMessagesBadge(1.5), null);
+assert.strictEqual(formatUnreadMessagesBadge(1), '1');
+assert.strictEqual(formatUnreadMessagesBadge(5), '5');
+assert.strictEqual(formatUnreadMessagesBadge(6), '+5');
+assert.strictEqual(formatUnreadMessagesBadge(42), '+5');
 
 // 7. Static wiring assertions
 const __filename = fileURLToPath(import.meta.url);
