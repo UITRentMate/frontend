@@ -50,6 +50,7 @@ const CoResidentDetailPage = lazy(
   () => import('@/pages/co-resident-detail/CoResidentDetailPage'),
 );
 const IncidentsPage = lazy(() => import('@/pages/incidents/IncidentsPage'));
+const IncidentReportPage = lazy(() => import('@/pages/incidents/IncidentReportPage'));
 const ComplaintsPage = lazy(() => import('@/pages/complaints/ComplaintsPage'));
 const ComplaintDetailPage = lazy(
   () => import('@/pages/complaint-detail/ComplaintDetailPage'),
@@ -391,6 +392,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <IncidentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.INCIDENT_REPORT,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <IncidentReportPage />
               </Suspense>
             ),
           },
