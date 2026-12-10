@@ -29,7 +29,7 @@ export const ComplaintsFeature: React.FC<ComplaintsFeatureProps> = ({
   onNavigateToIncident,
 }) => {
   const navigate = useNavigate();
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -110,17 +110,27 @@ export const ComplaintsFeature: React.FC<ComplaintsFeatureProps> = ({
       onViewComplaintDetail(complaint);
       return;
     }
-    setActionNotice(
-      `Tính năng xem chi tiết khiếu nại ${complaint.complaintCode} (liên kết sự cố ${complaint.linkedIncidentCode}) đang được hoàn thiện.`
-    );
-    scrollToTop();
+    const rawTarget = complaint.id || complaint.complaintCode || '';
+    const targetId = rawTarget
+      .replace(/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '')
+      .trim()
+      .slice(0, 100)
+      .trim();
+    if (!targetId || targetId === '.' || targetId === '..') {
+      setActionNotice(
+        `Không tìm thấy mã định danh hợp lệ cho khiếu nại ${complaint.complaintCode}.`
+      );
+      scrollToTop();
+      return;
+    }
+    navigate(ROUTES.COMPLAINT_DETAIL_BY_ID.replace(':id', encodeURIComponent(targetId)));
   };
 
   if (isAuthLoading || (isLoading && !data)) {
     return <ComplaintsListSkeleton />;
   }
 
-  if (!user?.id) {
+  if (!isAuthenticated || !user?.id) {
     return (
       <div
         role="alert"

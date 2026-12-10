@@ -51,6 +51,9 @@ const CoResidentDetailPage = lazy(
 );
 const IncidentsPage = lazy(() => import('@/pages/incidents/IncidentsPage'));
 const ComplaintsPage = lazy(() => import('@/pages/complaints/ComplaintsPage'));
+const ComplaintDetailPage = lazy(
+  () => import('@/pages/complaint-detail/ComplaintDetailPage'),
+);
 const MessagesPage = lazy(() => import('@/pages/messages/MessagesPage'));
 
 const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
@@ -396,6 +399,22 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <ComplaintsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'complaints/:id',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ComplaintDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'complaint-detail',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ComplaintDetailPage />
               </Suspense>
             ),
           },

@@ -15,6 +15,7 @@ interface ImportMetaEnv {
   readonly VITE_CO_RESIDENT_DETAIL_MOCK?: string;
   readonly VITE_INCIDENTS_MOCK?: string;
   readonly VITE_COMPLAINTS_MOCK?: string;
+  readonly VITE_COMPLAINT_DETAIL_MOCK?: string;
   readonly VITE_MESSAGES_MOCK?: string;
 }
 

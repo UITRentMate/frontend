@@ -978,3 +978,9 @@ await import('./test-messages-validation.js');
 await import('./test-messages-api.js');
 
 await import('./test-messages-hooks.js');
+
+await import('./test-complaint-detail-validation.js');
+
+await import('./test-complaint-detail-api.js');
+
+await import('./test-complaint-detail-hooks.js');
