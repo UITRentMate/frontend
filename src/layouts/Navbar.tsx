@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,11 +11,28 @@ import Button from '@/components/ui/Button';
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
     return location.pathname.startsWith(path);
   };
+
+  const navLinkClass = (path: string) =>
+    `px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
+      isActive(path)
+        ? 'text-brand-500 bg-brand-50 font-semibold'
+        : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
+    }`;
+
+  const mobileNavLinkClass = (path: string) =>
+    `block px-3 py-2 rounded-sm text-sm font-medium transition-colors ${
+      isActive(path)
+        ? 'text-brand-500 bg-brand-50 font-semibold'
+        : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
+    }`;
+
+  const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-border-subtle shadow-soft-xs">
@@ -32,49 +50,24 @@ export const Navbar: React.FC = () => {
           </div>
         </Link>
 
-        {/* Navigation Links */}
-        <nav className="hidden md:flex items-center gap-1">
-          <Link
-            to={ROUTES.HOME}
-            className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
-              isActive(ROUTES.HOME)
-                ? 'text-brand-500 bg-brand-50 font-semibold'
-                : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
-            }`}
-          >
+        {/* Desktop Navigation Links */}
+        <nav aria-label="Điều hướng chính" className="hidden md:flex items-center gap-1">
+          <Link to={ROUTES.HOME} className={navLinkClass(ROUTES.HOME)}>
             Trang chủ
           </Link>
-          <Link
-            to={ROUTES.ROOMS}
-            className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
-              isActive(ROUTES.ROOMS)
-                ? 'text-brand-500 bg-brand-50 font-semibold'
-                : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
-            }`}
-          >
-            Phòng trọ & KTX
+          <Link to={ROUTES.ROOMS} className={navLinkClass(ROUTES.ROOMS)}>
+            Phòng trọ &amp; KTX
           </Link>
           {isAuthenticated && (
             <>
-              <Link
-                to={ROUTES.CONTRACTS}
-                className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
-                  isActive(ROUTES.CONTRACTS)
-                    ? 'text-brand-500 bg-brand-50 font-semibold'
-                    : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
-                }`}
-              >
+              <Link to={ROUTES.CONTRACTS} className={navLinkClass(ROUTES.CONTRACTS)}>
                 Hợp đồng
               </Link>
-              <Link
-                to={ROUTES.INVOICES}
-                className={`px-3 py-1.5 rounded-sm text-sm font-medium transition-colors ${
-                  isActive(ROUTES.INVOICES)
-                    ? 'text-brand-500 bg-brand-50 font-semibold'
-                    : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
-                }`}
-              >
+              <Link to={ROUTES.INVOICES} className={navLinkClass(ROUTES.INVOICES)}>
                 Hóa đơn
+              </Link>
+              <Link to={ROUTES.INCIDENTS} className={navLinkClass(ROUTES.INCIDENTS)}>
+                Sự cố
               </Link>
             </>
           )}
@@ -93,13 +86,13 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           {isAuthenticated && user ? (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               {user.role === 'landlord' && (
                 <Link
                   to={ROUTES.LANDLORD_DASHBOARD}
-                  className="rounded-sm px-2 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                  className="hidden sm:inline-flex rounded-sm px-2 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
                 >
                   Cổng Chủ trọ
                 </Link>
@@ -124,7 +117,7 @@ export const Navbar: React.FC = () => {
                     (user.name ?? '').trim().charAt(0).toUpperCase() || 'U'
                   )}
                 </div>
-                <div className="flex flex-col text-left hidden sm:flex">
+                <div className="flex-col text-left hidden sm:flex">
                   <span className="text-xs font-semibold text-text-primary truncate max-w-[120px]">
                     {user.name}
                   </span>
@@ -157,8 +150,82 @@ export const Navbar: React.FC = () => {
               </Link>
             </>
           )}
+
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-primary-nav"
+            aria-label={isMobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-sm border border-border-subtle bg-surface-card text-text-primary hover:bg-canvas transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          >
+            {isMobileMenuOpen ? (
+              <X className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Menu className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
         </div>
       </div>
+
+      {/* Mobile Navigation Menu */}
+      {isMobileMenuOpen && (
+        <nav
+          id="mobile-primary-nav"
+          aria-label="Điều hướng di động"
+          className="md:hidden border-t border-border-subtle bg-surface-card px-4 py-3 space-y-1 shadow-soft-sm"
+        >
+          <Link to={ROUTES.HOME} onClick={closeMobileMenu} className={mobileNavLinkClass(ROUTES.HOME)}>
+            Trang chủ
+          </Link>
+          <Link to={ROUTES.ROOMS} onClick={closeMobileMenu} className={mobileNavLinkClass(ROUTES.ROOMS)}>
+            Phòng trọ &amp; KTX
+          </Link>
+          {isAuthenticated && (
+            <>
+              <Link
+                to={ROUTES.CONTRACTS}
+                onClick={closeMobileMenu}
+                className={mobileNavLinkClass(ROUTES.CONTRACTS)}
+              >
+                Hợp đồng
+              </Link>
+              <Link
+                to={ROUTES.INVOICES}
+                onClick={closeMobileMenu}
+                className={mobileNavLinkClass(ROUTES.INVOICES)}
+              >
+                Hóa đơn
+              </Link>
+              <Link
+                to={ROUTES.INCIDENTS}
+                onClick={closeMobileMenu}
+                className={mobileNavLinkClass(ROUTES.INCIDENTS)}
+              >
+                Sự cố
+              </Link>
+              {user?.role === 'landlord' && (
+                <Link
+                  to={ROUTES.LANDLORD_DASHBOARD}
+                  onClick={closeMobileMenu}
+                  className={mobileNavLinkClass(ROUTES.LANDLORD_DASHBOARD)}
+                >
+                  Cổng Chủ trọ
+                </Link>
+              )}
+              {user?.role === 'admin' && (
+                <Link
+                  to={ROUTES.ADMIN_DASHBOARD}
+                  onClick={closeMobileMenu}
+                  className={mobileNavLinkClass(ROUTES.ADMIN_DASHBOARD)}
+                >
+                  🛡️ Quản trị
+                </Link>
+              )}
+            </>
+          )}
+        </nav>
+      )}
     </header>
   );
 };

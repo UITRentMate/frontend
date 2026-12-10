@@ -964,3 +964,7 @@ await import('./test-contract-termination-hooks.js');
 await import('./test-co-residents-api.js');
 
 await import('./test-co-resident-detail-api.js');
+
+await import('./test-incidents-validation.js');
+
+await import('./test-incidents-api.js');

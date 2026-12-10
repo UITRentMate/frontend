@@ -13,6 +13,7 @@ interface ImportMetaEnv {
   readonly VITE_CONTRACT_TERMINATION_MOCK?: string;
   readonly VITE_CO_RESIDENTS_MOCK?: string;
   readonly VITE_CO_RESIDENT_DETAIL_MOCK?: string;
+  readonly VITE_INCIDENTS_MOCK?: string;
 }
 
 interface ImportMeta {
