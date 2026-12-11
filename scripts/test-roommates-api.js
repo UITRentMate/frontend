@@ -42,6 +42,10 @@ async function loadApi(dev, mockFlag, client) {
       'const { getMockRoommateProfileDetails, MOCK_ROOMMATE_CANDIDATES, MOCK_ROOMMATE_MY_PROFILE } = dependencies.fixtures;'
     )
     .replace(
+      /import\s+\{\s*readMockRoommateSearchProfile\s*\}\s+from\s+['"]\.\.\/services\/roommateProfileMock['"];?/,
+      'const readMockRoommateSearchProfile = () => null;'
+    )
+    .replace(
       /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/utils\/validation['"];?/,
       'const { filterAndSortRoommates, normalizeRoommateListResponse, normalizeRoommateQueryParams } = dependencies.validation;'
     )

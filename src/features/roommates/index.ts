@@ -3,3 +3,4 @@ export {
   RoommatesFeature,
 } from './components/RoommatesFeature';
 export { RoommateDetailFeature } from './components/RoommateDetailFeature';
+export { RoommateProfileFeature } from './components/RoommateProfileFeature';

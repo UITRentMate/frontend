@@ -15,12 +15,6 @@ export interface RoommatesFeatureProps {
   onOpenMyRoommateProfile?: () => void;
 }
 
-export interface MyRoommateProfileDialogProps {
-  profile: RoommateMyProfile;
-  onClose: () => void;
-  onSave?: (filters: RoommateFilterValues, isMatchingEnabled: boolean) => void;
-}
-
 export interface RoommateDetailFeatureProps {
   candidateId: string;
 }

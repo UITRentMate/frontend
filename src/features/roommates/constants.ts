@@ -38,6 +38,7 @@ export const ROOMMATE_AREA_OPTIONS: readonly RoommateAreaOption[] = [
   { value: 'QUAN_10', label: 'Quận 10, TP. Hồ Chí Minh' },
   { value: 'QUAN_5', label: 'Quận 5, TP. Hồ Chí Minh' },
   { value: 'QUAN_3', label: 'Quận 3, TP. Hồ Chí Minh' },
+  { value: 'TAN_BINH', label: 'Tân Bình, TP. Hồ Chí Minh' },
   { value: 'BINH_THANH', label: 'Bình Thạnh, TP. Hồ Chí Minh' },
   { value: 'THU_DUC', label: 'TP. Thủ Đức, TP. Hồ Chí Minh' },
   { value: 'ALL', label: 'Tất cả khu vực TP.HCM' },

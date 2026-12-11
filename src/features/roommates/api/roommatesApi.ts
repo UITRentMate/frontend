@@ -7,6 +7,7 @@ import {
   MOCK_ROOMMATE_CANDIDATES,
   MOCK_ROOMMATE_MY_PROFILE,
 } from '../services/mockData';
+import { readMockRoommateSearchProfile } from '../services/roommateProfileMock';
 import {
   filterAndSortRoommates,
   normalizeRoommateListResponse,
@@ -76,7 +77,7 @@ export const roommatesApi = {
       await new Promise((resolve) => setTimeout(resolve, 200));
       const response = filterAndSortRoommates(
         MOCK_ROOMMATE_CANDIDATES,
-        mockProfiles.get(userId) ?? MOCK_ROOMMATE_MY_PROFILE,
+        readMockRoommateSearchProfile(userId) ?? mockProfiles.get(userId) ?? MOCK_ROOMMATE_MY_PROFILE,
         normalized
       );
       return structuredClone({
