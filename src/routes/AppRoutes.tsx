@@ -55,6 +55,10 @@ const ComplaintDetailPage = lazy(
   () => import('@/pages/complaint-detail/ComplaintDetailPage'),
 );
 const MessagesPage = lazy(() => import('@/pages/messages/MessagesPage'));
+const RoommatesPage = lazy(() => import('@/pages/roommates/RoommatesPage'));
+const RoommateDetailPage = lazy(() => import('@/pages/roommates/RoommateDetailPage'));
+const RoommateProfilePage = lazy(() => import('@/pages/roommates/RoommateProfilePage'));
+const RoommateGroupsPage = lazy(() => import('@/pages/roommates/RoommateGroupsPage'));
 
 const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -423,6 +427,38 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <MessagesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'roommates',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommatesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ROOMMATE_PROFILE.slice(1),
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommateProfilePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ROOMMATE_GROUPS.slice(1),
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommateGroupsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ROOMMATE_DETAIL.slice(1),
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommateDetailPage />
               </Suspense>
             ),
           },
