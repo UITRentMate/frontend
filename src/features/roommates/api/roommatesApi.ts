@@ -1,8 +1,9 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import apiClient from '@/lib/apiClient';
-import type { ApiResponse } from '@/types/api.types';
+import type { ApiError, ApiResponse } from '@/types/api.types';
 
 import {
+  getMockRoommateProfileDetails,
   MOCK_ROOMMATE_CANDIDATES,
   MOCK_ROOMMATE_MY_PROFILE,
 } from '../services/mockData';
@@ -13,6 +14,7 @@ import {
 } from '../utils/validation';
 import type {
   RoommateConnectionResponse,
+  RoommateDetail,
   RoommateFilterValues,
   RoommateListQueryParams,
   RoommateListResponse,
@@ -23,7 +25,13 @@ const mockFlag = import.meta.env.VITE_ROOMMATES_MOCK;
 const useMock = mockFlag === 'true' || (import.meta.env.DEV && mockFlag !== 'false');
 
 const mockSentConnections = new Map<string, Set<string>>();
+const mockGroupInvitations = new Map<string, Set<string>>();
 const mockProfiles = new Map<string, RoommateMyProfile>();
+
+const DETAIL_UNAVAILABLE: ApiError = {
+  statusCode: 503,
+  message: 'Trang chi tiết hồ sơ hiện chỉ có dữ liệu demo.',
+};
 
 function sanitizeCandidateId(rawId: string): string {
   if (typeof rawId !== 'string') return '';
@@ -98,6 +106,41 @@ export const roommatesApi = {
       { params: queryParams }
     );
     return normalizeRoommateListResponse(response.data?.data);
+  },
+
+  async getRoommateDetail(candidateId: string, userId: string): Promise<RoommateDetail | null> {
+    if (!useMock) throw DETAIL_UNAVAILABLE;
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const candidate = MOCK_ROOMMATE_CANDIDATES.find((item) => item.id === candidateId);
+    if (!candidate) return null;
+
+    return structuredClone({
+      ...getMockRoommateProfileDetails(candidate),
+      candidate: {
+        ...candidate,
+        connectionSent: candidate.connectionSent ||
+          (mockSentConnections.get(userId)?.has(candidateId) ?? false),
+      },
+      groupInvitationSent: mockGroupInvitations.get(userId)?.has(candidateId) ?? false,
+    });
+  },
+
+  async inviteToRoommateGroup(candidateId: string, userId: string): Promise<void> {
+    if (!useMock) throw DETAIL_UNAVAILABLE;
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (!MOCK_ROOMMATE_CANDIDATES.some((item) => item.id === candidateId)) {
+      throw { statusCode: 404, message: 'Không tìm thấy ứng viên.' } satisfies ApiError;
+    }
+
+    const invitations = mockGroupInvitations.get(userId) ?? new Set<string>();
+    if (invitations.has(candidateId)) {
+      throw { statusCode: 409, message: 'Bạn đã mời ứng viên này tham gia nhóm.' } satisfies ApiError;
+    }
+
+    invitations.add(candidateId);
+    mockGroupInvitations.set(userId, invitations);
   },
 
   /** Sends a connection invitation to a compatible roommate candidate. */

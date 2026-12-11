@@ -6,7 +6,7 @@ import { tokenStorage } from '@/utils/tokenStorage';
 
 import { roommatesApi } from '../api/roommatesApi';
 import { roommateKeys } from './roommateKeys';
-import type { RoommateConnectionResponse, RoommateListResponse } from '../types';
+import type { RoommateConnectionResponse, RoommateDetail, RoommateListResponse } from '../types';
 
 /**
  * Mutation hook to send a roommate connection invitation and update cached candidate lists.
@@ -32,6 +32,11 @@ export function useSendRoommateConnection() {
         }
       );
       void queryClient.invalidateQueries({ queryKey: roommateKeys.lists(userId) });
+      const detailKey = roommateKeys.detail(userId, candidateId);
+      queryClient.setQueryData<RoommateDetail | null>(detailKey, (detail) => (
+        detail ? { ...detail, candidate: { ...detail.candidate, connectionSent: true } } : detail
+      ));
+      void queryClient.invalidateQueries({ queryKey: detailKey, exact: true });
     },
     onError: (error) => {
       const statusCode = (error as Partial<ApiError> | null)?.statusCode;

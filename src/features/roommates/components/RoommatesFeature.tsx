@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { generatePath, useNavigate } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -20,7 +20,7 @@ import {
   resolveRoommateViewState,
 } from '../utils/validation';
 import { RoommateCandidateCard } from './RoommateCandidateCard';
-import { CandidateProfileDialog, MyRoommateProfileDialog } from './RoommateProfileDialogs';
+import { MyRoommateProfileDialog } from './RoommateProfileDialogs';
 import { RoommatesBreadcrumbHeader } from './RoommatesBreadcrumbHeader';
 import { RoommatesDevScenarioBar } from './RoommatesDevScenarioBar';
 import { RoommatesEmptyState } from './RoommatesEmptyState';
@@ -248,7 +248,6 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const state = useRoommatesState();
-  const [selectedCandidate, setSelectedCandidate] = useState<RoommateCandidate | null>(null);
   const [isMyProfileOpen, setIsMyProfileOpen] = useState(false);
   const [notice, setNotice] = useState<{
     tone: 'info' | 'success' | 'error';
@@ -331,9 +330,9 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         onViewCandidateProfile(candidate);
         return;
       }
-      setSelectedCandidate(candidate);
+      navigate(generatePath(ROUTES.ROOMMATE_DETAIL, { candidateId: encodeURIComponent(candidate.id) }));
     },
-    [onViewCandidateProfile]
+    [navigate, onViewCandidateProfile]
   );
 
   const handleSendConnection = useCallback(
@@ -470,9 +469,6 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         onRetry={() => void query.refetch()}
         onDismissNotice={() => setNotice(null)}
       />
-      {selectedCandidate && (
-        <CandidateProfileDialog candidate={selectedCandidate} onClose={() => setSelectedCandidate(null)} />
-      )}
       {isMyProfileOpen && (
         <MyRoommateProfileDialog
           profile={query.data.myProfile}

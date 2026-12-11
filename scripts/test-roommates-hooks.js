@@ -134,6 +134,10 @@ assert.equal(
 const client = new QueryClient();
 const listKeyUser1 = roommateKeys.list('u-1', { page: 1 });
 const listKeyUser2 = roommateKeys.list('u-2', { page: 1 });
+const detailKeyUser1 = roommateKeys.detail('u-1', 'rm-01');
+const detailKeyUser2 = roommateKeys.detail('u-2', 'rm-01');
+client.setQueryData(detailKeyUser1, { candidate: { id: 'rm-01', connectionSent: false } });
+client.setQueryData(detailKeyUser2, { candidate: { id: 'rm-01', connectionSent: false } });
 client.setQueryData(listKeyUser1, {
   items: [{ id: 'rm-01', connectionSent: false }, { id: 'rm-02', connectionSent: false }],
   page: 1,
@@ -191,7 +195,10 @@ mutOpts.onSuccess({ candidateId: 'rm-01', connectionSent: true, sentAt: 'now' },
 assert.equal(client.getQueryData(listKeyUser1).items[0].connectionSent, true);
 assert.equal(client.getQueryData(listKeyUser1).items[1].connectionSent, false);
 assert.equal(client.getQueryData(listKeyUser2).items[0].connectionSent, false);
+assert.equal(client.getQueryData(detailKeyUser1).candidate.connectionSent, true);
+assert.equal(client.getQueryData(detailKeyUser2).candidate.connectionSent, false);
 assert.deepEqual(invalidated[0], ['roommates', 'u-1', 'list']);
+assert.deepEqual(invalidated[1], detailKeyUser1);
 
 client.clear();
 console.log('[PASS] Roommates hooks regression tests passed.');

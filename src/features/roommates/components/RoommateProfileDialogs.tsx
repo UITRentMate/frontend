@@ -3,54 +3,8 @@ import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 
-import { ROOMMATE_LIFESTYLE_OPTIONS } from '../constants';
-import type { RoommateCandidate, RoommateFilterValues, RoommateMyProfile } from '../types';
-import { formatRoommateBudgetMillion } from '../utils/validation';
+import type { MyRoommateProfileDialogProps } from '../types';
 import { RoommateFilterFields } from './RoommatesFilterPanel';
-
-interface CandidateProfileDialogProps {
-  candidate: RoommateCandidate;
-  onClose: () => void;
-}
-
-export function CandidateProfileDialog({ candidate, onClose }: CandidateProfileDialogProps) {
-  const details = [
-    ['Mã hồ sơ', candidate.code],
-    ['Tuổi', candidate.age],
-    ['Giới tính', candidate.gender === 'FEMALE' ? 'Nữ' : 'Nam'],
-    ['Trường', candidate.university],
-    ['Quê quán', candidate.hometown || 'Chưa cập nhật'],
-    ['Khu vực', candidate.districtLabel],
-    ['Ngân sách', formatRoommateBudgetMillion(candidate.monthlyBudgetMillion)],
-    ['Độ phù hợp', `${candidate.matchScore}%`],
-  ];
-  const lifestyles = ROOMMATE_LIFESTYLE_OPTIONS
-    .filter((option) => candidate.lifestyles.includes(option.value))
-    .map((option) => option.label);
-
-  return (
-    <Modal isOpen onClose={onClose} title={candidate.displayName}>
-      <dl className="grid grid-cols-2 gap-4">
-        {details.map(([label, value]) => (
-          <div key={label}>
-            <dt className="font-semibold text-text-primary">{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-        <div className="col-span-2">
-          <dt className="font-semibold text-text-primary">Lối sống</dt>
-          <dd>{lifestyles.length ? lifestyles.join(', ') : 'Chưa cập nhật'}</dd>
-        </div>
-      </dl>
-    </Modal>
-  );
-}
-
-interface MyRoommateProfileDialogProps {
-  profile: RoommateMyProfile;
-  onClose: () => void;
-  onSave?: (filters: RoommateFilterValues, isMatchingEnabled: boolean) => void;
-}
 
 export function MyRoommateProfileDialog({ profile, onClose, onSave }: MyRoommateProfileDialogProps) {
   const [filters, setFilters] = useState(profile.defaultFilters);

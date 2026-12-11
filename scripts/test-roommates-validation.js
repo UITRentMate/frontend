@@ -153,10 +153,10 @@ const defaultList = filterAndSortRoommates(
     scenario: 'DEFAULT',
   }
 );
-assert.strictEqual(defaultList.items.length, 1);
+assert.strictEqual(defaultList.items.length, 2);
 assert.deepEqual(
   defaultList.items.map((item) => item.code),
-  ['RM-01']
+  ['RM-01', 'RM-09']
 );
 assert.strictEqual(resolveRoommateViewState(defaultList), 'HAS_CANDIDATES');
 
@@ -172,13 +172,13 @@ const sortedBudgetAsc = filterAndSortRoommates(
 );
 assert.deepEqual(
   sortedBudgetAsc.items.map((item) => item.code),
-  ['RM-01', 'RM-03', 'RM-02']
+  ['RM-09', 'RM-01', 'RM-03', 'RM-02']
 );
 
 const areaAndLifestyleCases = [
   [{ area: 'QUAN_5', lifestyles: [] }, ['RM-02']],
-  [{ area: 'ALL', lifestyles: ['ENJOY_COOKING'] }, ['RM-03']],
-  [{ area: 'QUAN_10', lifestyles: ['ENJOY_COOKING', 'SLEEP_BEFORE_23_30'] }, []],
+  [{ area: 'ALL', lifestyles: ['ENJOY_COOKING'] }, ['RM-09', 'RM-03']],
+  [{ area: 'QUAN_10', lifestyles: ['ENJOY_COOKING', 'SLEEP_BEFORE_23_30'] }, ['RM-09']],
 ];
 for (const [filters, expectedCodes] of areaAndLifestyleCases) {
   const list = filterAndSortRoommates(MOCK_ROOMMATE_CANDIDATES, MOCK_ROOMMATE_MY_PROFILE, filters);
@@ -190,11 +190,11 @@ const searchHometown = filterAndSortRoommates(
   MOCK_ROOMMATE_MY_PROFILE,
   {
     ...DEFAULT_ROOMMATE_FILTERS,
-    search: 'Bách Khoa',
+    search: 'Đồng Nai',
   }
 );
 assert.strictEqual(searchHometown.items.length, 1);
-assert.strictEqual(searchHometown.items[0].code, 'RM-01');
+assert.strictEqual(searchHometown.items[0].code, 'RM-09');
 
 const noProfileList = filterAndSortRoommates(
   MOCK_ROOMMATE_CANDIDATES,
