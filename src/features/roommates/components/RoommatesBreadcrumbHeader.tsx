@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { UserCircle2 } from 'lucide-react';
+import { UserCircle2, Users } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
 
@@ -75,22 +75,28 @@ export const RoommatesBreadcrumbHeader: React.FC<RoommatesBreadcrumbHeaderProps>
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenMyProfile}
-          className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-md bg-surface-card border border-border-subtle shadow-soft-xs hover:border-brand-200 hover:bg-canvas/60 transition-colors cursor-pointer w-fit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-        >
-          <UserCircle2 className="w-4 h-4 text-brand-500 shrink-0" aria-hidden="true" />
-          <span className="text-xs sm:text-sm font-semibold text-text-primary">
-            Hồ sơ ghép trọ của tôi
-          </span>
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-pill text-xs font-semibold ${badgeMeta.pillClassName}`}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link to={ROUTES.ROOMMATE_GROUPS}
+            className="inline-flex min-h-9 items-center gap-2 rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-xs font-semibold text-brand-600 shadow-soft-xs transition-colors hover:border-brand-200 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:text-sm">
+            <Users aria-hidden="true" className="size-4 shrink-0" /> Quản lý nhóm
+          </Link>
+          <button
+            type="button"
+            onClick={onOpenMyProfile}
+            className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-md bg-surface-card border border-border-subtle shadow-soft-xs hover:border-brand-200 hover:bg-canvas/60 transition-colors cursor-pointer w-fit focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
-            <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-pill ${badgeMeta.dotClassName}`} />
-            <span>{badgeMeta.label}</span>
-          </span>
-        </button>
+            <UserCircle2 className="w-4 h-4 text-brand-500 shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-semibold text-text-primary">
+              Hồ sơ ghép trọ của tôi
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-pill text-xs font-semibold ${badgeMeta.pillClassName}`}
+            >
+              <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-pill ${badgeMeta.dotClassName}`} />
+              <span>{badgeMeta.label}</span>
+            </span>
+          </button>
+        </div>
       </div>
     </header>
   );
