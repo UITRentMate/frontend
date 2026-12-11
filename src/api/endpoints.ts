@@ -89,4 +89,10 @@ export const ENDPOINTS = {
   MESSAGES: {
     LIST: '/messages',
   },
+  ROOMMATES: {
+    LIST: '/roommates',
+    MY_PROFILE: '/roommates/me',
+    CONNECT: (candidateId: string) =>
+      `/roommates/${encodeURIComponent(candidateId)}/connections`,
+  },
 } as const;
