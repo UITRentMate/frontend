@@ -9,10 +9,13 @@ async function bootstrap() {
     import.meta.env.VITE_USE_MOCK === 'true' ||
     (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK !== 'false')
   ) {
-    const { registerPropertyMockAdapter } = await import(
-      '@/features/properties/api/propertyMockHandler'
-    );
+    const [{ registerPropertyMockAdapter }, { registerLandlordAppointmentsMockAdapter }] =
+      await Promise.all([
+        import('@/features/properties/api/propertyMockHandler'),
+        import('@/features/landlord-appointments/api/landlordAppointmentsMockHandler'),
+      ]);
     registerPropertyMockAdapter();
+    registerLandlordAppointmentsMockAdapter();
   }
 
   const rootElement = document.getElementById('root');

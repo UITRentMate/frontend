@@ -89,4 +89,28 @@ export const ENDPOINTS = {
   MESSAGES: {
     LIST: '/messages',
   },
+  LANDLORD_APPOINTMENTS: {
+    OVERVIEW: '/landlord/appointments-overview',
+    APPROVE_REQUEST: (requestId: string) =>
+      `/landlord/rental-requests/${encodeURIComponent(requestId)}/approve`,
+    REJECT_REQUEST: (requestId: string) =>
+      `/landlord/rental-requests/${encodeURIComponent(requestId)}/reject`,
+    SEND_DEPOSIT_REMINDER: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/remind`,
+    CONFIRM_DEPOSIT_PAYMENT: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/confirm-payment`,
+    CANCEL_DEPOSIT_HOLD: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/cancel`,
+    ACTIVATE_CONTRACT: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/activate-contract`,
+    CREATE_APPOINTMENT: '/landlord/appointments',
+    CONFIRM_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/confirm`,
+    RESCHEDULE_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
+    COMPLETE_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/complete`,
+    CANCEL_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/cancel`,
+  },
 } as const;
