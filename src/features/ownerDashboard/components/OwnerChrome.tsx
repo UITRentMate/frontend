@@ -14,7 +14,7 @@ import { DashboardDialogShell } from './DashboardDialogs';
 const navigationGroups = [
   { label: 'Bất động sản', links: [{ label: 'Khu trọ & Phòng trọ', icon: icons.properties, to: ROUTES.LANDLORD_PROPERTIES }] },
   { label: 'Khách thuê & Hợp đồng', links: [
-    { label: 'Lịch hẹn & Yêu cầu', icon: icons.appointments, to: `${ROUTES.LANDLORD_DASHBOARD}?action=appointments`, badge: true },
+    { label: 'Lịch hẹn & Yêu cầu', icon: icons.appointments, to: ROUTES.LANDLORD_APPOINTMENTS, badge: true },
     { label: 'Hợp đồng thuê', icon: icons.contracts },
     { label: 'Cư dân & Tạm trú', icon: icons.residents },
   ] },
@@ -40,11 +40,19 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
         {navigationGroups.map((group) => (
           <div key={group.label} className="owner-nav-group"><h2>{group.label}</h2>
             {group.links.map((item) => item.to ? (
-              <Link key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
-                <img src={item.icon} alt="" /><span>{item.label}</span>
-                {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
-                {'alert' in item && <i className="owner-status-dot bg-danger" />}
-              </Link>
+              !item.to.includes('?') ? (
+                <NavLink key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
+                  <img src={item.icon} alt="" /><span>{item.label}</span>
+                  {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
+                  {'alert' in item && <i className="owner-status-dot bg-danger" />}
+                </NavLink>
+              ) : (
+                <Link key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
+                  <img src={item.icon} alt="" /><span>{item.label}</span>
+                  {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
+                  {'alert' in item && <i className="owner-status-dot bg-danger" />}
+                </Link>
+              )
             ) : <button key={item.label} type="button" className="owner-nav-link" onClick={() => setUnavailableModule(item.label)}><img src={item.icon} alt="" /><span>{item.label}</span></button>)}
           </div>
         ))}
