@@ -19,7 +19,8 @@ function isStoredGroup(value: unknown): value is RoommateGroup {
   return typeof group.code === 'string' && typeof group.leaderId === 'string' &&
     typeof group.name === 'string' && typeof group.area === 'string' &&
     typeof group.budget === 'string' && typeof group.goal === 'string' &&
-    typeof group.createdAt === 'string' && typeof group.capacity === 'number' &&
+    typeof group.createdAt === 'string' &&
+    typeof group.capacity === 'number' && Number.isInteger(group.capacity) && group.capacity >= 1 &&
     Array.isArray(group.members) && group.members.every((member: unknown) => (
       !!member && typeof member === 'object' && 'id' in member && typeof member.id === 'string' &&
       'name' in member && typeof member.name === 'string' &&
@@ -34,9 +35,19 @@ function isStoredGroup(value: unknown): value is RoommateGroup {
 }
 
 function readGroups(mode: RoommateGroupMode, actor: RoommateGroupMember): RoommateGroup[] {
-  const saved = localStorage.getItem(getMockGroupStorageKey(mode, actor.id));
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(getMockGroupStorageKey(mode, actor.id));
+  } catch {
+    throw new Error('Không thể đọc dữ liệu nhóm demo trong trình duyệt.');
+  }
   if (!saved) return mode === 'demo' ? [makeMockDemoGroup(actor)] : makeMockAccountGroups();
-  const groups: unknown = JSON.parse(saved);
+  let groups: unknown;
+  try {
+    groups = JSON.parse(saved);
+  } catch {
+    throw new Error('Không thể đọc dữ liệu nhóm demo trong trình duyệt.');
+  }
   if (!Array.isArray(groups) || !groups.every(isStoredGroup)) {
     throw new Error('Không thể đọc dữ liệu nhóm demo trong trình duyệt.');
   }

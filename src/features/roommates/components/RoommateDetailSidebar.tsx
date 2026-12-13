@@ -28,8 +28,8 @@ export function RoommateDetailSidebar({
         <h2 className="border-b border-border-subtle pb-3 font-heading text-base font-bold">Kết nối với ứng viên</h2>
         <div className="mt-3 rounded-sm border border-border-subtle bg-canvas/60 p-3">
           <div className="flex items-center gap-2.5 border-b border-border-subtle pb-2.5">
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-pill bg-surface-muted text-xs font-bold text-brand-500">
-              RM
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-pill bg-surface-muted px-1 text-[10px] font-bold text-brand-500">
+              {candidate.code}
             </span>
             <div>
               <p className="text-sm font-bold">{candidate.displayName}</p>

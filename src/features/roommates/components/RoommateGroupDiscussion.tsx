@@ -10,7 +10,12 @@ import type { RoommateGroupDiscussionProps } from '../types';
 
 const messageTime = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
 
-export function RoommateGroupDiscussion({ group, userId, isPending, error, onClose, onSend }: RoommateGroupDiscussionProps) {
+function formatMessageTime(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? messageTime.format(date) : 'Vừa xong';
+}
+
+export function RoommateGroupDiscussion({ group, userId, isPending, error, onClose, onSend, onClearError }: RoommateGroupDiscussionProps) {
   const [draft, setDraft] = useState('');
   const messagesRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +42,7 @@ export function RoommateGroupDiscussion({ group, userId, isPending, error, onClo
             <article key={message.id} className={`max-w-[90%] rounded-sm px-3 py-2 ${byCurrentUser ? 'ml-auto bg-brand-50' : 'bg-surface-card'}`}>
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-text-muted">
                 <span className="font-bold text-text-primary">{byCurrentUser ? 'Bạn' : author?.name ?? 'Thành viên'}</span>
-                <time dateTime={message.sentAt}>{messageTime.format(new Date(message.sentAt))}</time>
+                <time dateTime={message.sentAt}>{formatMessageTime(message.sentAt)}</time>
               </div>
               <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-sm text-text-secondary">{message.text}</p>
             </article>
@@ -49,7 +54,10 @@ export function RoommateGroupDiscussion({ group, userId, isPending, error, onClo
         <textarea id="roommate-group-message" rows={2} maxLength={ROOMMATE_GROUP_MESSAGE_LIMIT}
           className="w-full resize-y rounded-sm border border-border-subtle px-3 py-2 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
           placeholder="Ví dụ đề xuất thời gian đi xem phòng" value={draft} disabled={isPending}
-          onChange={(event) => setDraft(event.target.value)} />
+          onChange={(event) => {
+            setDraft(event.target.value);
+            onClearError?.();
+          }} />
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <div className="flex justify-end">
           <Button type="submit" disabled={!draft.trim()} isLoading={isPending} className="min-h-10 gap-2">

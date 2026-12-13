@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronRight, Eye, ListFilter, Save, SlidersHorizontal, TextQuote } from 'lucide-react';
 
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
 import Button from '@/components/ui/Button';
@@ -16,6 +17,7 @@ import { validateRoommateProfile } from '../utils/profileValidation';
 import { RoommateProfileHabitFields, RoommateProfileIntroduction } from './RoommateProfileAboutFields';
 import { RoommateProfileBasicFields } from './RoommateProfileBasicFields';
 import { RoommateProfilePreview } from './RoommateProfilePreview';
+import { RefreshWarningBanner } from './RoommatesBanners';
 
 const CARD_CLASS = 'rounded-lg border border-border-subtle bg-surface-card p-4 shadow-soft-xs sm:p-6';
 const SECTION_ICON_CLASS = 'grid size-9 shrink-0 place-items-center rounded-sm bg-brand-50 text-brand-500';
@@ -87,10 +89,14 @@ function RoommateProfileEditor({ savedProfile }: RoommateProfileEditorProps) {
         </div>
       </header>
 
-      <a href="#roommate-profile-preview" className={`${LINK_CLASS} inline-flex items-center gap-2 text-sm font-semibold lg:hidden`}>
+      <button
+        type="button"
+        onClick={() => document.getElementById('roommate-profile-preview')?.scrollIntoView({ behavior: 'smooth' })}
+        className={`${LINK_CLASS} inline-flex cursor-pointer items-center gap-2 text-sm font-semibold lg:hidden`}
+      >
         <Eye aria-hidden="true" className="size-4 text-brand-500" />
         Xem trước hồ sơ
-      </a>
+      </button>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2.1fr)_minmax(18rem,1fr)]">
         <div className="min-w-0 space-y-5">
@@ -155,11 +161,15 @@ function RoommateProfileEditor({ savedProfile }: RoommateProfileEditorProps) {
 }
 
 export function RoommateProfileFeature() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const profile = useRoommateProfile();
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, []);
+
+  const hasSession = Boolean(isAuthenticated && user?.id);
 
   return (
     <div className="space-y-5 pb-8 sm:pb-12">
@@ -181,12 +191,25 @@ export function RoommateProfileFeature() {
           <ArrowLeft aria-hidden="true" className="size-4" /> Về danh sách
         </Link>
       </div>
-      {profile.isPending && <Loading message="Đang tải hồ sơ của bạn..." />}
-      {profile.isError && (
+      {(isAuthLoading || profile.isLoading) && <Loading message="Đang tải hồ sơ của bạn..." />}
+      {!isAuthLoading && !hasSession && (
+        <EmptyState
+          title="Vui lòng đăng nhập lại"
+          description="Phiên đăng nhập chưa hợp lệ để xem hoặc chỉnh sửa hồ sơ ở ghép."
+          actionLabel="Đăng nhập"
+          onAction={() => navigate(ROUTES.LOGIN)}
+        />
+      )}
+      {!isAuthLoading && hasSession && profile.isError && profile.data !== undefined && (
+        <RefreshWarningBanner isFetching={profile.isFetching} onRetry={() => void profile.refetch()} />
+      )}
+      {!isAuthLoading && hasSession && profile.isError && profile.data === undefined && (
         <EmptyState title="Chưa thể tải hồ sơ" description={profile.error.message}
           actionLabel="Thử lại" onAction={() => void profile.refetch()} />
       )}
-      {profile.isSuccess && <RoommateProfileEditor savedProfile={profile.data} />}
+      {!isAuthLoading && hasSession && profile.data !== undefined && (
+        <RoommateProfileEditor savedProfile={profile.data} />
+      )}
     </div>
   );
 }

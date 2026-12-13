@@ -17,14 +17,19 @@ function getInitials(name: string): string {
   return name.trim().split(/\s+/).slice(-2).map((part) => part.charAt(0)).join('').toLocaleUpperCase('vi-VN');
 }
 
-export function RoommateGroupDashboard({ group, userId, isPending, pendingAction, onSubmit, error }: RoommateGroupDashboardProps) {
+function formatGroupDate(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? GROUP_DATE.format(date) : 'Không rõ ngày';
+}
+
+export function RoommateGroupDashboard({ group, userId, isPending, pendingAction, onSubmit, error, onClearError }: RoommateGroupDashboardProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [isDiscussing, setIsDiscussing] = useState(false);
   const [transferTarget, setTransferTarget] = useState<RoommateGroupMember | null>(null);
   const [copyMessage, setCopyMessage] = useState('');
   const isLeader = group.leaderId === userId;
   const isFull = group.members.length >= group.capacity;
-  const vacancies = group.capacity - group.members.length;
+  const vacancies = Math.max(0, group.capacity - group.members.length);
   const members = [...group.members].sort((a, b) => Number(b.id === group.leaderId) - Number(a.id === group.leaderId));
 
   async function handleCopyCode() {
@@ -73,7 +78,7 @@ export function RoommateGroupDashboard({ group, userId, isPending, pendingAction
             <div className="flex items-start gap-2">
               <CalendarDays aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-500" />
               <dt className="sr-only">Ngày thành lập</dt>
-              <dd className="text-text-secondary">Thành lập {GROUP_DATE.format(new Date(group.createdAt))}</dd>
+              <dd className="text-text-secondary">Thành lập {formatGroupDate(group.createdAt)}</dd>
             </div>
           </dl>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
@@ -159,18 +164,19 @@ export function RoommateGroupDashboard({ group, userId, isPending, pendingAction
       </aside>
 
       {isEditing && (
-        <Modal isOpen title="Chỉnh sửa nhóm" onClose={() => { if (!isPending) setIsEditing(false); }} size="lg">
+        <Modal isOpen title="Chỉnh sửa nhóm" onClose={() => { if (!isPending) { onClearError?.(); setIsEditing(false); } }} size="lg">
           <RoommateGroupForm initialFields={group} isPending={isPending}
             error={pendingAction?.type === 'edit' ? error : undefined}
-            onCancel={() => setIsEditing(false)}
+            onClearError={onClearError}
+            onCancel={() => { onClearError?.(); setIsEditing(false); }}
             onSave={(fields) => onSubmit({ type: 'edit', fields }, () => setIsEditing(false))} />
         </Modal>
       )}
       {transferTarget && (
-        <Modal isOpen title="Chuyển vai trò trưởng nhóm" onClose={() => { if (!isPending) setTransferTarget(null); }}
+        <Modal isOpen title="Chuyển vai trò trưởng nhóm" onClose={() => { if (!isPending) { onClearError?.(); setTransferTarget(null); } }}
           footer={(
             <>
-              <Button type="button" variant="outline" disabled={isPending} onClick={() => setTransferTarget(null)}>Hủy</Button>
+              <Button type="button" variant="outline" disabled={isPending} onClick={() => { onClearError?.(); setTransferTarget(null); }}>Hủy</Button>
               <Button type="button" isLoading={isPending}
                 onClick={() => onSubmit({ type: 'transfer', memberId: transferTarget.id }, () => setTransferTarget(null))}>
                 Xác nhận chuyển
@@ -184,7 +190,8 @@ export function RoommateGroupDashboard({ group, userId, isPending, pendingAction
       {isDiscussing && (
         <RoommateGroupDiscussion group={group} userId={userId} isPending={isPending}
           error={pendingAction?.type === 'message' ? error : undefined}
-          onClose={() => { if (!isPending) setIsDiscussing(false); }}
+          onClearError={onClearError}
+          onClose={() => { if (!isPending) { onClearError?.(); setIsDiscussing(false); } }}
           onSend={(text, onSuccess) => onSubmit({ type: 'message', text }, onSuccess)} />
       )}
     </div>

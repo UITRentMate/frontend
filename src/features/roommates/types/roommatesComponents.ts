@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import type {
   RoommateCandidate,
   RoommateDetail,
@@ -32,7 +34,7 @@ export interface RoommateDetailSidebarProps extends RoommateDetailSectionsProps 
 
 export interface RoommatesBreadcrumbHeaderProps {
   myProfile: RoommateMyProfile;
-  scenarioBar?: unknown;
+  scenarioBar?: ReactNode;
   onOpenMyProfile: () => void;
 }
 
@@ -122,6 +124,24 @@ export interface RoommatesNoticeBannerProps {
   onDismiss: () => void;
 }
 
+export type RoommateNoticeState = Omit<RoommatesNoticeBannerProps, 'onDismiss'>;
+
+export type RoommateFilterFieldsProps = Omit<
+  RoommatesFilterPanelProps,
+  'hasCustomDraft' | 'onApplyFilters' | 'onResetFilters'
+>;
+
+export interface CandidateProfileDialogProps {
+  candidate: RoommateCandidate;
+  onClose: () => void;
+}
+
+export interface MyRoommateProfileDialogProps {
+  profile: RoommateMyProfile;
+  onClose: () => void;
+  onSave?: (filters: RoommateFilterValues, isMatchingEnabled: boolean) => void;
+}
+
 export interface RoommatesContentProps {
   myProfile: RoommateMyProfile;
   candidates: RoommateCandidate[];
@@ -136,8 +156,8 @@ export interface RoommatesContentProps {
   isFetching: boolean;
   isError: boolean;
   sendingCandidateId: string | null;
-  notice: { tone: 'info' | 'success' | 'error'; message: string } | null;
-  scenarioBar?: unknown;
+  notice: RoommateNoticeState | null;
+  scenarioBar?: ReactNode;
   onOpenMyProfile: () => void;
   onSearchChange: (value: string) => void;
   onGenderChange: (gender: RoommateGender) => void;

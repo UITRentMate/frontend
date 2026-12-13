@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, CircleAlert, UserRound } from 'lucide-react';
 
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
 import Button from '@/components/ui/Button';
@@ -12,12 +13,15 @@ import Modal from '@/components/ui/Modal';
 import { useInviteToRoommateGroup, useRoommateDetail } from '../hooks/useRoommateDetail';
 import { useSendRoommateConnection } from '../hooks/useSendRoommateConnection';
 import type { RoommateDetailFeatureProps } from '../types';
+import { RefreshWarningBanner } from './RoommatesBanners';
 import { RoommateDetailSections } from './RoommateDetailSections';
 import { RoommateDetailSidebar } from './RoommateDetailSidebar';
 
 const LINK_CLASS = 'rounded-sm hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
 
 export function RoommateDetailFeature({ candidateId }: RoommateDetailFeatureProps) {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const detailQuery = useRoommateDetail(candidateId);
   const connection = useSendRoommateConnection();
   const groupInvitation = useInviteToRoommateGroup();
@@ -31,17 +35,21 @@ export function RoommateDetailFeature({ candidateId }: RoommateDetailFeatureProp
   const error = detailQuery.error;
   const isDemoUnavailable = error && 'statusCode' in error && error.statusCode === 503;
   const actionError = connection.error?.message ?? groupInvitation.error?.message;
-  const actionStatus = [
-    connection.isSuccess && 'Đã gửi lời mời kết nối.',
-    groupInvitation.isSuccess && 'Đã gửi lời mời tham gia nhóm.',
-  ].filter(Boolean).join(' ');
+  const actionStatus = actionError
+    ? ''
+    : [
+      connection.isSuccess && 'Đã gửi lời mời kết nối.',
+      groupInvitation.isSuccess && 'Đã gửi lời mời tham gia nhóm.',
+    ].filter(Boolean).join(' ');
 
   function handleSendConnection() {
+    groupInvitation.reset();
     connection.mutate(candidateId);
   }
 
   function handleConfirmGroupInvitation() {
     setIsGroupDialogOpen(false);
+    connection.reset();
     groupInvitation.mutate(candidateId);
   }
 
@@ -76,8 +84,20 @@ export function RoommateDetailFeature({ candidateId }: RoommateDetailFeatureProp
         </p>
       </header>
 
-      {detailQuery.isLoading && <Loading message="Đang tải hồ sơ ở ghép..." />}
-      {detailQuery.isError && !detail && (
+      {(isAuthLoading || detailQuery.isLoading) && <Loading message="Đang tải hồ sơ ở ghép..." />}
+      {!isAuthLoading && (!isAuthenticated || !user?.id) && (
+        <EmptyState
+          icon={<CircleAlert aria-hidden="true" className="size-6 text-brand-500" />}
+          title="Vui lòng đăng nhập lại"
+          description="Phiên đăng nhập chưa hợp lệ để xem chi tiết hồ sơ ở ghép."
+          actionLabel="Đăng nhập"
+          onAction={() => navigate(ROUTES.LOGIN)}
+        />
+      )}
+      {!isAuthLoading && isAuthenticated && user?.id && detailQuery.isError && detail && (
+        <RefreshWarningBanner isFetching={detailQuery.isFetching} onRetry={() => void detailQuery.refetch()} />
+      )}
+      {!isAuthLoading && isAuthenticated && user?.id && detailQuery.isError && !detail && (
         <EmptyState
           icon={<CircleAlert aria-hidden="true" className="size-6 text-brand-500" />}
           title="Chưa thể tải hồ sơ"
@@ -86,7 +106,7 @@ export function RoommateDetailFeature({ candidateId }: RoommateDetailFeatureProp
           onAction={() => void detailQuery.refetch()}
         />
       )}
-      {!detailQuery.isLoading && !detailQuery.isError && !detail && (
+      {!isAuthLoading && isAuthenticated && user?.id && !detailQuery.isLoading && !detailQuery.isError && !detail && (
         <EmptyState
           icon={<UserRound aria-hidden="true" className="size-6 text-brand-500" />}
           title="Không tìm thấy hồ sơ"

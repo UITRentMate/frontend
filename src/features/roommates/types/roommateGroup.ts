@@ -43,6 +43,7 @@ export interface RoommateGroupFormProps {
   error?: string;
   onSave: (fields: RoommateGroupFields) => void;
   onCancel?: () => void;
+  onClearError?: () => void;
 }
 
 export interface RoommateGroupEntryProps {
@@ -51,6 +52,7 @@ export interface RoommateGroupEntryProps {
   onSubmit: (action: RoommateGroupAction) => void;
   pendingAction?: RoommateGroupAction;
   error?: string;
+  onClearError?: () => void;
 }
 
 export interface RoommateGroupDashboardProps {
@@ -60,6 +62,7 @@ export interface RoommateGroupDashboardProps {
   pendingAction?: RoommateGroupAction;
   onSubmit: (action: RoommateGroupAction, onSuccess?: () => void) => void;
   error?: string;
+  onClearError?: () => void;
 }
 
 export interface RoommateGroupDiscussionProps {
@@ -69,4 +72,5 @@ export interface RoommateGroupDiscussionProps {
   error?: string;
   onClose: () => void;
   onSend: (text: string, onSuccess: () => void) => void;
+  onClearError?: () => void;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ChevronRight, FlaskConical, Users } from 'lucide-react';
 
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
 import Button from '@/components/ui/Button';
@@ -12,6 +13,7 @@ import { useRoommateGroup } from '../hooks/useRoommateGroup';
 import type { RoommateGroupAction, RoommateGroupMode } from '../types';
 import { RoommateGroupDashboard } from './RoommateGroupDashboard';
 import { RoommateGroupEntry } from './RoommateGroupEntry';
+import { RefreshWarningBanner } from './RoommatesBanners';
 
 const SUCCESS_MESSAGES: Record<RoommateGroupAction['type'], string> = {
   create: 'Đã tạo nhóm ở ghép.',
@@ -23,10 +25,13 @@ const SUCCESS_MESSAGES: Record<RoommateGroupAction['type'], string> = {
 const LINK_CLASS = 'rounded-sm text-text-muted hover:text-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
 
 export function RoommateGroupsFeature() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [mode, setMode] = useState<RoommateGroupMode>('account');
   const [notice, setNotice] = useState('');
   const { query, mutation, userId, isMock } = useRoommateGroup(mode);
   const group = query.data;
+  const hasSession = Boolean(isAuthenticated && user?.id);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -107,19 +112,31 @@ export function RoommateGroupsFeature() {
       <div role="status" className={notice ? 'rounded-md border border-success-border bg-success-soft px-4 py-3 text-sm font-medium text-secondary-700' : 'sr-only'}>
         {notice}
       </div>
-      {query.isPending && <Loading message="Đang tải nhóm ở ghép..." />}
-      {query.isError && (
+      {(isAuthLoading || query.isLoading) && <Loading message="Đang tải nhóm ở ghép..." />}
+      {!isAuthLoading && !hasSession && (
+        <EmptyState
+          title="Vui lòng đăng nhập lại"
+          description="Phiên đăng nhập chưa hợp lệ để xem hoặc quản lý nhóm ở ghép."
+          actionLabel="Đăng nhập"
+          onAction={() => navigate(ROUTES.LOGIN)}
+        />
+      )}
+      {!isAuthLoading && hasSession && query.isError && group !== undefined && (
+        <RefreshWarningBanner isFetching={query.isFetching} onRetry={() => void query.refetch()} />
+      )}
+      {!isAuthLoading && hasSession && query.isError && group === undefined && (
         <EmptyState title="Chưa thể tải nhóm" description={query.error.message}
           actionLabel={isMock ? 'Thử lại' : undefined} onAction={() => void query.refetch()} />
       )}
-      {query.isSuccess && !group && (
+      {!isAuthLoading && hasSession && group === null && (
         <RoommateGroupEntry isPending={mutation.isPending} showSampleCode={isMock}
-          onSubmit={handleSubmit} pendingAction={mutation.variables} error={mutation.error?.message} />
+          onSubmit={handleSubmit} pendingAction={mutation.variables} error={mutation.error?.message}
+          onClearError={() => mutation.reset()} />
       )}
-      {query.isSuccess && group && (
+      {!isAuthLoading && hasSession && group && (
         <RoommateGroupDashboard key={`${mode}:${group.code}`} group={group} userId={userId}
           isPending={mutation.isPending} pendingAction={mutation.variables} onSubmit={handleSubmit}
-          error={mutation.error?.message} />
+          error={mutation.error?.message} onClearError={() => mutation.reset()} />
       )}
     </div>
   );

@@ -5,20 +5,28 @@ import { Menu, MessageSquare, ShieldCheck, Users, X } from 'lucide-react';
 import { ROUTES } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
-import { formatUnreadMessagesBadge } from '@/utils/messageValidation';
+import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
+import { formatUnreadBadge } from '@/utils/messageValidation';
 
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/ui/UserAvatar';
 
+import { NotificationBell } from './NotificationBell';
 import UserMenuDropdown from './UserMenuDropdown';
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const { data: unreadMessagesCount = 0 } = useUnreadMessagesCount();
-  const unreadBadgeLabel = formatUnreadMessagesBadge(unreadMessagesCount);
+  const { data: unreadNotificationsCount = 0 } = useUnreadNotificationsCount();
+  const unreadBadgeLabel = formatUnreadBadge(unreadMessagesCount);
+  const unreadNotificationsBadge = formatUnreadBadge(unreadNotificationsCount);
   const messagesAriaLabel =
     unreadMessagesCount > 0 ? `Tin nhắn (${unreadMessagesCount} chưa đọc)` : 'Tin nhắn';
+  const notificationsAriaLabel =
+    unreadNotificationsCount > 0
+      ? `Thông báo (${unreadNotificationsCount} chưa đọc)`
+      : 'Thông báo';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -47,7 +55,7 @@ export const Navbar: React.FC = () => {
   }, [isMobileMenuOpen]);
 
   const navLinkClass = (path: string) =>
-    `px-3 py-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+    `px-2.5 lg:px-3 py-1.5 rounded-sm text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
       isActive(path)
         ? 'text-brand-500 bg-brand-50 font-semibold'
         : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
@@ -64,14 +72,14 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-border-subtle shadow-soft-xs">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Logo */}
         <Link to={ROUTES.HOME} className="flex items-center gap-2 group">
-          <div className="w-9 h-9 rounded-md bg-brand-500 flex items-center justify-center text-white font-bold text-lg shadow-soft-sm group-hover:bg-brand-600 transition-colors">
+          <div className="size-8 shrink-0 sm:size-9 rounded-md bg-brand-500 flex items-center justify-center text-white font-bold text-lg shadow-soft-sm group-hover:bg-brand-600 transition-colors">
             R
           </div>
           <div className="flex flex-col">
-            <span className="text-xl font-heading font-extrabold tracking-tight text-brand-500 leading-none">
+            <span className="text-lg sm:text-xl font-heading font-extrabold tracking-tight text-brand-500 leading-none">
               Rent<span className="text-secondary-500">Mate</span>
             </span>
             <span className="text-[10px] text-text-muted font-medium tracking-wide">
@@ -101,7 +109,7 @@ export const Navbar: React.FC = () => {
           {isAuthenticated && user?.role === 'admin' && (
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
-              className={`px-3 py-1.5 rounded-sm text-sm font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+              className={`px-2.5 lg:px-3 py-1.5 rounded-sm text-sm font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                 isActive(ROUTES.ADMIN_DASHBOARD)
                   ? 'text-brand-600 bg-brand-50 font-semibold'
                   : 'text-brand-500 hover:bg-brand-50/70'
@@ -114,9 +122,10 @@ export const Navbar: React.FC = () => {
         </nav>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {isAuthenticated && user ? (
             <>
+              <NotificationBell />
               <Link
                 to={ROUTES.MESSAGES}
                 aria-label={messagesAriaLabel}
@@ -266,6 +275,23 @@ export const Navbar: React.FC = () => {
                     className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
                   >
                     {unreadBadgeLabel}
+                  </span>
+                )}
+              </Link>
+              <Link
+                to={ROUTES.NOTIFICATIONS}
+                onClick={closeMobileMenu}
+                aria-label={notificationsAriaLabel}
+                aria-current={isActive(ROUTES.NOTIFICATIONS) ? 'page' : undefined}
+                className={`${mobileNavLinkClass(ROUTES.NOTIFICATIONS)} flex items-center justify-between gap-2`}
+              >
+                <span>Thông báo</span>
+                {unreadNotificationsBadge && (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
+                  >
+                    {unreadNotificationsBadge}
                   </span>
                 )}
               </Link>

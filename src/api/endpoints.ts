@@ -81,13 +81,25 @@ export const ENDPOINTS = {
   },
   INCIDENTS: {
     LIST: '/incidents',
+    CREATE: '/repair-tickets',
+    DETAIL: (id: string) => `/repair-tickets/${encodeURIComponent(id)}`,
+    CONFIRM: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/confirm-completion`,
+    REJECT: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/reject-completion`,
   },
   COMPLAINTS: {
     LIST: '/complaints',
     DETAIL: (complaintId: string) => `/complaints/${encodeURIComponent(complaintId)}`,
   },
+  NOTIFICATIONS: {
+    LIST: '/notifications',
+    UNREAD_COUNT: '/notifications/unread-count',
+    READ: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
+    READ_ALL: '/notifications/read-all',
+  },
   MESSAGES: {
     LIST: '/messages',
+    DETAIL: (id: string) => `/messages/${encodeURIComponent(id)}`,
+    SEND: (id: string) => `/messages/${encodeURIComponent(id)}/messages`,
   },
   ROOMMATES: {
     LIST: '/roommates',

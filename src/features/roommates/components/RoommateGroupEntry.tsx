@@ -12,7 +12,7 @@ import { RoommateGroupForm } from './RoommateGroupForm';
 const CARD_CLASS = 'flex min-w-0 flex-col gap-5 rounded-lg border bg-surface-card p-5 shadow-soft-xs sm:p-6';
 const ICON_CLASS = 'grid size-9 shrink-0 place-items-center rounded-sm bg-brand-50 text-brand-500';
 
-export function RoommateGroupEntry({ isPending, showSampleCode, onSubmit, pendingAction, error }: RoommateGroupEntryProps) {
+export function RoommateGroupEntry({ isPending, showSampleCode, onSubmit, pendingAction, error, onClearError }: RoommateGroupEntryProps) {
   const [code, setCode] = useState('');
   const [hasSubmittedCode, setHasSubmittedCode] = useState(false);
   const isJoining = isPending && pendingAction?.type === 'join';
@@ -61,14 +61,20 @@ export function RoommateGroupEntry({ isPending, showSampleCode, onSubmit, pendin
                 disabled={isPending}
                 required
                 value={code}
-                aria-invalid={Boolean(joinError)}
+                aria-invalid={joinError ? true : undefined}
                 aria-describedby={joinError ? 'roommate-invite-error' : undefined}
-                onChange={(event) => setCode(event.target.value)}
+                onChange={(event) => {
+                  setCode(event.target.value);
+                  onClearError?.();
+                }}
               />
               {joinError && <p id="roommate-invite-error" role="alert" className="mt-1 text-sm text-danger">{joinError}</p>}
               {showSampleCode && (
                 <button type="button" disabled={isPending}
-                  onClick={() => setCode(ROOMMATE_GROUP_JOINABLE_SAMPLE_CODE)}
+                  onClick={() => {
+                    setCode(ROOMMATE_GROUP_JOINABLE_SAMPLE_CODE);
+                    onClearError?.();
+                  }}
                   className="mt-3 cursor-pointer rounded-sm text-xs font-semibold text-brand-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-50">
                   Dùng mã nhóm mẫu {ROOMMATE_GROUP_JOINABLE_SAMPLE_CODE}
                 </button>
@@ -93,6 +99,7 @@ export function RoommateGroupEntry({ isPending, showSampleCode, onSubmit, pendin
             isPending={isPending}
             isSaving={isPending && pendingAction?.type === 'create'}
             error={pendingAction?.type === 'create' ? error : undefined}
+            onClearError={onClearError}
             onSave={(fields) => onSubmit({ type: 'create', fields })}
           />
         </section>

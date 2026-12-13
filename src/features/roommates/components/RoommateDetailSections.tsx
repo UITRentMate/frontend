@@ -21,14 +21,14 @@ const INSET_CLASS = 'rounded-sm border border-border-subtle bg-canvas/60 px-3 py
 export function RoommateDetailSections({ detail }: RoommateDetailSectionsProps) {
   const { candidate, room, habits, bio } = detail;
   const gender = candidate.gender === 'FEMALE' ? 'Nữ' : 'Nam';
-  const vacancies = room ? room.capacity - room.occupants : 0;
+  const vacancies = room ? Math.max(0, room.capacity - room.occupants) : 0;
 
   return (
     <div className="min-w-0 space-y-5">
       <section className={CARD_CLASS} aria-label="Thông tin ứng viên">
         <div className="flex items-center gap-3.5 border-b border-border-subtle pb-4">
-          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-pill bg-surface-muted font-heading font-bold text-brand-500">
-            RM
+          <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-pill bg-surface-muted px-1 font-heading text-xs font-bold text-brand-500">
+            {candidate.code}
           </span>
           <div>
             <h2 className="font-heading text-lg font-bold text-text-primary sm:text-xl">{candidate.displayName}</h2>
