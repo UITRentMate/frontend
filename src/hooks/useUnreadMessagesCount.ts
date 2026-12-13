@@ -28,7 +28,7 @@ export function useUnreadMessagesCount() {
         page: 1,
         limit: MAX_MESSAGES_PAGE_SIZE,
         category: 'ALL',
-      }),
+      }, userId),
     enabled: Boolean(isAuthenticated && user?.id),
     retry: shouldRetryMessagesQuery,
     staleTime: 30 * 1000,

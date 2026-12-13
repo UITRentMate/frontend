@@ -39,8 +39,8 @@ assert.notDeepEqual(
   roommateKeys.list('u-2', { page: 1 })
 );
 
-// 2. Test useRoommates auth gate, placeholderData user isolation & 401 logout
-const runUseRoommates = (authState, params, queryState = {}, accessToken = null) => {
+// 2. Test useRoommates auth gate, signal forwarding, placeholderData user isolation & 401 logout
+const runUseRoommates = (authState, params, queryState = {}, accessToken = null, onGetRoommates = async () => ({})) => {
   let capturedOpts = null;
   let capturedEffect = null;
 
@@ -91,7 +91,7 @@ const runUseRoommates = (authState, params, queryState = {}, accessToken = null)
     },
     auth: { useAuth: () => authState },
     tokenStorage: { tokenStorage: { getAccessToken: () => accessToken } },
-    api: { roommatesApi: { getRoommates: async () => ({}) } },
+    api: { roommatesApi: { getRoommates: onGetRoommates } },
     validation: validationModule,
     keys: { roommateKeys },
   });
@@ -100,6 +100,21 @@ const runUseRoommates = (authState, params, queryState = {}, accessToken = null)
   if (capturedEffect) capturedEffect();
   return { capturedOpts };
 };
+
+let forwardedSignal = null;
+const signalHook = runUseRoommates(
+  { user: { id: 'u-1' }, isAuthenticated: true, logout: () => {} },
+  {},
+  {},
+  'tok',
+  async (_params, _userId, signal) => {
+    forwardedSignal = signal;
+    return {};
+  }
+);
+const ac = new AbortController();
+await signalHook.capturedOpts.queryFn({ signal: ac.signal });
+assert.equal(forwardedSignal, ac.signal);
 
 const unauthed = runUseRoommates({ user: { id: 'u-1' }, isAuthenticated: false, logout: () => {} }, {});
 assert.equal(unauthed.capturedOpts.enabled, false);

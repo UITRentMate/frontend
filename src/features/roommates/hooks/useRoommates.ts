@@ -39,7 +39,7 @@ export function useRoommates(params: RoommateListQueryParams) {
 
   const query = useQuery<RoommateListResponse, ApiError | Error>({
     queryKey: roommateKeys.list(userId, normalizedParams),
-    queryFn: () => roommatesApi.getRoommates(normalizedParams, userId),
+    queryFn: ({ signal }) => roommatesApi.getRoommates(normalizedParams, userId, signal),
     enabled: hasSession,
     retry: shouldRetryRoommatesQuery,
     placeholderData: (previousData, previousQuery) =>

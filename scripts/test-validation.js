@@ -969,6 +969,8 @@ await import('./test-incidents-validation.js');
 
 await import('./test-incidents-api.js');
 
+await import('./test-incidents-hooks.js');
+
 await import('./test-complaints-validation.js');
 
 await import('./test-complaints-api.js');
@@ -984,6 +986,12 @@ await import('./test-complaint-detail-validation.js');
 await import('./test-complaint-detail-api.js');
 
 await import('./test-complaint-detail-hooks.js');
+
+await import('./test-notifications-validation.js');
+
+await import('./test-notifications-api.js');
+
+await import('./test-notifications-hooks.js');
 
 await import('./test-roommates-validation.js');
 

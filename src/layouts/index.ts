@@ -1,4 +1,5 @@
 export * from './Navbar';
+export * from './NotificationBell';
 export * from './UserMenuDropdown';
 export * from './Footer';
 export * from './MainLayout';

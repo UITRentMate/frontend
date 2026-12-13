@@ -1,13 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
-
-import Button from '@/components/ui/Button';
 
 import { roommatesApi } from '../api/roommatesApi';
 import { DEFAULT_ROOMMATE_FILTERS, ROOMMATES_PAGE_SIZE } from '../constants';
@@ -21,6 +18,7 @@ import {
 } from '../utils/validation';
 import { RoommateCandidateCard } from './RoommateCandidateCard';
 import { CandidateProfileDialog, MyRoommateProfileDialog } from './RoommateProfileDialogs';
+import { NoticeBanner, RefreshWarningBanner } from './RoommatesBanners';
 import { RoommatesBreadcrumbHeader } from './RoommatesBreadcrumbHeader';
 import { RoommatesDevScenarioBar } from './RoommatesDevScenarioBar';
 import { RoommatesEmptyState } from './RoommatesEmptyState';
@@ -36,74 +34,13 @@ import type {
   RoommateFilterValues,
   RoommateGender,
   RoommateLifestyleTag,
+  RoommateNoticeState,
   RoommateSortOption,
   RoommatesContentProps,
   RoommatesFeatureProps,
-  RoommatesNoticeBannerProps,
-  RoommatesRefreshBannerProps,
 } from '../types';
 
 const SHOW_DEV_SCENARIO_BAR = import.meta.env.DEV && roommatesApi.isMock;
-
-const RefreshWarningBanner: React.FC<RoommatesRefreshBannerProps> = ({
-  isFetching,
-  onRetry,
-}) => (
-  <div
-    role="alert"
-    className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
-  >
-    <span>
-      Chưa thể làm mới danh sách ứng viên mới nhất. Dữ liệu hiện có vẫn đang được hiển thị.
-    </span>
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      isLoading={isFetching}
-      disabled={isFetching}
-      onClick={onRetry}
-    >
-      Thử cập nhật lại
-    </Button>
-  </div>
-);
-
-const NoticeBanner: React.FC<RoommatesNoticeBannerProps> = ({
-  tone,
-  message,
-  onDismiss,
-}) => {
-  const toneClasses =
-    tone === 'success'
-      ? 'bg-success-soft border-success-border text-secondary-700'
-      : tone === 'error'
-        ? 'bg-danger-soft border-danger/30 text-danger'
-        : 'bg-settled-soft border-settled-border text-brand-700';
-  const Icon =
-    tone === 'success' ? CheckCircle2 : tone === 'error' ? AlertCircle : Info;
-
-  return (
-    <div
-      role={tone === 'error' ? 'alert' : 'status'}
-      aria-live="polite"
-      className={`p-3.5 border rounded-md text-xs sm:text-sm font-medium flex items-center justify-between gap-3 ${toneClasses}`}
-    >
-      <div className="flex items-center gap-2 min-w-0">
-        <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span>{message}</span>
-      </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        aria-label="Đóng thông báo"
-        className="hover:opacity-80 p-1 rounded-xs shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-      >
-        <X className="w-4 h-4" aria-hidden="true" />
-      </button>
-    </div>
-  );
-};
 
 const RoommatesContent: React.FC<RoommatesContentProps> = (props) => {
   const filtersDisabled =
@@ -248,33 +185,55 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const state = useRoommatesState();
+  const {
+    searchInput,
+    setSearchInput,
+    debouncedSearch,
+    setDebouncedSearch,
+    draftFilters,
+    setDraftFilters,
+    appliedFilters,
+    setAppliedFilters,
+    sortBy,
+    setSortBy,
+    currentPage,
+    setCurrentPage,
+    scenario,
+    setScenario,
+    hasInitializedProfileFilters,
+    setHasInitializedProfileFilters,
+  } = state;
+
   const [selectedCandidate, setSelectedCandidate] = useState<RoommateCandidate | null>(null);
   const [isMyProfileOpen, setIsMyProfileOpen] = useState(false);
-  const [notice, setNotice] = useState<{
-    tone: 'info' | 'success' | 'error';
-    message: string;
-  } | null>(null);
+  const [notice, setNotice] = useState<RoommateNoticeState | null>(null);
 
   const query = useRoommates({
-    page: state.currentPage,
+    page: currentPage,
     limit: ROOMMATES_PAGE_SIZE,
-    search: state.debouncedSearch,
-    gender: state.appliedFilters.gender,
-    maxBudget: state.appliedFilters.maxBudget,
-    area: state.appliedFilters.area,
-    lifestyles: state.appliedFilters.lifestyles,
-    sort: state.sortBy,
-    scenario: SHOW_DEV_SCENARIO_BAR ? state.scenario : 'DEFAULT',
+    search: debouncedSearch,
+    gender: appliedFilters.gender,
+    maxBudget: appliedFilters.maxBudget,
+    area: appliedFilters.area,
+    lifestyles: appliedFilters.lifestyles,
+    sort: sortBy,
+    scenario: SHOW_DEV_SCENARIO_BAR ? scenario : 'DEFAULT',
   });
   const connectionMutation = useSendRoommateConnection();
 
   useEffect(() => {
-    if (!query.data?.myProfile?.defaultFilters || state.hasInitializedProfileFilters) return;
-    const profileDefaults = query.data.myProfile.defaultFilters;
-    state.setDraftFilters(profileDefaults);
-    state.setAppliedFilters(profileDefaults);
-    state.setHasInitializedProfileFilters(true);
-  }, [query.data, state]);
+    const profileDefaults = query.data?.myProfile?.defaultFilters;
+    if (!profileDefaults || hasInitializedProfileFilters) return;
+    setDraftFilters(profileDefaults);
+    setAppliedFilters(profileDefaults);
+    setHasInitializedProfileFilters(true);
+  }, [
+    query.data?.myProfile?.defaultFilters,
+    hasInitializedProfileFilters,
+    setDraftFilters,
+    setAppliedFilters,
+    setHasInitializedProfileFilters,
+  ]);
 
   const safeLimit =
     query.data && Number.isFinite(query.data.limit) && query.data.limit >= 1
@@ -284,16 +243,16 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
   useEffect(() => {
     if (!query.data || query.isPlaceholderData) return;
     const meta = formatRoommatePaginationRange(query.data.page, safeLimit, query.data.total);
-    if (query.data.total === 0 && state.currentPage !== 1) {
-      state.setCurrentPage(1);
-    } else if (query.data.total > 0 && state.currentPage > meta.totalPages) {
-      state.setCurrentPage(meta.totalPages);
+    if (query.data.total === 0 && currentPage !== 1) {
+      setCurrentPage(1);
+    } else if (query.data.total > 0 && currentPage > meta.totalPages) {
+      setCurrentPage(meta.totalPages);
     }
-  }, [query.data, query.isPlaceholderData, safeLimit, state]);
+  }, [query.data, query.isPlaceholderData, safeLimit, currentPage, setCurrentPage]);
 
   const handleToggleLifestyle = useCallback(
     (tag: RoommateLifestyleTag) => {
-      state.setDraftFilters((prev) => {
+      setDraftFilters((prev) => {
         const exists = prev.lifestyles.includes(tag);
         return {
           ...prev,
@@ -303,19 +262,29 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         };
       });
     },
-    [state]
+    [setDraftFilters]
   );
 
+  const profileDefaults = query.data?.myProfile?.defaultFilters;
   const handleResetFilters = useCallback(() => {
-    const defaults = query.data?.myProfile?.defaultFilters ?? DEFAULT_ROOMMATE_FILTERS;
-    state.setSearchInput('');
-    state.setDebouncedSearch('');
-    state.setDraftFilters(defaults);
-    state.setAppliedFilters(defaults);
-    state.setSortBy('MATCH_DESC');
-    state.setCurrentPage(1);
-    state.setScenario('DEFAULT');
-  }, [query.data, state]);
+    const defaults = profileDefaults ?? DEFAULT_ROOMMATE_FILTERS;
+    setSearchInput('');
+    setDebouncedSearch('');
+    setDraftFilters(defaults);
+    setAppliedFilters(defaults);
+    setSortBy('MATCH_DESC');
+    setCurrentPage(1);
+    setScenario('DEFAULT');
+  }, [
+    profileDefaults,
+    setSearchInput,
+    setDebouncedSearch,
+    setDraftFilters,
+    setAppliedFilters,
+    setSortBy,
+    setCurrentPage,
+    setScenario,
+  ]);
 
   const handleOpenMyProfile = useCallback(() => {
     if (onOpenMyRoommateProfile) {
@@ -346,10 +315,14 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
             message: `Đã gửi lời mời kết nối đến ${candidate.displayName} thành công.`,
           });
         },
-        onError: () => {
+        onError: (error) => {
+          const serverMessage =
+            error instanceof Error && error.message.trim() ? error.message.trim() : '';
           setNotice({
             tone: 'error',
-            message: `Không thể gửi lời mời kết nối đến ${candidate.displayName}. Vui lòng thử lại.`,
+            message:
+              serverMessage ||
+              `Không thể gửi lời mời kết nối đến ${candidate.displayName}. Vui lòng thử lại.`,
           });
         },
       });
@@ -387,18 +360,18 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
     );
   }
 
-  const profileDefaults = query.data.myProfile.defaultFilters;
+  const currentDefaults = query.data.myProfile.defaultFilters;
   const hasCustomDraft =
-    !areRoommateFiltersEqual(state.draftFilters, profileDefaults) ||
-    !areRoommateFiltersEqual(state.appliedFilters, profileDefaults) ||
-    Boolean(state.searchInput.trim());
+    !areRoommateFiltersEqual(draftFilters, currentDefaults) ||
+    !areRoommateFiltersEqual(appliedFilters, currentDefaults) ||
+    Boolean(searchInput.trim());
 
   const handleSaveMyProfile = (filters: RoommateFilterValues, isMatchingEnabled: boolean) => {
     const profile = roommatesApi.saveMockProfile(user.id, filters, isMatchingEnabled);
-    state.setDraftFilters(profile.defaultFilters);
-    state.setAppliedFilters(profile.defaultFilters);
-    state.setCurrentPage(1);
-    state.setScenario('DEFAULT');
+    setDraftFilters(profile.defaultFilters);
+    setAppliedFilters(profile.defaultFilters);
+    setCurrentPage(1);
+    setScenario('DEFAULT');
     setIsMyProfileOpen(false);
     setNotice({ tone: 'success', message: 'Đã lưu hồ sơ ghép trọ.' });
     void queryClient.invalidateQueries({ queryKey: roommateKeys.lists(user.id) });
@@ -471,10 +444,15 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         onDismissNotice={() => setNotice(null)}
       />
       {selectedCandidate && (
-        <CandidateProfileDialog candidate={selectedCandidate} onClose={() => setSelectedCandidate(null)} />
+        <CandidateProfileDialog
+          key={selectedCandidate.id}
+          candidate={selectedCandidate}
+          onClose={() => setSelectedCandidate(null)}
+        />
       )}
       {isMyProfileOpen && (
         <MyRoommateProfileDialog
+          key={`${query.data.myProfile.hasProfile}-${query.data.myProfile.isMatchingEnabled}`}
           profile={query.data.myProfile}
           onClose={() => setIsMyProfileOpen(false)}
           onSave={roommatesApi.isMock ? handleSaveMyProfile : undefined}

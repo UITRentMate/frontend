@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { UserCircle2 } from 'lucide-react';
+import { ChevronRight, UserCircle2 } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
 
@@ -37,7 +37,6 @@ export const RoommatesBreadcrumbHeader: React.FC<RoommatesBreadcrumbHeaderProps>
   onOpenMyProfile,
 }) => {
   const badgeMeta = resolveProfileBadgeMeta(myProfile);
-  const renderedScenarioBar = scenarioBar as React.ReactNode;
 
   return (
     <header className="w-full flex flex-col gap-2.5">
@@ -46,14 +45,12 @@ export const RoommatesBreadcrumbHeader: React.FC<RoommatesBreadcrumbHeaderProps>
           <ol className="flex flex-wrap items-center gap-1.5 text-xs">
             <li className="inline-flex items-center gap-1.5">
               <Link
-                to={ROUTES.ROOMMATES}
+                to={ROUTES.HOME}
                 className="text-text-muted hover:text-brand-500 transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
               >
-                Ghép người ở ghép
+                Trang chủ
               </Link>
-              <span aria-hidden="true" className="text-text-disabled">
-                &gt;
-              </span>
+              <ChevronRight className="w-3.5 h-3.5 text-text-disabled shrink-0" aria-hidden="true" />
             </li>
             <li>
               <span aria-current="page" className="font-semibold text-text-primary">
@@ -62,7 +59,7 @@ export const RoommatesBreadcrumbHeader: React.FC<RoommatesBreadcrumbHeaderProps>
             </li>
           </ol>
         </nav>
-        {renderedScenarioBar}
+        {scenarioBar}
       </div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
