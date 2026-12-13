@@ -55,3 +55,5 @@ export const INCIDENT_VIEWER_ROLE_META: Record<
 
 export const INCIDENT_SLA_NOTICE_TEXT =
   'Bạn có thể gửi khiếu nại nếu sự cố vẫn ở trạng thái Mới quá 72 giờ.';
+
+export * from './incidentReportConstants';

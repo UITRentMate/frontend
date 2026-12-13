@@ -81,6 +81,7 @@ export const ENDPOINTS = {
   },
   INCIDENTS: {
     LIST: '/incidents',
+    CREATE: '/repair-tickets',
     DETAIL: (id: string) => `/repair-tickets/${encodeURIComponent(id)}`,
     CONFIRM: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/confirm-completion`,
     REJECT: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/reject-completion`,
@@ -91,5 +92,7 @@ export const ENDPOINTS = {
   },
   MESSAGES: {
     LIST: '/messages',
+    DETAIL: (id: string) => `/messages/${encodeURIComponent(id)}`,
+    SEND: (id: string) => `/messages/${encodeURIComponent(id)}/messages`,
   },
 } as const;

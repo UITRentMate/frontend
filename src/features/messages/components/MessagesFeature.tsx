@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Info, X } from 'lucide-react';
 
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
@@ -20,18 +19,12 @@ import { MessagesErrorState } from './MessagesErrorState';
 import { MessagesFilterBar } from './MessagesFilterBar';
 import { MessagesListSkeleton } from './MessagesListSkeleton';
 import { MessagesPagination } from './MessagesPagination';
-import type {
-  MessageConversationItem,
-  MessageFilterCategory,
-  MessagesFeatureProps,
-} from '../types';
+import type { MessageFilterCategory } from '../types';
 
 /**
  * Customer messages list container with debounced search, category filtering, pagination, and state views.
  */
-export const MessagesFeature: React.FC<MessagesFeatureProps> = ({
-  onOpenConversation,
-}) => {
+export const MessagesFeature: React.FC = () => {
   const navigate = useNavigate();
   const { user, isLoading: isAuthLoading } = useAuth();
 
@@ -39,7 +32,6 @@ export const MessagesFeature: React.FC<MessagesFeatureProps> = ({
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<MessageFilterCategory>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const nextSearch = normalizeMessageSearch(searchInput);
@@ -108,20 +100,6 @@ export const MessagesFeature: React.FC<MessagesFeatureProps> = ({
     scrollToTop();
   };
 
-  const handleOpenConversation = (conversation: MessageConversationItem) => {
-    if (onOpenConversation) {
-      onOpenConversation(conversation);
-      return;
-    }
-    const roomSuffix = conversation.roomShortLabel?.trim()
-      ? ` (${conversation.roomShortLabel.trim()})`
-      : '';
-    setActionNotice(
-      `Tính năng mở cuộc trò chuyện với ${conversation.participantName}${roomSuffix} đang được hoàn thiện.`
-    );
-    scrollToTop();
-  };
-
   if (isAuthLoading || (isLoading && !data)) {
     return <MessagesListSkeleton />;
   }
@@ -181,27 +159,6 @@ export const MessagesFeature: React.FC<MessagesFeatureProps> = ({
         </div>
       )}
 
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-settled-soft border border-settled-border rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Info className="w-4 h-4 text-brand-500 shrink-0" aria-hidden="true" />
-            <span>{actionNotice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-600 hover:opacity-80 p-1 rounded-xs shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
       <MessagesFilterBar
         searchQuery={searchInput}
         categoryFilter={categoryFilter}
@@ -233,7 +190,6 @@ export const MessagesFeature: React.FC<MessagesFeatureProps> = ({
             <MessageConversationCard
               key={conversation.id}
               conversation={conversation}
-              onOpenConversation={handleOpenConversation}
             />
           ))}
         </section>

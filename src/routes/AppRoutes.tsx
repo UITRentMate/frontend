@@ -50,12 +50,14 @@ const CoResidentDetailPage = lazy(
   () => import('@/pages/co-resident-detail/CoResidentDetailPage'),
 );
 const IncidentsPage = lazy(() => import('@/pages/incidents/IncidentsPage'));
+const IncidentReportPage = lazy(() => import('@/pages/incidents/IncidentReportPage'));
 const IncidentDetailPage = lazy(() => import('@/pages/incidents/IncidentDetailPage'));
 const ComplaintsPage = lazy(() => import('@/pages/complaints/ComplaintsPage'));
 const ComplaintDetailPage = lazy(
   () => import('@/pages/complaint-detail/ComplaintDetailPage'),
 );
 const MessagesPage = lazy(() => import('@/pages/messages/MessagesPage'));
+const MessageDetailPage = lazy(() => import('@/pages/messages/MessageDetailPage'));
 
 const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -396,6 +398,14 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            path: ROUTES.INCIDENT_REPORT,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <IncidentReportPage />
+              </Suspense>
+            ),
+          },
+          {
             path: ROUTES.INCIDENT_DETAIL,
             element: (
               <Suspense fallback={routeFallback}>
@@ -440,6 +450,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <MessagesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.MESSAGE_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MessageDetailPage />
               </Suspense>
             ),
           },
