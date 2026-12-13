@@ -1,7 +1,6 @@
 export * from './RoommatesBanners';
 export * from './RoommatesBreadcrumbHeader';
 export * from './RoommatesDevScenarioBar';
-export * from './RoommateProfileDialogs';
 export * from './RoommatesSearchBar';
 export * from './RoommatesFilterPanel';
 export * from './RoommatesResultsHeader';

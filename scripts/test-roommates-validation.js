@@ -274,4 +274,76 @@ assert.match(navbarSource, /Users/);
 assert.match(navbarSource, /ROUTES\.ROOMMATES/);
 assert.doesNotMatch(navbarSource, /@\/features\/roommates/);
 
+// 9. Profile validation checks
+const { default: ts } = await import('typescript');
+const transpile = (source) =>
+  ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+const constantsSrc = readProjectFile('src/features/roommates/constants.ts');
+const optionsSrc = readProjectFile('src/features/roommates/profileOptions.ts');
+const profileValidationSrc = readProjectFile('src/features/roommates/utils/profileValidation.ts');
+
+const constantsMod = new Function(transpile(constantsSrc)
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\/utils\/validation['"];?/, '')
+  .replace(/export\s+\{[\s\S]*?\};?/, '')
+  .replace(/export\s+const\s+/g, 'const ')
+  .concat('\nreturn { ROOMMATE_BIO_LIMIT, ROOMMATE_HABITS, ROOMMATE_AREA_OPTIONS };'))();
+// Note: constants re-exports budget constants from validation; pass validation constants cleanly:
+const roomConstants = {
+  ...constantsMod,
+  ROOMMATE_BIO_LIMIT: constantsMod.ROOMMATE_BIO_LIMIT,
+  ROOMMATE_HABITS: constantsMod.ROOMMATE_HABITS,
+  ROOMMATE_AREA_OPTIONS: constantsMod.ROOMMATE_AREA_OPTIONS,
+  ROOMMATE_MIN_BUDGET,
+  ROOMMATE_MAX_BUDGET,
+  ROOMMATE_BUDGET_STEP,
+};
+const profileOptions = new Function('constants', transpile(optionsSrc)
+  .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\/constants['"];?/, 'const { ROOMMATE_AREA_OPTIONS } = constants;')
+  .replace(/export\s+const\s+/g, 'const ')
+  .concat('\nreturn { MAX_PROFILE_AREAS, PROFILE_AREAS, PROFILE_HOUSING_OPTIONS, PROFILE_HABIT_OPTIONS, PROFILE_SHORT_TEXT_LIMIT, EMPTY_ROOMMATE_PROFILE };'))(roomConstants);
+
+const { validateRoommateProfile } = new Function('deps', transpile(profileValidationSrc)
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/constants['"];?/, 'const { ROOMMATE_BIO_LIMIT, ROOMMATE_BUDGET_STEP, ROOMMATE_HABITS, ROOMMATE_MAX_BUDGET, ROOMMATE_MIN_BUDGET } = deps.c;')
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/profileOptions['"];?/, 'const { MAX_PROFILE_AREAS, PROFILE_AREAS, PROFILE_HABIT_OPTIONS, PROFILE_HOUSING_OPTIONS, PROFILE_SHORT_TEXT_LIMIT } = deps.o;')
+  .replace('export function validateRoommateProfile', 'function validateRoommateProfile')
+  .concat('\nreturn { validateRoommateProfile };'))({ c: roomConstants, o: profileOptions });
+
+const validProfile = {
+  ...profileOptions.EMPTY_ROOMMATE_PROFILE,
+  isMatchingEnabled: true,
+  gender: 'MALE',
+  budgetMin: '2000000',
+  budgetMax: '3000000',
+  areas: ['QUAN_10'],
+  moveInMonth: '2026-09',
+  housingType: 'Studio',
+  habits: { SLEEP: profileOptions.PROFILE_HABIT_OPTIONS.SLEEP[0] },
+};
+assert.deepEqual(validateRoommateProfile(validProfile), {});
+
+const invalidProfileErrors = validateRoommateProfile({
+  ...profileOptions.EMPTY_ROOMMATE_PROFILE,
+  roomStatus: 'HAS_ROOM',
+  budgetMin: '1400000',
+  budgetMax: '1600000',
+  areas: [],
+  moveInMonth: '2026-13',
+  housingType: 'INVALID',
+  schoolOrWork: 'x'.repeat(101),
+  bio: 'y'.repeat(301),
+  habits: { SLEEP: 'INVALID_HABIT' },
+});
+assert.ok(invalidProfileErrors.gender);
+assert.ok(invalidProfileErrors.roomName);
+assert.ok(invalidProfileErrors.budgetMin);
+assert.ok(invalidProfileErrors.areas);
+assert.ok(invalidProfileErrors.moveInMonth);
+assert.ok(invalidProfileErrors.housingType);
+assert.ok(invalidProfileErrors.schoolOrWork);
+assert.ok(invalidProfileErrors.bio);
+assert.ok(invalidProfileErrors.habits);
+
 console.log('[PASS] Roommates validation unit tests passed.');

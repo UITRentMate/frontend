@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import { generatePath, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -9,7 +8,6 @@ import type { ApiError } from '@/types/api.types';
 import { roommatesApi } from '../api/roommatesApi';
 import { DEFAULT_ROOMMATE_FILTERS, ROOMMATES_PAGE_SIZE } from '../constants';
 import { useRoommates, useSendRoommateConnection } from '../hooks';
-import { roommateKeys } from '../hooks/roommateKeys';
 import {
   areRoommateFiltersEqual,
   formatRoommatePaginationRange,
@@ -17,7 +15,6 @@ import {
   resolveRoommateViewState,
 } from '../utils/validation';
 import { RoommateCandidateCard } from './RoommateCandidateCard';
-import { MyRoommateProfileDialog } from './RoommateProfileDialogs';
 import { NoticeBanner, RefreshWarningBanner } from './RoommatesBanners';
 import { RoommatesBreadcrumbHeader } from './RoommatesBreadcrumbHeader';
 import { RoommatesDevScenarioBar } from './RoommatesDevScenarioBar';
@@ -182,7 +179,6 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
   onOpenMyRoommateProfile,
 }) => {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const state = useRoommatesState();
   const {
@@ -204,7 +200,6 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
     setHasInitializedProfileFilters,
   } = state;
 
-  const [isMyProfileOpen, setIsMyProfileOpen] = useState(false);
   const [notice, setNotice] = useState<RoommateNoticeState | null>(null);
 
   const query = useRoommates({
@@ -222,12 +217,21 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
 
   useEffect(() => {
     const profileDefaults = query.data?.myProfile?.defaultFilters;
-    if (!profileDefaults || hasInitializedProfileFilters) return;
+    if (
+      !profileDefaults
+      || query.isFetching
+      || query.isPlaceholderData
+      || hasInitializedProfileFilters
+    ) {
+      return;
+    }
     setDraftFilters(profileDefaults);
     setAppliedFilters(profileDefaults);
     setHasInitializedProfileFilters(true);
   }, [
     query.data?.myProfile?.defaultFilters,
+    query.isFetching,
+    query.isPlaceholderData,
     hasInitializedProfileFilters,
     setDraftFilters,
     setAppliedFilters,
@@ -290,8 +294,8 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
       onOpenMyRoommateProfile();
       return;
     }
-    setIsMyProfileOpen(true);
-  }, [onOpenMyRoommateProfile]);
+    navigate(ROUTES.ROOMMATE_PROFILE);
+  }, [navigate, onOpenMyRoommateProfile]);
 
   const handleViewProfile = useCallback(
     (candidate: RoommateCandidate) => {
@@ -365,20 +369,8 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
     !areRoommateFiltersEqual(appliedFilters, currentDefaults) ||
     Boolean(searchInput.trim());
 
-  const handleSaveMyProfile = (filters: RoommateFilterValues, isMatchingEnabled: boolean) => {
-    const profile = roommatesApi.saveMockProfile(user.id, filters, isMatchingEnabled);
-    setDraftFilters(profile.defaultFilters);
-    setAppliedFilters(profile.defaultFilters);
-    setCurrentPage(1);
-    setScenario('DEFAULT');
-    setIsMyProfileOpen(false);
-    setNotice({ tone: 'success', message: 'Đã lưu hồ sơ ghép trọ.' });
-    void queryClient.invalidateQueries({ queryKey: roommateKeys.lists(user.id) });
-  };
-
   return (
-    <>
-      <RoommatesContent
+    <RoommatesContent
         myProfile={query.data.myProfile}
         candidates={query.data.items}
         total={query.data.total}
@@ -442,15 +434,6 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         onRetry={() => void query.refetch()}
         onDismissNotice={() => setNotice(null)}
       />
-      {isMyProfileOpen && (
-        <MyRoommateProfileDialog
-          key={`${query.data.myProfile.hasProfile}-${query.data.myProfile.isMatchingEnabled}`}
-          profile={query.data.myProfile}
-          onClose={() => setIsMyProfileOpen(false)}
-          onSave={roommatesApi.isMock ? handleSaveMyProfile : undefined}
-        />
-      )}
-    </>
   );
 };
 

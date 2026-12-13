@@ -4,6 +4,7 @@ import type { RoommateListQueryParams } from '../types';
 export const roommateKeys = {
   all: ['roommates'] as const,
   user: (userId: string) => [...roommateKeys.all, userId] as const,
+  profile: (userId: string) => [...roommateKeys.user(userId), 'profile'] as const,
   lists: (userId: string) => [...roommateKeys.user(userId), 'list'] as const,
   list: (userId: string, params: RoommateListQueryParams) =>
     [...roommateKeys.lists(userId), params] as const,

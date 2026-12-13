@@ -42,6 +42,10 @@ async function loadApi(dev, mockFlag, client) {
       'const { getMockRoommateProfileDetails, MOCK_ROOMMATE_CANDIDATES, MOCK_ROOMMATE_MY_PROFILE } = dependencies.fixtures;'
     )
     .replace(
+      /import\s+\{\s*readMockRoommateSearchProfile\s*\}\s+from\s+['"]\.\.\/services\/roommateProfileMock['"];?/,
+      'const readMockRoommateSearchProfile = () => null;'
+    )
+    .replace(
       /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/utils\/validation['"];?/,
       'const { filterAndSortRoommates, normalizeRoommateListResponse, normalizeRoommateQueryParams } = dependencies.validation;'
     )
@@ -61,9 +65,10 @@ async function loadApi(dev, mockFlag, client) {
   };
 
   const factoryCode = code
+    .replace('export function createRoommateApiError', 'function createRoommateApiError')
     .replace('export function resetRoommatesMock()', 'function resetRoommatesMock()')
     .replace('export const roommatesApi', 'const roommatesApi')
-    .replace('export default roommatesApi;', 'return { roommatesApi, resetRoommatesMock };');
+    .replace('export default roommatesApi;', 'return { roommatesApi, resetRoommatesMock, createRoommateApiError };');
 
   return new Function('dependencies', factoryCode)(dependencies);
 }
@@ -239,5 +244,49 @@ const { roommatesApi: badConnApi } = await loadApi(false, 'false', {
   post: async () => ({ data: { data: { candidateId: '', connectionSent: 'true' } } }),
 });
 await assert.rejects(badConnApi.sendConnection('rm-01'));
+
+// 5. Roommate profile API (mock/prod gate & AbortSignal)
+const profileApiSource = await readFile(
+  new URL('../src/features/roommates/api/roommateProfileApi.ts', import.meta.url),
+  'utf8'
+);
+const loadProfileApi = (isMock) => {
+  const store = new Map();
+  const code = transpile(profileApiSource)
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/services\/roommateProfileMock['"];?/, 'const { readMockRoommateProfile, writeMockRoommateProfile } = dependencies.mock;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\/roommatesApi['"];?/, 'const { createRoommateApiError, roommatesApi } = dependencies.base;')
+    .replace('export const roommateProfileApi =', 'const roommateProfileApi =')
+    .concat('\nreturn roommateProfileApi;');
+
+  return new Function('dependencies', code)({
+    mock: {
+      readMockRoommateProfile: (uid) => store.get(uid) ?? null,
+      writeMockRoommateProfile: (uid, p) => {
+        store.set(uid, p);
+        return p;
+      },
+    },
+    base: {
+      createRoommateApiError: prodApi && Object.assign(new Error('err'), { statusCode: 503 })
+        ? (statusCode, message) => Object.assign(new Error(message), { statusCode })
+        : undefined,
+      roommatesApi: { isMock },
+    },
+  });
+};
+
+const demoProfileApi = loadProfileApi(true);
+assert.equal(await demoProfileApi.get('u-1'), null);
+const savedProfile = await demoProfileApi.save('u-1', { isMatchingEnabled: true, roomStatus: 'LOOKING' });
+assert.equal(savedProfile.isMatchingEnabled, true);
+assert.equal((await demoProfileApi.get('u-1')).isMatchingEnabled, true);
+
+const abortedAc = new AbortController();
+abortedAc.abort();
+await assert.rejects(() => demoProfileApi.get('u-1', abortedAc.signal));
+
+const nonMockProfileApi = loadProfileApi(false);
+await assert.rejects(() => nonMockProfileApi.get('u-1'), (err) => err instanceof Error && err.statusCode === 503);
+await assert.rejects(() => nonMockProfileApi.save('u-1', {}), (err) => err instanceof Error && err.statusCode === 503);
 
 console.log('[PASS] Roommates API regression tests passed.');

@@ -7,6 +7,7 @@ import {
   MOCK_ROOMMATE_CANDIDATES,
   MOCK_ROOMMATE_MY_PROFILE,
 } from '../services/mockData';
+import { readMockRoommateSearchProfile } from '../services/roommateProfileMock';
 import {
   filterAndSortRoommates,
   normalizeRoommateListResponse,
@@ -27,7 +28,7 @@ const mockSentConnections = new Map<string, Set<string>>();
 const mockGroupInvitations = new Map<string, Set<string>>();
 const mockProfiles = new Map<string, RoommateMyProfile>();
 
-function createRoommateApiError(statusCode: number, message: string): ApiError & Error {
+export function createRoommateApiError(statusCode: number, message: string): ApiError & Error {
   return Object.assign(new Error(message), { statusCode, name: 'ApiError' });
 }
 
@@ -106,7 +107,7 @@ export const roommatesApi = {
       signal?.throwIfAborted();
       const response = filterAndSortRoommates(
         MOCK_ROOMMATE_CANDIDATES,
-        mockProfiles.get(userId) ?? MOCK_ROOMMATE_MY_PROFILE,
+        readMockRoommateSearchProfile(userId) ?? mockProfiles.get(userId) ?? MOCK_ROOMMATE_MY_PROFILE,
         normalized
       );
       return structuredClone({
