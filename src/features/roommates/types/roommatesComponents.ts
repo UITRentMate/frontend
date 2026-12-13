@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import type {
   RoommateCandidate,
+  RoommateDetail,
   RoommateDemoScenario,
   RoommateFilterValues,
   RoommateGender,
@@ -14,6 +15,27 @@ import type {
 export interface RoommatesFeatureProps {
   onViewCandidateProfile?: (candidate: RoommateCandidate) => void;
   onOpenMyRoommateProfile?: () => void;
+}
+
+export interface MyRoommateProfileDialogProps {
+  profile: RoommateMyProfile;
+  onClose: () => void;
+  onSave?: (filters: RoommateFilterValues, isMatchingEnabled: boolean) => void;
+}
+
+export interface RoommateDetailFeatureProps {
+  candidateId: string;
+}
+
+export interface RoommateDetailSectionsProps {
+  detail: RoommateDetail;
+}
+
+export interface RoommateDetailSidebarProps extends RoommateDetailSectionsProps {
+  isSendingConnection: boolean;
+  isSendingGroupInvitation: boolean;
+  onSendConnection: () => void;
+  onInviteToGroup: () => void;
 }
 
 export interface RoommatesBreadcrumbHeaderProps {

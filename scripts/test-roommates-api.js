@@ -39,7 +39,7 @@ async function loadApi(dev, mockFlag, client) {
     )
     .replace(
       /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/services\/mockData['"];?/,
-      'const { MOCK_ROOMMATE_CANDIDATES, MOCK_ROOMMATE_MY_PROFILE } = dependencies.fixtures;'
+      'const { getMockRoommateProfileDetails, MOCK_ROOMMATE_CANDIDATES, MOCK_ROOMMATE_MY_PROFILE } = dependencies.fixtures;'
     )
     .replace(
       /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/utils\/validation['"];?/,
@@ -79,7 +79,7 @@ const { roommatesApi: mockApi, resetRoommatesMock } = await loadApi(true, 'true'
 });
 
 const initialList = await mockApi.getRoommates({}, 'tenant-a');
-assert.equal(initialList.items.length, 1);
+assert.equal(initialList.items.length, 2);
 assert.equal(initialList.items[0].connectionSent, false);
 
 const connResult = await mockApi.sendConnection('rm-01', 'tenant-a');
@@ -105,9 +105,32 @@ await assert.rejects(
   (err) => err instanceof Error && err.statusCode === 404
 );
 
-// resetRoommatesMock restores clean state
+const detail = await mockApi.getRoommateDetail('rm-09', 'tenant-a');
+assert.equal(detail.candidate.code, 'RM-09');
+assert.equal(detail.room.capacity, 2);
+assert.equal(detail.room.monthlyRentVnd / detail.room.capacity, detail.candidate.monthlyBudgetVnd);
+assert.equal(Object.keys(detail.habits).length, 6);
+assert.equal(detail.matchedHabits, 5);
+assert.equal(detail.groupInvitationSent, false);
+assert.equal(await mockApi.getRoommateDetail('missing', 'tenant-a'), null);
+assert.equal((await mockApi.getRoommateDetail('rm-01', 'tenant-a')).candidate.connectionSent, true);
+
+await mockApi.inviteToRoommateGroup('rm-09', 'tenant-a');
+assert.equal((await mockApi.getRoommateDetail('rm-09', 'tenant-a')).groupInvitationSent, true);
+assert.equal((await mockApi.getRoommateDetail('rm-09', 'tenant-b')).groupInvitationSent, false);
+await assert.rejects(
+  mockApi.inviteToRoommateGroup('rm-09', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 409
+);
+await assert.rejects(
+  mockApi.inviteToRoommateGroup('missing', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 404
+);
+
+// resetRoommatesMock restores clean state across connections, invitations, and profiles
 resetRoommatesMock();
 assert.equal((await mockApi.getRoommates({}, 'tenant-a')).items[0].connectionSent, false);
+assert.equal((await mockApi.getRoommateDetail('rm-09', 'tenant-a')).groupInvitationSent, false);
 
 const newFilters = { ...initialList.myProfile.defaultFilters, area: 'QUAN_5', lifestyles: [] };
 mockApi.saveMockProfile('tenant-a', newFilters, false);
@@ -188,7 +211,15 @@ assert.equal(capturedUrl, '/roommates');
 assert.equal(capturedParams.lifestyles, 'NO_SMOKING,SLEEP_BEFORE_23_30');
 assert.equal(capturedParams.scenario, undefined);
 assert.equal(capturedSignal, ac.signal);
-assert.equal(prodRes.items.length, 1);
+assert.equal(prodRes.items.length, 2);
+await assert.rejects(
+  prodApi.getRoommateDetail('rm-09', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 503
+);
+await assert.rejects(
+  prodApi.inviteToRoommateGroup('rm-09', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 503
+);
 
 await prodApi.sendConnection(' rm-02 ');
 assert.equal(postUrl, '/roommates/rm-02/connections');

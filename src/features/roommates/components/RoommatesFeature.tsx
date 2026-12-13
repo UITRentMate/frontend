@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { generatePath, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
@@ -17,7 +17,7 @@ import {
   resolveRoommateViewState,
 } from '../utils/validation';
 import { RoommateCandidateCard } from './RoommateCandidateCard';
-import { CandidateProfileDialog, MyRoommateProfileDialog } from './RoommateProfileDialogs';
+import { MyRoommateProfileDialog } from './RoommateProfileDialogs';
 import { NoticeBanner, RefreshWarningBanner } from './RoommatesBanners';
 import { RoommatesBreadcrumbHeader } from './RoommatesBreadcrumbHeader';
 import { RoommatesDevScenarioBar } from './RoommatesDevScenarioBar';
@@ -204,7 +204,6 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
     setHasInitializedProfileFilters,
   } = state;
 
-  const [selectedCandidate, setSelectedCandidate] = useState<RoommateCandidate | null>(null);
   const [isMyProfileOpen, setIsMyProfileOpen] = useState(false);
   const [notice, setNotice] = useState<RoommateNoticeState | null>(null);
 
@@ -300,9 +299,9 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         onViewCandidateProfile(candidate);
         return;
       }
-      setSelectedCandidate(candidate);
+      navigate(generatePath(ROUTES.ROOMMATE_DETAIL, { candidateId: candidate.id }));
     },
-    [onViewCandidateProfile]
+    [navigate, onViewCandidateProfile]
   );
 
   const handleSendConnection = useCallback(
@@ -386,10 +385,10 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         page={query.data.page}
         safeLimit={safeLimit}
         viewState={resolveRoommateViewState(query.data)}
-        draftFilters={state.draftFilters}
+        draftFilters={draftFilters}
         hasCustomDraft={hasCustomDraft}
-        searchInput={state.searchInput}
-        sortBy={state.sortBy}
+        searchInput={searchInput}
+        sortBy={sortBy}
         isFetching={query.isFetching}
         isError={query.isError}
         sendingCandidateId={
@@ -399,35 +398,35 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
         scenarioBar={
           SHOW_DEV_SCENARIO_BAR ? (
             <RoommatesDevScenarioBar
-              activeScenario={state.scenario}
+              activeScenario={scenario}
               totalCandidates={query.data.total}
               onScenarioChange={(nextScenario) => {
-                state.setScenario(nextScenario);
-                state.setCurrentPage(1);
+                setScenario(nextScenario);
+                setCurrentPage(1);
               }}
             />
           ) : null
         }
         onOpenMyProfile={handleOpenMyProfile}
-        onSearchChange={state.setSearchInput}
+        onSearchChange={setSearchInput}
         onGenderChange={(gender: RoommateGender) =>
-          state.setDraftFilters((prev) => ({ ...prev, gender }))
+          setDraftFilters((prev) => ({ ...prev, gender }))
         }
         onBudgetChange={(maxBudget: number) =>
-          state.setDraftFilters((prev) => ({ ...prev, maxBudget }))
+          setDraftFilters((prev) => ({ ...prev, maxBudget }))
         }
         onAreaChange={(area: string) =>
-          state.setDraftFilters((prev) => ({ ...prev, area }))
+          setDraftFilters((prev) => ({ ...prev, area }))
         }
         onToggleLifestyle={handleToggleLifestyle}
         onApplyFilters={() => {
-          state.setAppliedFilters(state.draftFilters);
-          state.setCurrentPage(1);
+          setAppliedFilters(draftFilters);
+          setCurrentPage(1);
         }}
         onResetFilters={handleResetFilters}
         onSortChange={(nextSort) => {
-          state.setSortBy(nextSort);
-          state.setCurrentPage(1);
+          setSortBy(nextSort);
+          setCurrentPage(1);
         }}
         onPageChange={(nextPage) => {
           const meta = formatRoommatePaginationRange(
@@ -435,21 +434,14 @@ export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
             safeLimit,
             query.data.total
           );
-          if (nextPage < 1 || nextPage > meta.totalPages || nextPage === state.currentPage) return;
-          state.setCurrentPage(nextPage);
+          if (nextPage < 1 || nextPage > meta.totalPages || nextPage === currentPage) return;
+          setCurrentPage(nextPage);
         }}
         onViewProfile={handleViewProfile}
         onSendConnection={handleSendConnection}
         onRetry={() => void query.refetch()}
         onDismissNotice={() => setNotice(null)}
       />
-      {selectedCandidate && (
-        <CandidateProfileDialog
-          key={selectedCandidate.id}
-          candidate={selectedCandidate}
-          onClose={() => setSelectedCandidate(null)}
-        />
-      )}
       {isMyProfileOpen && (
         <MyRoommateProfileDialog
           key={`${query.data.myProfile.hasProfile}-${query.data.myProfile.isMatchingEnabled}`}

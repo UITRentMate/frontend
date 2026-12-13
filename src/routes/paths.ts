@@ -51,6 +51,7 @@ export const ROUTES = {
   MESSAGE_DETAIL: '/messages/:id',
   NOTIFICATIONS: '/notifications',
   ROOMMATES: '/roommates',
+  ROOMMATE_DETAIL: '/roommates/:candidateId',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;

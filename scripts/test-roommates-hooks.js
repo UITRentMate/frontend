@@ -149,6 +149,10 @@ assert.equal(
 const client = new QueryClient();
 const listKeyUser1 = roommateKeys.list('u-1', { page: 1 });
 const listKeyUser2 = roommateKeys.list('u-2', { page: 1 });
+const detailKeyUser1 = roommateKeys.detail('u-1', 'rm-01');
+const detailKeyUser2 = roommateKeys.detail('u-2', 'rm-01');
+client.setQueryData(detailKeyUser1, { candidate: { id: 'rm-01', connectionSent: false } });
+client.setQueryData(detailKeyUser2, { candidate: { id: 'rm-01', connectionSent: false } });
 client.setQueryData(listKeyUser1, {
   items: [{ id: 'rm-01', connectionSent: false }, { id: 'rm-02', connectionSent: false }],
   page: 1,
@@ -206,7 +210,97 @@ mutOpts.onSuccess({ candidateId: 'rm-01', connectionSent: true, sentAt: 'now' },
 assert.equal(client.getQueryData(listKeyUser1).items[0].connectionSent, true);
 assert.equal(client.getQueryData(listKeyUser1).items[1].connectionSent, false);
 assert.equal(client.getQueryData(listKeyUser2).items[0].connectionSent, false);
+assert.equal(client.getQueryData(detailKeyUser1).candidate.connectionSent, true);
+assert.equal(client.getQueryData(detailKeyUser2).candidate.connectionSent, false);
 assert.deepEqual(invalidated[0], ['roommates', 'u-1', 'list']);
+assert.deepEqual(invalidated[1], detailKeyUser1);
+
+// 4. Test useRoommateDetail & useInviteToRoommateGroup
+const detailHookSource = await readFile(
+  new URL('../src/features/roommates/hooks/useRoommateDetail.ts', import.meta.url),
+  'utf8'
+);
+
+function loadDetailHooks({
+  authState = { user: { id: 'u-1' }, isAuthenticated: true, logout: () => {} },
+  accessToken = null,
+  queryState = {},
+  getRoommateDetailImpl = async () => null,
+  inviteImpl = async () => {},
+} = {}) {
+  let capturedQueryOpts = null;
+  let capturedMutationOpts = null;
+  const effects = [];
+
+  const detailCode = transpile(detailHookSource)
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]react['"];?/, 'const { useEffect } = dependencies.react;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]@tanstack\/react-query['"];?/, 'const { useMutation, useQuery, useQueryClient } = dependencies.rq;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]@\/hooks\/useAuth['"];?/, 'const { useAuth } = dependencies.auth;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]@\/utils\/tokenStorage['"];?/, 'const { tokenStorage } = dependencies.tokenStorage;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/api\/roommatesApi['"];?/, 'const { roommatesApi } = dependencies.api;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/utils\/validation['"];?/, 'const { shouldRetryRoommatesQuery } = dependencies.validation;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\/roommateKeys['"];?/, 'const { roommateKeys } = dependencies.keys;')
+    .replace('export function useRoommateDetail', 'function useRoommateDetail')
+    .replace('export function useInviteToRoommateGroup', 'function useInviteToRoommateGroup')
+    .concat('\nreturn { useRoommateDetail, useInviteToRoommateGroup };');
+
+  const hooks = new Function('dependencies', detailCode)({
+    react: { useEffect: (fn) => effects.push(fn) },
+    rq: {
+      useQueryClient: () => client,
+      useQuery: (opts) => {
+        capturedQueryOpts = opts;
+        return { data: undefined, isError: false, error: null, ...queryState };
+      },
+      useMutation: (opts) => {
+        capturedMutationOpts = opts;
+        return opts;
+      },
+    },
+    auth: { useAuth: () => authState },
+    tokenStorage: { tokenStorage: { getAccessToken: () => accessToken } },
+    api: { roommatesApi: { getRoommateDetail: getRoommateDetailImpl, inviteToRoommateGroup: inviteImpl } },
+    validation: validationModule,
+    keys: { roommateKeys },
+  });
+
+  return {
+    hooks,
+    getQueryOpts: () => capturedQueryOpts,
+    getMutationOpts: () => capturedMutationOpts,
+    flushEffects: () => effects.forEach((fn) => fn()),
+  };
+}
+
+let detailSignal = null;
+const detailRun = loadDetailHooks({
+  getRoommateDetailImpl: async (_id, _userId, signal) => {
+    detailSignal = signal;
+    return null;
+  },
+});
+detailRun.hooks.useRoommateDetail('rm-09');
+assert.equal(detailRun.getQueryOpts().enabled, true);
+assert.equal(detailRun.getQueryOpts().retry, validationModule.shouldRetryRoommatesQuery);
+const detailAc = new AbortController();
+await detailRun.getQueryOpts().queryFn({ signal: detailAc.signal });
+assert.equal(detailSignal, detailAc.signal);
+
+let detailLogoutCount = 0;
+const detail401 = loadDetailHooks({
+  authState: { user: { id: 'u-1' }, isAuthenticated: true, logout: () => { detailLogoutCount += 1; } },
+  queryState: { isError: true, error: Object.assign(new Error('401'), { statusCode: 401 }) },
+});
+detail401.hooks.useRoommateDetail('rm-09');
+detail401.flushEffects();
+assert.equal(detailLogoutCount, 1);
+
+const inviteRun = loadDetailHooks({
+  authState: { user: { id: 'u-1' }, isAuthenticated: true, logout: () => { detailLogoutCount += 1; } },
+});
+inviteRun.hooks.useInviteToRoommateGroup();
+inviteRun.getMutationOpts().onError(Object.assign(new Error('401'), { statusCode: 401 }));
+assert.equal(detailLogoutCount, 2);
 
 client.clear();
 console.log('[PASS] Roommates hooks regression tests passed.');

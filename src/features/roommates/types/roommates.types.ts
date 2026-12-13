@@ -50,6 +50,29 @@ export interface RoommateCandidate {
   connectionSent: boolean;
 }
 
+export type RoommateHabit = 'SLEEP' | 'SMOKING' | 'COOKING' | 'GUESTS' | 'PETS' | 'CLEANLINESS';
+
+export interface RoommateSharedRoom {
+  name: string;
+  address: string;
+  monthlyRentVnd: number;
+  moveInLabel: string;
+  capacity: number;
+  occupants: number;
+}
+
+export interface RoommateProfileDetails {
+  room: RoommateSharedRoom | null;
+  habits: Partial<Record<RoommateHabit, string>>;
+  matchedHabits: number | null;
+  bio: string;
+}
+
+export interface RoommateDetail extends RoommateProfileDetails {
+  candidate: RoommateCandidate;
+  groupInvitationSent: boolean;
+}
+
 export interface RoommateListQueryParams {
   page?: number;
   limit?: number;

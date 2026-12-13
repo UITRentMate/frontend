@@ -7,10 +7,23 @@ import {
 } from './utils/validation';
 import type {
   RoommateAreaOption,
+  RoommateHabit,
   RoommateLifestyleOption,
   RoommateScenarioOption,
   RoommateSortSelectOption,
 } from './types';
+
+export const ROOMMATE_BIO_LIMIT = 300;
+export const ROOMMATE_HABITS: readonly RoommateHabit[] = ['SLEEP', 'SMOKING', 'COOKING', 'GUESTS', 'PETS', 'CLEANLINESS'];
+
+export const ROOMMATE_HABIT_LABELS: Readonly<Record<RoommateHabit, string>> = {
+  SLEEP: 'Giờ giấc sinh hoạt và đi ngủ',
+  SMOKING: 'Hút thuốc và thuốc điện tử',
+  COOKING: 'Nấu ăn tại phòng',
+  GUESTS: 'Bạn bè đến chơi phòng',
+  PETS: 'Nuôi thú cưng',
+  CLEANLINESS: 'Mức độ sạch sẽ và yên tĩnh',
+};
 
 export {
   DEFAULT_ROOMMATE_FILTERS,

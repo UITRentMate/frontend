@@ -3,6 +3,7 @@ import apiClient from '@/lib/apiClient';
 import type { ApiError, ApiResponse } from '@/types/api.types';
 
 import {
+  getMockRoommateProfileDetails,
   MOCK_ROOMMATE_CANDIDATES,
   MOCK_ROOMMATE_MY_PROFILE,
 } from '../services/mockData';
@@ -13,6 +14,7 @@ import {
 } from '../utils/validation';
 import type {
   RoommateConnectionResponse,
+  RoommateDetail,
   RoommateFilterValues,
   RoommateListQueryParams,
   RoommateListResponse,
@@ -22,6 +24,7 @@ import type {
 const useMock = import.meta.env.DEV && import.meta.env.VITE_ROOMMATES_MOCK === 'true';
 
 const mockSentConnections = new Map<string, Set<string>>();
+const mockGroupInvitations = new Map<string, Set<string>>();
 const mockProfiles = new Map<string, RoommateMyProfile>();
 
 function createRoommateApiError(statusCode: number, message: string): ApiError & Error {
@@ -49,10 +52,11 @@ function normalizeConnectionResponse(raw: unknown): RoommateConnectionResponse {
 }
 
 /**
- * Resets in-memory mock state for roommate profiles and sent connection invitations (test helper).
+ * Resets in-memory mock state for roommate profiles, sent connections, and group invitations (test helper).
  */
 export function resetRoommatesMock(): void {
   mockSentConnections.clear();
+  mockGroupInvitations.clear();
   mockProfiles.clear();
 }
 
@@ -132,6 +136,51 @@ export const roommatesApi = {
       { params: queryParams, signal }
     );
     return normalizeRoommateListResponse(unwrapPayload(response.data));
+  },
+
+  async getRoommateDetail(
+    candidateId: string,
+    userId = 'anonymous',
+    signal?: AbortSignal
+  ): Promise<RoommateDetail | null> {
+    if (!useMock) {
+      throw createRoommateApiError(503, 'Trang chi tiết hồ sơ hiện chỉ có dữ liệu demo.');
+    }
+
+    signal?.throwIfAborted();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    signal?.throwIfAborted();
+    const candidate = MOCK_ROOMMATE_CANDIDATES.find((item) => item.id === candidateId);
+    if (!candidate) return null;
+
+    return structuredClone({
+      ...getMockRoommateProfileDetails(candidate),
+      candidate: {
+        ...candidate,
+        connectionSent: candidate.connectionSent ||
+          (mockSentConnections.get(userId)?.has(candidateId) ?? false),
+      },
+      groupInvitationSent: mockGroupInvitations.get(userId)?.has(candidateId) ?? false,
+    });
+  },
+
+  async inviteToRoommateGroup(candidateId: string, userId = 'anonymous'): Promise<void> {
+    if (!useMock) {
+      throw createRoommateApiError(503, 'Trang chi tiết hồ sơ hiện chỉ có dữ liệu demo.');
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (!MOCK_ROOMMATE_CANDIDATES.some((item) => item.id === candidateId)) {
+      throw createRoommateApiError(404, 'Không tìm thấy ứng viên.');
+    }
+
+    const invitations = mockGroupInvitations.get(userId) ?? new Set<string>();
+    if (invitations.has(candidateId)) {
+      throw createRoommateApiError(409, 'Bạn đã mời ứng viên này tham gia nhóm.');
+    }
+
+    invitations.add(candidateId);
+    mockGroupInvitations.set(userId, invitations);
   },
 
   /** Sends a connection invitation to a compatible roommate candidate. */
