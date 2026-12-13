@@ -88,5 +88,7 @@ export const ENDPOINTS = {
   },
   MESSAGES: {
     LIST: '/messages',
+    DETAIL: (id: string) => `/messages/${encodeURIComponent(id)}`,
+    SEND: (id: string) => `/messages/${encodeURIComponent(id)}/messages`,
   },
 } as const;
