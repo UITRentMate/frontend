@@ -30,7 +30,7 @@ export function RoommateProfileBasicFields({ draft, errors, onChange }: Roommate
           <label htmlFor="roommate-room-name" className="text-sm font-semibold">Tên hoặc mã phòng</label>
           <input id="roommate-room-name" className={FIELD_CLASS} maxLength={PROFILE_SHORT_TEXT_LIMIT}
             value={draft.roomName} onChange={(event) => onChange('roomName', event.target.value)}
-            placeholder="Ví dụ AG-302" aria-invalid={Boolean(errors.roomName)}
+            placeholder="Ví dụ AG-302" aria-invalid={errors.roomName ? true : undefined}
             aria-describedby={errors.roomName ? 'roommate-room-name-error' : undefined} />
           {errors.roomName && <p id="roommate-room-name-error" className="mt-1 text-sm text-danger">{errors.roomName}</p>}
         </div>
@@ -46,7 +46,7 @@ export function RoommateProfileBasicFields({ draft, errors, onChange }: Roommate
             const value = event.target.value;
             onChange('gender', value === 'MALE' || value === 'FEMALE' ? value : '');
           }}
-          aria-invalid={Boolean(errors.gender)}
+          aria-invalid={errors.gender ? true : undefined}
           aria-describedby={errors.gender ? 'roommate-profile-gender-error' : undefined}
         >
           <option value="">Chọn giới tính</option>
@@ -75,7 +75,7 @@ export function RoommateProfileBasicFields({ draft, errors, onChange }: Roommate
                 placeholder={field === 'budgetMin' ? '2000000' : '2500000'}
                 value={draft[field]}
                 onChange={(event) => onChange(field, event.target.value)}
-                aria-invalid={Boolean(errors[field])}
+                aria-invalid={errors[field] ? true : undefined}
                 aria-describedby={errors[field] ? `${field}-error` : undefined}
               />
               {errors[field] && <p id={`${field}-error`} className="mt-1 text-sm text-danger">{errors[field]}</p>}
@@ -119,12 +119,12 @@ export function RoommateProfileBasicFields({ draft, errors, onChange }: Roommate
         </label>
         <input id="roommate-move-in" type="month" className={`${FIELD_CLASS} max-w-60`}
           value={draft.moveInMonth} onChange={(event) => onChange('moveInMonth', event.target.value)}
-          aria-invalid={Boolean(errors.moveInMonth)}
+          aria-invalid={errors.moveInMonth ? true : undefined}
           aria-describedby={errors.moveInMonth ? 'roommate-move-in-error' : undefined} />
         {errors.moveInMonth && <p id="roommate-move-in-error" className="mt-1 text-sm text-danger">{errors.moveInMonth}</p>}
       </div>
 
-      <fieldset>
+      <fieldset aria-describedby={errors.housingType ? 'roommate-housing-error' : undefined}>
         <legend className="text-sm font-semibold">Loại chỗ ở mong muốn</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {PROFILE_HOUSING_OPTIONS.map((option) => (
@@ -135,6 +135,7 @@ export function RoommateProfileBasicFields({ draft, errors, onChange }: Roommate
             </label>
           ))}
         </div>
+        {errors.housingType && <p id="roommate-housing-error" className="mt-1 text-sm text-danger">{errors.housingType}</p>}
       </fieldset>
 
       <div className="grid gap-4 border-t border-border-subtle pt-5 sm:grid-cols-2">
@@ -145,7 +146,10 @@ export function RoommateProfileBasicFields({ draft, errors, onChange }: Roommate
           </label>
           <input id="roommate-school" className={FIELD_CLASS} maxLength={PROFILE_SHORT_TEXT_LIMIT}
             placeholder="Ví dụ ĐH Bách Khoa TP.HCM" value={draft.schoolOrWork}
+            aria-invalid={errors.schoolOrWork ? true : undefined}
+            aria-describedby={errors.schoolOrWork ? 'roommate-school-error' : undefined}
             onChange={(event) => onChange('schoolOrWork', event.target.value)} />
+          {errors.schoolOrWork && <p id="roommate-school-error" className="mt-1 text-sm text-danger">{errors.schoolOrWork}</p>}
         </div>
         <div>
           <label htmlFor="roommate-hometown" className="inline-flex items-center gap-2 text-sm font-semibold">
@@ -154,7 +158,10 @@ export function RoommateProfileBasicFields({ draft, errors, onChange }: Roommate
           </label>
           <input id="roommate-hometown" className={FIELD_CLASS} maxLength={PROFILE_SHORT_TEXT_LIMIT}
             placeholder="Ví dụ Đồng Nai" value={draft.hometown}
+            aria-invalid={errors.hometown ? true : undefined}
+            aria-describedby={errors.hometown ? 'roommate-hometown-error' : undefined}
             onChange={(event) => onChange('hometown', event.target.value)} />
+          {errors.hometown && <p id="roommate-hometown-error" className="mt-1 text-sm text-danger">{errors.hometown}</p>}
         </div>
       </div>
     </div>

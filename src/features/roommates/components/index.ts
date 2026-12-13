@@ -1,3 +1,4 @@
+export * from './RoommatesBanners';
 export * from './RoommatesBreadcrumbHeader';
 export * from './RoommatesDevScenarioBar';
 export * from './RoommatesSearchBar';

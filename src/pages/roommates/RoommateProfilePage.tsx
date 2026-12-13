@@ -4,5 +4,5 @@ import { RoommateProfileFeature } from '@/features/roommates';
 
 export default function RoommateProfilePage() {
   const { user } = useAuth();
-  return <RoommateProfileFeature key={user?.id} />;
+  return <RoommateProfileFeature key={user?.id ?? 'anonymous'} />;
 }

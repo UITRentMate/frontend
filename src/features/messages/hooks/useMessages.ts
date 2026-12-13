@@ -149,7 +149,7 @@ export function useMessages(params: MessageListQueryParams) {
 
   const listQuery = useQuery<MessageListResponse, Error>({
     queryKey: messageKeys.list(userId, normalizedParams),
-    queryFn: () => messagesApi.getMessages(normalizedParams),
+    queryFn: () => messagesApi.getMessages(normalizedParams, userId),
     enabled: hasSession,
     retry: shouldRetryMessagesQuery,
     placeholderData: (previousData, previousQuery) =>
@@ -184,7 +184,7 @@ export function useMessages(params: MessageListQueryParams) {
         limit: MAX_MESSAGES_PAGE_SIZE,
         category: 'ALL',
         search: normalizedParams.search,
-      }),
+      }, userId),
     enabled: shouldFetchSearchSummary,
     retry: shouldRetryMessagesQuery,
     staleTime: 30 * 1000,
@@ -203,7 +203,7 @@ export function useMessages(params: MessageListQueryParams) {
         page: 1,
         limit: MAX_MESSAGES_PAGE_SIZE,
         category: 'ALL',
-      }),
+      }, userId),
     enabled: shouldFetchUnreadSummary,
     retry: shouldRetryMessagesQuery,
     staleTime: 30 * 1000,
