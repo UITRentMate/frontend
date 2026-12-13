@@ -3,8 +3,11 @@ import { NavLink } from 'react-router-dom';
 
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
 import { ROUTES } from '@/routes/paths';
-import { formatUnreadMessagesBadge as formatUnreadBadge } from '@/utils/messageValidation';
+import { formatUnreadBadge } from '@/utils/messageValidation';
 
+/**
+ * Compact header bell linking to the notifications center with an unread count badge.
+ */
 export const NotificationBell = () => {
   const { data: count = 0 } = useUnreadNotificationsCount();
   const badge = formatUnreadBadge(count);
@@ -23,7 +26,10 @@ export const NotificationBell = () => {
     >
       <Bell className="size-4" aria-hidden="true" />
       {badge && (
-        <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] font-bold leading-none text-white ring-2 ring-surface-card">
+        <span
+          aria-hidden="true"
+          className="absolute -right-1.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] font-bold leading-none text-white ring-2 ring-surface-card"
+        >
           {badge}
         </span>
       )}

@@ -52,14 +52,23 @@ function unread(userId: string) {
   return { unreadCount: getItems(userId).filter((item) => !item.isRead).length };
 }
 
+export function resetNotificationsMock(): void {
+  byUser.clear();
+}
+
 export const notificationsMock = {
   unread,
 
   list(userId: string, { page, limit, isRead }: NotificationListParams) {
     const items = getItems(userId).filter((item) => isRead === undefined || item.isRead === isRead);
+    const safeLimit = limit > 0 ? limit : 1;
     return {
-      items: items.slice((page - 1) * limit, page * limit).map((item) => ({ ...item })),
-      page, limit, total: items.length, totalPages: Math.ceil(items.length / limit), ...unread(userId),
+      items: items.slice((page - 1) * safeLimit, page * safeLimit).map((item) => ({ ...item })),
+      page,
+      limit: safeLimit,
+      total: items.length,
+      totalPages: Math.max(1, Math.ceil(items.length / safeLimit)),
+      ...unread(userId),
     };
   },
 

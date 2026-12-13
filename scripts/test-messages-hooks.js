@@ -18,6 +18,10 @@ const listHookSource = await readFile(
   new URL('../src/features/messages/hooks/useMessages.ts', import.meta.url),
   'utf8'
 );
+const detailHookSource = await readFile(
+  new URL('../src/features/messages/hooks/useMessageDetail.ts', import.meta.url),
+  'utf8'
+);
 
 const transpile = (source) =>
   ts.transpileModule(source, {
@@ -386,5 +390,148 @@ assert.equal(
   }),
   prevData
 );
+
+// 4. Test useMessageDetail hook behavior
+const runUseMessageDetailHook = (
+  authState,
+  id,
+  { detailState = {}, sendState = {}, mutatingCount = 0, accessToken = null, initialDetailCache = null } = {}
+) => {
+  let capturedQueryOpts = null;
+  let capturedMutationOpts = null;
+  const capturedEffects = [];
+  const cancelledKeys = [];
+  const invalidatedKeys = [];
+  let cachedDetail = initialDetailCache;
+
+  let code = transpile(detailHookSource)
+    .replace(
+      /import\s+\{[^}]*\}\s+from\s+['"]react['"];?/,
+      'const { useEffect } = dependencies.react;'
+    )
+    .replace(
+      /import\s+\{[^}]*\}\s+from\s+['"]@tanstack\/react-query['"];?/,
+      'const { useIsMutating, useMutation, useQuery, useQueryClient } = dependencies.rq;'
+    )
+    .replace(
+      /import\s+\{[^}]*\}\s+from\s+['"]@\/api\/messageKeys['"];?/,
+      'const { messageKeys } = dependencies.keys;'
+    )
+    .replace(
+      /import\s+\{[^}]*\}\s+from\s+['"]@\/api\/messagesApi['"];?/,
+      'const { messagesApi } = dependencies.api;'
+    )
+    .replace(
+      /import\s+\{[^}]*\}\s+from\s+['"]@\/hooks\/useAuth['"];?/,
+      'const { useAuth } = dependencies.auth;'
+    )
+    .replace(
+      /import\s+\{[^}]*\}\s+from\s+['"]@\/utils\/messageValidation['"];?/,
+      'const { shouldRetryMessagesQuery } = dependencies.validation;'
+    )
+    .replace(
+      /import\s+\{[^}]*\}\s+from\s+['"]@\/utils\/tokenStorage['"];?/,
+      'const { tokenStorage } = dependencies.tokenStorage;'
+    )
+    .replace('export function useMessageDetail', 'function useMessageDetail')
+    .concat('\nreturn useMessageDetail;');
+
+  const hookFn = new Function('dependencies', code)({
+    react: {
+      useEffect: (fn) => {
+        capturedEffects.push(fn);
+      },
+    },
+    rq: {
+      useIsMutating: () => mutatingCount,
+      useQueryClient: () => ({
+        cancelQueries: async (arg) => {
+          cancelledKeys.push(arg);
+        },
+        setQueryData: (_key, updater) => {
+          cachedDetail = updater(cachedDetail);
+        },
+        invalidateQueries: async (arg) => {
+          invalidatedKeys.push(arg);
+        },
+      }),
+      useQuery: (opts) => {
+        capturedQueryOpts = opts;
+        return { data: undefined, isLoading: false, isError: false, error: null, ...detailState };
+      },
+      useMutation: (opts) => {
+        capturedMutationOpts = opts;
+        return { isError: false, error: null, ...sendState };
+      },
+    },
+    keys: { messageKeys },
+    api: {
+      messagesApi: {
+        getMessageDetail: async () => ({}),
+        sendMessage: async () => ({}),
+      },
+    },
+    auth: { useAuth: () => authState },
+    validation: validationModule,
+    tokenStorage: { tokenStorage: { getAccessToken: () => accessToken } },
+  });
+
+  const result = hookFn(id);
+  for (const fn of capturedEffects) {
+    fn();
+  }
+  return {
+    result,
+    capturedQueryOpts,
+    capturedMutationOpts,
+    cancelledKeys,
+    invalidatedKeys,
+    getCachedDetail: () => cachedDetail,
+  };
+};
+
+const disabledDetail = runUseMessageDetailHook(
+  { user: { id: 'tenant-1' }, isAuthenticated: true, logout: () => {} },
+  ''
+);
+assert.equal(disabledDetail.capturedQueryOpts.enabled, false);
+
+let detailLogoutCalls = 0;
+const activeDetail = runUseMessageDetailHook(
+  {
+    user: { id: 'tenant-1' },
+    isAuthenticated: true,
+    logout: () => {
+      detailLogoutCalls += 1;
+    },
+  },
+  'thread-1',
+  {
+    mutatingCount: 1,
+    detailState: { isError: true, error: Object.assign(new Error('401'), { statusCode: 401 }) },
+    initialDetailCache: {
+      conversation: { id: 'thread-1' },
+      messages: [{ id: 'm1', direction: 'incoming', text: 'Hi', sentAt: '2027-03-12T10:00:00+07:00' }],
+    },
+  }
+);
+assert.equal(activeDetail.capturedQueryOpts.enabled, true);
+assert.equal(activeDetail.result.isSending, true);
+assert.equal(detailLogoutCalls, 1);
+
+const newMsg = { id: 'm2', direction: 'outgoing', text: 'Hello', sentAt: '2027-03-12T10:01:00+07:00' };
+await activeDetail.capturedMutationOpts.onSuccess(newMsg, {
+  conversationId: 'thread-1',
+  payload: { text: 'Hello' },
+});
+assert.equal(activeDetail.getCachedDetail().messages.length, 2);
+// Calling onSuccess with duplicate message ID does not duplicate entry
+await activeDetail.capturedMutationOpts.onSuccess(newMsg, {
+  conversationId: 'thread-1',
+  payload: { text: 'Hello' },
+});
+assert.equal(activeDetail.getCachedDetail().messages.length, 2);
+assert.equal(activeDetail.cancelledKeys.length, 2);
+assert.equal(activeDetail.invalidatedKeys.length, 6);
 
 console.log('[PASS] Messages hooks regression tests passed.');

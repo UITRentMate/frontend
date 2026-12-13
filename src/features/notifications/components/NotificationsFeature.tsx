@@ -16,7 +16,7 @@ import { NotificationRow } from './NotificationRow';
 
 export const NotificationsFeature = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
   const userId = user?.id ?? '';
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -64,12 +64,14 @@ export const NotificationsFeature = () => {
 
   const handleRead = (item: NotificationItem, destination?: string) => {
     setNotice('');
-    mutation.mutate({ id: item.id }, {
-      onSuccess: () => {
-        if (destination) navigate(destination);
-        else setNotice('Đã đánh dấu thông báo là đã đọc.');
-      },
-    });
+    if (destination) {
+      mutation.mutate({ id: item.id }, { onSettled: () => navigate(destination) });
+      return;
+    }
+    mutation.mutate(
+      { id: item.id },
+      { onSuccess: () => setNotice('Đã đánh dấu thông báo là đã đọc.') },
+    );
   };
 
   const handleReadAll = () => {
@@ -79,7 +81,7 @@ export const NotificationsFeature = () => {
     });
   };
 
-  const pending = isDebouncing || activeQuery.isPending;
+  const pending = isAuthLoading || isDebouncing || activeQuery.isPending;
   const firstVisible = (page - 1) * NOTIFICATIONS_PAGE_SIZE + 1;
   const tabClass = 'inline-flex min-h-9 items-center gap-2 rounded-sm px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
 
@@ -118,7 +120,7 @@ export const NotificationsFeature = () => {
               maxLength={100}
               placeholder="Tìm thông báo..."
               leftIcon={<Search className="size-4 text-brand-500" aria-hidden="true" />}
-              className="min-h-9 !bg-canvas"
+              className="min-h-9 bg-canvas!"
               onChange={(event) => {
                 setSearchText(event.target.value);
                 setPage(1);
@@ -130,7 +132,7 @@ export const NotificationsFeature = () => {
             isLoading={mutation.isPending && Boolean(mutation.variables && 'all' in mutation.variables)}
             disabled={!unreadCount || mutation.isPending}
             onClick={handleReadAll}
-            className="min-h-9 gap-1.5 border border-border-subtle !text-brand-700 cursor-pointer"
+            className="min-h-9 gap-1.5 border border-border-subtle text-brand-700! cursor-pointer"
           >
             <CheckCheck className="size-4" aria-hidden="true" /> Đánh dấu tất cả đã đọc
           </Button>
@@ -139,6 +141,14 @@ export const NotificationsFeature = () => {
 
       {notice && <p role="status" className="rounded-sm border border-success-border bg-success-soft p-3 text-sm text-secondary-700">{notice}</p>}
       {mutation.error && <p role="alert" className="rounded-sm border border-danger-border bg-danger-soft p-3 text-sm text-text-primary">{mutation.error.message || 'Không thể cập nhật thông báo. Vui lòng thử lại.'}</p>}
+      {!pending && activeQuery.isError && activeQuery.data && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-warning-border bg-warning-soft p-3 text-sm text-text-primary">
+          <span>Không thể làm mới danh sách thông báo. Dữ liệu hiển thị có thể chưa mới nhất.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void activeQuery.refetch()}>
+            Thử tải lại
+          </Button>
+        </div>
+      )}
 
       {pending ? (
         <div role="status" className="space-y-2 rounded-lg border border-border-subtle bg-surface-card p-3">
@@ -154,6 +164,12 @@ export const NotificationsFeature = () => {
           icon={<Bell className="size-6" aria-hidden="true" />}
           title={isSearching ? 'Không tìm thấy thông báo' : unreadOnly ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo'}
           description={isSearching ? 'Thử tìm bằng tiêu đề, loại thông báo hoặc mã phòng.' : undefined}
+          actionLabel={isSearching ? 'Xóa tìm kiếm' : undefined}
+          onAction={isSearching ? () => {
+            setSearchText('');
+            setDebouncedSearch('');
+            setPage(1);
+          } : undefined}
         />
       ) : (
         <ul aria-label="Danh sách thông báo" className="divide-y divide-border-subtle overflow-hidden rounded-lg border border-border-subtle">

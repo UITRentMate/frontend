@@ -5,21 +5,28 @@ import { Menu, MessageSquare, ShieldCheck, X } from 'lucide-react';
 import { ROUTES } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
-import { formatUnreadMessagesBadge } from '@/utils/messageValidation';
+import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
+import { formatUnreadBadge } from '@/utils/messageValidation';
 
-import { NotificationBell } from '@/components/layout/NotificationBell';
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/ui/UserAvatar';
 
+import { NotificationBell } from './NotificationBell';
 import UserMenuDropdown from './UserMenuDropdown';
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
   const { data: unreadMessagesCount = 0 } = useUnreadMessagesCount();
-  const unreadBadgeLabel = formatUnreadMessagesBadge(unreadMessagesCount);
+  const { data: unreadNotificationsCount = 0 } = useUnreadNotificationsCount();
+  const unreadBadgeLabel = formatUnreadBadge(unreadMessagesCount);
+  const unreadNotificationsBadge = formatUnreadBadge(unreadNotificationsCount);
   const messagesAriaLabel =
     unreadMessagesCount > 0 ? `Tin nhắn (${unreadMessagesCount} chưa đọc)` : 'Tin nhắn';
+  const notificationsAriaLabel =
+    unreadNotificationsCount > 0
+      ? `Thông báo (${unreadNotificationsCount} chưa đọc)`
+      : 'Thông báo';
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
 
@@ -249,6 +256,23 @@ export const Navbar: React.FC = () => {
                     className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
                   >
                     {unreadBadgeLabel}
+                  </span>
+                )}
+              </Link>
+              <Link
+                to={ROUTES.NOTIFICATIONS}
+                onClick={closeMobileMenu}
+                aria-label={notificationsAriaLabel}
+                aria-current={isActive(ROUTES.NOTIFICATIONS) ? 'page' : undefined}
+                className={`${mobileNavLinkClass(ROUTES.NOTIFICATIONS)} flex items-center justify-between gap-2`}
+              >
+                <span>Thông báo</span>
+                {unreadNotificationsBadge && (
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
+                  >
+                    {unreadNotificationsBadge}
                   </span>
                 )}
               </Link>

@@ -38,6 +38,9 @@ export function formatUnreadMessagesBadge(count: unknown): string | null {
   return safeCount > 5 ? '+5' : String(safeCount);
 }
 
+/** Shared alias for unread count badges across Navbar and notifications. */
+export const formatUnreadBadge = formatUnreadMessagesBadge;
+
 /**
  * Normalizes a positive number (>= 1) by flooring finite values.
  */

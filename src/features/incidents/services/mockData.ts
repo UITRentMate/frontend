@@ -1,4 +1,18 @@
-import type { IncidentListItem } from '../types';
+import type { IncidentListItem, IncidentReportRoom } from '../types';
+
+export const MOCK_INCIDENT_REPORT_ROOMS: IncidentReportRoom[] = [
+  {
+    id: 'room-ag-302',
+    roomCode: 'AG-302',
+    contractId: 'ctr-001',
+    contractCode: 'RM-CTR-001',
+    signedAt: '2026-11-01T00:00:00+07:00',
+    propertyName: 'RentMate Campus Residence',
+    address: '285/12 Cách Mạng Tháng 8, Phường 12, Quận 10',
+    landlordName: 'Nguyễn Văn An',
+    reporterRole: 'PRIMARY_TENANT',
+  },
+];
 
 export const MOCK_INCIDENTS: IncidentListItem[] = [
   {
