@@ -90,6 +90,12 @@ export const ENDPOINTS = {
     LIST: '/complaints',
     DETAIL: (complaintId: string) => `/complaints/${encodeURIComponent(complaintId)}`,
   },
+  NOTIFICATIONS: {
+    LIST: '/notifications',
+    UNREAD_COUNT: '/notifications/unread-count',
+    READ: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
+    READ_ALL: '/notifications/read-all',
+  },
   MESSAGES: {
     LIST: '/messages',
     DETAIL: (id: string) => `/messages/${encodeURIComponent(id)}`,

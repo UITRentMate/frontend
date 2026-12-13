@@ -986,3 +986,9 @@ await import('./test-complaint-detail-validation.js');
 await import('./test-complaint-detail-api.js');
 
 await import('./test-complaint-detail-hooks.js');
+
+await import('./test-notifications-validation.js');
+
+await import('./test-notifications-api.js');
+
+await import('./test-notifications-hooks.js');
