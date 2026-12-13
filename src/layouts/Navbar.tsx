@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, MessageSquare, ShieldCheck, X } from 'lucide-react';
+import { Menu, MessageSquare, ShieldCheck, Users, X } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,7 +55,7 @@ export const Navbar: React.FC = () => {
   }, [isMobileMenuOpen]);
 
   const navLinkClass = (path: string) =>
-    `px-3 py-1.5 rounded-sm text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+    `px-2.5 lg:px-3 py-1.5 rounded-sm text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
       isActive(path)
         ? 'text-brand-500 bg-brand-50 font-semibold'
         : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
@@ -96,10 +96,20 @@ export const Navbar: React.FC = () => {
           <Link to={ROUTES.ROOMS} className={navLinkClass(ROUTES.ROOMS)}>
             Phòng trọ &amp; KTX
           </Link>
+          {isAuthenticated && user && (
+            <Link
+              to={ROUTES.ROOMMATES}
+              aria-current={isActive(ROUTES.ROOMMATES) ? 'page' : undefined}
+              className={`${navLinkClass(ROUTES.ROOMMATES)} inline-flex items-center gap-1.5`}
+            >
+              <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Ghép người ở ghép</span>
+            </Link>
+          )}
           {isAuthenticated && user?.role === 'admin' && (
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
-              className={`px-3 py-1.5 rounded-sm text-sm font-medium inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+              className={`px-2.5 lg:px-3 py-1.5 rounded-sm text-sm font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                 isActive(ROUTES.ADMIN_DASHBOARD)
                   ? 'text-brand-600 bg-brand-50 font-semibold'
                   : 'text-brand-500 hover:bg-brand-50/70'
@@ -206,6 +216,15 @@ export const Navbar: React.FC = () => {
           </Link>
           {isAuthenticated && user && (
             <>
+              <Link
+                to={ROUTES.ROOMMATES}
+                onClick={closeMobileMenu}
+                aria-current={isActive(ROUTES.ROOMMATES) ? 'page' : undefined}
+                className={`${mobileNavLinkClass(ROUTES.ROOMMATES)} flex items-center gap-2`}
+              >
+                <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Ghép người ở ghép</span>
+              </Link>
               <div className="my-1.5 border-t border-border-subtle" />
               <Link
                 to={ROUTES.PROFILE}

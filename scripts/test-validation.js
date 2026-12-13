@@ -992,3 +992,9 @@ await import('./test-notifications-validation.js');
 await import('./test-notifications-api.js');
 
 await import('./test-notifications-hooks.js');
+
+await import('./test-roommates-validation.js');
+
+await import('./test-roommates-api.js');
+
+await import('./test-roommates-hooks.js');

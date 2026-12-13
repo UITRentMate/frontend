@@ -18,6 +18,7 @@ interface ImportMetaEnv {
   readonly VITE_COMPLAINT_DETAIL_MOCK?: string;
   readonly VITE_MESSAGES_MOCK?: string;
   readonly VITE_NOTIFICATIONS_MOCK?: string;
+  readonly VITE_ROOMMATES_MOCK?: string;
 }
 
 interface ImportMeta {
