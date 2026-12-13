@@ -62,6 +62,7 @@ const NotificationsPage = lazy(() => import('@/pages/notifications/Notifications
 const RoommatesPage = lazy(() => import('@/pages/roommates/RoommatesPage'));
 const RoommateDetailPage = lazy(() => import('@/pages/roommates/RoommateDetailPage'));
 const RoommateProfilePage = lazy(() => import('@/pages/roommates/RoommateProfilePage'));
+const RoommateGroupsPage = lazy(() => import('@/pages/roommates/RoommateGroupsPage'));
 
 const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -486,6 +487,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <RoommateProfilePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'roommates/groups',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommateGroupsPage />
               </Suspense>
             ),
           },

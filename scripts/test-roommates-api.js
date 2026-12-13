@@ -289,4 +289,115 @@ const nonMockProfileApi = loadProfileApi(false);
 await assert.rejects(() => nonMockProfileApi.get('u-1'), (err) => err instanceof Error && err.statusCode === 503);
 await assert.rejects(() => nonMockProfileApi.save('u-1', {}), (err) => err instanceof Error && err.statusCode === 503);
 
+// 6. Roommate group mock & API checks (create/join/edit/transfer/message, corrupt storage recovery, 503 gate)
+const [groupConstantsSrc, groupValidationSrc, groupMockDataSrc, groupMockSrc, groupApiSrc] = await Promise.all([
+  readFile(new URL('../src/features/roommates/groupConstants.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/features/roommates/utils/groupValidation.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/features/roommates/services/roommateGroupMockData.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/features/roommates/services/roommateGroupMock.ts', import.meta.url), 'utf8'),
+  readFile(new URL('../src/features/roommates/api/roommateGroupApi.ts', import.meta.url), 'utf8'),
+]);
+
+const groupConstants = new Function(
+  transpile(groupConstantsSrc)
+    .replace(/export\s+const\s+/g, 'const ')
+    .concat('\nreturn { ROOMMATE_GROUP_CAPACITY, ROOMMATE_GROUP_NAME_LIMIT, ROOMMATE_GROUP_AREA_LIMIT, ROOMMATE_GROUP_GOAL_LIMIT, ROOMMATE_GROUP_MESSAGE_LIMIT, ROOMMATE_GROUP_BUDGET_LIMIT, ROOMMATE_GROUP_CODE_PREFIX, ROOMMATE_GROUP_FULL_SAMPLE_CODE, ROOMMATE_GROUP_JOINABLE_SAMPLE_CODE, EMPTY_GROUP_FIELDS };')
+)();
+const groupValidation = new Function('c', transpile(groupValidationSrc)
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/groupConstants['"];?/, 'const { ROOMMATE_GROUP_AREA_LIMIT, ROOMMATE_GROUP_BUDGET_LIMIT, ROOMMATE_GROUP_GOAL_LIMIT, ROOMMATE_GROUP_NAME_LIMIT } = c;')
+  .replace(/export\s+function\s+/g, 'function ')
+  .concat('\nreturn { normalizeGroupCode, isGroupCode, normalizeGroupFields, validateGroupFields };'))(groupConstants);
+const groupMockData = new Function('c', transpile(groupMockDataSrc)
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/groupConstants['"];?/, 'const { ROOMMATE_GROUP_CAPACITY, ROOMMATE_GROUP_FULL_SAMPLE_CODE, ROOMMATE_GROUP_JOINABLE_SAMPLE_CODE } = c;')
+  .replace(/export\s+function\s+/g, 'function ')
+  .concat('\nreturn { makeMockAccountGroups, makeMockDemoGroup };'))(groupConstants);
+const groupMock = new Function('deps', transpile(groupMockSrc)
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/groupConstants['"];?/, 'const { ROOMMATE_GROUP_CAPACITY, ROOMMATE_GROUP_CODE_PREFIX, ROOMMATE_GROUP_MESSAGE_LIMIT } = deps.c;')
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/utils\/groupValidation['"];?/, 'const { isGroupCode, normalizeGroupCode, normalizeGroupFields, validateGroupFields } = deps.v;')
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\/roommateGroupMockData['"];?/, 'const { makeMockAccountGroups, makeMockDemoGroup } = deps.d;')
+  .replace(/export\s+function\s+/g, 'function ')
+  .replace(/export\s+async\s+function\s+/g, 'async function ')
+  .concat('\nreturn { getMockGroupStorageKey, getMockRoommateGroup, updateMockRoommateGroup };'))({
+  c: groupConstants,
+  v: groupValidation,
+  d: groupMockData,
+});
+
+const prevLocalStorage = globalThis.localStorage;
+const storageMap = new Map();
+globalThis.localStorage = {
+  getItem: (key) => storageMap.get(key) ?? null,
+  setItem: (key, val) => storageMap.set(key, String(val)),
+  removeItem: (key) => storageMap.delete(key),
+  clear: () => storageMap.clear(),
+};
+
+try {
+  const actor1 = { id: 'tenant-1', name: 'Sinh Viên A' };
+  const actor2 = { id: 'tenant-2', name: 'Sinh Viên B' };
+
+  assert.equal(groupMock.getMockRoommateGroup('account', actor1), null);
+  assert.ok(groupMock.getMockRoommateGroup('demo', actor1));
+
+  const created = await groupMock.updateMockRoommateGroup('account', actor1, {
+    type: 'create',
+    fields: { name: 'Nhóm test', area: 'Quận 10', budget: '3000000', goal: 'Tìm studio' },
+  });
+  assert.match(created.code, /^RM-GRP-/);
+  assert.equal(created.leaderId, 'tenant-1');
+
+  await assert.rejects(() => groupMock.updateMockRoommateGroup('account', actor2, {
+    type: 'join',
+    code: groupConstants.ROOMMATE_GROUP_FULL_SAMPLE_CODE,
+  }), /đủ thành viên/);
+
+  const joined = await groupMock.updateMockRoommateGroup('account', actor2, {
+    type: 'join',
+    code: created.code,
+  });
+  assert.equal(joined.members.length, 2);
+
+  await assert.rejects(() => groupMock.updateMockRoommateGroup('account', actor2, {
+    type: 'edit',
+    fields: { name: 'Hack', area: 'Q10', budget: '2500000', goal: '' },
+  }), /Chỉ trưởng nhóm/);
+
+  const messaged = await groupMock.updateMockRoommateGroup('account', actor2, {
+    type: 'message',
+    text: 'Cuối tuần đi xem phòng nhé!',
+  });
+  assert.equal(messaged.messages.length, 1);
+
+  const transferred = await groupMock.updateMockRoommateGroup('account', actor1, {
+    type: 'transfer',
+    memberId: 'tenant-2',
+  });
+  assert.equal(transferred.leaderId, 'tenant-2');
+
+  // Corrupt JSON in localStorage throws controlled Vietnamese error instead of uncaught SyntaxError
+  storageMap.set(groupMock.getMockGroupStorageKey('account', actor1.id), '{invalid-json');
+  assert.throws(() => groupMock.getMockRoommateGroup('account', actor1), /Không thể đọc dữ liệu nhóm demo/);
+
+  const loadGroupApi = (isMock) => new Function('deps', transpile(groupApiSrc)
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/services\/roommateGroupMock['"];?/, 'const { getMockRoommateGroup, updateMockRoommateGroup } = deps.m;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\/roommatesApi['"];?/, 'const { createRoommateApiError, roommatesApi } = deps.b;')
+    .replace('export const roommateGroupApi =', 'const roommateGroupApi =')
+    .concat('\nreturn roommateGroupApi;'))({
+    m: groupMock,
+    b: {
+      createRoommateApiError: (statusCode, message) => Object.assign(new Error(message), { statusCode }),
+      roommatesApi: { isMock },
+    },
+  });
+
+  const nonMockGroupApi = loadGroupApi(false);
+  await assert.rejects(() => nonMockGroupApi.get('account', actor1), (err) => err instanceof Error && err.statusCode === 503);
+  await assert.rejects(() => nonMockGroupApi.submit('account', actor1, { type: 'message', text: 'hi' }), (err) => err instanceof Error && err.statusCode === 503);
+
+  const demoGroupApi = loadGroupApi(true);
+  await assert.rejects(() => demoGroupApi.get('demo', actor1, abortedAc.signal));
+} finally {
+  globalThis.localStorage = prevLocalStorage;
+}
+
 console.log('[PASS] Roommates API regression tests passed.');

@@ -346,4 +346,39 @@ assert.ok(invalidProfileErrors.schoolOrWork);
 assert.ok(invalidProfileErrors.bio);
 assert.ok(invalidProfileErrors.habits);
 
+// 10. Group validation checks
+const groupConstantsSrc = readProjectFile('src/features/roommates/groupConstants.ts');
+const groupValidationSrc = readProjectFile('src/features/roommates/utils/groupValidation.ts');
+const groupConstants = new Function(
+  transpile(groupConstantsSrc)
+    .replace(/export\s+const\s+/g, 'const ')
+    .concat('\nreturn { ROOMMATE_GROUP_CAPACITY, ROOMMATE_GROUP_NAME_LIMIT, ROOMMATE_GROUP_AREA_LIMIT, ROOMMATE_GROUP_GOAL_LIMIT, ROOMMATE_GROUP_MESSAGE_LIMIT, ROOMMATE_GROUP_BUDGET_LIMIT, ROOMMATE_GROUP_CODE_PREFIX, ROOMMATE_GROUP_FULL_SAMPLE_CODE, ROOMMATE_GROUP_JOINABLE_SAMPLE_CODE, EMPTY_GROUP_FIELDS };')
+)();
+const groupValidation = new Function('c', transpile(groupValidationSrc)
+  .replace(/import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/groupConstants['"];?/, 'const { ROOMMATE_GROUP_AREA_LIMIT, ROOMMATE_GROUP_BUDGET_LIMIT, ROOMMATE_GROUP_GOAL_LIMIT, ROOMMATE_GROUP_NAME_LIMIT } = c;')
+  .replace(/export\s+function\s+/g, 'function ')
+  .concat('\nreturn { normalizeGroupCode, isGroupCode, normalizeGroupFields, validateGroupFields };'))(groupConstants);
+
+assert.strictEqual(groupValidation.normalizeGroupCode(' rm-grp-105 '), 'RM-GRP-105');
+assert.strictEqual(groupValidation.isGroupCode('RM-GRP-105'), true);
+assert.strictEqual(groupValidation.isGroupCode('RM-GRP-1A2B3C4D'), true);
+assert.strictEqual(groupValidation.isGroupCode('BAD-123'), false);
+
+assert.deepEqual(groupValidation.validateGroupFields({
+  name: '  Nhóm UIT  ',
+  area: '  Thủ Đức ',
+  budget: ' 3000000 ',
+  goal: '  Tìm phòng sạch sẽ ',
+}), {});
+const badGroup = groupValidation.validateGroupFields({
+  name: 'AB',
+  area: 'Q',
+  budget: '0',
+  goal: 'g'.repeat(201),
+});
+assert.ok(badGroup.name);
+assert.ok(badGroup.area);
+assert.ok(badGroup.budget);
+assert.ok(badGroup.goal);
+
 console.log('[PASS] Roommates validation unit tests passed.');

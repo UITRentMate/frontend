@@ -51,6 +51,7 @@ export const ROUTES = {
   MESSAGE_DETAIL: '/messages/:id',
   NOTIFICATIONS: '/notifications',
   ROOMMATES: '/roommates',
+  ROOMMATE_GROUPS: '/roommates/groups',
   ROOMMATE_PROFILE: '/roommates/me',
   ROOMMATE_DETAIL: '/roommates/:candidateId',
 } as const;

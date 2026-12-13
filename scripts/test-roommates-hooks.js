@@ -394,5 +394,90 @@ assert.deepEqual(invalidated.at(-1), ['roommates', 'u-1', 'list']);
 saveRun.getMutationOpts().onError(Object.assign(new Error('401'), { statusCode: 401 }));
 assert.equal(profileLogoutCount, 2);
 
+// 6. Test useRoommateGroup
+const groupHookSource = await readFile(
+  new URL('../src/features/roommates/hooks/useRoommateGroup.ts', import.meta.url),
+  'utf8'
+);
+
+function loadGroupHook({
+  authState = { user: { id: 'u-1', name: 'A' }, isAuthenticated: true, logout: () => {} },
+  accessToken = null,
+  queryState = {},
+  isMock = true,
+  getImpl = async () => null,
+  submitImpl = async () => ({ code: 'RM-GRP-105' }),
+} = {}) {
+  let capturedQueryOpts = null;
+  let capturedMutationOpts = null;
+  const effects = [];
+
+  const groupCode = transpile(groupHookSource)
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]react['"];?/, 'const { useEffect } = dependencies.react;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]@tanstack\/react-query['"];?/, 'const { useMutation, useQuery, useQueryClient } = dependencies.rq;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]@\/hooks\/useAuth['"];?/, 'const { useAuth } = dependencies.auth;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]@\/utils\/tokenStorage['"];?/, 'const { tokenStorage } = dependencies.tokenStorage;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/api\/roommateGroupApi['"];?/, 'const { roommateGroupApi } = dependencies.api;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/services\/roommateGroupMock['"];?/, 'const { getMockGroupStorageKey } = dependencies.mock;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\.\/utils\/validation['"];?/, 'const { shouldRetryRoommatesQuery } = dependencies.validation;')
+    .replace(/import\s+\{[^}]*\}\s+from\s+['"]\.\/roommateKeys['"];?/, 'const { roommateKeys } = dependencies.keys;')
+    .replace('export function useRoommateGroup', 'function useRoommateGroup')
+    .concat('\nreturn useRoommateGroup;');
+
+  const hook = new Function('dependencies', groupCode)({
+    react: { useEffect: (fn) => effects.push(fn) },
+    rq: {
+      useQueryClient: () => client,
+      useQuery: (opts) => {
+        capturedQueryOpts = opts;
+        return { data: undefined, isError: false, error: null, ...queryState };
+      },
+      useMutation: (opts) => {
+        capturedMutationOpts = opts;
+        return opts;
+      },
+    },
+    auth: { useAuth: () => authState },
+    tokenStorage: { tokenStorage: { getAccessToken: () => accessToken } },
+    api: { roommateGroupApi: { isMock, get: getImpl, submit: submitImpl } },
+    mock: { getMockGroupStorageKey: (mode, uid) => `k:${mode}:${uid}` },
+    validation: validationModule,
+    keys: { roommateKeys },
+  });
+
+  const prevWindow = globalThis.window;
+  globalThis.window = { addEventListener: () => {}, removeEventListener: () => {} };
+  try {
+    hook('account');
+    effects.forEach((fn) => fn());
+  } finally {
+    globalThis.window = prevWindow;
+  }
+  return { getQueryOpts: () => capturedQueryOpts, getMutationOpts: () => capturedMutationOpts };
+}
+
+let groupSignal = null;
+const groupRun = loadGroupHook({
+  getImpl: async (_mode, _actor, signal) => {
+    groupSignal = signal;
+    return null;
+  },
+});
+assert.deepEqual(groupRun.getQueryOpts().queryKey, roommateKeys.group('u-1', 'account'));
+assert.equal(groupRun.getQueryOpts().enabled, true);
+assert.equal(groupRun.getQueryOpts().retry, validationModule.shouldRetryRoommatesQuery);
+const groupAc = new AbortController();
+await groupRun.getQueryOpts().queryFn({ signal: groupAc.signal });
+assert.equal(groupSignal, groupAc.signal);
+
+let groupLogoutCount = 0;
+const group401 = loadGroupHook({
+  authState: { user: { id: 'u-1', name: 'A' }, isAuthenticated: true, logout: () => { groupLogoutCount += 1; } },
+  queryState: { isError: true, error: Object.assign(new Error('401'), { statusCode: 401 }) },
+});
+assert.equal(groupLogoutCount, 1);
+group401.getMutationOpts().onError(Object.assign(new Error('401'), { statusCode: 401 }));
+assert.equal(groupLogoutCount, 2);
+
 client.clear();
 console.log('[PASS] Roommates hooks regression tests passed.');
