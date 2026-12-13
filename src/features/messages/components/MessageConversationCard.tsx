@@ -30,7 +30,6 @@ export const MessageConversationCard: React.FC<MessageConversationCardProps> = (
   return (
     <Link
       to={generatePath(ROUTES.MESSAGE_DETAIL, { id: encodeURIComponent(conversation.id) })}
-      aria-label={`Mở cuộc trò chuyện với ${conversation.participantName}`}
       className="bg-surface-card border border-border-subtle rounded-lg px-5 py-4 sm:py-5 shadow-soft-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-shadow hover:shadow-soft-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
     >
       <div className="flex items-start gap-4 flex-1 min-w-0">

@@ -40,6 +40,10 @@ export interface MessageDetailFeatureProps {
   id: string;
 }
 
+export interface MessageDetailSidebarProps {
+  id: string;
+}
+
 export interface MessageTimelineProps {
   messages: MessageEntry[];
 }

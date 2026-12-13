@@ -21,23 +21,66 @@ import {
 
 const useMock = import.meta.env.DEV && import.meta.env.VITE_MESSAGES_MOCK === 'true';
 
-function isMessageEntry(value: MessageEntry | null | undefined): value is MessageEntry {
-  return Boolean(
-    value &&
-    typeof value.id === 'string' &&
-    (value.direction === 'incoming' || value.direction === 'outgoing') &&
-    typeof value.text === 'string' &&
-    typeof value.sentAt === 'string' &&
-    (!value.attachment ||
-      (typeof value.attachment.name === 'string' && typeof value.attachment.url === 'string'))
-  );
+function normalizeMessageEntry(value: unknown): MessageEntry | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null;
+  }
+
+  const record = value as Partial<MessageEntry>;
+  if (typeof record.id !== 'string' || !record.id.trim()) {
+    return null;
+  }
+  if (record.direction !== 'incoming' && record.direction !== 'outgoing') {
+    return null;
+  }
+  if (typeof record.sentAt !== 'string' || !record.sentAt.trim()) {
+    return null;
+  }
+
+  let attachment: MessageEntry['attachment'];
+  if (record.attachment !== undefined && record.attachment !== null) {
+    if (typeof record.attachment !== 'object' || Array.isArray(record.attachment)) {
+      return null;
+    }
+    const rawAttachment = record.attachment as Partial<NonNullable<MessageEntry['attachment']>>;
+    if (
+      typeof rawAttachment.name !== 'string' ||
+      !rawAttachment.name.trim() ||
+      typeof rawAttachment.url !== 'string' ||
+      !rawAttachment.url.trim()
+    ) {
+      return null;
+    }
+    attachment = {
+      name: rawAttachment.name.trim(),
+      url: rawAttachment.url.trim(),
+    };
+  }
+
+  let text: string;
+  if (typeof record.text === 'string') {
+    text = record.text;
+  } else if ((record.text === null || record.text === undefined) && attachment) {
+    text = '';
+  } else {
+    return null;
+  }
+
+  return {
+    id: record.id.trim(),
+    direction: record.direction,
+    text,
+    sentAt: record.sentAt.trim(),
+    ...(attachment ? { attachment } : {}),
+  };
 }
 
 function readSentMessage(response: ApiResponse<MessageEntry> | undefined): MessageEntry {
-  if (!isMessageEntry(response?.data)) {
+  const entry = normalizeMessageEntry(response?.data);
+  if (!entry) {
     throw new Error('Dữ liệu tin nhắn không hợp lệ.');
   }
-  return response.data;
+  return entry;
 }
 
 /**
@@ -90,18 +133,53 @@ export const messagesApi = {
     const detail = data?.data;
     const conversation = normalizeMessageConversationItem(detail?.conversation);
 
-    if (!detail || conversation?.id !== id || !Array.isArray(detail.messages) ||
-        !detail.messages.every(isMessageEntry)) {
+    if (!detail || conversation?.id !== id || !Array.isArray(detail.messages)) {
       throw new Error('Dữ liệu cuộc trò chuyện không hợp lệ.');
     }
-    return { ...detail, conversation };
+
+    const normalizedMessages: MessageEntry[] = [];
+    for (const rawMessage of detail.messages) {
+      const entry = normalizeMessageEntry(rawMessage);
+      if (!entry) {
+        throw new Error('Dữ liệu cuộc trò chuyện không hợp lệ.');
+      }
+      normalizedMessages.push(entry);
+    }
+
+    return {
+      ...detail,
+      conversation,
+      participantRoleLabel:
+        typeof detail.participantRoleLabel === 'string' && detail.participantRoleLabel.trim()
+          ? detail.participantRoleLabel.trim()
+          : undefined,
+      roomId:
+        typeof detail.roomId === 'string' && detail.roomId.trim()
+          ? detail.roomId.trim()
+          : undefined,
+      roomLinkLabel:
+        typeof detail.roomLinkLabel === 'string' && detail.roomLinkLabel.trim()
+          ? detail.roomLinkLabel.trim()
+          : undefined,
+      incidentCode:
+        typeof detail.incidentCode === 'string' && detail.incidentCode.trim()
+          ? detail.incidentCode.trim()
+          : undefined,
+      messages: normalizedMessages,
+    };
   },
 
   async sendMessage(id: string, payload: SendMessagePayload, userId: string): Promise<MessageEntry> {
-    if (useMock) return sendMockMessage(userId, id, payload);
+    const text = typeof payload.text === 'string' ? payload.text.trim() : '';
+    const file = payload.file;
+    if (!text && !file) {
+      throw new Error('Vui lòng nhập nội dung hoặc chọn tệp đính kèm.');
+    }
+
+    const sanitizedPayload: SendMessagePayload = { text, ...(file ? { file } : {}) };
+    if (useMock) return sendMockMessage(userId, id, sanitizedPayload);
 
     const url = ENDPOINTS.MESSAGES.SEND(id);
-    const { text, file } = payload;
     if (file) {
       const form = new FormData();
       form.set('text', text);

@@ -191,10 +191,12 @@ const threadId = MOCK_MESSAGES[0].id;
 const originalThread = await mockApi.getMessageDetail(threadId, 'tenant-a');
 assert.equal(originalThread.messages.length, 4);
 assert.equal(originalThread.conversation.id, threadId);
+assert.equal(originalThread.roomLinkLabel, 'AG-302');
 await assert.rejects(mockApi.getMessageDetail('missing-thread', 'tenant-a'), { statusCode: 404 });
 
-const sent = await mockApi.sendMessage(threadId, { text: 'Tin nhắn mới' }, 'tenant-a');
+const sent = await mockApi.sendMessage(threadId, { text: '  Tin nhắn mới  ' }, 'tenant-a');
 assert.equal(sent.direction, 'outgoing');
+assert.equal(sent.text, 'Tin nhắn mới');
 const updatedThread = await mockApi.getMessageDetail(threadId, 'tenant-a');
 assert.equal(updatedThread.messages.at(-1).id, sent.id);
 const updatedList = await mockApi.getMessages({}, 'tenant-a');
@@ -204,7 +206,90 @@ const otherThread = await mockApi.getMessageDetail(threadId, 'tenant-b');
 assert.equal(otherThread.messages.length, originalThread.messages.length);
 assert.equal(otherThread.conversation.lastMessagePreview, originalThread.conversation.lastMessagePreview);
 
-const productionDetail = await productionApi.getMessageDetail(threadId, 'tenant-a').catch((error) => error);
-assert.ok(productionDetail instanceof Error);
+const productionDetailMismatch = await productionApi.getMessageDetail(threadId, 'tenant-a').catch((error) => error);
+assert.ok(productionDetailMismatch instanceof Error);
+
+// Production getMessageDetail & sendMessage contracts
+let lastPostCall = null;
+let lastPostFormCall = null;
+const prodDetailClient = {
+  get: async (url) => ({
+    data: {
+      data: {
+        conversation: MOCK_MESSAGES[0],
+        participantRoleLabel: '  Chủ trọ  ',
+        roomId: 'room-1',
+        roomLinkLabel: 'AG-302',
+        messages: [
+          {
+            id: 'm-text',
+            direction: 'incoming',
+            text: 'Xin chào',
+            sentAt: '2027-03-12T10:00:00+07:00',
+          },
+          {
+            id: 'm-file-only',
+            direction: 'outgoing',
+            text: null,
+            sentAt: '2027-03-12T10:05:00+07:00',
+            attachment: { name: 'hop-dong.pdf', url: 'https://example.com/hop-dong.pdf' },
+          },
+        ],
+      },
+    },
+  }),
+  post: async (url, body) => {
+    lastPostCall = { url, body };
+    return {
+      data: {
+        data: {
+          id: 'm-sent-1',
+          direction: 'outgoing',
+          text: body.text,
+          sentAt: '2027-03-12T10:10:00+07:00',
+        },
+      },
+    };
+  },
+  postForm: async (url, form) => {
+    lastPostFormCall = { url, text: form.get('text'), file: form.get('file') };
+    return {
+      data: {
+        data: {
+          id: 'm-sent-2',
+          direction: 'outgoing',
+          text: null,
+          sentAt: '2027-03-12T10:11:00+07:00',
+          attachment: { name: 'anh.png', url: 'https://example.com/anh.png' },
+        },
+      },
+    };
+  },
+};
+
+const prodDetailApi = await loadApi(false, 'false', prodDetailClient);
+const validDetail = await prodDetailApi.getMessageDetail(threadId, 'tenant-a');
+assert.equal(validDetail.participantRoleLabel, 'Chủ trọ');
+assert.equal(validDetail.messages.length, 2);
+assert.equal(validDetail.messages[1].text, '');
+assert.equal(validDetail.messages[1].attachment.name, 'hop-dong.pdf');
+
+const sentProdText = await prodDetailApi.sendMessage(threadId, { text: '  Alo  ' }, 'tenant-a');
+assert.equal(sentProdText.text, 'Alo');
+assert.deepEqual(lastPostCall, {
+  url: `/messages/${encodeURIComponent(threadId)}/messages`,
+  body: { text: 'Alo' },
+});
+
+const mockFile = new File(['hello'], 'anh.png', { type: 'image/png' });
+const sentProdFile = await prodDetailApi.sendMessage(threadId, { text: '', file: mockFile }, 'tenant-a');
+assert.equal(sentProdFile.text, '');
+assert.equal(sentProdFile.attachment.name, 'anh.png');
+assert.equal(lastPostFormCall.url, `/messages/${encodeURIComponent(threadId)}/messages`);
+assert.equal(lastPostFormCall.text, '');
+assert.equal(lastPostFormCall.file, mockFile);
+
+await assert.rejects(prodDetailApi.sendMessage(threadId, { text: '   ' }, 'tenant-a'));
+await assert.rejects(mockApi.sendMessage(threadId, { text: '   ' }, 'tenant-a'));
 
 console.log('[PASS] Messages API regression tests passed.');

@@ -3,28 +3,33 @@ import { Link, generatePath } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 
 import { ROUTES } from '@/routes/paths';
-import { formatMessagePaginationRange, normalizeMessageSearch } from '@/utils/messageValidation';
+import {
+  formatMessagePaginationRange,
+  normalizeMessageSearch,
+  normalizeNonNegativeInt,
+} from '@/utils/messageValidation';
 
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 
 import { MESSAGES_PAGE_SIZE, MESSAGE_CATEGORY_TABS } from '../constants';
 import { useMessages } from '../hooks';
-import type { MessageDetailFeatureProps, MessageFilterCategory } from '../types';
+import type { MessageDetailSidebarProps, MessageFilterCategory } from '../types';
 
-export const MessageDetailSidebar = ({ id }: MessageDetailFeatureProps) => {
+export const MessageDetailSidebar = ({ id }: MessageDetailSidebarProps) => {
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<MessageFilterCategory>('ALL');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isFetching, isError, refetch } = useMessages({
+  const { data, isLoading, isFetching, isError, isPlaceholderData, refetch } = useMessages({
     search,
     category,
     page,
     limit: MESSAGES_PAGE_SIZE,
   });
   const pagination = data && formatMessagePaginationRange(data.page, data.limit, data.total);
+  const hasActiveFilters = Boolean(searchInput.trim()) || category !== 'ALL';
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -32,6 +37,22 @@ export const MessageDetailSidebar = ({ id }: MessageDetailFeatureProps) => {
     }, 250);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
+
+  useEffect(() => {
+    if (!data || isPlaceholderData || !pagination) return;
+    if (data.total === 0 && page !== 1) {
+      setPage(1);
+    } else if (data.total > 0 && page > pagination.totalPages) {
+      setPage(pagination.totalPages);
+    }
+  }, [data, isPlaceholderData, pagination, page]);
+
+  const handleResetFilters = () => {
+    setSearchInput('');
+    setSearch('');
+    setCategory('ALL');
+    setPage(1);
+  };
 
   return (
     <aside
@@ -81,11 +102,19 @@ export const MessageDetailSidebar = ({ id }: MessageDetailFeatureProps) => {
           </div>
         )}
         {data?.items.length === 0 && !isError && (
-          <p className="p-4 text-sm text-text-secondary">Không tìm thấy cuộc trò chuyện.</p>
+          <div className="space-y-2 p-4 text-sm text-text-secondary">
+            <p>Không tìm thấy cuộc trò chuyện.</p>
+            {hasActiveFilters && (
+              <Button type="button" variant="outline" size="sm" onClick={handleResetFilters}>
+                Xóa bộ lọc
+              </Button>
+            )}
+          </div>
         )}
-        <ul className="divide-y divide-brand-100/70">
+        <ul className={`divide-y divide-brand-100/70 transition-opacity ${data && isFetching ? 'opacity-60' : ''}`}>
           {data?.items.map((conversation) => {
             const isSelected = conversation.id === id;
+            const unreadCount = normalizeNonNegativeInt(conversation.unreadCount) ?? 0;
             return (
               <li key={conversation.id}>
                 <Link
@@ -93,11 +122,22 @@ export const MessageDetailSidebar = ({ id }: MessageDetailFeatureProps) => {
                   aria-current={isSelected ? 'page' : undefined}
                   className={`flex gap-3 border-l-4 px-3 py-3.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-500 ${isSelected ? 'border-brand-500 bg-brand-50' : 'border-transparent hover:bg-brand-50'}`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`grid size-10 shrink-0 place-items-center rounded-pill text-sm font-bold ${isSelected ? 'bg-brand-500 text-surface-card' : conversation.avatarTone === 'info' ? 'bg-brand-200 text-brand-800' : 'bg-brand-100 text-brand-800'}`}
-                  >
-                    {conversation.participantInitials}
+                  <span className="relative shrink-0">
+                    <span
+                      aria-hidden="true"
+                      className={`grid size-10 place-items-center rounded-pill text-sm font-bold ${isSelected ? 'bg-brand-500 text-surface-card' : conversation.avatarTone === 'info' ? 'bg-brand-200 text-brand-800' : 'bg-brand-100 text-brand-800'}`}
+                    >
+                      {conversation.participantInitials}
+                    </span>
+                    {unreadCount > 0 && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-0.5 -right-0.5 size-2.5 rounded-pill border-2 border-surface-card bg-danger"
+                        />
+                        <span className="sr-only">{unreadCount} tin nhắn chưa đọc</span>
+                      </>
+                    )}
                   </span>
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="flex flex-wrap items-baseline justify-between gap-x-2">
@@ -119,7 +159,13 @@ export const MessageDetailSidebar = ({ id }: MessageDetailFeatureProps) => {
                         </span>
                       )}
                     </span>
-                    <span className="block truncate text-xs text-text-muted">{conversation.lastMessagePreview}</span>
+                    <span
+                      className={`block truncate text-xs ${
+                        unreadCount > 0 ? 'font-medium text-text-primary' : 'text-text-muted'
+                      }`}
+                    >
+                      {conversation.lastMessagePreview}
+                    </span>
                   </span>
                 </Link>
               </li>

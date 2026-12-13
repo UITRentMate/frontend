@@ -2,11 +2,23 @@ import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { Paperclip, SendHorizontal, X } from 'lucide-react';
 
+import type { ApiError } from '@/types/api.types';
+
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 
 import { MESSAGE_ATTACHMENT_MAX_BYTES, MESSAGE_TEXT_MAX_LENGTH } from '../constants';
 import type { MessageComposerProps } from '../types';
+
+function resolveSendErrorMessage(err: unknown): string {
+  const apiMessage =
+    err && typeof err === 'object' && 'message' in err
+      ? (err as Partial<ApiError>).message
+      : undefined;
+  return typeof apiMessage === 'string' && apiMessage.trim()
+    ? apiMessage.trim()
+    : 'Chưa gửi được tin nhắn. Vui lòng thử lại.';
+}
 
 export const MessageComposer = ({ isSending, onSend }: MessageComposerProps) => {
   const attachmentInput = useRef<HTMLInputElement>(null);
@@ -38,8 +50,8 @@ export const MessageComposer = ({ isSending, onSend }: MessageComposerProps) => 
       await onSend({ text, file: attachment });
       setDraft('');
       setAttachment(undefined);
-    } catch {
-      setError('Chưa gửi được tin nhắn. Vui lòng thử lại.');
+    } catch (err) {
+      setError(resolveSendErrorMessage(err));
     }
   };
 

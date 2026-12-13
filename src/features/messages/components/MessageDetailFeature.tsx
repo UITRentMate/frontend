@@ -1,6 +1,7 @@
 import { Link, generatePath } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MessageSquare } from 'lucide-react';
 
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
 
@@ -16,6 +17,7 @@ import { MessageTimeline } from './MessageTimeline';
 const LINK_CLASS = 'inline-flex items-center gap-1.5 rounded-xs text-brand-500 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500';
 
 export const MessageDetailFeature = ({ id }: MessageDetailFeatureProps) => {
+  const { user, isLoading: isAuthLoading } = useAuth();
   const { detail, send, isSending } = useMessageDetail(id);
 
   const data = detail.data;
@@ -83,9 +85,17 @@ export const MessageDetailFeature = ({ id }: MessageDetailFeatureProps) => {
                 onSend={(payload) => send.mutateAsync({ conversationId: id, payload })}
               />
             </>
-          ) : id && detail.isPending ? (
+          ) : id && (isAuthLoading || detail.isLoading) ? (
             <div className="grid flex-1 place-items-center">
               <Loading message="Đang tải cuộc trò chuyện..." />
+            </div>
+          ) : !user?.id ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+              <MessageSquare className="size-7 text-brand-500" aria-hidden="true" />
+              <h1 className="text-base font-bold">Vui lòng đăng nhập để xem cuộc trò chuyện</h1>
+              <Link to={ROUTES.LOGIN} className={`${LINK_CLASS} text-sm font-semibold`}>
+                Đăng nhập
+              </Link>
             </div>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
@@ -93,7 +103,11 @@ export const MessageDetailFeature = ({ id }: MessageDetailFeatureProps) => {
               <h1 className="text-base font-bold">
                 {isUnavailable ? 'Không tìm thấy cuộc trò chuyện' : 'Chưa thể tải cuộc trò chuyện'}
               </h1>
-              {!isUnavailable && (
+              {isUnavailable ? (
+                <Link to={ROUTES.MESSAGES} className={`${LINK_CLASS} text-sm font-semibold`}>
+                  <ArrowLeft className="size-4" aria-hidden="true" /> Quay lại danh sách tin nhắn
+                </Link>
+              ) : (
                 <Button type="button" variant="outline" isLoading={detail.isFetching} onClick={() => void detail.refetch()}>
                   Thử lại
                 </Button>

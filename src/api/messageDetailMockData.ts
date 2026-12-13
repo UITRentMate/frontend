@@ -31,6 +31,24 @@ const FIRST_THREAD_MESSAGES: MessageEntry[] = [
 ];
 const MOCK_MESSAGE_DELAY = 300;
 const sentMessages = new Map<string, Map<string, MessageEntry[]>>();
+const createdAttachmentUrls = new Set<string>();
+
+function parseMockLastMessageAt(lastMessageAt: string): string {
+  const match = /^(\d{2}):(\d{2})\s*·\s*(\d{2})\/(\d{2})\/(\d{4})$/.exec(lastMessageAt.trim());
+  if (!match) return new Date().toISOString();
+  const [, hour, minute, day, month, year] = match;
+  return `${year}-${month}-${day}T${hour}:${minute}:00+07:00`;
+}
+
+export function resetMockMessageDetailState(): void {
+  for (const url of createdAttachmentUrls) {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(url);
+    }
+  }
+  createdAttachmentUrls.clear();
+  sentMessages.clear();
+}
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', {
   timeZone: 'Asia/Ho_Chi_Minh',
@@ -83,22 +101,21 @@ export async function getMockMessageDetail(
   }
 
   const isFirstThread = id === FIRST_THREAD_ID;
-  const [time = '00:00', date = '12/03/2027'] = original.lastMessageAt.split(' · ');
-  const [day, month, year] = date.split('/');
+  const initialSentAt = parseMockLastMessageAt(original.lastMessageAt);
 
   return {
     conversation,
     participantRoleLabel: 'Chủ trọ',
     incidentCode: isFirstThread ? 'INC-2027-001' : undefined,
     roomId: isFirstThread ? 'room-1' : undefined,
-    roomLinkLabel: isFirstThread ? 'B02' : undefined,
+    roomLinkLabel: isFirstThread ? 'AG-302' : undefined,
     messages: [
       ...(isFirstThread ? FIRST_THREAD_MESSAGES : []),
       {
         id: `${id}-initial`,
         direction: 'incoming',
         text: original.lastMessagePreview,
-        sentAt: `${year}-${month}-${day}T${time}:00+07:00`,
+        sentAt: initialSentAt,
       },
       ...(sentMessages.get(userId)?.get(id) ?? []),
     ],
@@ -112,13 +129,17 @@ export async function sendMockMessage(
 ): Promise<MessageEntry> {
   await getMockMessageDetail(userId, id);
   const currentMessages = sentMessages.get(userId) ?? new Map<string, MessageEntry[]>();
+  const attachmentUrl = payload.file ? URL.createObjectURL(payload.file) : undefined;
+  if (attachmentUrl) {
+    createdAttachmentUrls.add(attachmentUrl);
+  }
   const message: MessageEntry = {
     id: crypto.randomUUID(),
     direction: 'outgoing',
-    text: payload.text,
+    text: payload.text.trim(),
     sentAt: new Date().toISOString(),
-    attachment: payload.file
-      ? { name: payload.file.name, url: URL.createObjectURL(payload.file) }
+    attachment: payload.file && attachmentUrl
+      ? { name: payload.file.name, url: attachmentUrl }
       : undefined,
   };
 
