@@ -12,13 +12,26 @@ function readTicket(response: TicketResponse): RepairTicketDetail {
   if (!ticket?.id || !ticket.property || !ticket.createdBy || !Array.isArray(ticket.attachments)) {
     throw new Error('Máy chủ không trả về thông tin sự cố hợp lệ.');
   }
-  return ticket;
+  return {
+    ...ticket,
+    description: typeof ticket.description === 'string' ? ticket.description : '',
+    property: {
+      ...ticket.property,
+      name: typeof ticket.property.name === 'string' ? ticket.property.name : '',
+      address: typeof ticket.property.address === 'string' ? ticket.property.address : '',
+    },
+    repairCost:
+      typeof ticket.repairCost === 'number' && Number.isFinite(ticket.repairCost)
+        ? ticket.repairCost
+        : null,
+    reopenHistory: Array.isArray(ticket.reopenHistory) ? ticket.reopenHistory : [],
+  };
 }
 
 const useMock = import.meta.env.DEV && import.meta.env.VITE_INCIDENTS_MOCK === 'true';
 
 export const incidentDetailApi = {
-  async getDetail(id: string, signal: AbortSignal): Promise<RepairTicketDetail> {
+  async getDetail(id: string, signal?: AbortSignal): Promise<RepairTicketDetail> {
     if (useMock) {
       const { getMockIncidentDetail } = await import('../services/mockIncidentDetailData');
       return getMockIncidentDetail(id);

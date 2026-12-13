@@ -72,17 +72,19 @@ export const IncidentInspectionPanel = ({ ticket, userId, canInspect }: Incident
             </p>
           )}
 
-          {canInspect && (
+          {canInspect ? (
             <div className="flex flex-wrap gap-2.5">
               <Button type="button" onClick={() => openDialog('confirm')} className="min-h-10 gap-2 cursor-pointer">
                 <CheckCircle2 className="size-4" aria-hidden="true" />
                 Nghiệm thu đạt
               </Button>
-              <Button type="button" variant="outline" onClick={() => openDialog('reject')} className="min-h-10 gap-2 !border-danger-border !text-danger hover:!bg-danger-soft cursor-pointer">
+              <Button type="button" variant="outline" onClick={() => openDialog('reject')} className="min-h-10 gap-2 border-danger-border! text-danger! hover:bg-danger-soft! cursor-pointer">
                 <RotateCcw className="size-4" aria-hidden="true" />
                 Chưa đạt, yêu cầu xử lý lại
               </Button>
             </div>
+          ) : (
+            <p className="text-xs font-medium text-text-muted">Chỉ chủ hợp đồng được nghiệm thu kết quả sửa chữa.</p>
           )}
         </section>
       )}
@@ -99,7 +101,12 @@ export const IncidentInspectionPanel = ({ ticket, userId, canInspect }: Incident
             <p>Xác nhận kết quả sửa chữa đạt yêu cầu và đóng phiếu sự cố này.</p>
           ) : (
             <div className="space-y-1.5">
-              <label htmlFor="incident-rejection-reason" className="block font-semibold">Lý do chưa đạt</label>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <label htmlFor="incident-rejection-reason" className="block font-semibold">Lý do chưa đạt</label>
+                <span id="incident-rejection-counter" className="text-xs text-text-muted">
+                  {reason.trim().length}/{REPAIR_REJECTION_MAX} ký tự
+                </span>
+              </div>
               <textarea
                 id="incident-rejection-reason"
                 value={reason}
@@ -111,12 +118,12 @@ export const IncidentInspectionPanel = ({ ticket, userId, canInspect }: Incident
                 maxLength={REPAIR_REJECTION_MAX}
                 disabled={mutation.isPending}
                 aria-required="true"
-                aria-invalid={Boolean(reasonError)}
-                aria-describedby={reasonError ? 'incident-rejection-error' : undefined}
+                aria-invalid={reasonError ? true : undefined}
+                aria-describedby={`incident-rejection-counter${reasonError ? ' incident-rejection-error' : ''}`}
                 placeholder="Mô tả vấn đề vẫn còn sau khi sửa chữa."
                 className="w-full rounded-sm border border-brand-200 p-3 outline-none focus:ring-2 focus:ring-brand-500 aria-invalid:border-danger"
               />
-              {reasonError && <p id="incident-rejection-error" className="text-xs text-danger">{reasonError}</p>}
+              {reasonError && <p id="incident-rejection-error" role="alert" className="text-xs text-danger">{reasonError}</p>}
             </div>
           )}
 

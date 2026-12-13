@@ -969,6 +969,8 @@ await import('./test-incidents-validation.js');
 
 await import('./test-incidents-api.js');
 
+await import('./test-incidents-hooks.js');
+
 await import('./test-complaints-validation.js');
 
 await import('./test-complaints-api.js');

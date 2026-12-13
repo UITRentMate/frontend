@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
+import type { User } from '@/types';
 
 import { Button, EmptyState } from '@/components/ui';
 
@@ -12,7 +13,13 @@ import { formatRepairDate } from '../utils/incidentDetail';
 import { IncidentDetailSidebar } from './IncidentDetailSidebar';
 import { IncidentDetailsCard, IncidentProgress, IncidentRepairResult } from './IncidentDetailSections';
 import { IncidentInspectionPanel } from './IncidentInspectionPanel';
-import type { IncidentDetailContentProps, IncidentDetailProps, IncidentStatus, RepairTicketStatus } from '../types';
+import type {
+  IncidentDetailContentProps,
+  IncidentDetailProps,
+  IncidentStatus,
+  RepairTicketDetail,
+  RepairTicketStatus,
+} from '../types';
 
 const statusMap: Record<RepairTicketStatus, IncidentStatus> = {
   OPEN: 'NEW',
@@ -21,10 +28,18 @@ const statusMap: Record<RepairTicketStatus, IncidentStatus> = {
   CLOSED: 'CLOSED',
 };
 
+function resolveCanInspectTicket(ticket: RepairTicketDetail, user: User): boolean {
+  if (user.role !== 'tenant') return false;
+  if (typeof ticket.canInspect === 'boolean') return ticket.canInspect;
+  if (ticket.viewerRole) return ticket.viewerRole === 'PRIMARY_TENANT';
+  if (ticket.contract?.tenantId) return ticket.contract.tenantId === user.id;
+  return ticket.createdBy.id === user.id;
+}
+
 const IncidentDetailContent = ({ ticket, user }: IncidentDetailContentProps) => {
   const status = INCIDENT_STATUS_VISUAL_META[statusMap[ticket.status]];
   const deadline = formatRepairDate(ticket.autoCloseAt);
-  const canInspect = user.role === 'tenant' && (Boolean(ticket.room) || ticket.createdBy.id === user.id);
+  const canInspect = resolveCanInspectTicket(ticket, user);
 
   return (
     <>
@@ -61,8 +76,8 @@ const IncidentDetailContent = ({ ticket, user }: IncidentDetailContentProps) => 
 };
 
 export const IncidentDetailFeature = ({ incidentId }: IncidentDetailProps) => {
-  const { user } = useAuth();
-  const { data: ticket, isPending, isFetching, error, refetch } = useIncidentDetail(user?.id ?? '', incidentId);
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const { data: ticket, isLoading, isFetching, error, refetch } = useIncidentDetail(user?.id ?? '', incidentId);
 
   return (
     <div className="mx-auto flex w-full flex-col gap-4 pb-8 sm:pb-12">
@@ -81,7 +96,7 @@ export const IncidentDetailFeature = ({ incidentId }: IncidentDetailProps) => {
         </Link>
       </div>
 
-      {isPending && user && incidentId ? (
+      {isAuthLoading || (Boolean(user?.id && incidentId) && isLoading) ? (
         <div role="status" className="grid items-start gap-5 lg:grid-cols-[minmax(0,2.06fr)_minmax(0,1fr)]">
           <span className="sr-only">Đang tải chi tiết sự cố…</span>
           <div aria-hidden="true" className="h-96 animate-pulse rounded-lg border border-brand-100 bg-surface-card" />
@@ -94,7 +109,20 @@ export const IncidentDetailFeature = ({ incidentId }: IncidentDetailProps) => {
           <EmptyState
             title={error ? 'Không thể tải chi tiết sự cố' : 'Không tìm thấy sự cố'}
             description={error?.message || 'Kiểm tra lại mã phiếu hoặc chọn một sự cố từ danh sách.'}
-            actionElement={error ? <Button type="button" isLoading={isFetching} onClick={() => void refetch()}>Thử tải lại</Button> : undefined}
+            actionElement={
+              error ? (
+                <Button type="button" isLoading={isFetching} onClick={() => void refetch()}>
+                  Thử tải lại
+                </Button>
+              ) : (
+                <Link
+                  to={ROUTES.INCIDENTS}
+                  className="rounded-xs text-sm font-semibold text-brand-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500"
+                >
+                  Quay lại danh sách sự cố
+                </Link>
+              )
+            }
           />
         </div>
       )}

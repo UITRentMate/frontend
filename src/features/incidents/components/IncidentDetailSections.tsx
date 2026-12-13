@@ -20,7 +20,7 @@ export const IncidentDetailsCard = ({ ticket }: IncidentTicketProps) => {
       </div>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
         <div><dt className="text-xs text-text-muted">Thời gian tạo báo cáo</dt><dd className="font-medium">{formatRepairDate(ticket.createdAt, true)}</dd></div>
-        <div><dt className="text-xs text-text-muted">Địa chỉ phòng trọ</dt><dd className="font-medium">{ticket.property.address}</dd></div>
+        <div><dt className="text-xs text-text-muted">Địa chỉ phòng trọ</dt><dd className="font-medium">{ticket.property.address || ticket.property.name || 'Đang cập nhật'}</dd></div>
       </dl>
       <div className="space-y-2">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">Mô tả chi tiết từ người báo</h3>
@@ -33,16 +33,21 @@ export const IncidentDetailsCard = ({ ticket }: IncidentTicketProps) => {
 
 export const IncidentRepairResult = ({ ticket }: IncidentTicketProps) => {
   if (!ticket.completedAt) return null;
+  const repairCost =
+    typeof ticket.repairCost === 'number' && Number.isFinite(ticket.repairCost)
+      ? ticket.repairCost
+      : null;
+
   return (
     <section aria-labelledby="incident-result-heading" className={card}>
       <div className={sectionHeading}>
         <h2 id="incident-result-heading" className={title}><CheckCircle2 className="size-4 text-secondary-600" aria-hidden="true" /> Kết quả xử lý</h2>
         <p className="text-xs font-medium text-text-muted">Chủ trọ hoàn tất {formatRepairDate(ticket.completedAt)}</p>
       </div>
-      {(ticket.repairCost !== null || ticket.costBearer || ticket.keyHandoverNote) && (
+      {(repairCost !== null || ticket.costBearer || ticket.keyHandoverNote) && (
         <dl className="grid gap-3 rounded-sm border border-brand-100 bg-canvas p-3 sm:grid-cols-3">
-          {ticket.repairCost !== null && (
-            <div><dt className="text-xs text-text-muted">Chi phí sửa chữa</dt><dd className="font-bold text-secondary-700">{moneyFormatter.format(ticket.repairCost)}</dd></div>
+          {repairCost !== null && (
+            <div><dt className="text-xs text-text-muted">Chi phí sửa chữa</dt><dd className="font-bold text-secondary-700">{moneyFormatter.format(repairCost)}</dd></div>
           )}
           {ticket.costBearer && (
             <div><dt className="text-xs text-text-muted">Bên chịu chi phí</dt><dd className="text-sm font-bold">{ticket.costBearer === 'LANDLORD' ? 'Chủ trọ chi trả' : 'Người thuê chi trả'}</dd></div>
@@ -59,10 +64,11 @@ export const IncidentRepairResult = ({ ticket }: IncidentTicketProps) => {
 };
 
 export const IncidentProgress = ({ ticket }: IncidentTicketProps) => {
+  const reopenHistory = Array.isArray(ticket.reopenHistory) ? ticket.reopenHistory : [];
   const events = [
     { id: 'created', title: 'Người thuê tạo báo cáo sự cố', date: ticket.createdAt, note: `Người báo: ${ticket.createdBy.fullName}` },
     ...(ticket.completedAt ? [{ id: 'complete', title: 'Chủ trọ đánh dấu hoàn thành sửa chữa', date: ticket.completedAt, note: ticket.completionNote }] : []),
-    ...ticket.reopenHistory.map(({ reopenedAt, reason }, index) => ({
+    ...reopenHistory.map(({ reopenedAt, reason }, index) => ({
       id: `reopened-${index}`, title: 'Người thuê yêu cầu xử lý lại', date: reopenedAt, note: reason,
     })),
     ...(ticket.closedAt ? [{ id: 'closed', title: 'Phiếu sự cố đã đóng', date: ticket.closedAt }] : []),

@@ -6,11 +6,17 @@ const mockStatuses: Record<(typeof MOCK_INCIDENTS)[number]['status'], RepairTick
 };
 
 function asIso(date: string) {
-  const [day, month, year, time] = date.split(/[\/ ]/);
-  return `${year}-${month}-${day}T${time || '00:00'}:00+07:00`;
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/.exec(date.trim());
+  if (!match) return new Date().toISOString();
+  const [, rawDay, rawMonth, year, rawHour = '00', minute = '00'] = match;
+  return `${year}-${rawMonth.padStart(2, '0')}-${rawDay.padStart(2, '0')}T${rawHour.padStart(2, '0')}:${minute}:00+07:00`;
 }
 
 const demoDetails = new Map<string, RepairTicketDetail>();
+
+export function resetMockIncidentDetailData(): void {
+  demoDetails.clear();
+}
 
 export function getMockIncidentDetail(id: string): RepairTicketDetail {
   const saved = demoDetails.get(id);
@@ -30,7 +36,8 @@ export function getMockIncidentDetail(id: string): RepairTicketDetail {
     status: mockStatuses[item.status],
     property: { id: 'property-ag', name: 'Khu trọ An Gia', address: '285/12 Cách Mạng Tháng 8, Phường 12, Quận 10' },
     room: { id: item.roomId, roomCode: 'AG-302 (Tầng 3)' },
-    contract: { id: 'contract-rm-ctr-001', code: item.contractCode },
+    viewerRole: item.viewerRole,
+    contract: { id: 'contract-rm-ctr-001', code: item.contractCode, tenantId: 'mock-tenant' },
     landlordName: 'Nguyễn Văn An',
     createdBy: { id: 'mock-tenant', fullName: 'Nguyễn Minh Hoàng' },
     createdAt: asIso(item.reportedAt),

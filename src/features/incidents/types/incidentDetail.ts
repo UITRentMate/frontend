@@ -33,7 +33,9 @@ export interface RepairTicketDetail {
   attachments: RepairEvidence[];
   incidentCode?: string;
   categoryLabel?: string;
-  contract?: { id: string; code: string };
+  viewerRole?: 'PRIMARY_TENANT' | 'CO_RESIDENT';
+  canInspect?: boolean;
+  contract?: { id: string; code: string; tenantId?: string };
   landlordName?: string;
   keyHandoverNote?: string;
   completionNote?: string;

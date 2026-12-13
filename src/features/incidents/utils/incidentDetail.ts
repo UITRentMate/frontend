@@ -15,11 +15,14 @@ export function formatRepairDate(value: string | null, withTime = false): string
   return withTime ? `${day} • ${timeFormatter.format(date)}` : day;
 }
 
-export function getRepairDescription(ticket: RepairTicketDetail) {
-  const category = /^Hạng mục: ([^\r\n]+)\r?\n\r?\n/.exec(ticket.description);
+export function getRepairDescription(
+  ticket: Pick<RepairTicketDetail, 'categoryLabel' | 'description'>
+) {
+  const rawDescription = typeof ticket.description === 'string' ? ticket.description : '';
+  const category = /^Hạng mục: ([^\r\n]+)\r?\n\r?\n/.exec(rawDescription);
   return {
     category: ticket.categoryLabel || category?.[1],
-    description: category ? ticket.description.slice(category[0].length) : ticket.description,
+    description: category ? rawDescription.slice(category[0].length) : rawDescription,
   };
 }
 
