@@ -107,9 +107,7 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
       onReportIncident();
       return;
     }
-    setActionNotice(
-      'Tính năng gửi báo cáo sự cố mới đang được hoàn thiện và sẽ sớm kết nối với màn hình tạo yêu cầu bảo trì.'
-    );
+    navigate(ROUTES.INCIDENT_REPORT);
     scrollToTop();
   };
 
@@ -152,45 +150,48 @@ export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
 
   if (!data) {
     return (
-      <div
-        role="alert"
-        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
-      >
+      <div className="w-full flex flex-col gap-5">
+        <IncidentsBreadcrumbHeader onReportIncident={handleReportIncident} />
         <div
-          aria-hidden="true"
-          className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center"
+          role="alert"
+          className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
         >
-          <AlertCircle className="w-6 h-6" />
-        </div>
-        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
-          Không thể tải danh sách sự cố
-        </h1>
-        <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
-          Đã xảy ra sự cố kết nối khi tải thông tin sự cố tại phòng thuê của bạn. Vui lòng thử lại.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            isLoading={isFetching}
-            disabled={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
-            className="w-full sm:w-auto"
+          <div
+            aria-hidden="true"
+            className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center"
           >
-            Thử tải lại
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => navigate(ROUTES.CONTRACTS)}
-            className="w-full sm:w-auto"
-          >
-            Xem hợp đồng của tôi
-          </Button>
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+            Không thể tải danh sách sự cố
+          </h2>
+          <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
+            Đã xảy ra sự cố kết nối khi tải thông tin sự cố tại phòng thuê của bạn. Vui lòng thử lại.
+          </p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              isLoading={isFetching}
+              disabled={isFetching}
+              onClick={() => {
+                void refetch();
+              }}
+              className="w-full sm:w-auto"
+            >
+              Thử tải lại
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => navigate(ROUTES.CONTRACTS)}
+              className="w-full sm:w-auto"
+            >
+              Xem hợp đồng của tôi
+            </Button>
+          </div>
         </div>
       </div>
     );

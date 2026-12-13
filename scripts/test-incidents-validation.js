@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
 
 import {
   INCIDENTS_PAGE_SIZE,
@@ -171,5 +173,78 @@ assert.deepEqual(countsWithUnexpected, {
   PENDING_INSPECTION: 1,
   CLOSED: 0,
 });
+
+// 9. Incident report form validation tests
+const reportConstantsSource = await readFile(
+  new URL('../src/features/incidents/incidentReportConstants.ts', import.meta.url),
+  'utf8'
+);
+const reportValidationSource = await readFile(
+  new URL('../src/features/incidents/utils/incidentReportValidation.ts', import.meta.url),
+  'utf8'
+);
+const reportConstantsCode = ts.transpileModule(reportConstantsSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const reportConstantsUrl =
+  'data:text/javascript;base64,' + Buffer.from(reportConstantsCode).toString('base64');
+const reportValidationCode = ts
+  .transpileModule(reportValidationSource, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  })
+  .outputText.replace('../incidentReportConstants', reportConstantsUrl);
+const {
+  formatIncidentReportDescription,
+  getIncidentReportDescriptionLength,
+  getMaxIncidentReportDescriptionInputLength,
+  validateIncidentReport,
+  validateIncidentReportImages,
+} = await import(
+  'data:text/javascript;base64,' + Buffer.from(reportValidationCode).toString('base64')
+);
+
+assert.strictEqual(
+  formatIncidentReportDescription('Điện', '  Đèn tắt\nĐã kiểm tra CB  '),
+  'Hạng mục: Điện\r\n\r\nĐèn tắt\r\nĐã kiểm tra CB'
+);
+const maxDescInput = getMaxIncidentReportDescriptionInputLength('Cấp thoát nước');
+assert.ok(maxDescInput < 2000 && maxDescInput > 1900);
+assert.strictEqual(
+  getIncidentReportDescriptionLength('Cấp thoát nước', 'a'.repeat(maxDescInput)),
+  2000
+);
+
+const validImg = new File(['abc'], 'photo.jpg', { type: 'image/jpeg' });
+const gifImg = new File(['abc'], 'anim.gif', { type: 'image/gif' });
+const emptyImg = new File([], 'empty.png', { type: 'image/png' });
+const hugeImg = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.webp', { type: 'image/webp' });
+
+assert.ok(validateIncidentReportImages([]));
+assert.ok(validateIncidentReportImages([validImg, validImg, validImg, validImg, validImg, validImg]));
+assert.ok(validateIncidentReportImages([gifImg]));
+assert.ok(validateIncidentReportImages([emptyImg]));
+assert.ok(validateIncidentReportImages([hugeImg]));
+assert.strictEqual(validateIncidentReportImages([validImg]), undefined);
+
+const invalidDraftErrors = validateIncidentReport({
+  category: 'Không hợp lệ',
+  priority: 'MEDIUM',
+  title: 'Ngắn',
+  description: 'Quá ngắn',
+  attachments: [],
+});
+assert.ok(invalidDraftErrors.category);
+assert.ok(invalidDraftErrors.title);
+assert.ok(invalidDraftErrors.description);
+assert.ok(invalidDraftErrors.attachments);
+
+const validDraftErrors = validateIncidentReport({
+  category: 'Điện',
+  priority: 'HIGH',
+  title: 'Đèn phòng tắm bị nhấp nháy',
+  description: 'Đèn bật lên bị chớp liên tục từ tối qua.',
+  attachments: [validImg],
+});
+assert.deepEqual(validDraftErrors, {});
 
 console.log('✅ Incidents validation unit tests passed.');
