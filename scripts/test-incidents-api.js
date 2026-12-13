@@ -25,9 +25,80 @@ const validationModule = await import(
 const fixtureCode = ts.transpileModule(fixtureSource, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { MOCK_INCIDENTS } = await import(
+const { MOCK_INCIDENTS, MOCK_INCIDENT_REPORT_ROOMS } = await import(
   'data:text/javascript;base64,' + Buffer.from(fixtureCode).toString('base64')
 );
+
+const reportApiSource = await readFile(
+  new URL('../src/features/incidents/api/incidentReportApi.ts', import.meta.url),
+  'utf8'
+);
+const reportConstantsSource = await readFile(
+  new URL('../src/features/incidents/incidentReportConstants.ts', import.meta.url),
+  'utf8'
+);
+const reportValidationSource = await readFile(
+  new URL('../src/features/incidents/utils/incidentReportValidation.ts', import.meta.url),
+  'utf8'
+);
+const reportConstantsUrl =
+  'data:text/javascript;base64,' +
+  Buffer.from(
+    ts.transpileModule(reportConstantsSource, {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+    }).outputText
+  ).toString('base64');
+const reportValidationModule = await import(
+  'data:text/javascript;base64,' +
+    Buffer.from(
+      ts
+        .transpileModule(reportValidationSource, {
+          compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+        })
+        .outputText.replace('../incidentReportConstants', reportConstantsUrl)
+    ).toString('base64')
+);
+
+async function loadReportApi(dev, mock, client) {
+  let code = ts.transpileModule(reportApiSource, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+  code = code
+    .replace(
+      /import\s+.*?\s+from\s+['"]@\/api\/endpoints['"];?/,
+      'const ENDPOINTS = dependencies.endpoints;'
+    )
+    .replace(
+      /import\s+.*?\s+from\s+['"]@\/lib\/apiClient['"];?/,
+      'const apiClient = dependencies.client;'
+    )
+    .replace(
+      /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/services\/mockData['"];?/,
+      'const { MOCK_INCIDENT_REPORT_ROOMS } = dependencies.fixtures;'
+    )
+    .replace(
+      /import\s+\{[\s\S]*?\}\s+from\s+['"]\.\.\/utils\/incidentReportValidation['"];?/,
+      'const { formatIncidentReportDescription } = dependencies.validation;'
+    )
+    .replaceAll('import.meta.env.DEV', String(dev))
+    .replaceAll('import.meta.env.VITE_INCIDENTS_MOCK', JSON.stringify(mock));
+
+  const dependencies = {
+    client,
+    fixtures: { MOCK_INCIDENT_REPORT_ROOMS },
+    validation: reportValidationModule,
+    endpoints: {
+      CONTRACTS: { LIST: '/contracts' },
+      INCIDENTS: { LIST: '/incidents', CREATE: '/repair-tickets' },
+    },
+  };
+
+  return new Function(
+    'dependencies',
+    code.replace('export const incidentReportApi', 'const incidentReportApi') + '\nreturn incidentReportApi;'
+  )(dependencies);
+}
 
 async function loadApi(dev, mock, client) {
   let code = ts.transpileModule(apiSource, {
@@ -165,5 +236,110 @@ await productionApi.getIncidents({
   status: 'ALL',
 });
 assert.deepEqual(lastParams, { limit: 100 });
+
+// Incident report API tests (mock + production contracts)
+const mockReportApi = await loadReportApi(true, 'true', {
+  get: async () => {
+    throw new Error('should not call network in mock mode');
+  },
+  postForm: async () => {
+    throw new Error('should not call network in mock mode');
+  },
+});
+const mockRooms = await mockReportApi.getReportRooms('user-1');
+assert.equal(mockRooms.length, MOCK_INCIDENT_REPORT_ROOMS.length);
+const mockCreated = await mockReportApi.createReport({
+  roomId: mockRooms[0].id,
+  category: 'Điện',
+  priority: 'HIGH',
+  title: '  Hỏng công tắc đèn  ',
+  description: 'Công tắc bật không lên đèn.',
+  attachments: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })],
+});
+assert.ok(mockCreated.id);
+assert.equal(mockCreated.title, 'Hỏng công tắc đèn');
+
+let contractPagesFetched = 0;
+let postedForm = null;
+const prodReportClient = {
+  get: async (_url, config) => {
+    contractPagesFetched += 1;
+    if (config.params.page === 1) {
+      return {
+        data: {
+          data: {
+            totalPages: 2,
+            items: [
+              {
+                id: 'c1',
+                tenantId: 'tenant-1',
+                contractCode: 'CTR-01',
+                acceptedAt: '2026-11-01',
+                room: { id: 'r1', roomCode: 'A101', property: null },
+                landlord: { fullName: 'Chủ trọ A' },
+              },
+            ],
+          },
+        },
+      };
+    }
+    return {
+      data: {
+        data: {
+          totalPages: 50,
+          items: [],
+        },
+      },
+    };
+  },
+  postForm: async (url, form) => {
+    postedForm = { url, form };
+    return {
+      data: {
+        data: {
+          id: 'ticket-001',
+          title: 'Hỏng vòi nước',
+          status: 'NEW',
+        },
+      },
+    };
+  },
+};
+
+const prodReportApi = await loadReportApi(false, 'true', prodReportClient);
+const prodRooms = await prodReportApi.getReportRooms('tenant-1');
+assert.equal(contractPagesFetched, 2);
+assert.equal(prodRooms.length, 1);
+assert.equal(prodRooms[0].propertyName, 'Khu trọ đang thuê');
+assert.equal(prodRooms[0].reporterRole, 'PRIMARY_TENANT');
+
+const prodCreated = await prodReportApi.createReport({
+  roomId: 'r1',
+  category: 'Cấp thoát nước',
+  priority: 'MEDIUM',
+  title: '  Hỏng vòi nước  ',
+  description: 'Rò rỉ nước liên tục',
+  attachments: [new File(['img'], 'leak.png', { type: 'image/png' })],
+});
+assert.equal(prodCreated.id, 'ticket-001');
+assert.equal(postedForm.url, '/repair-tickets');
+assert.equal(postedForm.form.get('title'), 'Hỏng vòi nước');
+assert.match(String(postedForm.form.get('description')), /^Hạng mục: Cấp thoát nước/);
+
+const invalidReportApi = await loadReportApi(false, 'false', {
+  get: async () => ({ data: { data: { items: null, totalPages: -1 } } }),
+  postForm: async () => ({ data: { data: { id: '' } } }),
+});
+await assert.rejects(invalidReportApi.getReportRooms('tenant-1'));
+await assert.rejects(
+  invalidReportApi.createReport({
+    roomId: 'r1',
+    category: 'Điện',
+    priority: 'LOW',
+    title: 'Test lỗi server',
+    description: 'Mô tả sự cố hợp lệ',
+    attachments: [],
+  })
+);
 
 console.log('✅ Incidents API regression tests passed.');

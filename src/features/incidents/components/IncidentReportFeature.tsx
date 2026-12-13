@@ -12,9 +12,11 @@ import { IncidentReportForm } from './IncidentReportForm';
 import { IncidentReportSummary } from './IncidentReportSummary';
 
 export const IncidentReportFeature = () => {
-  const { user } = useAuth();
-  const isTenant = user?.role === 'tenant';
-  const { data: rooms, isPending, isFetching, refetch } = useIncidentReportRooms(isTenant ? user.id : '');
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const isTenant = Boolean(user?.id && user.role === 'tenant');
+  const { data: rooms, isLoading, isFetching, refetch } = useIncidentReportRooms(
+    isTenant && user ? user.id : ''
+  );
   const [selectedRoomId, setSelectedRoomId] = useState('');
   const room = rooms?.find(({ id }) => id === selectedRoomId) ?? rooms?.[0];
 
@@ -44,14 +46,14 @@ export const IncidentReportFeature = () => {
         </div>
       </header>
 
-      {!isTenant ? (
-        <EmptyState title="Trang dành cho người thuê" description="Bạn cần dùng tài khoản người thuê đang cư trú để báo sự cố." />
-      ) : isPending ? (
+      {isAuthLoading || (isTenant && isLoading) ? (
         <div role="status" className="grid items-start gap-6 lg:grid-cols-[minmax(0,2.08fr)_minmax(0,1fr)]">
           <span className="sr-only">Đang tải phòng thuê…</span>
           <div aria-hidden="true" className="h-120 animate-pulse rounded-lg border border-border-subtle bg-surface-card" />
           <div aria-hidden="true" className="hidden h-80 animate-pulse rounded-lg border border-border-subtle bg-surface-card lg:block" />
         </div>
+      ) : !isTenant || !user ? (
+        <EmptyState title="Trang dành cho người thuê" description="Bạn cần dùng tài khoản người thuê đang cư trú để báo sự cố." />
       ) : !rooms ? (
         <div role="alert" className="space-y-3 rounded-lg border border-danger-border bg-danger-soft p-5">
           <p className="font-semibold">Không thể tải thông tin phòng thuê</p>
@@ -65,7 +67,14 @@ export const IncidentReportFeature = () => {
           icon={<DoorClosed className="size-6" aria-hidden="true" />}
           title="Chưa có phòng đang thuê"
           description="Bạn có thể báo sự cố cho phòng có hợp đồng đang hiệu lực mà bạn đang cư trú."
-          actionElement={<Link to={ROUTES.CONTRACTS} className="font-semibold text-brand-500 hover:underline">Xem hợp đồng của tôi</Link>}
+          actionElement={
+            <Link
+              to={ROUTES.CONTRACTS}
+              className="rounded-xs font-semibold text-brand-500 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500"
+            >
+              Xem hợp đồng của tôi
+            </Link>
+          }
         />
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2.08fr)_minmax(0,1fr)] lg:gap-8">

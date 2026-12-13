@@ -24,7 +24,7 @@ export interface IncidentReportContract {
   room?: {
     id: string;
     roomCode: string;
-    property: { name: string; address?: string };
+    property?: { name?: string; address?: string };
   };
   landlord?: { fullName: string };
 }
@@ -49,7 +49,7 @@ export interface CreateIncidentReportPayload extends IncidentReportDraft {
 export interface CreatedIncidentReport {
   id: string;
   title: string;
-  status: 'OPEN';
+  status?: string;
 }
 
 export type IncidentReportErrors = Partial<Record<'category' | 'title' | 'description' | 'attachments', string>>;

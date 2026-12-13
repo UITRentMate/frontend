@@ -16,6 +16,15 @@ export function formatIncidentReportDescription(category: string, description: s
   return `Hạng mục: ${category}\r\n\r\n${detail}`;
 }
 
+export function getIncidentReportDescriptionLength(category: string, description: string): number {
+  return formatIncidentReportDescription(category, description).length;
+}
+
+export function getMaxIncidentReportDescriptionInputLength(category: string): number {
+  const prefixLength = `Hạng mục: ${category}\r\n\r\n`.length;
+  return Math.max(INCIDENT_REPORT_DESCRIPTION_MIN, INCIDENT_REPORT_DESCRIPTION_MAX - prefixLength);
+}
+
 export function validateIncidentReportImages(files: readonly File[]): string | undefined {
   if (files.length === 0) return 'Vui lòng đính kèm ít nhất 1 ảnh hiện trường.';
   if (files.length > INCIDENT_REPORT_MAX_IMAGES) return 'Bạn chỉ có thể đính kèm tối đa 5 ảnh.';

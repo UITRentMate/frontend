@@ -14,7 +14,12 @@ import {
   INCIDENT_REPORT_TITLE_MAX,
   INITIAL_INCIDENT_REPORT,
 } from '../incidentReportConstants';
-import { validateIncidentReport, validateIncidentReportImages } from '../utils/incidentReportValidation';
+import {
+  getIncidentReportDescriptionLength,
+  getMaxIncidentReportDescriptionInputLength,
+  validateIncidentReport,
+  validateIncidentReportImages,
+} from '../utils/incidentReportValidation';
 import { IncidentEvidenceField } from './IncidentEvidenceField';
 import type { IncidentReportDraft, IncidentReportErrors, IncidentReportFormProps } from '../types';
 
@@ -82,6 +87,13 @@ export const IncidentReportForm = ({ rooms, room, userId, onRoomChange }: Incide
   }
 
   const submitError = error?.message || 'Không thể gửi báo cáo. Vui lòng thử lại.';
+  const maxDescriptionInputLength = getMaxIncidentReportDescriptionInputLength(
+    draft.category || INCIDENT_REPORT_CATEGORIES[0].value
+  );
+  const formattedDescriptionLength = getIncidentReportDescriptionLength(
+    draft.category || INCIDENT_REPORT_CATEGORIES[0].value,
+    draft.description
+  );
 
   return (
     <form noValidate onSubmit={handleSubmit} aria-label="Biểu mẫu báo sự cố" className="min-w-0 rounded-lg border border-border-subtle bg-surface-card p-5 sm:p-7 lg:p-8">
@@ -126,7 +138,7 @@ export const IncidentReportForm = ({ rooms, room, userId, onRoomChange }: Incide
                 value={draft.category}
                 required
                 onChange={(event) => updateField('category', event.target.value)}
-                aria-invalid={Boolean(errors.category)}
+                aria-invalid={errors.category ? true : undefined}
                 aria-describedby={errors.category ? 'incident-category-error' : undefined}
                 className={`${fieldControl} appearance-none pr-9`}
               >
@@ -182,18 +194,23 @@ export const IncidentReportForm = ({ rooms, room, userId, onRoomChange }: Incide
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="incident-description" className={labelStyle}>
-            Mô tả chi tiết <span className="text-danger" aria-hidden="true">*</span>
-          </label>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <label htmlFor="incident-description" className={labelStyle}>
+              Mô tả chi tiết <span className="text-danger" aria-hidden="true">*</span>
+            </label>
+            <span id="incident-description-counter" className="text-xs text-text-muted">
+              {formattedDescriptionLength}/{INCIDENT_REPORT_DESCRIPTION_MAX} ký tự
+            </span>
+          </div>
           <textarea
             id="incident-description"
             required
             rows={4}
             value={draft.description}
-            maxLength={INCIDENT_REPORT_DESCRIPTION_MAX}
+            maxLength={maxDescriptionInputLength}
             onChange={(event) => updateField('description', event.target.value)}
-            aria-invalid={Boolean(errors.description)}
-            aria-describedby={errors.description ? 'incident-description-error' : undefined}
+            aria-invalid={errors.description ? true : undefined}
+            aria-describedby={`incident-description-counter${errors.description ? ' incident-description-error' : ''}`}
             placeholder="Mô tả vị trí, thời điểm phát hiện và ảnh hưởng của sự cố."
             className={`${fieldControl} block resize-y py-2.5 placeholder:text-text-muted`}
           />
