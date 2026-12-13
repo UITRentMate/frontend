@@ -8,6 +8,9 @@ import type {
 
 export { MESSAGES_PAGE_SIZE };
 
+export const MESSAGE_TEXT_MAX_LENGTH = 2000;
+export const MESSAGE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+
 export const MESSAGE_CATEGORY_TABS: readonly MessageCategoryTabOption[] = [
   { value: 'ALL', label: 'Tất cả' },
   { value: 'ROOM_RENTAL', label: 'Phòng trọ' },

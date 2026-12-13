@@ -21,17 +21,44 @@ import type {
   RoommateMyProfile,
 } from '../types';
 
-const mockFlag = import.meta.env.VITE_ROOMMATES_MOCK;
-const useMock = mockFlag === 'true' || (import.meta.env.DEV && mockFlag !== 'false');
+const useMock = import.meta.env.DEV && import.meta.env.VITE_ROOMMATES_MOCK === 'true';
 
 const mockSentConnections = new Map<string, Set<string>>();
 const mockGroupInvitations = new Map<string, Set<string>>();
 const mockProfiles = new Map<string, RoommateMyProfile>();
 
-const DETAIL_UNAVAILABLE: ApiError = {
-  statusCode: 503,
-  message: 'Trang chi tiết hồ sơ hiện chỉ có dữ liệu demo.',
-};
+function createRoommateApiError(statusCode: number, message: string): ApiError & Error {
+  return Object.assign(new Error(message), { statusCode, name: 'ApiError' });
+}
+
+function unwrapPayload<Data>(body: Data | ApiResponse<Data> | null | undefined): unknown {
+  if (!body || typeof body !== 'object') return undefined;
+  return 'data' in body ? body.data : body;
+}
+
+function normalizeConnectionResponse(raw: unknown): RoommateConnectionResponse {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Không nhận được phản hồi hợp lệ khi gửi lời mời kết nối.');
+  }
+  const record = raw as Record<string, unknown>;
+  if (typeof record.candidateId !== 'string' || !record.candidateId.trim() || typeof record.connectionSent !== 'boolean') {
+    throw new Error('Phản hồi gửi lời mời kết nối không hợp lệ.');
+  }
+  return {
+    candidateId: record.candidateId.trim(),
+    connectionSent: record.connectionSent,
+    sentAt: typeof record.sentAt === 'string' && record.sentAt ? record.sentAt : new Date().toISOString(),
+  };
+}
+
+/**
+ * Resets in-memory mock state for roommate profiles, sent connections, and group invitations (test helper).
+ */
+export function resetRoommatesMock(): void {
+  mockSentConnections.clear();
+  mockGroupInvitations.clear();
+  mockProfiles.clear();
+}
 
 function sanitizeCandidateId(rawId: string): string {
   if (typeof rawId !== 'string') return '';
@@ -68,12 +95,15 @@ export const roommatesApi = {
   /** Fetches paginated roommate candidates matching the applied filters and sort option. */
   async getRoommates(
     params: RoommateListQueryParams = {},
-    userId = 'anonymous'
+    userId = 'anonymous',
+    signal?: AbortSignal
   ): Promise<RoommateListResponse> {
     const normalized = normalizeRoommateQueryParams(params);
 
     if (useMock) {
+      signal?.throwIfAborted();
       await new Promise((resolve) => setTimeout(resolve, 200));
+      signal?.throwIfAborted();
       const response = filterAndSortRoommates(
         MOCK_ROOMMATE_CANDIDATES,
         mockProfiles.get(userId) ?? MOCK_ROOMMATE_MY_PROFILE,
@@ -101,17 +131,25 @@ export const roommatesApi = {
       queryParams.lifestyles = normalized.lifestyles.join(',');
     }
 
-    const response = await apiClient.get<ApiResponse<RoommateListResponse>>(
+    const response = await apiClient.get<RoommateListResponse | ApiResponse<RoommateListResponse>>(
       ENDPOINTS.ROOMMATES.LIST,
-      { params: queryParams }
+      { params: queryParams, signal }
     );
-    return normalizeRoommateListResponse(response.data?.data);
+    return normalizeRoommateListResponse(unwrapPayload(response.data));
   },
 
-  async getRoommateDetail(candidateId: string, userId: string): Promise<RoommateDetail | null> {
-    if (!useMock) throw DETAIL_UNAVAILABLE;
+  async getRoommateDetail(
+    candidateId: string,
+    userId = 'anonymous',
+    signal?: AbortSignal
+  ): Promise<RoommateDetail | null> {
+    if (!useMock) {
+      throw createRoommateApiError(503, 'Trang chi tiết hồ sơ hiện chỉ có dữ liệu demo.');
+    }
 
+    signal?.throwIfAborted();
     await new Promise((resolve) => setTimeout(resolve, 300));
+    signal?.throwIfAborted();
     const candidate = MOCK_ROOMMATE_CANDIDATES.find((item) => item.id === candidateId);
     if (!candidate) return null;
 
@@ -126,17 +164,19 @@ export const roommatesApi = {
     });
   },
 
-  async inviteToRoommateGroup(candidateId: string, userId: string): Promise<void> {
-    if (!useMock) throw DETAIL_UNAVAILABLE;
+  async inviteToRoommateGroup(candidateId: string, userId = 'anonymous'): Promise<void> {
+    if (!useMock) {
+      throw createRoommateApiError(503, 'Trang chi tiết hồ sơ hiện chỉ có dữ liệu demo.');
+    }
 
     await new Promise((resolve) => setTimeout(resolve, 300));
     if (!MOCK_ROOMMATE_CANDIDATES.some((item) => item.id === candidateId)) {
-      throw { statusCode: 404, message: 'Không tìm thấy ứng viên.' } satisfies ApiError;
+      throw createRoommateApiError(404, 'Không tìm thấy ứng viên.');
     }
 
     const invitations = mockGroupInvitations.get(userId) ?? new Set<string>();
     if (invitations.has(candidateId)) {
-      throw { statusCode: 409, message: 'Bạn đã mời ứng viên này tham gia nhóm.' } satisfies ApiError;
+      throw createRoommateApiError(409, 'Bạn đã mời ứng viên này tham gia nhóm.');
     }
 
     invitations.add(candidateId);
@@ -147,21 +187,21 @@ export const roommatesApi = {
   async sendConnection(candidateId: string, userId = 'anonymous'): Promise<RoommateConnectionResponse> {
     const cleanId = sanitizeCandidateId(candidateId);
     if (!cleanId) {
-      throw { statusCode: 400, message: 'Mã ứng viên không hợp lệ.' };
+      throw createRoommateApiError(400, 'Mã ứng viên không hợp lệ.');
     }
 
     if (useMock) {
       await new Promise((resolve) => setTimeout(resolve, 250));
       const exists = MOCK_ROOMMATE_CANDIDATES.some((item) => item.id === cleanId);
       if (!exists) {
-        throw { statusCode: 404, message: 'Không tìm thấy ứng viên phù hợp.' };
+        throw createRoommateApiError(404, 'Không tìm thấy ứng viên phù hợp.');
       }
       const sentConnections = mockSentConnections.get(userId) ?? new Set<string>();
       if (sentConnections.has(cleanId)) {
-        throw {
-          statusCode: 409,
-          message: 'Bạn đã gửi lời mời kết nối đến ứng viên này trước đó.',
-        };
+        throw createRoommateApiError(
+          409,
+          'Bạn đã gửi lời mời kết nối đến ứng viên này trước đó.'
+        );
       }
       sentConnections.add(cleanId);
       mockSentConnections.set(userId, sentConnections);
@@ -172,13 +212,10 @@ export const roommatesApi = {
       };
     }
 
-    const response = await apiClient.post<ApiResponse<RoommateConnectionResponse>>(
+    const response = await apiClient.post<RoommateConnectionResponse | ApiResponse<RoommateConnectionResponse>>(
       ENDPOINTS.ROOMMATES.CONNECT(cleanId)
     );
-    if (!response.data?.data) {
-      throw new Error('Không nhận được phản hồi hợp lệ khi gửi lời mời kết nối.');
-    }
-    return response.data.data;
+    return normalizeConnectionResponse(unwrapPayload(response.data));
   },
 };
 

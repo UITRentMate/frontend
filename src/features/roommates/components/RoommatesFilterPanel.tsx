@@ -13,6 +13,7 @@ import {
 import { formatRoommateBudgetVnd } from '../utils/validation';
 import type {
   RoommateBudgetSliderProps,
+  RoommateFilterFieldsProps,
   RoommateGenderRadioGroupProps,
   RoommateLifestyleCheckboxesProps,
   RoommatesFilterPanelProps,
@@ -196,11 +197,6 @@ export const RoommatesFilterPanel: React.FC<RoommatesFilterPanelProps> = ({
     </Button>
   </aside>
 );
-
-type RoommateFilterFieldsProps = Omit<
-  RoommatesFilterPanelProps,
-  'hasCustomDraft' | 'onApplyFilters' | 'onResetFilters'
->;
 
 export const RoommateFilterFields: React.FC<RoommateFilterFieldsProps> = ({
   draftFilters,

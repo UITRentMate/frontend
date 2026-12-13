@@ -61,14 +61,15 @@ async function loadApi(dev, mockFlag, client) {
   };
 
   const factoryCode = code
+    .replace('export function resetRoommatesMock()', 'function resetRoommatesMock()')
     .replace('export const roommatesApi', 'const roommatesApi')
-    .replace('export default roommatesApi;', 'return roommatesApi;');
+    .replace('export default roommatesApi;', 'return { roommatesApi, resetRoommatesMock };');
 
   return new Function('dependencies', factoryCode)(dependencies);
 }
 
-// Explicit mock mode supports a production demo and scopes state by account.
-const mockApi = await loadApi(false, 'true', {
+// 1. Mock mode works ONLY when DEV && VITE_ROOMMATES_MOCK === 'true' and scopes state by account.
+const { roommatesApi: mockApi, resetRoommatesMock } = await loadApi(true, 'true', {
   get: async () => {
     throw new Error('Should not call network in mock mode');
   },
@@ -90,32 +91,19 @@ assert.equal(afterConnectList.items.find((c) => c.id === 'rm-01').connectionSent
 assert.equal((await mockApi.getRoommates({}, 'tenant-b')).items[0].connectionSent, false);
 assert.equal((await mockApi.sendConnection('rm-01', 'tenant-b')).connectionSent, true);
 
-// Duplicate connection rejected with 409, invalid ID with 400, missing candidate with 404
+// Duplicate connection rejected with Error(409), invalid ID with Error(400), missing candidate with Error(404)
 await assert.rejects(
   mockApi.sendConnection('rm-01', 'tenant-a'),
-  (err) => err?.statusCode === 409
+  (err) => err instanceof Error && err.statusCode === 409
 );
 await assert.rejects(
   mockApi.sendConnection('..'),
-  (err) => err?.statusCode === 400
+  (err) => err instanceof Error && err.statusCode === 400
 );
 await assert.rejects(
   mockApi.sendConnection('rm-999'),
-  (err) => err?.statusCode === 404
+  (err) => err instanceof Error && err.statusCode === 404
 );
-
-const newFilters = { ...initialList.myProfile.defaultFilters, area: 'QUAN_5', lifestyles: [] };
-mockApi.saveMockProfile('tenant-a', newFilters, false);
-const disabledProfile = await mockApi.getRoommates(newFilters, 'tenant-a');
-assert.equal(disabledProfile.myProfile.isMatchingEnabled, false);
-assert.equal(disabledProfile.total, 0);
-assert.deepEqual(disabledProfile.myProfile.defaultFilters, newFilters);
-assert.equal((await mockApi.getRoommates({}, 'tenant-b')).myProfile.isMatchingEnabled, true);
-
-mockApi.saveMockProfile('tenant-a', newFilters, true);
-const updatedList = await mockApi.getRoommates(newFilters, 'tenant-a');
-assert.equal(updatedList.myProfile.hasProfile, true);
-assert.deepEqual(updatedList.items.map((candidate) => candidate.id), ['rm-02']);
 
 const detail = await mockApi.getRoommateDetail('rm-09', 'tenant-a');
 assert.equal(detail.candidate.code, 'RM-09');
@@ -130,12 +118,60 @@ assert.equal((await mockApi.getRoommateDetail('rm-01', 'tenant-a')).candidate.co
 await mockApi.inviteToRoommateGroup('rm-09', 'tenant-a');
 assert.equal((await mockApi.getRoommateDetail('rm-09', 'tenant-a')).groupInvitationSent, true);
 assert.equal((await mockApi.getRoommateDetail('rm-09', 'tenant-b')).groupInvitationSent, false);
-await assert.rejects(mockApi.inviteToRoommateGroup('rm-09', 'tenant-a'), (err) => err?.statusCode === 409);
-await assert.rejects(mockApi.inviteToRoommateGroup('missing', 'tenant-a'), (err) => err?.statusCode === 404);
+await assert.rejects(
+  mockApi.inviteToRoommateGroup('rm-09', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 409
+);
+await assert.rejects(
+  mockApi.inviteToRoommateGroup('missing', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 404
+);
 
-// Production defaults to the real API.
+// resetRoommatesMock restores clean state across connections, invitations, and profiles
+resetRoommatesMock();
+assert.equal((await mockApi.getRoommates({}, 'tenant-a')).items[0].connectionSent, false);
+assert.equal((await mockApi.getRoommateDetail('rm-09', 'tenant-a')).groupInvitationSent, false);
+
+const newFilters = { ...initialList.myProfile.defaultFilters, area: 'QUAN_5', lifestyles: [] };
+mockApi.saveMockProfile('tenant-a', newFilters, false);
+const disabledProfile = await mockApi.getRoommates(newFilters, 'tenant-a');
+assert.equal(disabledProfile.myProfile.isMatchingEnabled, false);
+assert.equal(disabledProfile.total, 0);
+assert.deepEqual(disabledProfile.myProfile.defaultFilters, newFilters);
+assert.equal((await mockApi.getRoommates({}, 'tenant-b')).myProfile.isMatchingEnabled, true);
+
+mockApi.saveMockProfile('tenant-a', newFilters, true);
+const updatedList = await mockApi.getRoommates(newFilters, 'tenant-a');
+assert.equal(updatedList.myProfile.hasProfile, true);
+assert.deepEqual(updatedList.items.map((candidate) => candidate.id), ['rm-02']);
+
+// 2. Production builds ALWAYS call the real API even if VITE_ROOMMATES_MOCK === 'true',
+// and DEV without explicit VITE_ROOMMATES_MOCK === 'true' also calls the real API.
+for (const [devFlag, mockFlag] of [[false, 'true'], [false, undefined], [true, undefined]]) {
+  let calledUrl = '';
+  const { roommatesApi: netApi } = await loadApi(devFlag, mockFlag, {
+    get: async (url) => {
+      calledUrl = url;
+      return {
+        data: {
+          data: validationModule.filterAndSortRoommates(
+            fixturesModule.MOCK_ROOMMATE_CANDIDATES,
+            fixturesModule.MOCK_ROOMMATE_MY_PROFILE,
+            {}
+          ),
+        },
+      };
+    },
+    post: async () => ({ data: {} }),
+  });
+  await netApi.getRoommates({});
+  assert.equal(calledUrl, '/roommates');
+}
+
+// 3. Real API forwards params + AbortSignal and validates both list & connection payloads
 let capturedUrl = '';
 let capturedParams = null;
+let capturedSignal = null;
 let postUrl = '';
 const prodSample = validationModule.filterAndSortRoommates(
   fixturesModule.MOCK_ROOMMATE_CANDIDATES,
@@ -143,10 +179,11 @@ const prodSample = validationModule.filterAndSortRoommates(
   {}
 );
 
-const prodApi = await loadApi(false, undefined, {
+const { roommatesApi: prodApi } = await loadApi(false, undefined, {
   get: async (url, cfg) => {
     capturedUrl = url;
     capturedParams = cfg?.params ?? null;
+    capturedSignal = cfg?.signal ?? null;
     return { data: { data: prodSample } };
   },
   post: async (url) => {
@@ -159,6 +196,7 @@ const prodApi = await loadApi(false, undefined, {
   },
 });
 
+const ac = new AbortController();
 const prodRes = await prodApi.getRoommates({
   page: 1,
   limit: 10,
@@ -168,23 +206,38 @@ const prodRes = await prodApi.getRoommates({
   lifestyles: ['NO_SMOKING', 'SLEEP_BEFORE_23_30'],
   sort: 'MATCH_DESC',
   scenario: 'NO_PROFILE',
-});
+}, 'u-1', ac.signal);
 assert.equal(capturedUrl, '/roommates');
 assert.equal(capturedParams.lifestyles, 'NO_SMOKING,SLEEP_BEFORE_23_30');
 assert.equal(capturedParams.scenario, undefined);
+assert.equal(capturedSignal, ac.signal);
 assert.equal(prodRes.items.length, 2);
-await assert.rejects(prodApi.getRoommateDetail('rm-09', 'tenant-a'), (err) => err?.statusCode === 503);
+await assert.rejects(
+  prodApi.getRoommateDetail('rm-09', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 503
+);
+await assert.rejects(
+  prodApi.inviteToRoommateGroup('rm-09', 'tenant-a'),
+  (err) => err instanceof Error && err.statusCode === 503
+);
 
 await prodApi.sendConnection(' rm-02 ');
 assert.equal(postUrl, '/roommates/rm-02/connections');
 
-// 3. Reject malformed API responses
+// 4. Reject malformed API responses for both list and sendConnection
 for (const malformed of [{}, { data: null }, { data: {} }, { data: { items: null } }]) {
-  const badApi = await loadApi(false, 'false', {
+  const { roommatesApi: badApi } = await loadApi(false, 'false', {
     get: async () => ({ data: malformed }),
-    post: async () => ({ data: null }),
+    post: async () => ({ data: malformed }),
   });
   await assert.rejects(badApi.getRoommates());
+  await assert.rejects(badApi.sendConnection('rm-01'));
 }
+
+const { roommatesApi: badConnApi } = await loadApi(false, 'false', {
+  get: async () => ({ data: {} }),
+  post: async () => ({ data: { data: { candidateId: '', connectionSent: 'true' } } }),
+});
+await assert.rejects(badConnApi.sendConnection('rm-01'));
 
 console.log('[PASS] Roommates API regression tests passed.');
