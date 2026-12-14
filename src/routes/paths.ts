@@ -29,6 +29,7 @@ export const ROUTES = {
   ADMIN_DASHBOARD: '/admin/dashboard',
   LANDLORD_DASHBOARD: '/landlord/dashboard',
   LANDLORD_PROPERTIES: '/landlord/properties',
+  LANDLORD_APPOINTMENTS: '/landlord/appointments',
   NOT_FOUND: '*',
   CONTRACT_CONFIRMATION: '/contract-confirmation',
   CONTRACT_CONFIRMATION_BY_ID: '/contracts/:id/confirm',

@@ -5,6 +5,8 @@ import * as icons from '@/assets/owner-dashboard';
 import { ROUTES } from '@/routes/paths';
 
 import { useAuth } from '@/hooks/useAuth';
+import { useLandlordAppointmentsOverview } from '@/features/landlord-appointments/hooks/useLandlordAppointmentsOverview';
+import { countOpenLandlordFunnelItems } from '@/features/landlord-appointments/utils/helpers';
 
 import { dashboardSections } from '../constants';
 import { useOwnerDashboard } from '../hooks/useOwnerDashboard';
@@ -14,7 +16,7 @@ import { DashboardDialogShell } from './DashboardDialogs';
 const navigationGroups = [
   { label: 'Bất động sản', links: [{ label: 'Khu trọ & Phòng trọ', icon: icons.properties, to: ROUTES.LANDLORD_PROPERTIES }] },
   { label: 'Khách thuê & Hợp đồng', links: [
-    { label: 'Lịch hẹn & Yêu cầu', icon: icons.appointments, to: `${ROUTES.LANDLORD_DASHBOARD}?action=appointments`, badge: true },
+    { label: 'Lịch hẹn & Yêu cầu', icon: icons.appointments, to: ROUTES.LANDLORD_APPOINTMENTS, badge: true },
     { label: 'Hợp đồng thuê', icon: icons.contracts },
     { label: 'Cư dân & Tạm trú', icon: icons.residents },
   ] },
@@ -28,8 +30,11 @@ const navigationGroups = [
 export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
   const { user, logout } = useAuth();
   const { data } = useOwnerDashboard();
+  const { query: appointmentsQuery } = useLandlordAppointmentsOverview();
   const [unavailableModule, setUnavailableModule] = useState('');
-  const appointmentCount = data?.summary.appointments.length ?? 0;
+  const appointmentCount = appointmentsQuery.data
+    ? countOpenLandlordFunnelItems(appointmentsQuery.data)
+    : (data?.summary.appointments.length ?? 0);
 
   return (
     <>
@@ -40,11 +45,19 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
         {navigationGroups.map((group) => (
           <div key={group.label} className="owner-nav-group"><h2>{group.label}</h2>
             {group.links.map((item) => item.to ? (
-              <Link key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
-                <img src={item.icon} alt="" /><span>{item.label}</span>
-                {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
-                {'alert' in item && <i className="owner-status-dot bg-danger" />}
-              </Link>
+              !item.to.includes('?') ? (
+                <NavLink key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
+                  <img src={item.icon} alt="" /><span>{item.label}</span>
+                  {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
+                  {'alert' in item && <i className="owner-status-dot bg-danger" />}
+                </NavLink>
+              ) : (
+                <Link key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
+                  <img src={item.icon} alt="" /><span>{item.label}</span>
+                  {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
+                  {'alert' in item && <i className="owner-status-dot bg-danger" />}
+                </Link>
+              )
             ) : <button key={item.label} type="button" className="owner-nav-link" onClick={() => setUnavailableModule(item.label)}><img src={item.icon} alt="" /><span>{item.label}</span></button>)}
           </div>
         ))}
@@ -62,10 +75,15 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
 export function OwnerTopbar({ onMenuToggle }: OwnerChromeProps) {
   const { user } = useAuth();
   const { data } = useOwnerDashboard();
+  const { query: appointmentsQuery } = useLandlordAppointmentsOverview();
   const [search, setSearch] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
   const receiptCount = data?.summary.receipts.length ?? 0;
-  const appointments = data?.summary.appointments.filter((item) => item.status !== 'completed') ?? [];
+  const activeAppointmentsCount = appointmentsQuery.data
+    ? appointmentsQuery.data.appointments.filter(
+        (item) => item.status === 'pending' || item.status === 'confirmed',
+      ).length
+    : (data?.summary.appointments.filter((item) => item.status !== 'completed').length ?? 0);
   const matchingRooms = search.trim() ? data?.summary.property.rooms.filter((room) => `${room.code} ${room.detail}`.toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi'))) ?? [] : [];
 
   useEffect(() => {
@@ -80,7 +98,7 @@ export function OwnerTopbar({ onMenuToggle }: OwnerChromeProps) {
   return (
     <header className="owner-topbar">
       <button type="button" onClick={onMenuToggle} className="owner-mobile-toggle" aria-label="Mở điều hướng"><span aria-hidden="true">☰</span></button>
-      <div className="owner-greeting"><strong>Xin chào, {user?.name ?? 'Chủ trọ'}! 👋</strong><p>Hôm nay có {receiptCount} lượt thu tiền và {appointments.length} lịch hẹn mới</p></div>
+      <div className="owner-greeting"><strong>Xin chào, {user?.name ?? 'Chủ trọ'}! 👋</strong><p>Hôm nay có {receiptCount} lượt thu tiền và {activeAppointmentsCount} lịch hẹn mới</p></div>
       <details className="owner-property-menu"><summary className="owner-topbar-action"><img src={icons.propertiesFilter} alt="" /><span>Tất cả khu trọ</span><img src={icons.chevronDown} alt="" /></summary><div className="owner-dropdown"><p>Cơ sở đang xem: {data?.summary.property.name ?? 'Đang tải…'}</p><Link to={ROUTES.LANDLORD_PROPERTIES}>Quản lý khu trọ &amp; phòng</Link></div></details>
       <div className="owner-search">
         <img src={icons.search} alt="" /><input ref={searchRef} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm phòng, cư dân, hợp đồng…" aria-label="Tìm phòng hoặc cư dân trong cơ sở" /><kbd>Ctrl K</kbd>
