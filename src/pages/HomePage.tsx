@@ -1,0 +1,134 @@
+import { useRef, useState } from 'react';
+import { Dialog } from '../components/ui/Dialog';
+import { Icon } from '../components/ui/Icon';
+import { SafeImage } from '../components/ui/SafeImage';
+import { EmptyState, ErrorState, LoadingState } from '../components/ui/States';
+import { getAvailableRooms, getBuildings } from '../features/rooms/api/roomsApi';
+import { BuildingCard } from '../features/rooms/components/BuildingCard';
+import { RoomGrid } from '../features/rooms/components/RoomGrid';
+import { SearchBar } from '../features/rooms/components/SearchBar';
+import { EMPTY_FILTERS, LISTING_DESCRIPTION, POPULAR_REGIONS, REGIONS } from '../features/rooms/filters';
+import { useAsync } from '../hooks/useAsync';
+import type { Building, RoomFilters } from '../types/room';
+
+const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#14229c]';
+const textAction = 'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline';
+const field = 'min-h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm text-ink';
+
+type View = { type: 'building'; building: Building } | { type: 'roommate' };
+
+export default function HomePage() {
+  const [filters, setFilters] = useState<RoomFilters>(EMPTY_FILTERS);
+  const [view, setView] = useState<View | null>(null);
+  const [roommateRegion, setRoommateRegion] = useState('');
+  const results = useRef<HTMLElement>(null);
+  const rooms = useAsync(() => getAvailableRooms(filters), [filters]);
+  const buildings = useAsync(getBuildings, []);
+  const isFiltered = Object.values(filters).some(Boolean);
+
+  const apply = (next: RoomFilters) => {
+    setFilters(next);
+    results.current?.scrollIntoView({ block: 'start' });
+  };
+
+  return (
+    <>
+      <section aria-labelledby="hero-title" className="bg-ink text-white">
+        <div className="shell flex flex-col items-center py-16 text-center lg:pt-[126px] lg:pb-20">
+          <h1 id="hero-title" className="max-w-3xl text-[clamp(2rem,5vw,3rem)] leading-none font-bold tracking-[-1.2px]">
+            Tìm phòng trọ minh bạch, an tâm <span className="lg:block">sinh sống</span>
+          </h1>
+          <p className="mt-4 max-w-[672px] text-lg leading-7 text-white/90">Khám phá phòng trọ và khu trọ xác thực tại TP.HCM &amp; Hà Nội dành cho sinh viên và người đi làm.</p>
+          <SearchBar filters={filters} onApply={apply} />
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 text-sm font-medium">
+            <span className="text-white/70">Khu vực phổ biến:</span>
+            {POPULAR_REGIONS.map((d) => {
+              const active = filters.district === d;
+              return (
+                <button key={d} type="button" aria-pressed={active} className="inline-flex min-h-11 items-center rounded-full" onClick={() => apply({ ...EMPTY_FILTERS, district: active ? '' : d })}>
+                  <span className={`rounded-full border border-white/20 px-[13px] py-[5px] ${active ? 'bg-white text-ink' : 'bg-white/10 hover:bg-white/20'}`}>{d}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <div className="shell flex flex-col gap-12 py-12 lg:gap-16 lg:py-16">
+        <section id="phong-tro" ref={results} aria-labelledby="rooms-title" className="scroll-mt-40 lg:scroll-mt-24">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4">
+            <div>
+              <h2 id="rooms-title" className="section-title">Phòng trọ đang còn trống</h2>
+              <p className="mt-1 text-muted">{LISTING_DESCRIPTION}</p>
+            </div>
+            <button type="button" onClick={() => apply(EMPTY_FILTERS)} className={`${textAction} -mb-1`}>Xem tất cả phòng đang trống <Icon file="3f9e9.svg" /></button>
+          </div>
+          {isFiltered && rooms.state.status === 'success' && (
+            <p role="status" className="mb-4 rounded-xl border border-line-strong bg-chip px-4 py-3 text-sm text-muted">
+              Tìm thấy <strong className="text-brand">{rooms.state.data.length} phòng</strong>
+              {filters.district && ` tại ${filters.district}`}{filters.keyword && ` cho “${filters.keyword}”`}.
+            </p>
+          )}
+          {rooms.state.status === 'loading' && <LoadingState label="Đang tìm phòng…" />}
+          {rooms.state.status === 'error' && <ErrorState message="Không tải được danh sách phòng." onAction={rooms.retry} />}
+          {rooms.state.status === 'success' &&
+            (rooms.state.data.length === 0 ? (
+              <EmptyState title="Chưa tìm thấy phòng phù hợp." message="Thử mở rộng khu vực, mức giá hoặc bỏ bớt tiện nghi." actionLabel="Xóa bộ lọc" onAction={() => apply(EMPTY_FILTERS)} />
+            ) : (
+              <RoomGrid rooms={rooms.state.data} />
+            ))}
+        </section>
+
+        <section id="khu-tro" aria-labelledby="buildings-title" className="scroll-mt-40 lg:scroll-mt-24">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-chip px-3 py-1 text-xs font-bold tracking-[.6px] text-brand"><Icon file="aeb86.svg" />TỔ HỢP TÒA NHÀ CHO THUÊ</span>
+          <h2 id="buildings-title" className="section-title mt-2">Khám phá khu trọ</h2>
+          <p className="mt-1 mb-6 text-muted">Xem tổng quan toàn bộ tòa nhà, địa chỉ chính xác và số lượng phòng còn trống trong từng khu.</p>
+          {buildings.state.status === 'loading' && <LoadingState />}
+          {buildings.state.status === 'error' && <ErrorState message="Không tải được danh sách khu trọ." onAction={buildings.retry} />}
+          {buildings.state.status === 'success' && (
+            <div className="listing-grid">{buildings.state.data.map((b) => <BuildingCard key={b.id} building={b} onOpen={() => setView({ type: 'building', building: b })} />)}</div>
+          )}
+        </section>
+
+        <section id="o-ghep" aria-labelledby="roommate-title" className="flex scroll-mt-40 flex-wrap items-center justify-between gap-6 rounded-2xl border border-line-strong bg-tint p-6 shadow-xs lg:scroll-mt-24 lg:p-[41px]">
+          <div className="flex items-center gap-4 sm:gap-6">
+            <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line-strong bg-white shadow-xs"><Icon file="2aa6e.svg" /></span>
+            <div>
+              <h2 id="roommate-title" className="text-2xl leading-8 font-bold">Tìm người ở ghép phù hợp</h2>
+              <p className="mt-1.5 max-w-[315px] text-muted">Kết nối với bạn cùng phòng có cùng lối sống, ngân sách và khu vực mong muốn. Tiết kiệm chi phí, an tâm sinh hoạt.</p>
+            </div>
+          </div>
+          <button type="button" className={primary} onClick={() => setView({ type: 'roommate' })}>Khám phá người ở ghép <Icon file="c7a44.svg" /></button>
+        </section>
+      </div>
+
+      {view?.type === 'building' && (
+        <Dialog title={view.building.name} onClose={() => setView(null)}>
+          <div className="space-y-4">
+            <div className="aspect-[1.619] overflow-hidden rounded-xl"><SafeImage src={view.building.image} alt={view.building.name} className="size-full object-cover" /></div>
+            <p className="flex items-start gap-2 text-sm leading-6 text-muted"><Icon file="3f1e7.svg" className="mt-1" />{view.building.address}</p>
+            <p className="font-semibold text-brand">{view.building.availableRooms} phòng còn trống theo dữ liệu minh họa</p>
+            <p className="text-sm text-muted">Bản xem trước chưa có danh sách riêng cho từng tòa nhà. Bạn có thể xem các phòng minh họa trong cùng khu vực.</p>
+            <button type="button" className={primary} onClick={() => { const d = view.building.district; setView(null); apply({ ...EMPTY_FILTERS, district: d }); }}>
+              Xem phòng trong khu vực <Icon file="c7a44.svg" />
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {view?.type === 'roommate' && (
+        <Dialog title="Tìm người ở ghép phù hợp" onClose={() => setView(null)}>
+          <div className="space-y-4">
+            <p className="text-sm leading-6 text-muted">Bản xem trước chưa kết nối hồ sơ người ở ghép. Chọn khu vực để xem phòng có thể cân nhắc khi tìm bạn cùng phòng.</p>
+            <label className="grid gap-1 text-sm font-semibold">Khu vực mong muốn
+              <select className={field} value={roommateRegion} onChange={(e) => setRoommateRegion(e.target.value)}>
+                <option value="">Tất cả khu vực</option>
+                {REGIONS.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </label>
+            <button type="button" className={primary} onClick={() => { setView(null); apply({ ...EMPTY_FILTERS, district: roommateRegion }); }}>Xem phòng phù hợp <Icon file="c7a44.svg" /></button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
