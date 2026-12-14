@@ -12,14 +12,14 @@ export const APPOINTMENT_STATUS_OPTIONS: ReadonlyArray<{
   { key: 'cancelled', label: 'Đã hủy / Từ chối' },
 ];
 
-export const WEEKLY_DAY_COLUMNS: ReadonlyArray<{ dayIndex: number; label: string; dateLabel: string }> = [
-  { dayIndex: 0, label: 'Thứ 2', dateLabel: '26/10' },
-  { dayIndex: 1, label: 'Thứ 3', dateLabel: '27/10' },
-  { dayIndex: 2, label: 'Thứ 4', dateLabel: '28/10' },
-  { dayIndex: 3, label: 'Thứ 5', dateLabel: '29/10' },
-  { dayIndex: 4, label: 'Thứ 6', dateLabel: '30/10' },
-  { dayIndex: 5, label: 'Thứ 7', dateLabel: '31/10' },
-  { dayIndex: 6, label: 'Chủ nhật', dateLabel: '01/11' },
+export const WEEKDAY_LABELS: ReadonlyArray<{ dayIndex: number; label: string }> = [
+  { dayIndex: 0, label: 'Thứ 2' },
+  { dayIndex: 1, label: 'Thứ 3' },
+  { dayIndex: 2, label: 'Thứ 4' },
+  { dayIndex: 3, label: 'Thứ 5' },
+  { dayIndex: 4, label: 'Thứ 6' },
+  { dayIndex: 5, label: 'Thứ 7' },
+  { dayIndex: 6, label: 'Chủ nhật' },
 ];
 
 export const APPOINTMENT_MESSAGES = {

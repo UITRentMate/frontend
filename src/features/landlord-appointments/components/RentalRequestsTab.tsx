@@ -9,7 +9,8 @@ export function RentalRequestsTab({
   requests,
   depositHolds,
   showClosedHistory,
-  isPending,
+  pendingTargetId,
+  pendingAction,
   onApproveRequest,
   onOpenRejectRequest,
   onMessageApplicant,
@@ -41,17 +42,21 @@ export function RentalRequestsTab({
 
         {requests.length > 0 ? (
           <div className="flex flex-col gap-4">
-            {requests.map((request) => (
-              <RentalRequestCard
-                key={request.id}
-                request={request}
-                isPending={isPending}
-                onApprove={onApproveRequest}
-                onOpenReject={onOpenRejectRequest}
-                onMessageApplicant={onMessageApplicant}
-                onOpenAttachments={onOpenAttachments}
-              />
-            ))}
+            {requests.map((request) => {
+              const isCardPending = pendingTargetId === request.id;
+              return (
+                <RentalRequestCard
+                  key={request.id}
+                  request={request}
+                  isPending={isCardPending}
+                  isApproving={isCardPending && pendingAction === 'approve-request'}
+                  onApprove={onApproveRequest}
+                  onOpenReject={onOpenRejectRequest}
+                  onMessageApplicant={onMessageApplicant}
+                  onOpenAttachments={onOpenAttachments}
+                />
+              );
+            })}
           </div>
         ) : (
           <EmptyState
@@ -76,17 +81,22 @@ export function RentalRequestsTab({
 
         {depositHolds.length > 0 ? (
           <div className="flex flex-col gap-4">
-            {depositHolds.map((hold) => (
-              <DepositHoldCard
-                key={hold.id}
-                hold={hold}
-                isPending={isPending}
-                onSendReminder={onSendDepositReminder}
-                onConfirmPayment={onConfirmDepositPayment}
-                onOpenCancelHold={onOpenCancelDeposit}
-                onActivateContract={onActivateContract}
-              />
-            ))}
+            {depositHolds.map((hold) => {
+              const isHoldPending = pendingTargetId === hold.id;
+              return (
+                <DepositHoldCard
+                  key={hold.id}
+                  hold={hold}
+                  isPending={isHoldPending}
+                  isActivating={isHoldPending && pendingAction === 'activate-contract'}
+                  isReminding={isHoldPending && pendingAction === 'send-deposit-reminder'}
+                  onSendReminder={onSendDepositReminder}
+                  onConfirmPayment={onConfirmDepositPayment}
+                  onOpenCancelHold={onOpenCancelDeposit}
+                  onActivateContract={onActivateContract}
+                />
+              );
+            })}
           </div>
         ) : (
           <EmptyState

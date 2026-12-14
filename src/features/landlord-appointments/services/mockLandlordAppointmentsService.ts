@@ -10,17 +10,19 @@ import type {
   RescheduleAppointmentInput,
 } from '../types';
 import {
+  formatDateDdMmYyyy,
   formatScheduledTimeLabel,
   formatTwelveHourTime,
   getInitials,
+  getTodayDateIso,
   resolveDayIndex,
   validateExternalAppointment,
   validateReason,
   validateRescheduleInput,
 } from '../utils/helpers';
-import { MOCK_LANDLORD_APPOINTMENTS } from './mockData';
+import { createMockLandlordAppointments } from './mockData';
 
-let store: LandlordAppointmentsOverview = structuredClone(MOCK_LANDLORD_APPOINTMENTS);
+let store: LandlordAppointmentsOverview = createMockLandlordAppointments();
 
 const ROOM_RENT_MAP: Record<string, { floorLabel: string; floorDetail: string; rent: number }> = {
   'P.102': { floorLabel: 'Tầng 1', floorDetail: 'Tầng 1 • Cửa sổ thoáng', rent: 3200000 },
@@ -33,11 +35,15 @@ const ROOM_RENT_MAP: Record<string, { floorLabel: string; floorDetail: string; r
 
 const delay = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 250));
 
+function getActiveTodayIso(): string {
+  return store.todayDateIso || getTodayDateIso();
+}
+
 function nowLogTimestamp(): string {
   const now = new Date();
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm} • 28/10/2026`;
+  return `${hh}:${mm} • ${formatDateDdMmYyyy(getActiveTodayIso())}`;
 }
 
 function appendLog(
@@ -64,8 +70,8 @@ function snapshot(message: string): ApiResponse<LandlordAppointmentsOverview> {
 }
 
 export const mockLandlordAppointmentsService = {
-  reset(): void {
-    store = structuredClone(MOCK_LANDLORD_APPOINTMENTS);
+  reset(todayIso?: string): void {
+    store = createMockLandlordAppointments(todayIso);
   },
 
   async getOverview(): Promise<ApiResponse<LandlordAppointmentsOverview>> {
@@ -241,7 +247,12 @@ export const mockLandlordAppointmentsService = {
 
     const roomMeta = ROOM_RENT_MAP[input.roomCode];
     const appointmentId = `apt-${crypto.randomUUID()}`;
-    const scheduledLabel = formatScheduledTimeLabel(input.scheduledDateIso, input.scheduledTime24);
+    const todayIso = getActiveTodayIso();
+    const scheduledLabel = formatScheduledTimeLabel(
+      input.scheduledDateIso,
+      input.scheduledTime24,
+      todayIso,
+    );
     const guestName = input.guestName.trim();
 
     store.appointments.unshift({
@@ -266,7 +277,7 @@ export const mockLandlordAppointmentsService = {
       status: 'confirmed',
     });
 
-    if (input.scheduledDateIso === '2026-10-28') {
+    if (input.scheduledDateIso === todayIso) {
       store.timeline.push({
         id: `tl-${crypto.randomUUID()}`,
         appointmentId,
@@ -349,7 +360,11 @@ export const mockLandlordAppointmentsService = {
       throw new MockHttpError('Không tìm thấy lịch hẹn xem phòng.', 404, 'Not Found');
     }
 
-    const newLabel = formatScheduledTimeLabel(scheduledDateIso, scheduledTime24);
+    const newLabel = formatScheduledTimeLabel(
+      scheduledDateIso,
+      scheduledTime24,
+      getActiveTodayIso(),
+    );
     apt.scheduledDateIso = scheduledDateIso;
     apt.scheduledTimeLabel = newLabel;
     apt.preferredTimeLabel = newLabel;

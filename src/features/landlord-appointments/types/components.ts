@@ -6,6 +6,7 @@ import type {
   CreateExternalAppointmentInput,
   DepositHoldItem,
   FunnelLogItem,
+  LandlordMutationAction,
   RejectModalTarget,
   RentalRequestItem,
   RescheduleModalTarget,
@@ -54,7 +55,8 @@ export interface RentalRequestsTabProps {
   requests: RentalRequestItem[];
   depositHolds: DepositHoldItem[];
   showClosedHistory: boolean;
-  isPending: boolean;
+  pendingTargetId: string | null;
+  pendingAction: LandlordMutationAction | null;
   onApproveRequest: (requestId: string) => void;
   onOpenRejectRequest: (request: RentalRequestItem) => void;
   onMessageApplicant: (name: string) => void;
@@ -69,6 +71,7 @@ export interface RentalRequestsTabProps {
 export interface RentalRequestCardProps {
   request: RentalRequestItem;
   isPending: boolean;
+  isApproving: boolean;
   onApprove: (requestId: string) => void;
   onOpenReject: (request: RentalRequestItem) => void;
   onMessageApplicant: (name: string) => void;
@@ -78,6 +81,8 @@ export interface RentalRequestCardProps {
 export interface DepositHoldCardProps {
   hold: DepositHoldItem;
   isPending: boolean;
+  isActivating: boolean;
+  isReminding?: boolean;
   onSendReminder: (holdId: string) => void;
   onConfirmPayment: (holdId: string) => void;
   onOpenCancelHold: (hold: DepositHoldItem) => void;
@@ -96,7 +101,9 @@ export interface ViewingAppointmentsTabProps {
   selectedSlots: Record<string, string>;
   timeline: TimelineMilestone[];
   todayDateLabel: string;
-  isPending: boolean;
+  todayDateIso?: string;
+  pendingTargetId: string | null;
+  pendingAction: LandlordMutationAction | null;
   onStatusFilterChange: (status: AppointmentFilterStatus) => void;
   onViewModeChange: (mode: AppointmentViewMode) => void;
   onSelectSlot: (appointmentId: string, slotId: string) => void;
@@ -112,6 +119,7 @@ export interface PendingAppointmentCardProps {
   appointment: ViewingAppointmentItem;
   selectedSlotId?: string;
   isPending: boolean;
+  isConfirming: boolean;
   onSelectSlot: (appointmentId: string, slotId: string) => void;
   onConfirm: (appointmentId: string, slotId?: string) => void;
   onOpenReschedule: (appointment: ViewingAppointmentItem) => void;
@@ -121,6 +129,7 @@ export interface PendingAppointmentCardProps {
 export interface ConfirmedAppointmentCardProps {
   appointment: ViewingAppointmentItem;
   isPending: boolean;
+  isCompleting: boolean;
   onComplete: (appointmentId: string) => void;
   onMessageGuest: (name: string) => void;
   onOpenReschedule: (appointment: ViewingAppointmentItem) => void;
@@ -134,12 +143,14 @@ export interface TodayTimelinePanelProps {
 
 export interface WeeklyScheduleViewProps {
   appointments: ViewingAppointmentItem[];
+  referenceDateIso?: string;
   onOpenReschedule: (appointment: ViewingAppointmentItem) => void;
 }
 
 export interface CreateExternalAppointmentModalProps {
   isOpen: boolean;
   rooms: string[];
+  defaultDateIso: string;
   isPending: boolean;
   serverError: string;
   onClose: () => void;

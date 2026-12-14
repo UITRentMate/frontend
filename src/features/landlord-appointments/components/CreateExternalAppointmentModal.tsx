@@ -6,11 +6,12 @@ import type {
   CreateExternalAppointmentModalProps,
   ExternalAppointmentFormErrors,
 } from '../types';
-import { validateExternalAppointment } from '../utils/helpers';
+import { getTodayDateIso, validateExternalAppointment } from '../utils/helpers';
 
 export function CreateExternalAppointmentModal({
   isOpen,
   rooms,
+  defaultDateIso,
   isPending,
   serverError,
   onClose,
@@ -19,7 +20,7 @@ export function CreateExternalAppointmentModal({
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
   const [roomCode, setRoomCode] = useState(rooms[0] ?? 'P.201');
-  const [scheduledDateIso, setScheduledDateIso] = useState('2026-10-28');
+  const [scheduledDateIso, setScheduledDateIso] = useState(defaultDateIso || getTodayDateIso());
   const [scheduledTime24, setScheduledTime24] = useState('16:30');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<ExternalAppointmentFormErrors>({});

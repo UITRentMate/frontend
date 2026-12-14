@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Button, Input, Modal } from '@/components/ui';
 
 import type { RescheduleAppointmentModalProps, RescheduleFormErrors } from '../types';
-import { validateRescheduleInput } from '../utils/helpers';
+import { getTodayDateIso, validateRescheduleInput } from '../utils/helpers';
 
 export function RescheduleAppointmentModal({
   target,
@@ -13,7 +13,7 @@ export function RescheduleAppointmentModal({
   onSubmit,
 }: RescheduleAppointmentModalProps) {
   const [scheduledDateIso, setScheduledDateIso] = useState(
-    target?.currentDateIso ?? '2026-10-28',
+    target?.currentDateIso || getTodayDateIso(),
   );
   const [scheduledTime24, setScheduledTime24] = useState(target?.currentTime24 ?? '16:00');
   const [note, setNote] = useState('');

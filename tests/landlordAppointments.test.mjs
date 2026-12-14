@@ -5,13 +5,25 @@ import { test } from 'node:test';
 
 register('./ts-loader.mjs', import.meta.url);
 
-const { MOCK_LANDLORD_APPOINTMENTS } = await import(
+const { apiClient } = await import('../src/lib/apiClient.ts');
+const { ENDPOINTS } = await import('../src/api/endpoints.ts');
+const { landlordAppointmentsKeys } = await import(
+  '../src/features/landlord-appointments/hooks/landlordAppointmentsKeys.ts'
+);
+const { createMockLandlordAppointments } = await import(
   '../src/features/landlord-appointments/services/mockData.ts'
 );
 const {
+  addDaysIso,
+  buildWeeklyScheduleMeta,
+  clampPercentage,
+  countOpenLandlordFunnelItems,
   filterDepositHolds,
   filterRentalRequests,
   filterViewingAppointments,
+  formatScheduledTimeLabel,
+  getTodayDateIso,
+  shouldRetryLandlordAppointmentsQuery,
   validateExternalAppointment,
   validateReason,
 } = await import('../src/features/landlord-appointments/utils/helpers.ts');
@@ -56,19 +68,63 @@ async function withMockedApiClient(run) {
   }
 }
 
-test('Filters work consistently across rental requests, deposit holds, and viewing appointments', () => {
-  const openRequests = filterRentalRequests(
-    MOCK_LANDLORD_APPOINTMENTS.rentalRequests,
-    '',
-    'all',
-    false,
-    false,
+test('Query keys are user-scoped and retry policy skips 4xx errors', () => {
+  assert.deepEqual(landlordAppointmentsKeys.overview('owner-1'), [
+    'landlord-appointments',
+    'owner-1',
+    'overview',
+  ]);
+  assert.notDeepEqual(
+    landlordAppointmentsKeys.overview('owner-1'),
+    landlordAppointmentsKeys.overview('owner-2'),
   );
+
+  for (const statusCode of [400, 401, 403, 404, 422]) {
+    assert.equal(
+      shouldRetryLandlordAppointmentsQuery(0, { statusCode }),
+      false,
+      `Expected status ${statusCode} not to retry`,
+    );
+  }
+  assert.equal(shouldRetryLandlordAppointmentsQuery(0, { statusCode: 500 }), true);
+  assert.equal(shouldRetryLandlordAppointmentsQuery(1, { statusCode: 500 }), false);
+  assert.equal(shouldRetryLandlordAppointmentsQuery(0, new Error('Network error')), true);
+});
+
+test('Dynamic date helpers, weekly schedule metadata, progress clamping, and badge counts work accurately', () => {
+  const todayIso = '2026-12-14';
+  const tomorrowIso = addDaysIso(todayIso, 1);
+  assert.equal(tomorrowIso, '2026-12-15');
+  assert.equal(formatScheduledTimeLabel(todayIso, '15:30', todayIso), 'Hôm nay, 15:30');
+  assert.equal(formatScheduledTimeLabel(tomorrowIso, '09:00', todayIso), 'Ngày mai, 09:00');
+  assert.equal(formatScheduledTimeLabel('2026-12-20', '10:00', todayIso), '20/12/2026, 10:00');
+
+  const weekMeta = buildWeeklyScheduleMeta(todayIso);
+  assert.equal(weekMeta.todayDayIndex, 0);
+  assert.equal(weekMeta.weekRangeLabel, '14/12 – 20/12/2026');
+  assert.equal(weekMeta.columns.length, 7);
+  assert.equal(weekMeta.columns[0].dateLabel, '14/12');
+  assert.equal(weekMeta.columns[6].dateLabel, '20/12');
+
+  assert.equal(clampPercentage(-12), 0);
+  assert.equal(clampPercentage(42.6), 43);
+  assert.equal(clampPercentage(135), 100);
+  assert.equal(clampPercentage(Number.NaN), 0);
+
+  const overview = createMockLandlordAppointments(todayIso);
+  assert.equal(overview.todayDateIso, todayIso);
+  assert.equal(countOpenLandlordFunnelItems(overview), 6);
+});
+
+test('Filters work consistently across rental requests, deposit holds, and viewing appointments', () => {
+  const overview = createMockLandlordAppointments();
+
+  const openRequests = filterRentalRequests(overview.rentalRequests, '', 'all', false, false);
   assert.equal(openRequests.length, 1);
   assert.equal(openRequests[0].roomCode, 'P.201');
 
   const allRequestsWithClosed = filterRentalRequests(
-    MOCK_LANDLORD_APPOINTMENTS.rentalRequests,
+    overview.rentalRequests,
     'Tuấn',
     'all',
     true,
@@ -77,16 +133,11 @@ test('Filters work consistently across rental requests, deposit holds, and viewi
   assert.equal(allRequestsWithClosed.length, 1);
   assert.equal(allRequestsWithClosed[0].status, 'rejected');
 
-  const activeHolds = filterDepositHolds(
-    MOCK_LANDLORD_APPOINTMENTS.depositHolds,
-    'Phương',
-    'P.304',
-    false,
-  );
+  const activeHolds = filterDepositHolds(overview.depositHolds, 'Phương', 'P.304', false);
   assert.equal(activeHolds.length, 1);
 
   const pendingApts = filterViewingAppointments(
-    MOCK_LANDLORD_APPOINTMENTS.appointments,
+    overview.appointments,
     '',
     'all',
     'pending',
@@ -97,7 +148,7 @@ test('Filters work consistently across rental requests, deposit holds, and viewi
   assert.equal(pendingApts.length, 2);
 
   const externalApts = filterViewingAppointments(
-    MOCK_LANDLORD_APPOINTMENTS.appointments,
+    overview.appointments,
     '',
     'all',
     'all',
@@ -128,7 +179,7 @@ test('Validation rejects invalid external appointment fields and short reasons',
     guestName: 'Nguyễn Minh Khoa',
     phone: '0912345678',
     roomCode: 'P.201',
-    scheduledDateIso: '2026-10-28',
+    scheduledDateIso: getTodayDateIso(),
     scheduledTime24: '16:30',
     note: 'Hẹn xem buổi chiều',
   });
@@ -138,8 +189,33 @@ test('Validation rejects invalid external appointment fields and short reasons',
   assert.equal(validateReason('Khách không phù hợp nội quy'), '');
 });
 
-test('Mock adapter flow covers request approval, deposit contract guard, appointment confirmation & completion', async () => {
+test('Mock handler guards non-object payloads and honors AbortSignal', async () => {
+  const todayIso = getTodayDateIso();
+  service.reset(todayIso);
+
+  await withMockedApiClient(async (api) => {
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(() => api.getOverview(controller.signal));
+
+    await assert.rejects(
+      () =>
+        apiClient.post(ENDPOINTS.LANDLORD_APPOINTMENTS.REJECT_REQUEST('req-p201-nam'), 'bad-body'),
+      (error) => error && error.statusCode === 400,
+    );
+
+    await assert.rejects(
+      () => apiClient.post(ENDPOINTS.LANDLORD_APPOINTMENTS.CREATE_APPOINTMENT, null),
+      (error) => error && error.statusCode === 400,
+    );
+  });
+
   service.reset();
+});
+
+test('Mock adapter flow covers request approval, deposit contract guard, appointment confirmation & completion', async () => {
+  const todayIso = getTodayDateIso();
+  service.reset(todayIso);
 
   await withMockedApiClient(async (api) => {
     const initial = await api.getOverview();
@@ -192,7 +268,7 @@ test('Mock adapter flow covers request approval, deposit contract guard, appoint
       guestName: 'Nguyễn Minh Khoa',
       phone: '0912345678',
       roomCode: 'P.301',
-      scheduledDateIso: '2026-10-28',
+      scheduledDateIso: todayIso,
       scheduledTime24: '19:00',
       note: 'Hẹn trực tiếp',
     });

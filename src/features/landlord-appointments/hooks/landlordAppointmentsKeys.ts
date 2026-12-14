@@ -1,6 +1,7 @@
 export const landlordAppointmentsKeys = {
   all: ['landlord-appointments'] as const,
-  overview: () => [...landlordAppointmentsKeys.all, 'overview'] as const,
+  user: (userId: string) => [...landlordAppointmentsKeys.all, userId] as const,
+  overview: (userId: string) => [...landlordAppointmentsKeys.user(userId), 'overview'] as const,
   mutations: {
     approveRequest: () => [...landlordAppointmentsKeys.all, 'approve-request'] as const,
     rejectRequest: () => [...landlordAppointmentsKeys.all, 'reject-request'] as const,

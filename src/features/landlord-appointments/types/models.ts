@@ -135,6 +135,7 @@ export interface FunnelLogItem {
 export interface LandlordAppointmentsOverview {
   propertyName: string;
   rooms: string[];
+  todayDateIso?: string;
   todayDateLabel: string;
   weeklyCompletedCount: number;
   rentalRequests: RentalRequestItem[];
@@ -142,6 +143,32 @@ export interface LandlordAppointmentsOverview {
   appointments: ViewingAppointmentItem[];
   timeline: TimelineMilestone[];
   funnelLogs: FunnelLogItem[];
+}
+
+export type LandlordMutationAction =
+  | 'approve-request'
+  | 'reject-request'
+  | 'send-deposit-reminder'
+  | 'confirm-deposit-payment'
+  | 'cancel-deposit-hold'
+  | 'activate-contract'
+  | 'create-external-appointment'
+  | 'confirm-appointment'
+  | 'reschedule-appointment'
+  | 'complete-appointment'
+  | 'cancel-appointment';
+
+export interface WeeklyDayColumn {
+  dayIndex: number;
+  label: string;
+  dateLabel: string;
+  dateIso: string;
+}
+
+export interface WeeklyScheduleMeta {
+  weekRangeLabel: string;
+  todayDayIndex: number;
+  columns: WeeklyDayColumn[];
 }
 
 export interface CreateExternalAppointmentInput {

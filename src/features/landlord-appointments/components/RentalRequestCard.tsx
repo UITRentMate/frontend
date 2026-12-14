@@ -7,6 +7,7 @@ import { formatMoneyVnd } from '../utils/helpers';
 export function RentalRequestCard({
   request,
   isPending,
+  isApproving,
   onApprove,
   onOpenReject,
   onMessageApplicant,
@@ -210,9 +211,11 @@ export function RentalRequestCard({
             type="button"
             disabled={isPending || !isActionable}
             onClick={() => onOpenReject(request)}
-            className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-[12px] border
-              border-danger-border bg-surface-card px-4 text-[12px]/[16px] font-semibold tracking-[0.18px]
-              text-danger transition hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[12px]
+              border border-danger-border bg-surface-card px-4 text-[12px]/[16px] font-semibold
+              tracking-[0.18px] text-danger transition hover:bg-danger-soft focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed
+              disabled:opacity-50"
           >
             <img
               src={landlordAppointmentAssets.closeRedIcon}
@@ -225,9 +228,10 @@ export function RentalRequestCard({
           <button
             type="button"
             onClick={() => onMessageApplicant(request.applicantName)}
-            className="inline-flex h-[40px] items-center justify-center gap-1.5 rounded-[12px] border
-              border-brand-200 bg-surface-card px-4 text-[12px]/[16px] font-semibold tracking-[0.18px]
-              text-brand-500 transition hover:bg-brand-50"
+            className="inline-flex h-[40px] cursor-pointer items-center justify-center gap-1.5 rounded-[12px]
+              border border-brand-200 bg-surface-card px-4 text-[12px]/[16px] font-semibold
+              tracking-[0.18px] text-brand-500 transition hover:bg-brand-50 focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
             <img
               src={landlordAppointmentAssets.chatBlueIcon}
@@ -240,10 +244,10 @@ export function RentalRequestCard({
           <Button
             type="button"
             variant="primary"
-            isLoading={isPending}
-            disabled={!isActionable}
+            isLoading={isApproving}
+            disabled={isPending || !isActionable}
             onClick={() => onApprove(request.id)}
-            className="h-[40px] rounded-[12px] px-4 text-[12px]/[16px] font-bold tracking-[0.18px]"
+            className="h-[40px] cursor-pointer rounded-[12px] px-4 text-[12px]/[16px] font-bold tracking-[0.18px]"
           >
             <img
               src={landlordAppointmentAssets.checkCircleWhiteIcon}
@@ -273,7 +277,9 @@ export function RentalRequestCard({
         <button
           type="button"
           onClick={() => onOpenAttachments(request)}
-          className="text-[12px]/[16px] font-semibold tracking-[0.18px] text-brand-500 hover:underline"
+          className="cursor-pointer rounded-[6px] px-1 py-0.5 text-[12px]/[16px] font-semibold
+            tracking-[0.18px] text-brand-500 hover:underline focus-visible:outline-2
+            focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
           Xem tài liệu đính kèm →
         </button>

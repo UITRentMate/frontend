@@ -16,16 +16,29 @@ export function LandlordAppointmentsWorkspace() {
   const vm = useLandlordAppointments();
   const { query, overview } = vm;
 
-  if (query.isPending) {
+  if (query.isPending && !overview) {
     return <Loading message="Đang tải danh sách lịch hẹn và yêu cầu thuê..." />;
   }
 
-  if (query.isError || !overview) {
+  if (query.isError && !overview) {
     return (
       <EmptyState
         title="Không thể tải dữ liệu lịch hẹn & yêu cầu"
         description={query.error?.message ?? 'Vui lòng kiểm tra kết nối và thử lại.'}
         actionLabel="Thử lại"
+        onAction={() => {
+          void query.refetch();
+        }}
+      />
+    );
+  }
+
+  if (!overview) {
+    return (
+      <EmptyState
+        title="Chưa có dữ liệu lịch hẹn & yêu cầu"
+        description="Vui lòng tải lại để đồng bộ thông tin mới nhất."
+        actionLabel="Tải lại"
         onAction={() => {
           void query.refetch();
         }}
@@ -78,10 +91,36 @@ export function LandlordAppointmentsWorkspace() {
         onResetFilters={vm.resetFilters}
       />
 
+      {query.isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border
+            border-danger-border bg-danger-soft px-4 py-3 text-xs font-medium text-danger"
+        >
+          <span>
+            Không thể làm mới dữ liệu nền:{' '}
+            {query.error?.message ?? 'Vui lòng kiểm tra kết nối mạng và thử lại.'}
+          </span>
+          <button
+            type="button"
+            disabled={query.isFetching}
+            onClick={() => {
+              void query.refetch();
+            }}
+            className="cursor-pointer rounded-[8px] border border-danger-border bg-surface-card px-3 py-1
+              font-bold text-danger transition hover:bg-danger-soft focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed
+              disabled:opacity-50"
+          >
+            {query.isFetching ? 'Đang thử lại...' : 'Thử lại'}
+          </button>
+        </div>
+      )}
+
       {(vm.notice || vm.errorNotice) && (
         <div
-          role="status"
-          aria-live="polite"
+          role={vm.errorNotice ? 'alert' : 'status'}
+          aria-live={vm.errorNotice ? undefined : 'polite'}
           className={`flex flex-wrap items-center justify-between gap-2 rounded-[12px] border px-4 py-3 text-xs font-medium ${
             vm.errorNotice
               ? 'border-danger-border bg-danger-soft text-danger'
@@ -92,7 +131,8 @@ export function LandlordAppointmentsWorkspace() {
           <button
             type="button"
             onClick={vm.clearNotice}
-            className="font-bold hover:underline"
+            className="cursor-pointer rounded-[6px] px-1.5 py-0.5 font-bold hover:underline
+              focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           >
             Ẩn thông báo
           </button>
@@ -104,7 +144,8 @@ export function LandlordAppointmentsWorkspace() {
           requests={vm.filteredRequests}
           depositHolds={vm.filteredDepositHolds}
           showClosedHistory={vm.showClosedHistory}
-          isPending={vm.isPending}
+          pendingTargetId={vm.pendingTargetId}
+          pendingAction={vm.pendingAction}
           onApproveRequest={vm.approveRequest}
           onOpenRejectRequest={vm.openRejectRequestModal}
           onMessageApplicant={vm.messageApplicantOrGuest}
@@ -128,7 +169,9 @@ export function LandlordAppointmentsWorkspace() {
           selectedSlots={vm.selectedSlots}
           timeline={overview.timeline}
           todayDateLabel={overview.todayDateLabel}
-          isPending={vm.isPending}
+          todayDateIso={overview.todayDateIso}
+          pendingTargetId={vm.pendingTargetId}
+          pendingAction={vm.pendingAction}
           onStatusFilterChange={vm.setStatusFilter}
           onViewModeChange={vm.setViewMode}
           onSelectSlot={vm.setSelectedSlot}
@@ -146,8 +189,9 @@ export function LandlordAppointmentsWorkspace() {
           key="create-external"
           isOpen={vm.isCreateExternalOpen}
           rooms={overview.rooms}
-          isPending={vm.isPending}
-          serverError={vm.errorNotice}
+          defaultDateIso={vm.defaultDateIso}
+          isPending={vm.isCreateExternalPending}
+          serverError={vm.modalError}
           onClose={() => vm.setIsCreateExternalOpen(false)}
           onSubmit={vm.createExternalAppointment}
         />
@@ -157,8 +201,8 @@ export function LandlordAppointmentsWorkspace() {
         <RescheduleAppointmentModal
           key={vm.rescheduleTarget.appointmentId}
           target={vm.rescheduleTarget}
-          isPending={vm.isPending}
-          serverError={vm.errorNotice}
+          isPending={vm.isReschedulePending}
+          serverError={vm.modalError}
           onClose={vm.closeRescheduleModal}
           onSubmit={vm.submitReschedule}
         />
@@ -168,8 +212,8 @@ export function LandlordAppointmentsWorkspace() {
         <RejectActionModal
           key={`${vm.rejectTarget.kind}-${vm.rejectTarget.id}`}
           target={vm.rejectTarget}
-          isPending={vm.isPending}
-          serverError={vm.errorNotice}
+          isPending={vm.isRejectModalPending}
+          serverError={vm.modalError}
           onClose={vm.closeRejectModal}
           onSubmit={vm.submitRejectModal}
         />

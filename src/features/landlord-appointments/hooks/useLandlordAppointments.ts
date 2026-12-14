@@ -1,21 +1,15 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { APPOINTMENT_MESSAGES } from '../constants';
-import { landlordAppointmentsApi } from '../api/landlordAppointmentsApi';
 import type {
   AppointmentFilterStatus,
   AppointmentSource,
   AppointmentViewMode,
   AppointmentsTab,
-  ConfirmAppointmentInput,
-  CreateExternalAppointmentInput,
   DepositHoldItem,
-  RejectActionInput,
   RejectModalTarget,
   RentalRequestItem,
-  RescheduleAppointmentInput,
   RescheduleModalTarget,
   ViewingAppointmentItem,
 } from '../types';
@@ -23,11 +17,12 @@ import {
   filterDepositHolds,
   filterRentalRequests,
   filterViewingAppointments,
+  getTodayDateIso,
 } from '../utils/helpers';
-import { landlordAppointmentsKeys } from './landlordAppointmentsKeys';
+import { useLandlordAppointmentsMutations } from './useLandlordAppointmentsMutations';
+import { useLandlordAppointmentsOverview } from './useLandlordAppointmentsOverview';
 
 export function useLandlordAppointments() {
-  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialTab: AppointmentsTab =
@@ -51,13 +46,9 @@ export function useLandlordAppointments() {
   const [rejectTarget, setRejectTarget] = useState<RejectModalTarget | null>(null);
   const [notice, setNotice] = useState('');
   const [errorNotice, setErrorNotice] = useState('');
+  const [modalError, setModalError] = useState('');
 
-  const query = useQuery({
-    queryKey: landlordAppointmentsKeys.overview(),
-    queryFn: async () => (await landlordAppointmentsApi.getOverview()).data,
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 15,
-  });
+  const { query, userId, logout } = useLandlordAppointmentsOverview();
 
   const handleTabChange = (tab: AppointmentsTab) => {
     setActiveTabState(tab);
@@ -66,138 +57,39 @@ export function useLandlordAppointments() {
     setSearchParams(nextParams, { replace: true });
   };
 
-  const applyMutationSuccess = (
-    data: NonNullable<typeof query.data>,
-    message?: string,
-  ) => {
-    queryClient.setQueryData(landlordAppointmentsKeys.overview(), data);
-    setErrorNotice('');
-    if (message) {
-      setNotice(message);
-    }
-  };
-
-  const handleMutationError = (error: unknown) => {
-    const message =
-      error instanceof Error
-        ? error.message
-        : typeof error === 'object' && error !== null && 'message' in error
-          ? String((error as { message: unknown }).message)
-          : 'Không thể thực hiện thao tác. Vui lòng thử lại.';
-    setErrorNotice(message);
-  };
-
-  const approveRequestMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.approveRequest(),
-    mutationFn: (requestId: string) => landlordAppointmentsApi.approveRentalRequest(requestId),
-    onSuccess: (response) => applyMutationSuccess(response.data, response.message),
-    onError: handleMutationError,
-  });
-
-  const rejectRequestMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.rejectRequest(),
-    mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.rejectRentalRequest(input),
-    onSuccess: (response) => {
-      applyMutationSuccess(response.data, response.message);
-      setRejectTarget(null);
+  const mutations = useLandlordAppointmentsMutations({
+    userId,
+    logout,
+    onInlineSuccess: (message) => {
+      setErrorNotice('');
+      setModalError('');
+      if (message) {
+        setNotice(message);
+      }
     },
-    onError: handleMutationError,
-  });
-
-  const sendDepositReminderMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.sendDepositReminder(),
-    mutationFn: (holdId: string) => landlordAppointmentsApi.sendDepositReminder(holdId),
-    onSuccess: (response) => applyMutationSuccess(response.data, response.message),
-    onError: handleMutationError,
-  });
-
-  const confirmDepositPaymentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.confirmDepositPayment(),
-    mutationFn: (holdId: string) => landlordAppointmentsApi.confirmDepositPayment(holdId),
-    onSuccess: (response) => applyMutationSuccess(response.data, response.message),
-    onError: handleMutationError,
-  });
-
-  const cancelDepositHoldMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.cancelDepositHold(),
-    mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.cancelDepositHold(input),
-    onSuccess: (response) => {
-      applyMutationSuccess(response.data, response.message);
-      setRejectTarget(null);
+    onInlineError: (message) => {
+      setErrorNotice(message);
     },
-    onError: handleMutationError,
-  });
-
-  const activateContractMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.activateContract(),
-    mutationFn: (holdId: string) => landlordAppointmentsApi.activateContract(holdId),
-    onSuccess: (response) => applyMutationSuccess(response.data, response.message),
-    onError: handleMutationError,
-  });
-
-  const createExternalMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.createExternalAppointment(),
-    mutationFn: (input: CreateExternalAppointmentInput) =>
-      landlordAppointmentsApi.createExternalAppointment(input),
-    onSuccess: (response) => {
-      applyMutationSuccess(response.data, response.message);
+    onModalError: (message) => {
+      setModalError(message);
+    },
+    onCreateExternalSuccess: () => {
       setIsCreateExternalOpen(false);
+      setModalError('');
       handleTabChange('appointments');
     },
-    onError: handleMutationError,
-  });
-
-  const confirmAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.confirmAppointment(),
-    mutationFn: (input: ConfirmAppointmentInput) =>
-      landlordAppointmentsApi.confirmAppointment(input),
-    onSuccess: (response) => applyMutationSuccess(response.data, response.message),
-    onError: handleMutationError,
-  });
-
-  const rescheduleAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.rescheduleAppointment(),
-    mutationFn: (input: RescheduleAppointmentInput) =>
-      landlordAppointmentsApi.rescheduleAppointment(input),
-    onSuccess: (response) => {
-      applyMutationSuccess(response.data, response.message);
+    onCloseReschedule: () => {
       setRescheduleTarget(null);
+      setModalError('');
     },
-    onError: handleMutationError,
-  });
-
-  const completeAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.completeAppointment(),
-    mutationFn: (appointmentId: string) =>
-      landlordAppointmentsApi.completeAppointment(appointmentId),
-    onSuccess: (response) => applyMutationSuccess(response.data, response.message),
-    onError: handleMutationError,
-  });
-
-  const cancelAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.cancelAppointment(),
-    mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.cancelAppointment(input),
-    onSuccess: (response) => {
-      applyMutationSuccess(response.data, response.message);
+    onCloseReject: () => {
       setRejectTarget(null);
+      setModalError('');
     },
-    onError: handleMutationError,
   });
-
-  const isPending =
-    approveRequestMutation.isPending ||
-    rejectRequestMutation.isPending ||
-    sendDepositReminderMutation.isPending ||
-    confirmDepositPaymentMutation.isPending ||
-    cancelDepositHoldMutation.isPending ||
-    activateContractMutation.isPending ||
-    createExternalMutation.isPending ||
-    confirmAppointmentMutation.isPending ||
-    rescheduleAppointmentMutation.isPending ||
-    completeAppointmentMutation.isPending ||
-    cancelAppointmentMutation.isPending;
 
   const overview = query.data;
+  const defaultDateIso = overview?.todayDateIso || getTodayDateIso();
   const rentalRequests = overview?.rentalRequests ?? [];
   const depositHolds = overview?.depositHolds ?? [];
   const appointments = overview?.appointments ?? [];
@@ -253,7 +145,7 @@ export function useLandlordAppointments() {
   };
 
   const openRejectRequestModal = (request: RentalRequestItem) => {
-    setErrorNotice('');
+    setModalError('');
     setRejectTarget({
       kind: 'request',
       id: request.id,
@@ -263,7 +155,7 @@ export function useLandlordAppointments() {
   };
 
   const openCancelDepositModal = (hold: DepositHoldItem) => {
-    setErrorNotice('');
+    setModalError('');
     setRejectTarget({
       kind: 'deposit',
       id: hold.id,
@@ -273,7 +165,7 @@ export function useLandlordAppointments() {
   };
 
   const openCancelAppointmentModal = (appointment: ViewingAppointmentItem) => {
-    setErrorNotice('');
+    setModalError('');
     setRejectTarget({
       kind: 'appointment',
       id: appointment.id,
@@ -283,7 +175,7 @@ export function useLandlordAppointments() {
   };
 
   const openRescheduleModal = (appointment: ViewingAppointmentItem) => {
-    setErrorNotice('');
+    setModalError('');
     const selectedSlot = appointment.proposedSlots?.find(
       (slot) => slot.id === (selectedSlots[appointment.id] ?? appointment.selectedSlotId),
     );
@@ -291,22 +183,19 @@ export function useLandlordAppointments() {
       appointmentId: appointment.id,
       guestName: appointment.guestName,
       roomCode: appointment.roomCode,
-      currentDateIso: appointment.scheduledDateIso || '2026-10-28',
+      currentDateIso: appointment.scheduledDateIso || defaultDateIso,
       currentTime24: selectedSlot?.time24 ?? '16:00',
     });
   };
 
-  const submitRejectModal = (target: RejectModalTarget, reason: string) => {
-    if (isPending) return;
-    if (target.kind === 'request') {
-      rejectRequestMutation.mutate({ targetId: target.id, reason });
-      return;
-    }
-    if (target.kind === 'deposit') {
-      cancelDepositHoldMutation.mutate({ targetId: target.id, reason });
-      return;
-    }
-    cancelAppointmentMutation.mutate({ targetId: target.id, reason });
+  const closeRescheduleModal = () => {
+    setRescheduleTarget(null);
+    setModalError('');
+  };
+
+  const closeRejectModal = () => {
+    setRejectTarget(null);
+    setModalError('');
   };
 
   const messageApplicantOrGuest = (name: string) => {
@@ -317,6 +206,7 @@ export function useLandlordAppointments() {
   return {
     query,
     overview,
+    defaultDateIso,
     activeTab,
     handleTabChange,
     searchQuery,
@@ -350,9 +240,14 @@ export function useLandlordAppointments() {
     confirmedAppointmentsCount,
     completedAppointmentsCount,
     cancelledAppointmentsCount,
-    isPending,
+    pendingTargetId: mutations.pendingTargetId,
+    pendingAction: mutations.pendingAction,
+    isCreateExternalPending: mutations.isCreateExternalPending,
+    isReschedulePending: mutations.isReschedulePending,
+    isRejectModalPending: mutations.isRejectModalPending,
     notice,
     errorNotice,
+    modalError,
     clearNotice: () => {
       setNotice('');
       setErrorNotice('');
@@ -362,56 +257,28 @@ export function useLandlordAppointments() {
     setIsHistoryOpen,
     isCreateExternalOpen,
     setIsCreateExternalOpen: (open: boolean) => {
-      setErrorNotice('');
+      setModalError('');
       setIsCreateExternalOpen(open);
     },
     attachmentsTarget,
     setAttachmentsTarget,
     rescheduleTarget,
-    closeRescheduleModal: () => setRescheduleTarget(null),
+    closeRescheduleModal,
     rejectTarget,
-    closeRejectModal: () => setRejectTarget(null),
-    approveRequest: (requestId: string) => {
-      if (!isPending) approveRequestMutation.mutate(requestId);
-    },
+    closeRejectModal,
+    approveRequest: mutations.approveRequest,
     openRejectRequestModal,
-    sendDepositReminder: (holdId: string) => {
-      if (!isPending) sendDepositReminderMutation.mutate(holdId);
-    },
-    confirmDepositPayment: (holdId: string) => {
-      if (!isPending) confirmDepositPaymentMutation.mutate(holdId);
-    },
+    sendDepositReminder: mutations.sendDepositReminder,
+    confirmDepositPayment: mutations.confirmDepositPayment,
     openCancelDepositModal,
-    activateContract: (holdId: string) => {
-      if (!isPending) activateContractMutation.mutate(holdId);
-    },
-    createExternalAppointment: (values: CreateExternalAppointmentInput) => {
-      if (!isPending) createExternalMutation.mutate(values);
-    },
-    confirmAppointment: (appointmentId: string, slotId?: string) => {
-      if (!isPending) confirmAppointmentMutation.mutate({ appointmentId, slotId });
-    },
+    activateContract: mutations.activateContract,
+    createExternalAppointment: mutations.createExternalAppointment,
+    confirmAppointment: mutations.confirmAppointment,
     openRescheduleModal,
-    submitReschedule: (
-      appointmentId: string,
-      scheduledDateIso: string,
-      scheduledTime24: string,
-      note: string,
-    ) => {
-      if (!isPending) {
-        rescheduleAppointmentMutation.mutate({
-          appointmentId,
-          scheduledDateIso,
-          scheduledTime24,
-          note,
-        });
-      }
-    },
-    completeAppointment: (appointmentId: string) => {
-      if (!isPending) completeAppointmentMutation.mutate(appointmentId);
-    },
+    submitReschedule: mutations.submitReschedule,
+    completeAppointment: mutations.completeAppointment,
     openCancelAppointmentModal,
-    submitRejectModal,
+    submitRejectModal: mutations.submitRejectModal,
     messageApplicantOrGuest,
   };
 }

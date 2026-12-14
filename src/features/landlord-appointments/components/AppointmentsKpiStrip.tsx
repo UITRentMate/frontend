@@ -17,9 +17,10 @@ export function AppointmentsKpiStrip({
       <button
         type="button"
         onClick={onSelectAppointmentsTab}
-        className="group relative flex min-h-[114px] items-start justify-between overflow-hidden rounded-[16px]
-          border border-border-subtle bg-surface-card p-[21px] text-left shadow-soft-xs transition
-          hover:border-warning-border hover:shadow-soft-sm"
+        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
+          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
+          shadow-soft-xs transition hover:border-warning-border hover:shadow-soft-sm
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div className="flex flex-col gap-1">
           <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">
@@ -50,9 +51,10 @@ export function AppointmentsKpiStrip({
       <button
         type="button"
         onClick={onSelectRequestsTab}
-        className="group relative flex min-h-[114px] items-start justify-between overflow-hidden rounded-[16px]
-          border border-border-subtle bg-surface-card p-[21px] text-left shadow-soft-xs transition
-          hover:border-brand-200 hover:shadow-soft-sm"
+        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
+          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
+          shadow-soft-xs transition hover:border-brand-200 hover:shadow-soft-sm focus-visible:outline-2
+          focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div className="flex flex-col gap-1">
           <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">
@@ -83,9 +85,10 @@ export function AppointmentsKpiStrip({
       <button
         type="button"
         onClick={onSelectRequestsTab}
-        className="group relative flex min-h-[114px] items-start justify-between overflow-hidden rounded-[16px]
-          border border-border-subtle bg-surface-card p-[21px] text-left shadow-soft-xs transition
-          hover:border-warning-border hover:shadow-soft-sm"
+        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
+          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
+          shadow-soft-xs transition hover:border-warning-border hover:shadow-soft-sm
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div className="flex flex-col gap-1">
           <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">
@@ -116,9 +119,10 @@ export function AppointmentsKpiStrip({
       <button
         type="button"
         onClick={onSelectCompletedTours}
-        className="group relative flex min-h-[114px] items-start justify-between overflow-hidden rounded-[16px]
-          border border-border-subtle bg-surface-card p-[21px] text-left shadow-soft-xs transition
-          hover:border-success-border hover:shadow-soft-sm"
+        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
+          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
+          shadow-soft-xs transition hover:border-success-border hover:shadow-soft-sm
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div className="flex flex-col gap-1">
           <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">

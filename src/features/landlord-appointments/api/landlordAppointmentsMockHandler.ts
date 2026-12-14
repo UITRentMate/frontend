@@ -1,5 +1,8 @@
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+
 import { ENDPOINTS } from '@/api/endpoints';
 import {
+  MockHttpError,
   installMockAdapter,
   registerMockHandler,
   type MockRouteHandler,
@@ -8,10 +11,33 @@ import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse } from '@/types';
 
 import { mockLandlordAppointmentsService } from '../services/mockLandlordAppointmentsService';
-import type {
-  CreateExternalAppointmentInput,
-  LandlordAppointmentsOverview,
-} from '../types';
+import type { LandlordAppointmentsOverview } from '../types';
+
+function assertNotAborted(config: InternalAxiosRequestConfig): void {
+  if (config.signal?.aborted) {
+    throw new AxiosError('Request canceled', AxiosError.ERR_CANCELED, config);
+  }
+}
+
+function toPayloadRecord(payload: unknown): Record<string, unknown> {
+  if (payload === undefined) {
+    return {};
+  }
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    throw new MockHttpError('Dữ liệu gửi lên không hợp lệ.', 400, 'Bad Request');
+  }
+  return payload as Record<string, unknown>;
+}
+
+function readString(record: Record<string, unknown>, key: string, fallback = ''): string {
+  const value = record[key];
+  return typeof value === 'string' ? value : fallback;
+}
+
+function readOptionalString(record: Record<string, unknown>, key: string): string | undefined {
+  const value = record[key];
+  return typeof value === 'string' ? value : undefined;
+}
 
 export const landlordAppointmentsMockHandler: MockRouteHandler = async ({
   method,
@@ -36,23 +62,49 @@ export const landlordAppointmentsMockHandler: MockRouteHandler = async ({
   const completeAptMatch = /^\/landlord\/appointments\/([^/]+)\/complete$/.exec(path);
   const cancelAptMatch = /^\/landlord\/appointments\/([^/]+)\/cancel$/.exec(path);
 
+  const isMatched =
+    isOverview ||
+    isCreateAppointment ||
+    Boolean(method === 'post' && approveRequestMatch) ||
+    Boolean(method === 'post' && rejectRequestMatch) ||
+    Boolean(method === 'post' && remindDepositMatch) ||
+    Boolean(method === 'post' && confirmDepositMatch) ||
+    Boolean(method === 'post' && cancelDepositMatch) ||
+    Boolean(method === 'post' && activateContractMatch) ||
+    Boolean(method === 'post' && confirmAptMatch) ||
+    Boolean(method === 'patch' && rescheduleAptMatch) ||
+    Boolean(method === 'post' && completeAptMatch) ||
+    Boolean(method === 'post' && cancelAptMatch);
+
+  if (!isMatched) {
+    return null;
+  }
+
+  assertNotAborted(config);
+
   let data: ApiResponse<LandlordAppointmentsOverview> | null = null;
 
   if (isOverview) {
     data = await mockLandlordAppointmentsService.getOverview();
   } else if (isCreateAppointment) {
-    data = await mockLandlordAppointmentsService.createExternalAppointment(
-      payload as CreateExternalAppointmentInput,
-    );
+    const body = toPayloadRecord(payload);
+    data = await mockLandlordAppointmentsService.createExternalAppointment({
+      guestName: readString(body, 'guestName'),
+      phone: readString(body, 'phone'),
+      roomCode: readString(body, 'roomCode'),
+      scheduledDateIso: readString(body, 'scheduledDateIso'),
+      scheduledTime24: readString(body, 'scheduledTime24'),
+      note: readString(body, 'note'),
+    });
   } else if (method === 'post' && approveRequestMatch) {
     data = await mockLandlordAppointmentsService.approveRentalRequest(
       decodeURIComponent(approveRequestMatch[1]),
     );
   } else if (method === 'post' && rejectRequestMatch) {
-    const body = (payload as { reason?: string } | undefined) ?? {};
+    const body = toPayloadRecord(payload);
     data = await mockLandlordAppointmentsService.rejectRentalRequest({
       targetId: decodeURIComponent(rejectRequestMatch[1]),
-      reason: body.reason ?? '',
+      reason: readString(body, 'reason'),
     });
   } else if (method === 'post' && remindDepositMatch) {
     data = await mockLandlordAppointmentsService.sendDepositReminder(
@@ -63,45 +115,42 @@ export const landlordAppointmentsMockHandler: MockRouteHandler = async ({
       decodeURIComponent(confirmDepositMatch[1]),
     );
   } else if (method === 'post' && cancelDepositMatch) {
-    const body = (payload as { reason?: string } | undefined) ?? {};
+    const body = toPayloadRecord(payload);
     data = await mockLandlordAppointmentsService.cancelDepositHold({
       targetId: decodeURIComponent(cancelDepositMatch[1]),
-      reason: body.reason ?? '',
+      reason: readString(body, 'reason'),
     });
   } else if (method === 'post' && activateContractMatch) {
     data = await mockLandlordAppointmentsService.activateContract(
       decodeURIComponent(activateContractMatch[1]),
     );
   } else if (method === 'post' && confirmAptMatch) {
-    const body = (payload as { slotId?: string } | undefined) ?? {};
+    const body = toPayloadRecord(payload);
     data = await mockLandlordAppointmentsService.confirmAppointment({
       appointmentId: decodeURIComponent(confirmAptMatch[1]),
-      slotId: body.slotId,
+      slotId: readOptionalString(body, 'slotId'),
     });
   } else if (method === 'patch' && rescheduleAptMatch) {
-    const body =
-      (payload as {
-        scheduledDateIso?: string;
-        scheduledTime24?: string;
-        note?: string;
-      } | undefined) ?? {};
+    const body = toPayloadRecord(payload);
     data = await mockLandlordAppointmentsService.rescheduleAppointment({
       appointmentId: decodeURIComponent(rescheduleAptMatch[1]),
-      scheduledDateIso: body.scheduledDateIso ?? '',
-      scheduledTime24: body.scheduledTime24 ?? '',
-      note: body.note,
+      scheduledDateIso: readString(body, 'scheduledDateIso'),
+      scheduledTime24: readString(body, 'scheduledTime24'),
+      note: readOptionalString(body, 'note'),
     });
   } else if (method === 'post' && completeAptMatch) {
     data = await mockLandlordAppointmentsService.completeAppointment(
       decodeURIComponent(completeAptMatch[1]),
     );
   } else if (method === 'post' && cancelAptMatch) {
-    const body = (payload as { reason?: string } | undefined) ?? {};
+    const body = toPayloadRecord(payload);
     data = await mockLandlordAppointmentsService.cancelAppointment({
       targetId: decodeURIComponent(cancelAptMatch[1]),
-      reason: body.reason ?? '',
+      reason: readString(body, 'reason'),
     });
   }
+
+  assertNotAborted(config);
 
   if (data === null) {
     return null;

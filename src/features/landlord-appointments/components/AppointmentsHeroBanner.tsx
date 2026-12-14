@@ -27,9 +27,10 @@ export function AppointmentsHeroBanner({
         <button
           type="button"
           onClick={onOpenFunnelHistory}
-          className="inline-flex h-[40px] items-center gap-2 rounded-[12px] border border-brand-200 bg-brand-50/60
-            px-4 text-[14px]/[20px] font-semibold tracking-[0.14px] text-text-primary transition
-            hover:bg-brand-50"
+          className="inline-flex h-[40px] cursor-pointer items-center gap-2 rounded-[12px] border
+            border-brand-200 bg-brand-50/60 px-4 text-[14px]/[20px] font-semibold tracking-[0.14px]
+            text-text-primary transition hover:bg-brand-50 focus-visible:outline-2
+            focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
           <img
             src={landlordAppointmentAssets.historyIcon}
@@ -42,9 +43,10 @@ export function AppointmentsHeroBanner({
         <button
           type="button"
           onClick={onOpenCreateExternal}
-          className="inline-flex h-[40px] items-center gap-2 rounded-[12px] bg-brand-500 px-4
-            text-[14px]/[20px] font-semibold tracking-[0.14px] text-white shadow-soft-xs
-            transition hover:bg-brand-600"
+          className="inline-flex h-[40px] cursor-pointer items-center gap-2 rounded-[12px] bg-brand-500 px-4
+            text-[14px]/[20px] font-semibold tracking-[0.14px] text-white shadow-soft-xs transition
+            hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2
+            focus-visible:outline-brand-500"
         >
           <img
             src={landlordAppointmentAssets.plusCircleIcon}

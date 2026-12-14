@@ -7,6 +7,7 @@ import { formatMoneyVnd } from '../utils/helpers';
 export function ConfirmedAppointmentCard({
   appointment,
   isPending,
+  isCompleting,
   onComplete,
   onMessageGuest,
   onOpenReschedule,
@@ -116,18 +117,17 @@ export function ConfirmedAppointmentCard({
         <button
           type="button"
           onClick={() => onMessageGuest(appointment.guestName)}
-          className="inline-flex h-[36px] items-center gap-1.5 rounded-[12px] border border-brand-200
-            bg-surface-card px-4 text-[12px]/[16px] font-semibold tracking-[0.18px] text-brand-500
-            transition hover:bg-brand-50"
+          className="inline-flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[12px] border
+            border-brand-200 bg-surface-card px-4 text-[12px]/[16px] font-semibold tracking-[0.18px]
+            text-brand-500 transition hover:bg-brand-50 focus-visible:outline-2
+            focus-visible:outline-offset-2 focus-visible:outline-brand-500"
         >
           <img
             src={landlordAppointmentAssets.chatBlueIcon}
             alt=""
             className="h-[13.5px] w-[13.5px] shrink-0"
           />
-          <span>
-            {appointment.guestName === 'Đặng Thu Thảo' ? 'Nhắn tin với Thảo' : 'Nhắn tin'}
-          </span>
+          <span>Nhắn tin trao đổi</span>
         </button>
       </div>
 
@@ -159,9 +159,10 @@ export function ConfirmedAppointmentCard({
               type="button"
               disabled={isPending}
               onClick={() => onOpenReschedule(appointment)}
-              className="inline-flex h-[36px] items-center rounded-[10px] border border-brand-200
-                bg-surface-card px-3 text-[12px]/[16px] font-semibold text-text-primary transition
-                hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-[36px] cursor-pointer items-center rounded-[10px] border
+                border-brand-200 bg-surface-card px-3 text-[12px]/[16px] font-semibold text-text-primary
+                transition hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2
+                focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Đổi giờ
             </button>
@@ -169,29 +170,27 @@ export function ConfirmedAppointmentCard({
               type="button"
               disabled={isPending}
               onClick={() => onOpenCancel(appointment)}
-              className="inline-flex h-[36px] items-center rounded-[10px] border border-danger-border
-                bg-surface-card px-3 text-[12px]/[16px] font-semibold text-danger transition
-                hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-[36px] cursor-pointer items-center rounded-[10px] border
+                border-danger-border bg-surface-card px-3 text-[12px]/[16px] font-semibold text-danger
+                transition hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2
+                focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Hủy
             </button>
             <Button
               type="button"
               variant="eco"
-              isLoading={isPending}
+              isLoading={isCompleting}
+              disabled={isPending}
               onClick={() => onComplete(appointment.id)}
-              className="h-[40px] rounded-[12px] px-5 text-[12px]/[16px] font-bold tracking-[0.18px]"
+              className="h-[40px] cursor-pointer rounded-[12px] px-5 text-[12px]/[16px] font-bold tracking-[0.18px]"
             >
               <img
                 src={landlordAppointmentAssets.checkBadgeWhiteIcon}
                 alt=""
                 className="mr-2 h-[15px] w-[15px] shrink-0"
               />
-              <span>
-                {appointment.countdownLabel
-                  ? '✓ Xác nhận đã xem phòng xong'
-                  : '✓ Xác nhận đã xem xong'}
-              </span>
+              <span>✓ Xác nhận đã xem phòng xong</span>
             </Button>
           </div>
         )}

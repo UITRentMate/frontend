@@ -40,11 +40,13 @@ export function AppointmentsSegmentedToolbar({
             role="tab"
             aria-selected={isRequestsActive}
             onClick={() => onTabChange('requests')}
-            className={`inline-flex items-center gap-2 rounded-[8px] px-4 py-2.5 text-[14px]/[20px] transition ${
-              isRequestsActive
-                ? 'bg-brand-500 font-bold text-white shadow-soft-xs'
-                : 'font-semibold text-text-muted hover:text-text-primary'
-            }`}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-[8px] px-4 py-2.5
+              text-[14px]/[20px] transition focus-visible:outline-2 focus-visible:outline-offset-2
+              focus-visible:outline-brand-500 ${
+                isRequestsActive
+                  ? 'bg-brand-500 font-bold text-white shadow-soft-xs'
+                  : 'font-semibold text-text-muted hover:text-text-primary'
+              }`}
           >
             <img
               src={
@@ -72,11 +74,13 @@ export function AppointmentsSegmentedToolbar({
             role="tab"
             aria-selected={!isRequestsActive}
             onClick={() => onTabChange('appointments')}
-            className={`inline-flex items-center gap-2 rounded-[8px] px-4 py-2.5 text-[14px]/[20px] transition ${
-              !isRequestsActive
-                ? 'bg-brand-500 font-bold text-white shadow-soft-xs'
-                : 'font-semibold text-text-muted hover:text-text-primary'
-            }`}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-[8px] px-4 py-2.5
+              text-[14px]/[20px] transition focus-visible:outline-2 focus-visible:outline-offset-2
+              focus-visible:outline-brand-500 ${
+                !isRequestsActive
+                  ? 'bg-brand-500 font-bold text-white shadow-soft-xs'
+                  : 'font-semibold text-text-muted hover:text-text-primary'
+              }`}
           >
             <img
               src={
@@ -147,8 +151,9 @@ export function AppointmentsSegmentedToolbar({
               type="button"
               aria-pressed={showAdvancedFilters}
               onClick={onToggleAdvancedFilters}
-              className={`inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border px-3 text-[12px]/[16px]
-                font-semibold tracking-[0.18px] transition ${
+              className={`inline-flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] border
+                px-3 text-[12px]/[16px] font-semibold tracking-[0.18px] transition
+                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                   showAdvancedFilters || hasActiveAdvanced
                     ? 'border-brand-500 bg-brand-50 text-brand-500'
                     : 'border-brand-200 bg-brand-50/40 text-text-primary hover:bg-brand-50'
@@ -166,8 +171,9 @@ export function AppointmentsSegmentedToolbar({
               type="button"
               aria-pressed={showClosedHistory}
               onClick={onToggleClosedHistory}
-              className={`inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border px-3 text-[12px]/[16px]
-                font-semibold tracking-[0.18px] transition ${
+              className={`inline-flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[8px] border
+                px-3 text-[12px]/[16px] font-semibold tracking-[0.18px] transition
+                focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                   showClosedHistory
                     ? 'border-brand-500 bg-brand-50 text-brand-500'
                     : 'border-brand-200 bg-brand-50/40 text-text-muted hover:text-text-primary'
@@ -219,7 +225,9 @@ export function AppointmentsSegmentedToolbar({
           <button
             type="button"
             onClick={onResetFilters}
-            className="font-semibold text-brand-500 hover:underline"
+            className="cursor-pointer rounded-[6px] px-1.5 py-0.5 font-semibold text-brand-500
+              hover:underline focus-visible:outline-2 focus-visible:outline-offset-2
+              focus-visible:outline-brand-500"
           >
             Đặt lại bộ lọc
           </button>

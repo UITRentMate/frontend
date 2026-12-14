@@ -1,23 +1,54 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { landlordAppointmentAssets } from '@/assets/landlord-appointments';
 import { Button } from '@/components/ui';
 
 import type { DepositHoldCardProps } from '../types';
-import { formatMoneyVnd } from '../utils/helpers';
+import { clampPercentage, formatMoneyVnd } from '../utils/helpers';
 
 export function DepositHoldCard({
   hold,
   isPending,
+  isActivating,
+  isReminding = false,
   onSendReminder,
   onConfirmPayment,
   onOpenCancelHold,
   onActivateContract,
 }: DepositHoldCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement>(null);
   const isPaid = hold.paymentStatus === 'paid';
   const isActivated = hold.paymentStatus === 'contract_activated';
   const isCancelled = hold.paymentStatus === 'cancelled';
+  const clampedProgress = clampPercentage(hold.progressPercent);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        menuContainerRef.current &&
+        event.target instanceof Node &&
+        !menuContainerRef.current.contains(event.target)
+      ) {
+        setMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
     <article
@@ -129,12 +160,19 @@ export function DepositHoldCard({
         </div>
 
         <div>
-          <div className="h-2 w-full overflow-hidden rounded-pill bg-warning-border/70">
+          <div
+            role="progressbar"
+            aria-label="Tiến độ thời gian giữ chỗ nộp cọc"
+            aria-valuenow={clampedProgress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-2 w-full overflow-hidden rounded-pill bg-warning-border/70"
+          >
             <div
               className={`h-full rounded-pill transition-all ${
                 isPaid || isActivated ? 'bg-success' : isCancelled ? 'bg-danger' : 'bg-warning'
               }`}
-              style={{ width: `${hold.progressPercent}%` }}
+              style={{ width: `${clampedProgress}%` }}
             />
           </div>
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]/[16px]">
@@ -187,23 +225,24 @@ export function DepositHoldCard({
         </div>
       </div>
 
-      <div className="relative flex flex-col gap-2 border-t border-border-subtle pt-3">
+      <div ref={menuContainerRef} className="relative flex flex-col gap-2 border-t border-border-subtle pt-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={isPending || hold.paymentStatus !== 'awaiting_payment'}
             onClick={() => onSendReminder(hold.id)}
-            className="inline-flex h-[40px] flex-1 items-center justify-center gap-1.5 rounded-[12px]
-              border border-brand-200 bg-surface-card px-3 text-[12px]/[16px] font-semibold
-              tracking-[0.18px] text-text-primary transition hover:bg-brand-50
-              disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5
+              rounded-[12px] border border-brand-200 bg-surface-card px-3 text-[12px]/[16px] font-semibold
+              tracking-[0.18px] text-text-primary transition hover:bg-brand-50 focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed
+              disabled:opacity-50"
           >
             <img
               src={landlordAppointmentAssets.bellRemindIcon}
               alt=""
               className="h-[14px] w-[14px] shrink-0"
             />
-            <span>Gửi nhắc nhở cọc</span>
+            <span>{isReminding ? 'Đang gửi nhắc nhở...' : 'Gửi nhắc nhở cọc'}</span>
           </button>
 
           <button
@@ -212,9 +251,10 @@ export function DepositHoldCard({
             aria-expanded={menuOpen}
             disabled={isPending || isActivated || isCancelled}
             onClick={() => setMenuOpen((prev) => !prev)}
-            className="inline-flex size-[40px] items-center justify-center rounded-[12px] border
-              border-brand-200 bg-surface-card transition hover:bg-brand-50
-              disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex size-[40px] cursor-pointer items-center justify-center rounded-[12px]
+              border border-brand-200 bg-surface-card transition hover:bg-brand-50 focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed
+              disabled:opacity-50"
           >
             <img
               src={landlordAppointmentAssets.moreDotsIcon}
@@ -237,8 +277,9 @@ export function DepositHoldCard({
                   setMenuOpen(false);
                   onConfirmPayment(hold.id);
                 }}
-                className="rounded-[8px] px-3 py-2 text-left text-xs font-semibold text-secondary-600
-                  hover:bg-success-soft"
+                className="cursor-pointer rounded-[8px] px-3 py-2 text-left text-xs font-semibold
+                  text-secondary-600 hover:bg-success-soft focus-visible:outline-2
+                  focus-visible:outline-offset-2 focus-visible:outline-brand-500"
               >
                 Xác nhận đã nhận tiền cọc (đối soát thủ công)
               </button>
@@ -250,8 +291,9 @@ export function DepositHoldCard({
                 setMenuOpen(false);
                 onOpenCancelHold(hold);
               }}
-              className="rounded-[8px] px-3 py-2 text-left text-xs font-semibold text-danger
-                hover:bg-danger-soft"
+              className="cursor-pointer rounded-[8px] px-3 py-2 text-left text-xs font-semibold
+                text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2
+                focus-visible:outline-brand-500"
             >
               Hủy giữ chỗ cọc &amp; mở lại phòng
             </button>
@@ -261,10 +303,10 @@ export function DepositHoldCard({
         <Button
           type="button"
           variant={isPaid ? 'primary' : 'secondary'}
-          isLoading={isPending}
-          disabled={!isPaid || isActivated || isCancelled}
+          isLoading={isActivating}
+          disabled={isPending || !isPaid || isActivated || isCancelled}
           onClick={() => onActivateContract(hold.id)}
-          className={`h-[44px] w-full rounded-[12px] text-[14px]/[20px] font-semibold tracking-[0.14px] ${
+          className={`h-[44px] w-full cursor-pointer rounded-[12px] text-[14px]/[20px] font-semibold tracking-[0.14px] ${
             isPaid
               ? 'bg-brand-500 text-white'
               : 'bg-brand-100/70 text-text-disabled hover:translate-y-0 hover:bg-brand-100/70'

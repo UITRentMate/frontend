@@ -21,7 +21,9 @@ export function ViewingAppointmentsTab({
   selectedSlots,
   timeline,
   todayDateLabel,
-  isPending,
+  todayDateIso,
+  pendingTargetId,
+  pendingAction,
   onStatusFilterChange,
   onViewModeChange,
   onSelectSlot,
@@ -61,8 +63,9 @@ export function ViewingAppointmentsTab({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => onStatusFilterChange(option.key)}
-                className={`inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5
-                  text-[11px]/[14px] tracking-[0.44px] transition ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border px-3 py-1.5
+                  text-[11px]/[14px] tracking-[0.44px] transition focus-visible:outline-2
+                  focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                     isActive
                       ? 'border-brand-500 bg-brand-500 font-bold text-white'
                       : option.dotColorClass
@@ -102,8 +105,9 @@ export function ViewingAppointmentsTab({
             type="button"
             aria-pressed={viewMode === 'list'}
             onClick={() => onViewModeChange('list')}
-            className={`inline-flex h-[28px] items-center gap-1 rounded-[4px] px-2.5 text-[11px]/[14px]
-              tracking-[0.44px] transition ${
+            className={`inline-flex h-[28px] cursor-pointer items-center gap-1 rounded-[6px] px-2.5
+              text-[11px]/[14px] tracking-[0.44px] transition focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                 viewMode === 'list'
                   ? 'bg-surface-card font-bold text-brand-500 shadow-soft-xs'
                   : 'font-medium text-text-muted hover:text-text-primary'
@@ -121,8 +125,9 @@ export function ViewingAppointmentsTab({
             type="button"
             aria-pressed={viewMode === 'week'}
             onClick={() => onViewModeChange('week')}
-            className={`inline-flex h-[28px] items-center gap-1 rounded-[4px] px-2.5 text-[11px]/[14px]
-              tracking-[0.44px] transition ${
+            className={`inline-flex h-[28px] cursor-pointer items-center gap-1 rounded-[6px] px-2.5
+              text-[11px]/[14px] tracking-[0.44px] transition focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
                 viewMode === 'week'
                   ? 'bg-surface-card font-bold text-brand-500 shadow-soft-xs'
                   : 'font-medium text-text-muted hover:text-text-primary'
@@ -139,7 +144,11 @@ export function ViewingAppointmentsTab({
       </div>
 
       {viewMode === 'week' ? (
-        <WeeklyScheduleView appointments={appointments} onOpenReschedule={onOpenReschedule} />
+        <WeeklyScheduleView
+          appointments={appointments}
+          referenceDateIso={todayDateIso}
+          onOpenReschedule={onOpenReschedule}
+        />
       ) : (
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           <div className="flex flex-col gap-5 lg:col-span-8">
@@ -161,18 +170,22 @@ export function ViewingAppointmentsTab({
                 </header>
 
                 <div className="flex flex-col gap-4">
-                  {pendingItems.map((appointment) => (
-                    <PendingAppointmentCard
-                      key={appointment.id}
-                      appointment={appointment}
-                      selectedSlotId={selectedSlots[appointment.id]}
-                      isPending={isPending}
-                      onSelectSlot={onSelectSlot}
-                      onConfirm={onConfirmAppointment}
-                      onOpenReschedule={onOpenReschedule}
-                      onOpenCancel={onOpenCancelAppointment}
-                    />
-                  ))}
+                  {pendingItems.map((appointment) => {
+                    const isCardPending = pendingTargetId === appointment.id;
+                    return (
+                      <PendingAppointmentCard
+                        key={appointment.id}
+                        appointment={appointment}
+                        selectedSlotId={selectedSlots[appointment.id]}
+                        isPending={isCardPending}
+                        isConfirming={isCardPending && pendingAction === 'confirm-appointment'}
+                        onSelectSlot={onSelectSlot}
+                        onConfirm={onConfirmAppointment}
+                        onOpenReschedule={onOpenReschedule}
+                        onOpenCancel={onOpenCancelAppointment}
+                      />
+                    );
+                  })}
                 </div>
               </section>
             )}
@@ -195,17 +208,21 @@ export function ViewingAppointmentsTab({
                 </header>
 
                 <div className="flex flex-col gap-4">
-                  {confirmedOrClosedItems.map((appointment) => (
-                    <ConfirmedAppointmentCard
-                      key={appointment.id}
-                      appointment={appointment}
-                      isPending={isPending}
-                      onComplete={onCompleteAppointment}
-                      onMessageGuest={onMessageGuest}
-                      onOpenReschedule={onOpenReschedule}
-                      onOpenCancel={onOpenCancelAppointment}
-                    />
-                  ))}
+                  {confirmedOrClosedItems.map((appointment) => {
+                    const isCardPending = pendingTargetId === appointment.id;
+                    return (
+                      <ConfirmedAppointmentCard
+                        key={appointment.id}
+                        appointment={appointment}
+                        isPending={isCardPending}
+                        isCompleting={isCardPending && pendingAction === 'complete-appointment'}
+                        onComplete={onCompleteAppointment}
+                        onMessageGuest={onMessageGuest}
+                        onOpenReschedule={onOpenReschedule}
+                        onOpenCancel={onOpenCancelAppointment}
+                      />
+                    );
+                  })}
                 </div>
               </section>
             )}

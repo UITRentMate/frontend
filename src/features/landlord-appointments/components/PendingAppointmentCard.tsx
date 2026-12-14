@@ -8,6 +8,7 @@ export function PendingAppointmentCard({
   appointment,
   selectedSlotId,
   isPending,
+  isConfirming,
   onSelectSlot,
   onConfirm,
   onOpenReschedule,
@@ -188,8 +189,9 @@ export function PendingAppointmentCard({
             disabled={isPending}
             aria-label={`Từ chối hoặc hủy lịch hẹn của ${appointment.guestName}`}
             onClick={() => onOpenCancel(appointment)}
-            className="inline-flex size-[40px] items-center justify-center rounded-[12px] border
-              border-danger-border bg-surface-card transition hover:bg-danger-soft
+            className="inline-flex size-[40px] cursor-pointer items-center justify-center rounded-[12px]
+              border border-danger-border bg-surface-card transition hover:bg-danger-soft
+              focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500
               disabled:cursor-not-allowed disabled:opacity-50"
           >
             <img
@@ -203,9 +205,11 @@ export function PendingAppointmentCard({
             type="button"
             disabled={isPending}
             onClick={() => onOpenReschedule(appointment)}
-            className="inline-flex h-[40px] items-center justify-center rounded-[12px] border
-              border-brand-200 bg-surface-card px-4 text-[12px]/[16px] font-semibold tracking-[0.18px]
-              text-text-primary transition hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-[40px] cursor-pointer items-center justify-center rounded-[12px]
+              border border-brand-200 bg-surface-card px-4 text-[12px]/[16px] font-semibold
+              tracking-[0.18px] text-text-primary transition hover:bg-brand-50 focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed
+              disabled:opacity-50"
           >
             {hasMultiSlots ? 'Đề xuất giờ khác' : 'Đổi giờ'}
           </button>
@@ -214,9 +218,10 @@ export function PendingAppointmentCard({
         <Button
           type="button"
           variant="primary"
-          isLoading={isPending}
+          isLoading={isConfirming}
+          disabled={isPending}
           onClick={() => onConfirm(appointment.id, activeSlotId)}
-          className="h-[40px] rounded-[12px] px-5 text-[12px]/[16px] font-bold tracking-[0.18px]"
+          className="h-[40px] cursor-pointer rounded-[12px] px-5 text-[12px]/[16px] font-bold tracking-[0.18px]"
         >
           <img
             src={landlordAppointmentAssets.checkWhiteIcon}

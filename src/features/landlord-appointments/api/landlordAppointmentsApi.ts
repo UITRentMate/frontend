@@ -11,9 +11,10 @@ import type {
 } from '../types';
 
 export const landlordAppointmentsApi = {
-  async getOverview(): Promise<ApiResponse<LandlordAppointmentsOverview>> {
+  async getOverview(signal?: AbortSignal): Promise<ApiResponse<LandlordAppointmentsOverview>> {
     const response = await apiClient.get<ApiResponse<LandlordAppointmentsOverview>>(
       ENDPOINTS.LANDLORD_APPOINTMENTS.OVERVIEW,
+      { signal },
     );
     return response.data;
   },

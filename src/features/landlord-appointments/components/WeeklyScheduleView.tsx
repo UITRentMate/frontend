@@ -1,10 +1,13 @@
-import { WEEKLY_DAY_COLUMNS } from '../constants';
 import type { WeeklyScheduleViewProps } from '../types';
+import { buildWeeklyScheduleMeta, parseIsoDateLocal } from '../utils/helpers';
 
 export function WeeklyScheduleView({
   appointments,
+  referenceDateIso,
   onOpenReschedule,
 }: WeeklyScheduleViewProps) {
+  const weekMeta = buildWeeklyScheduleMeta(referenceDateIso);
+
   return (
     <div className="rounded-[16px] border border-border-subtle bg-surface-card p-4 shadow-soft-xs">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -13,15 +16,19 @@ export function WeeklyScheduleView({
             Lịch tuần điều phối xem phòng
           </h3>
           <p className="text-xs text-text-muted">
-            Tuần 26/10 – 01/11/2026 • Nhấp vào lịch hẹn để điều chỉnh khung giờ
+            Tuần {weekMeta.weekRangeLabel} • Nhấp vào lịch hẹn để điều chỉnh khung giờ
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-7">
-        {WEEKLY_DAY_COLUMNS.map((day) => {
-          const dayItems = appointments.filter((item) => item.dayIndex === day.dayIndex);
-          const isToday = day.dayIndex === 2;
+        {weekMeta.columns.map((day) => {
+          const dayItems = appointments.filter((item) =>
+            parseIsoDateLocal(item.scheduledDateIso)
+              ? item.scheduledDateIso === day.dateIso
+              : item.dayIndex === day.dayIndex,
+          );
+          const isToday = day.dayIndex === weekMeta.todayDayIndex;
 
           return (
             <div
@@ -47,15 +54,17 @@ export function WeeklyScheduleView({
                     key={item.id}
                     type="button"
                     onClick={() => onOpenReschedule(item)}
-                    className={`flex flex-col gap-1 rounded-[10px] border p-2.5 text-left transition hover:shadow-soft-xs ${
-                      item.status === 'pending'
-                        ? 'border-warning-border bg-warning-soft/70'
-                        : item.status === 'completed'
-                          ? 'border-border-subtle bg-surface-card opacity-75'
-                          : item.status === 'cancelled'
-                            ? 'border-danger-border bg-danger-soft/60 opacity-75'
-                            : 'border-success-border bg-success-soft/70'
-                    }`}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-[10px] border p-2.5 text-left
+                      transition hover:shadow-soft-xs focus-visible:outline-2 focus-visible:outline-offset-2
+                      focus-visible:outline-brand-500 ${
+                        item.status === 'pending'
+                          ? 'border-warning-border bg-warning-soft/70'
+                          : item.status === 'completed'
+                            ? 'border-border-subtle bg-surface-card opacity-75'
+                            : item.status === 'cancelled'
+                              ? 'border-danger-border bg-danger-soft/60 opacity-75'
+                              : 'border-success-border bg-success-soft/70'
+                      }`}
                   >
                     <span className="text-[11px] font-bold text-text-primary">
                       {item.roomCode} • {item.guestName}

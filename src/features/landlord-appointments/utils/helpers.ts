@@ -1,14 +1,17 @@
 import { formatCurrency } from '@/utils/formatCurrency';
 
+import { WEEKDAY_LABELS } from '../constants';
 import type {
   AppointmentFilterStatus,
   AppointmentSource,
   CreateExternalAppointmentInput,
   DepositHoldItem,
   ExternalAppointmentFormErrors,
+  LandlordAppointmentsOverview,
   RentalRequestItem,
   RescheduleFormErrors,
   ViewingAppointmentItem,
+  WeeklyScheduleMeta,
 } from '../types';
 
 export function padTwoDigits(count: number): string {
@@ -168,27 +171,142 @@ export function validateReason(reason: string): string {
   return '';
 }
 
-export function formatScheduledTimeLabel(dateIso: string, time24: string): string {
-  if (dateIso === '2026-10-28') {
+export function getTodayDateIso(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function parseIsoDateLocal(dateIso: string): Date | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIso.trim());
+  if (!match) {
+    return null;
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(year, month - 1, day);
+  if (
+    parsed.getFullYear() !== year ||
+    parsed.getMonth() !== month - 1 ||
+    parsed.getDate() !== day
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+export function addDaysIso(baseDateIso: string, offsetDays: number): string {
+  const baseDate = parseIsoDateLocal(baseDateIso) ?? new Date();
+  const nextDate = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offsetDays);
+  return getTodayDateIso(nextDate);
+}
+
+export function formatDateDdMmYyyy(dateIso: string): string {
+  const parsed = parseIsoDateLocal(dateIso);
+  if (!parsed) {
+    return dateIso;
+  }
+  const day = String(parsed.getDate()).padStart(2, '0');
+  const month = String(parsed.getMonth() + 1).padStart(2, '0');
+  const year = parsed.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+export function formatDateDdMm(dateIso: string): string {
+  const parsed = parseIsoDateLocal(dateIso);
+  if (!parsed) {
+    return dateIso;
+  }
+  const day = String(parsed.getDate()).padStart(2, '0');
+  const month = String(parsed.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}`;
+}
+
+export function formatScheduledTimeLabel(
+  dateIso: string,
+  time24: string,
+  referenceDateIso?: string,
+): string {
+  const todayIso =
+    referenceDateIso && parseIsoDateLocal(referenceDateIso) ? referenceDateIso : getTodayDateIso();
+  const tomorrowIso = addDaysIso(todayIso, 1);
+
+  if (dateIso === todayIso) {
     return `Hôm nay, ${time24}`;
   }
-  if (dateIso === '2026-10-29') {
+  if (dateIso === tomorrowIso) {
     return `Ngày mai, ${time24}`;
   }
-  const parts = dateIso.split('-');
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}, ${time24}`;
-  }
-  return `${dateIso}, ${time24}`;
+  return `${formatDateDdMmYyyy(dateIso)}, ${time24}`;
 }
 
 export function resolveDayIndex(dateIso: string): number {
-  const parsed = new Date(`${dateIso}T00:00:00`);
-  if (Number.isNaN(parsed.getTime())) {
-    return 2;
+  const parsed = parseIsoDateLocal(dateIso);
+  if (!parsed) {
+    const today = parseIsoDateLocal(getTodayDateIso()) ?? new Date();
+    const todayJsDay = today.getDay();
+    return todayJsDay === 0 ? 6 : todayJsDay - 1;
   }
   const jsDay = parsed.getDay();
   return jsDay === 0 ? 6 : jsDay - 1;
+}
+
+export function buildWeeklyScheduleMeta(referenceDateIso?: string): WeeklyScheduleMeta {
+  const refIso =
+    referenceDateIso && parseIsoDateLocal(referenceDateIso) ? referenceDateIso : getTodayDateIso();
+  const todayDayIndex = resolveDayIndex(refIso);
+  const mondayIso = addDaysIso(refIso, -todayDayIndex);
+  const sundayIso = addDaysIso(mondayIso, 6);
+  const sameYear = mondayIso.slice(0, 4) === sundayIso.slice(0, 4);
+  const weekRangeLabel = sameYear
+    ? `${formatDateDdMm(mondayIso)} – ${formatDateDdMmYyyy(sundayIso)}`
+    : `${formatDateDdMmYyyy(mondayIso)} – ${formatDateDdMmYyyy(sundayIso)}`;
+
+  const columns = WEEKDAY_LABELS.map((day) => {
+    const dateIso = addDaysIso(mondayIso, day.dayIndex);
+    return {
+      dayIndex: day.dayIndex,
+      label: day.label,
+      dateLabel: formatDateDdMm(dateIso),
+      dateIso,
+    };
+  });
+
+  return {
+    weekRangeLabel,
+    todayDayIndex,
+    columns,
+  };
+}
+
+export function shouldRetryLandlordAppointmentsQuery(failureCount: number, error: unknown): boolean {
+  if (typeof error === 'object' && error !== null && 'statusCode' in error) {
+    const statusCode = (error as { statusCode?: unknown }).statusCode;
+    if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) {
+      return false;
+    }
+  }
+  return failureCount < 1;
+}
+
+export function clampPercentage(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+export function countOpenLandlordFunnelItems(overview: LandlordAppointmentsOverview): number {
+  const pendingRequests = overview.rentalRequests.filter((item) => item.status === 'pending').length;
+  const activeHolds = overview.depositHolds.filter(
+    (item) => item.paymentStatus === 'awaiting_payment' || item.paymentStatus === 'paid',
+  ).length;
+  const openAppointments = overview.appointments.filter(
+    (item) => item.status === 'pending' || item.status === 'confirmed',
+  ).length;
+  return pendingRequests + activeHolds + openAppointments;
 }
 
 export function formatTwelveHourTime(time24: string): string {
