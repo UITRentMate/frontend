@@ -22,8 +22,7 @@ export function ViewingAppointmentsTab({
   timeline,
   todayDateLabel,
   todayDateIso,
-  pendingTargetId,
-  pendingAction,
+  pendingActionsByTarget,
   onStatusFilterChange,
   onViewModeChange,
   onSelectSlot,
@@ -171,14 +170,15 @@ export function ViewingAppointmentsTab({
 
                 <div className="flex flex-col gap-4">
                   {pendingItems.map((appointment) => {
-                    const isCardPending = pendingTargetId === appointment.id;
+                    const targetAction = pendingActionsByTarget[appointment.id];
+                    const isCardPending = Boolean(targetAction);
                     return (
                       <PendingAppointmentCard
                         key={appointment.id}
                         appointment={appointment}
                         selectedSlotId={selectedSlots[appointment.id]}
                         isPending={isCardPending}
-                        isConfirming={isCardPending && pendingAction === 'confirm-appointment'}
+                        isConfirming={targetAction === 'confirm-appointment'}
                         onSelectSlot={onSelectSlot}
                         onConfirm={onConfirmAppointment}
                         onOpenReschedule={onOpenReschedule}
@@ -209,13 +209,14 @@ export function ViewingAppointmentsTab({
 
                 <div className="flex flex-col gap-4">
                   {confirmedOrClosedItems.map((appointment) => {
-                    const isCardPending = pendingTargetId === appointment.id;
+                    const targetAction = pendingActionsByTarget[appointment.id];
+                    const isCardPending = Boolean(targetAction);
                     return (
                       <ConfirmedAppointmentCard
                         key={appointment.id}
                         appointment={appointment}
                         isPending={isCardPending}
-                        isCompleting={isCardPending && pendingAction === 'complete-appointment'}
+                        isCompleting={targetAction === 'complete-appointment'}
                         onComplete={onCompleteAppointment}
                         onMessageGuest={onMessageGuest}
                         onOpenReschedule={onOpenReschedule}

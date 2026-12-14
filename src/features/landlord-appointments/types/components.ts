@@ -55,8 +55,7 @@ export interface RentalRequestsTabProps {
   requests: RentalRequestItem[];
   depositHolds: DepositHoldItem[];
   showClosedHistory: boolean;
-  pendingTargetId: string | null;
-  pendingAction: LandlordMutationAction | null;
+  pendingActionsByTarget: Record<string, LandlordMutationAction>;
   onApproveRequest: (requestId: string) => void;
   onOpenRejectRequest: (request: RentalRequestItem) => void;
   onMessageApplicant: (name: string) => void;
@@ -102,8 +101,7 @@ export interface ViewingAppointmentsTabProps {
   timeline: TimelineMilestone[];
   todayDateLabel: string;
   todayDateIso?: string;
-  pendingTargetId: string | null;
-  pendingAction: LandlordMutationAction | null;
+  pendingActionsByTarget: Record<string, LandlordMutationAction>;
   onStatusFilterChange: (status: AppointmentFilterStatus) => void;
   onViewModeChange: (mode: AppointmentViewMode) => void;
   onSelectSlot: (appointmentId: string, slotId: string) => void;

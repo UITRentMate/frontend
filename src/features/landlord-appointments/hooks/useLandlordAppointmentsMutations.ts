@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { ownerDashboardKeys } from '@/features/ownerDashboard/hooks/ownerDashboardKeys';
@@ -48,6 +49,22 @@ export function useLandlordAppointmentsMutations({
   onCloseReject,
 }: UseLandlordAppointmentsMutationsOptions) {
   const queryClient = useQueryClient();
+  const [pendingActionsByTarget, setPendingActionsByTarget] = useState<
+    Record<string, LandlordMutationAction>
+  >({});
+
+  const markTargetPending = (targetId: string, action: LandlordMutationAction) => {
+    setPendingActionsByTarget((prev) => ({ ...prev, [targetId]: action }));
+  };
+
+  const clearTargetPending = (targetId: string) => {
+    setPendingActionsByTarget((prev) => {
+      if (!(targetId in prev)) return prev;
+      const next = { ...prev };
+      delete next[targetId];
+      return next;
+    });
+  };
 
   const applySuccess = (data: LandlordAppointmentsOverview, message?: string) => {
     queryClient.setQueryData(landlordAppointmentsKeys.overview(userId), data);
@@ -72,49 +89,61 @@ export function useLandlordAppointmentsMutations({
   const approveRequestMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.approveRequest(),
     mutationFn: (requestId: string) => landlordAppointmentsApi.approveRentalRequest(requestId),
+    onMutate: (requestId) => markTargetPending(requestId, 'approve-request'),
     onSuccess: (response) => applySuccess(response.data, response.message),
     onError: (error) => handleFailure(error, 'inline'),
+    onSettled: (_data, _error, requestId) => clearTargetPending(requestId),
   });
 
   const rejectRequestMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.rejectRequest(),
     mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.rejectRentalRequest(input),
+    onMutate: (input) => markTargetPending(input.targetId, 'reject-request'),
     onSuccess: (response) => {
       applySuccess(response.data, response.message);
       onCloseReject();
     },
     onError: (error) => handleFailure(error, 'modal'),
+    onSettled: (_data, _error, input) => clearTargetPending(input.targetId),
   });
 
   const sendDepositReminderMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.sendDepositReminder(),
     mutationFn: (holdId: string) => landlordAppointmentsApi.sendDepositReminder(holdId),
+    onMutate: (holdId) => markTargetPending(holdId, 'send-deposit-reminder'),
     onSuccess: (response) => applySuccess(response.data, response.message),
     onError: (error) => handleFailure(error, 'inline'),
+    onSettled: (_data, _error, holdId) => clearTargetPending(holdId),
   });
 
   const confirmDepositPaymentMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.confirmDepositPayment(),
     mutationFn: (holdId: string) => landlordAppointmentsApi.confirmDepositPayment(holdId),
+    onMutate: (holdId) => markTargetPending(holdId, 'confirm-deposit-payment'),
     onSuccess: (response) => applySuccess(response.data, response.message),
     onError: (error) => handleFailure(error, 'inline'),
+    onSettled: (_data, _error, holdId) => clearTargetPending(holdId),
   });
 
   const cancelDepositHoldMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.cancelDepositHold(),
     mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.cancelDepositHold(input),
+    onMutate: (input) => markTargetPending(input.targetId, 'cancel-deposit-hold'),
     onSuccess: (response) => {
       applySuccess(response.data, response.message);
       onCloseReject();
     },
     onError: (error) => handleFailure(error, 'modal'),
+    onSettled: (_data, _error, input) => clearTargetPending(input.targetId),
   });
 
   const activateContractMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.activateContract(),
     mutationFn: (holdId: string) => landlordAppointmentsApi.activateContract(holdId),
+    onMutate: (holdId) => markTargetPending(holdId, 'activate-contract'),
     onSuccess: (response) => applySuccess(response.data, response.message),
     onError: (error) => handleFailure(error, 'inline'),
+    onSettled: (_data, _error, holdId) => clearTargetPending(holdId),
   });
 
   const createExternalMutation = useMutation({
@@ -132,78 +161,48 @@ export function useLandlordAppointmentsMutations({
     mutationKey: landlordAppointmentsKeys.mutations.confirmAppointment(),
     mutationFn: (input: ConfirmAppointmentInput) =>
       landlordAppointmentsApi.confirmAppointment(input),
+    onMutate: (input) => markTargetPending(input.appointmentId, 'confirm-appointment'),
     onSuccess: (response) => applySuccess(response.data, response.message),
     onError: (error) => handleFailure(error, 'inline'),
+    onSettled: (_data, _error, input) => clearTargetPending(input.appointmentId),
   });
 
   const rescheduleAppointmentMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.rescheduleAppointment(),
     mutationFn: (input: RescheduleAppointmentInput) =>
       landlordAppointmentsApi.rescheduleAppointment(input),
+    onMutate: (input) => markTargetPending(input.appointmentId, 'reschedule-appointment'),
     onSuccess: (response) => {
       applySuccess(response.data, response.message);
       onCloseReschedule();
     },
     onError: (error) => handleFailure(error, 'modal'),
+    onSettled: (_data, _error, input) => clearTargetPending(input.appointmentId),
   });
 
   const completeAppointmentMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.completeAppointment(),
     mutationFn: (appointmentId: string) =>
       landlordAppointmentsApi.completeAppointment(appointmentId),
+    onMutate: (appointmentId) => markTargetPending(appointmentId, 'complete-appointment'),
     onSuccess: (response) => applySuccess(response.data, response.message),
     onError: (error) => handleFailure(error, 'inline'),
+    onSettled: (_data, _error, appointmentId) => clearTargetPending(appointmentId),
   });
 
   const cancelAppointmentMutation = useMutation({
     mutationKey: landlordAppointmentsKeys.mutations.cancelAppointment(),
     mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.cancelAppointment(input),
+    onMutate: (input) => markTargetPending(input.targetId, 'cancel-appointment'),
     onSuccess: (response) => {
       applySuccess(response.data, response.message);
       onCloseReject();
     },
     onError: (error) => handleFailure(error, 'modal'),
+    onSettled: (_data, _error, input) => clearTargetPending(input.targetId),
   });
 
-  let pendingTargetId: string | null = null;
-  let pendingAction: LandlordMutationAction | null = null;
-
-  if (approveRequestMutation.isPending) {
-    pendingTargetId = approveRequestMutation.variables ?? null;
-    pendingAction = 'approve-request';
-  } else if (rejectRequestMutation.isPending) {
-    pendingTargetId = rejectRequestMutation.variables?.targetId ?? null;
-    pendingAction = 'reject-request';
-  } else if (sendDepositReminderMutation.isPending) {
-    pendingTargetId = sendDepositReminderMutation.variables ?? null;
-    pendingAction = 'send-deposit-reminder';
-  } else if (confirmDepositPaymentMutation.isPending) {
-    pendingTargetId = confirmDepositPaymentMutation.variables ?? null;
-    pendingAction = 'confirm-deposit-payment';
-  } else if (cancelDepositHoldMutation.isPending) {
-    pendingTargetId = cancelDepositHoldMutation.variables?.targetId ?? null;
-    pendingAction = 'cancel-deposit-hold';
-  } else if (activateContractMutation.isPending) {
-    pendingTargetId = activateContractMutation.variables ?? null;
-    pendingAction = 'activate-contract';
-  } else if (createExternalMutation.isPending) {
-    pendingTargetId = '__create_external__';
-    pendingAction = 'create-external-appointment';
-  } else if (confirmAppointmentMutation.isPending) {
-    pendingTargetId = confirmAppointmentMutation.variables?.appointmentId ?? null;
-    pendingAction = 'confirm-appointment';
-  } else if (rescheduleAppointmentMutation.isPending) {
-    pendingTargetId = rescheduleAppointmentMutation.variables?.appointmentId ?? null;
-    pendingAction = 'reschedule-appointment';
-  } else if (completeAppointmentMutation.isPending) {
-    pendingTargetId = completeAppointmentMutation.variables ?? null;
-    pendingAction = 'complete-appointment';
-  } else if (cancelAppointmentMutation.isPending) {
-    pendingTargetId = cancelAppointmentMutation.variables?.targetId ?? null;
-    pendingAction = 'cancel-appointment';
-  }
-
-  const isTargetBusy = (targetId: string) => pendingTargetId === targetId;
+  const isTargetBusy = (targetId: string) => Boolean(pendingActionsByTarget[targetId]);
 
   const isCreateExternalPending = createExternalMutation.isPending;
   const isReschedulePending = rescheduleAppointmentMutation.isPending;
@@ -213,8 +212,7 @@ export function useLandlordAppointmentsMutations({
     cancelAppointmentMutation.isPending;
 
   return {
-    pendingTargetId,
-    pendingAction,
+    pendingActionsByTarget,
     isCreateExternalPending,
     isReschedulePending,
     isRejectModalPending,

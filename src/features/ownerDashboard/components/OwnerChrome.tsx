@@ -5,10 +5,8 @@ import * as icons from '@/assets/owner-dashboard';
 import { ROUTES } from '@/routes/paths';
 
 import { useAuth } from '@/hooks/useAuth';
-import {
-  countOpenLandlordFunnelItems,
-  useLandlordAppointmentsOverview,
-} from '@/features/landlord-appointments';
+import { useLandlordAppointmentsOverview } from '@/features/landlord-appointments/hooks/useLandlordAppointmentsOverview';
+import { countOpenLandlordFunnelItems } from '@/features/landlord-appointments/utils/helpers';
 
 import { dashboardSections } from '../constants';
 import { useOwnerDashboard } from '../hooks/useOwnerDashboard';

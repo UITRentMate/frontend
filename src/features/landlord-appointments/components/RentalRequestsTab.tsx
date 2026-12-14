@@ -9,8 +9,7 @@ export function RentalRequestsTab({
   requests,
   depositHolds,
   showClosedHistory,
-  pendingTargetId,
-  pendingAction,
+  pendingActionsByTarget,
   onApproveRequest,
   onOpenRejectRequest,
   onMessageApplicant,
@@ -43,13 +42,14 @@ export function RentalRequestsTab({
         {requests.length > 0 ? (
           <div className="flex flex-col gap-4">
             {requests.map((request) => {
-              const isCardPending = pendingTargetId === request.id;
+              const targetAction = pendingActionsByTarget[request.id];
+              const isCardPending = Boolean(targetAction);
               return (
                 <RentalRequestCard
                   key={request.id}
                   request={request}
                   isPending={isCardPending}
-                  isApproving={isCardPending && pendingAction === 'approve-request'}
+                  isApproving={targetAction === 'approve-request'}
                   onApprove={onApproveRequest}
                   onOpenReject={onOpenRejectRequest}
                   onMessageApplicant={onMessageApplicant}
@@ -82,14 +82,15 @@ export function RentalRequestsTab({
         {depositHolds.length > 0 ? (
           <div className="flex flex-col gap-4">
             {depositHolds.map((hold) => {
-              const isHoldPending = pendingTargetId === hold.id;
+              const targetAction = pendingActionsByTarget[hold.id];
+              const isHoldPending = Boolean(targetAction);
               return (
                 <DepositHoldCard
                   key={hold.id}
                   hold={hold}
                   isPending={isHoldPending}
-                  isActivating={isHoldPending && pendingAction === 'activate-contract'}
-                  isReminding={isHoldPending && pendingAction === 'send-deposit-reminder'}
+                  isActivating={targetAction === 'activate-contract'}
+                  isReminding={targetAction === 'send-deposit-reminder'}
                   onSendReminder={onSendDepositReminder}
                   onConfirmPayment={onConfirmDepositPayment}
                   onOpenCancelHold={onOpenCancelDeposit}

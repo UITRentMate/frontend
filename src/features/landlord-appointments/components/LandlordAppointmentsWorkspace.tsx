@@ -144,8 +144,7 @@ export function LandlordAppointmentsWorkspace() {
           requests={vm.filteredRequests}
           depositHolds={vm.filteredDepositHolds}
           showClosedHistory={vm.showClosedHistory}
-          pendingTargetId={vm.pendingTargetId}
-          pendingAction={vm.pendingAction}
+          pendingActionsByTarget={vm.pendingActionsByTarget}
           onApproveRequest={vm.approveRequest}
           onOpenRejectRequest={vm.openRejectRequestModal}
           onMessageApplicant={vm.messageApplicantOrGuest}
@@ -170,8 +169,7 @@ export function LandlordAppointmentsWorkspace() {
           timeline={overview.timeline}
           todayDateLabel={overview.todayDateLabel}
           todayDateIso={overview.todayDateIso}
-          pendingTargetId={vm.pendingTargetId}
-          pendingAction={vm.pendingAction}
+          pendingActionsByTarget={vm.pendingActionsByTarget}
           onStatusFilterChange={vm.setStatusFilter}
           onViewModeChange={vm.setViewMode}
           onSelectSlot={vm.setSelectedSlot}
