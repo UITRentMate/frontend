@@ -1,14 +1,35 @@
-import { CtaSection, FeaturedRoomsSection, HeroSection, LandlordSection, RoommateSection, StepsSection, TenantSection } from '../features/landing/LandingSections';
-import { getFeaturedRooms } from '../features/rooms/api/roomsApi';
-import { useAsync } from '../hooks/useAsync';
+import {
+  CtaSection,
+  FeaturedRoomsSection,
+  HeroSection,
+  LandlordSection,
+  RoommateSection,
+  StepsSection,
+  TenantSection,
+} from '@/features/landing/LandingSections';
+import type { FeaturedRoomsState } from '@/features/landing/types';
+import { useFeaturedRoomsQuery } from '@/features/rooms/hooks/useDiscoveryRooms';
 
 export default function LandingPage() {
-  const featured = useAsync(getFeaturedRooms, []);
-  const hero = featured.state.status === 'success' ? featured.state.data[0] : undefined;
+  const { data, isPending, isError, error, refetch } = useFeaturedRoomsQuery();
+
+  const state: FeaturedRoomsState = isPending
+    ? { status: 'loading' }
+    : isError
+      ? { status: 'error', error }
+      : { status: 'success', data: data ?? [] };
+
+  const heroRoom = state.status === 'success' ? state.data[0] : undefined;
+
   return (
     <>
-      <HeroSection room={hero} />
-      <FeaturedRoomsSection state={featured.state} onRetry={featured.retry} />
+      <HeroSection room={heroRoom} />
+      <FeaturedRoomsSection
+        state={state}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
       <RoommateSection />
       <TenantSection />
       <LandlordSection />

@@ -1,6 +1,12 @@
-import type { Room } from '../../../types/room';
+import type { RoomGridProps } from '../types';
 import { DiscoveryRoomCard } from './DiscoveryRoomCard';
 
-export function RoomGrid({ rooms }: { rooms: Room[] }) {
-  return <div className="listing-grid">{rooms.map((r) => <DiscoveryRoomCard key={r.id} room={r} />)}</div>;
+export function RoomGrid({ rooms }: RoomGridProps) {
+  return (
+    <div className="listing-grid">
+      {rooms.map((r) => (
+        <DiscoveryRoomCard key={r.id} room={r} />
+      ))}
+    </div>
+  );
 }

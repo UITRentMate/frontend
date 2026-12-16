@@ -131,4 +131,10 @@ export const ENDPOINTS = {
     CANCEL_APPOINTMENT: (appointmentId: string) =>
       `/landlord/appointments/${encodeURIComponent(appointmentId)}/cancel`,
   },
+  DISCOVERY: {
+    FEATURED_ROOMS: '/discovery/featured-rooms',
+    AVAILABLE_ROOMS: '/discovery/rooms',
+    ROOM_DETAIL: (id: string) => `/discovery/rooms/${encodeURIComponent(id)}`,
+    BUILDINGS: '/discovery/buildings',
+  },
 } as const;

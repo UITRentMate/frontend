@@ -1,13 +1,17 @@
 import { Outlet } from 'react-router-dom';
-import { HomeFooter } from './HomeFooter';
-import { HomeHeader } from './HomeHeader';
 
-/** Layout của Homepage và trang chi tiết phòng (header/footer theo Figma Homepage). */
+import Navbar from '@/layouts/Navbar';
+
+import { HomeFooter } from './HomeFooter';
+
+/** Layout của trang Tìm phòng & Chi tiết phòng dùng chung Navbar thống nhất toàn hệ thống. */
 export function HomeLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-page">
-      <HomeHeader />
-      <main className="flex-1"><Outlet /></main>
+      <Navbar />
+      <main className="flex-1">
+        <Outlet />
+      </main>
       <HomeFooter />
     </div>
   );

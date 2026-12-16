@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 import { Loading } from '@/components/ui';
 import { RootLayout } from '@/components/layout/RootLayout';
@@ -19,7 +19,6 @@ const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
 const LandingPage = lazy(() => import('@/pages/LandingPage'));
 const DiscoveryHomePage = lazy(() => import('@/pages/HomePage'));
 const DiscoveryRoomDetailPage = lazy(() => import('@/pages/RoomDetailPage'));
-const RoomsPage = lazy(() => import('@/pages/rooms/RoomsPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
@@ -161,7 +160,7 @@ export const router = createBrowserRouter([
         element: <HomeLayout />,
         children: [
           {
-            path: 'home',
+            path: ROUTES.ROOMS,
             element: (
               <Suspense fallback={routeFallback}>
                 <DiscoveryHomePage />
@@ -169,34 +168,26 @@ export const router = createBrowserRouter([
             ),
           },
           {
-            path: 'rooms/:id',
+            path: ROUTES.ROOM_DETAIL,
             element: (
               <Suspense fallback={routeFallback}>
                 <DiscoveryRoomDetailPage />
               </Suspense>
             ),
           },
+          {
+            path: 'home',
+            element: <Navigate to={ROUTES.ROOMS} replace />,
+          },
         ],
       },
-    ],
-  },
 
-  // 3. Các tuyến đường giao diện chính sử dụng MainLayout (Navbar + Footer)
-  {
-    path: ROUTES.HOME,
-    element: <MainLayout />,
-    children: [
-      // Tuyến công khai (Public Routes)
+      // 3. Các tuyến đường giao diện chính sử dụng MainLayout (Navbar + Footer)
       {
-        path: 'rooms',
-        element: (
-          <Suspense fallback={routeFallback}>
-            <RoomsPage />
-          </Suspense>
-        ),
-      },
-
-      // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
+        path: ROUTES.HOME,
+        element: <MainLayout />,
+        children: [
+          // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
       {
         element: <ProtectedRoutes />,
         children: [
@@ -570,6 +561,8 @@ export const router = createBrowserRouter([
             <NotFoundPage />
           </Suspense>
         ),
+      },
+    ],
       },
     ],
   },

@@ -1,0 +1,10 @@
+import type { RoomFilters } from '@/types/room';
+
+export const roomDiscoveryKeys = {
+  all: ['discovery-rooms'] as const,
+  featured: () => [...roomDiscoveryKeys.all, 'featured'] as const,
+  available: (filters: RoomFilters) =>
+    [...roomDiscoveryKeys.all, 'available', filters] as const,
+  detail: (id: string) => [...roomDiscoveryKeys.all, 'detail', id] as const,
+  buildings: () => [...roomDiscoveryKeys.all, 'buildings'] as const,
+};

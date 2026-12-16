@@ -1,26 +1,54 @@
-import type { Room } from '../../../types/room';
+import type { RoomDetailViewProps } from '../types';
 import { AmenityList } from './AmenityList';
+import { RoomBuildingSection } from './RoomBuildingSection';
+import { RoomConditionsSection } from './RoomConditionsSection';
+import { RoomDescriptionSection } from './RoomDescriptionSection';
 import { RoomGallery } from './RoomGallery';
 import { RoomInfoSection } from './RoomInfoSection';
+import { RoomLandlordSection } from './RoomLandlordSection';
+import { RoomMonthlyFeesSection } from './RoomMonthlyFeesSection';
 import { RoomPricingCard } from './RoomPricingCard';
-import { TextListSection } from './TextListSection';
 
-export function RoomDetailView({ room }: { room: Room }) {
+export function RoomDetailView({ room }: RoomDetailViewProps) {
+  const combinedAmenities = [...room.roomAmenities, ...room.propertyAmenities];
+
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_340px]">
-      <div className="min-w-0 space-y-8">
-        <RoomGallery images={room.images} name={room.name} />
-        <RoomInfoSection room={room} />
-        <AmenityList title="Tiện ích phòng" items={room.roomAmenities} />
-        <AmenityList title="Tiện ích khu trọ" items={room.propertyAmenities} />
-        <section>
-          <h2 className="mb-3 text-lg font-semibold">Mô tả</h2>
-          <p className="whitespace-pre-line text-ink">{room.description}</p>
-        </section>
-        <TextListSection title="Điều kiện thuê" items={room.rentalConditions} />
-        <TextListSection title="Nội quy" items={room.houseRules.split("\n").map((l) => l.trim()).filter(Boolean)} />
+    <div className="space-y-6">
+      <RoomGallery
+        images={room.images}
+        name={room.name}
+        totalImagesCount={room.totalImagesCount}
+      />
+
+      <RoomInfoSection room={room} />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="min-w-0 space-y-6">
+          <RoomDescriptionSection description={room.description} />
+
+          <AmenityList
+            title="Tiện ích phòng & khu trọ"
+            items={combinedAmenities}
+            totalCount={combinedAmenities.length}
+          />
+
+          <RoomConditionsSection
+            conditions={room.contractConditionCards ?? []}
+            fallbackConditions={room.rentalConditions}
+            houseRules={room.houseRules}
+          />
+
+          <RoomMonthlyFeesSection room={room} />
+
+          {room.buildingSummary && <RoomBuildingSection building={room.buildingSummary} />}
+
+          {room.landlordSummary && (
+            <RoomLandlordSection landlord={room.landlordSummary} roomId={room.id} />
+          )}
+        </div>
+
+        <RoomPricingCard room={room} />
       </div>
-      <RoomPricingCard room={room} />
     </div>
   );
 }

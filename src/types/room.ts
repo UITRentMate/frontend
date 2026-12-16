@@ -23,6 +23,34 @@ export interface ServiceFee {
   isRequired: boolean;
 }
 
+export interface RoomContractCondition {
+  id: string;
+  label: string;
+  value: string;
+  subValue?: string;
+  iconKey: 'deposit' | 'duration' | 'occupancy' | 'pet' | 'hours';
+  fullWidth?: boolean;
+}
+
+export interface RoomBuildingSummary {
+  id: string;
+  name: string;
+  address: string;
+  district: string;
+  image: string;
+  floorsLabel: string;
+  availableLabel: string;
+  safetyNote: string;
+}
+
+export interface RoomLandlordSummary {
+  id: string;
+  name: string;
+  roleLabel: string;
+  responseTimeLabel: string;
+  verificationLabel: string;
+}
+
 /**
  * Mô hình hiển thị của một phòng. Ánh xạ từ schema backend (Prisma):
  *  - Room:      roomCode, floor, areaM2, maxOccupants, monthlyRent→priceVnd, depositRequired→depositVnd,
@@ -30,25 +58,29 @@ export interface ServiceFee {
  *  - RoomImage: imageUrl (sortOrder) → images[]
  *  - Property:  name→propertyName, houseRules (text, mỗi dòng một quy định), address (text)
  *  - RoomServiceFee → serviceFees[]
- * Các trường CHƯA có trong schema (cần thống nhất với Backend): name (tiêu đề tin), description,
- * rentalConditions, address tách ward/district/city, roomType.
  */
 export interface Room {
   id: string;
-  /** Mã phòng, vd "P.101" (Room.roomCode) */
+  /** Mã phòng, vd "AG-302" (Room.roomCode) */
   roomCode: string;
   floor?: number;
-  /** Tiêu đề tin đăng theo Figma – chưa có trong schema */
+  floorLabel?: string;
+  /** Tiêu đề tin đăng theo Figma */
   name: string;
-  /** Loại phòng hiển thị trên Landing (vd: "Studio ban công") */
+  /** Loại phòng hiển thị trên Landing / Detail (vd: "Studio ban công" / "Studio khép kín") */
   roomType?: string;
+  furnitureLabel?: string;
   /** Phòng thuộc danh sách của trang nào trong Figma */
   collection: 'home' | 'landing';
   /** Địa chỉ ngắn hiển thị trên card (theo Figma), vd: "P. 25, Q. Bình Thạnh" */
   shortAddress?: string;
+  nearbyLandmark?: string;
+  isVerifiedOwner?: boolean;
+  totalImagesCount?: number;
   /** URL ảnh; ảnh đầu tiên là ảnh đại diện */
   images: string[];
   address: RoomAddress;
+  propertyId?: string;
   propertyName: string;
   areaM2: number;
   maxOccupants: number;
@@ -58,10 +90,19 @@ export interface Room {
   electricityPerKwhVnd: number;
   waterPerM3Vnd: number;
   serviceFees: ServiceFee[];
+  parkingFeeLabel?: string;
+  parkingFeeSubLabel?: string;
+  billingNote?: string;
   roomAmenities: Amenity[];
   propertyAmenities: Amenity[];
   description: string;
   rentalConditions: string[];
+  contractConditionCards?: RoomContractCondition[];
+  moveInTimeLabel?: string;
+  contractDurationLabel?: string;
+  paymentCycleLabel?: string;
+  buildingSummary?: RoomBuildingSummary;
+  landlordSummary?: RoomLandlordSummary;
   /** Property.houseRules: văn bản, mỗi dòng một quy định */
   houseRules: string;
 }
