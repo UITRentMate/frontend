@@ -1,30 +1,15 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { RootLayout } from '../components/layout/RootLayout';
-import { EmptyState } from '../components/ui/States';
-import { LandingLayout } from '../features/landing/layout/LandingLayout';
-import { HomeLayout } from '../features/rooms/layout/HomeLayout';
-import HomePage from '../pages/HomePage';
-import LandingPage from '../pages/LandingPage';
-import RoomDetailPage from '../pages/RoomDetailPage';
-
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<RootLayout />}>
-          {/* Landing: header/footer riêng */}
-          <Route element={<LandingLayout />}>
-            <Route index element={<LandingPage />} />
-          </Route>
-          {/* Homepage + chi tiết phòng: header/footer riêng */}
-          <Route element={<HomeLayout />}>
-            <Route path="home" element={<HomePage />} />
-            <Route path="rooms/:id" element={<RoomDetailPage />} />
-            <Route path="*" element={<div className="shell max-w-xl py-16"><EmptyState title="Không tìm thấy trang" /></div>} />
-          </Route>
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="max-w-md w-full bg-white rounded-xl shadow-md p-8 border border-slate-200 text-center">
+        <h1 className="text-3xl font-extrabold text-blue-600 tracking-tight">
+          RentMate
+        </h1>
+        <p className="mt-4 text-sm font-medium text-slate-600 bg-slate-100 py-2 px-4 rounded-lg inline-block">
+          Frontend application is running
+        </p>
+      </div>
+    </div>
   );
 }
 
