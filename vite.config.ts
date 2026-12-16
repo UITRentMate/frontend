@@ -7,7 +7,5 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     port: 5173,
-    // Bỏ qua thư mục của Visual Studio (tránh lỗi "EBUSY: resource busy or locked" trên Windows)
-    watch: { ignored: ['**/.vs/**'] },
   },
 });
