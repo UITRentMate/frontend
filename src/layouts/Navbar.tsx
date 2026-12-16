@@ -1,15 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, MessageSquare, ShieldCheck, Users, X } from 'lucide-react';
+import { Heart, Menu, MessageSquare, ShieldCheck, User, Users, X } from 'lucide-react';
 
-import { ROUTES } from '@/routes/paths';
+import { Icon } from '@/components/ui/Icon';
+import UserAvatar from '@/components/ui/UserAvatar';
+import { useSavedRooms } from '@/features/rooms/saved/SavedRoomsProvider';
+import { SavedRoomsDialog } from '@/features/rooms/layout/SavedRoomsDialog';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
+import { ROUTES } from '@/routes/paths';
 import { formatUnreadBadge } from '@/utils/messageValidation';
-
-import Button from '@/components/ui/Button';
-import UserAvatar from '@/components/ui/UserAvatar';
 
 import { NotificationBell } from './NotificationBell';
 import UserMenuDropdown from './UserMenuDropdown';
@@ -17,8 +18,10 @@ import UserMenuDropdown from './UserMenuDropdown';
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const { user, isAuthenticated, logout } = useAuth();
+  const { saved } = useSavedRooms();
   const { data: unreadMessagesCount = 0 } = useUnreadMessagesCount();
   const { data: unreadNotificationsCount = 0 } = useUnreadNotificationsCount();
+
   const unreadBadgeLabel = formatUnreadBadge(unreadMessagesCount);
   const unreadNotificationsBadge = formatUnreadBadge(unreadNotificationsCount);
   const messagesAriaLabel =
@@ -27,17 +30,28 @@ export const Navbar: React.FC = () => {
     unreadNotificationsCount > 0
       ? `Thông báo (${unreadNotificationsCount} chưa đọc)`
       : 'Thông báo';
+
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [showSaved, setShowSaved] = useState(false);
   const mobileToggleRef = useRef<HTMLButtonElement>(null);
 
-  const isActive = (path: string) => {
+  const isHomeActive = location.pathname === ROUTES.HOME && location.hash !== '#chu-tro';
+  const isRoomsActive =
+    location.pathname === ROUTES.ROOMS || location.pathname.startsWith(`${ROUTES.ROOMS}/`);
+  const isRoommatesActive =
+    location.pathname === ROUTES.ROOMMATES ||
+    location.pathname.startsWith(`${ROUTES.ROOMMATES}/`);
+  const isLandlordActive =
+    location.pathname.startsWith('/landlord') || location.hash === '#chu-tro';
+
+  const isActivePath = (path: string) => {
     if (path === ROUTES.HOME) return location.pathname === ROUTES.HOME;
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     if (!isMobileMenuOpen) return;
@@ -54,93 +68,123 @@ export const Navbar: React.FC = () => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileMenuOpen]);
 
-  const navLinkClass = (path: string) =>
-    `px-2.5 lg:px-3 py-1.5 rounded-sm text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
-      isActive(path)
-        ? 'text-brand-500 bg-brand-50 font-semibold'
-        : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
-    }`;
+  const desktopNavClass = (active: boolean) =>
+    active
+      ? 'relative inline-flex min-h-11 items-center whitespace-nowrap rounded-lg bg-chip px-3 text-sm font-semibold text-brand after:absolute after:inset-x-3 after:bottom-1 after:h-0.5 after:rounded-full after:bg-brand lg:px-3.5 lg:after:inset-x-3.5'
+      : 'inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-muted transition-colors hover:bg-chip hover:text-brand lg:px-3.5';
 
   const mobileNavLinkClass = (path: string) =>
-    `block px-3 py-2 rounded-sm text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
-      isActive(path)
-        ? 'text-brand-500 bg-brand-50 font-semibold'
-        : 'text-text-primary hover:text-brand-500 hover:bg-surface-muted/50'
+    `block px-3 py-2 rounded-lg text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+      isActivePath(path)
+        ? 'text-brand bg-chip font-semibold'
+        : 'text-ink hover:text-brand hover:bg-wash'
     }`;
+
+  const landlordTarget =
+    isAuthenticated && user?.role === 'landlord' ? ROUTES.LANDLORD_DASHBOARD : '/#chu-tro';
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md border-b border-border-subtle shadow-soft-xs">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+    <header className="sticky top-0 z-40 w-full border-b border-line-strong/60 bg-white/95 shadow-xs backdrop-blur-md">
+      <div className="shell flex min-h-[72px] items-center justify-between gap-3 py-1.5">
         {/* Logo */}
-        <Link to={ROUTES.HOME} className="flex items-center gap-2 group">
-          <div className="size-8 shrink-0 sm:size-9 rounded-md bg-brand-500 flex items-center justify-center text-white font-bold text-lg shadow-soft-sm group-hover:bg-brand-600 transition-colors">
-            R
-          </div>
-          <div className="flex flex-col">
-            <span className="text-lg sm:text-xl font-heading font-extrabold tracking-tight text-brand-500 leading-none">
-              Rent<span className="text-secondary-500">Mate</span>
+        <Link
+          to={ROUTES.HOME}
+          className="inline-flex shrink-0 items-center gap-3 p-1"
+          aria-label="RentMate – Trang chủ"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line-strong/80 bg-chip">
+            <Icon file="06855.svg" />
+          </span>
+          <span>
+            <span className="block text-xl leading-5 font-bold tracking-[-.5px] text-ink">
+              RentMate
             </span>
-            <span className="text-[10px] text-text-muted font-medium tracking-wide">
-              Campus Community
+            <span className="mt-1 block w-[98px] text-[11px] leading-3 font-medium text-muted">
+              Kênh Thuê Phòng &amp; Ở Ghép
             </span>
-          </div>
+          </span>
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav aria-label="Điều hướng chính" className="hidden md:flex items-center gap-1">
-          <Link to={ROUTES.HOME} className={navLinkClass(ROUTES.HOME)}>
+        <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex lg:gap-1.5">
+          <Link
+            to={ROUTES.HOME}
+            aria-current={isHomeActive ? 'page' : undefined}
+            className={desktopNavClass(isHomeActive)}
+          >
             Trang chủ
           </Link>
-          <Link to={ROUTES.ROOMS} className={navLinkClass(ROUTES.ROOMS)}>
-            Phòng trọ &amp; KTX
+          <Link
+            to={ROUTES.ROOMS}
+            aria-current={isRoomsActive ? 'page' : undefined}
+            className={desktopNavClass(isRoomsActive)}
+          >
+            Tìm phòng
           </Link>
-          {isAuthenticated && user && (
-            <Link
-              to={ROUTES.ROOMMATES}
-              aria-current={isActive(ROUTES.ROOMMATES) ? 'page' : undefined}
-              className={`${navLinkClass(ROUTES.ROOMMATES)} inline-flex items-center gap-1.5`}
-            >
-              <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Ghép người ở ghép</span>
-            </Link>
-          )}
+          <Link
+            to={ROUTES.ROOMMATES}
+            aria-current={isRoommatesActive ? 'page' : undefined}
+            className={`${desktopNavClass(isRoommatesActive)} gap-1.5`}
+          >
+            <Users className="size-4 shrink-0" aria-hidden="true" />
+            <span>Ghép người ở ghép</span>
+          </Link>
+          <Link
+            to={landlordTarget}
+            aria-current={isLandlordActive ? 'page' : undefined}
+            className={desktopNavClass(isLandlordActive)}
+          >
+            Dành cho chủ trọ
+          </Link>
           {isAuthenticated && user?.role === 'admin' && (
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
-              className={`px-2.5 lg:px-3 py-1.5 rounded-sm text-sm font-medium whitespace-nowrap inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
-                isActive(ROUTES.ADMIN_DASHBOARD)
-                  ? 'text-brand-600 bg-brand-50 font-semibold'
-                  : 'text-brand-500 hover:bg-brand-50/70'
-              }`}
+              aria-current={isActivePath(ROUTES.ADMIN_DASHBOARD) ? 'page' : undefined}
+              className={`${desktopNavClass(isActivePath(ROUTES.ADMIN_DASHBOARD))} gap-1.5`}
             >
-              <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Quản trị hệ thống</span>
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+              <span>Quản trị</span>
             </Link>
           )}
         </nav>
 
         {/* Actions */}
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {isAuthenticated && user ? (
             <>
+              <button
+                type="button"
+                aria-label={`Phòng đã lưu (${saved.length})`}
+                onClick={() => setShowSaved(true)}
+                className="relative grid size-9 place-items-center rounded-full border border-line-strong bg-chip text-brand transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+              >
+                <Heart className="size-4" aria-hidden="true" />
+                {saved.length > 0 && (
+                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                    {saved.length}
+                  </span>
+                )}
+              </button>
+
               <NotificationBell />
+
               <Link
                 to={ROUTES.MESSAGES}
                 aria-label={messagesAriaLabel}
                 title={messagesAriaLabel}
-                aria-current={isActive(ROUTES.MESSAGES) ? 'page' : undefined}
-                className={`relative inline-flex items-center justify-center w-9 h-9 rounded-sm border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
-                  isActive(ROUTES.MESSAGES)
-                    ? 'border-brand-200 bg-brand-50 text-brand-600'
-                    : 'border-border-subtle bg-surface-card text-text-primary hover:bg-canvas hover:text-brand-500'
+                aria-current={isActivePath(ROUTES.MESSAGES) ? 'page' : undefined}
+                className={`relative inline-flex size-9 items-center justify-center rounded-lg border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+                  isActivePath(ROUTES.MESSAGES)
+                    ? 'border-line-strong bg-chip text-brand'
+                    : 'border-border-subtle bg-surface-card text-text-primary hover:bg-wash hover:text-brand'
                 }`}
               >
-                <MessageSquare className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
                 {unreadBadgeLabel && (
                   <span
-                    className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-pill bg-danger text-white text-[10px] font-bold leading-none inline-flex items-center justify-center ring-2 ring-surface-card"
+                    className="absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] leading-none font-bold text-white ring-2 ring-surface-card"
                     aria-hidden="true"
                   >
                     {unreadBadgeLabel}
@@ -159,7 +203,7 @@ export const Navbar: React.FC = () => {
               <Link
                 to={ROUTES.PROFILE}
                 aria-label="Hồ sơ cá nhân"
-                className="md:hidden rounded-full border border-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                className="rounded-full border border-brand-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 md:hidden"
               >
                 <UserAvatar
                   name={user.name}
@@ -170,16 +214,33 @@ export const Navbar: React.FC = () => {
             </>
           ) : (
             <>
-              <Link to={ROUTES.ROOMS}>
-                <Button variant="eco" size="sm" className="hidden sm:inline-flex">
-                  + Đăng tin KTX / Phòng
-                </Button>
+              <Link
+                to={ROUTES.LOGIN}
+                className="hidden min-h-10 items-center px-2.5 text-sm font-semibold text-ink transition hover:text-brand sm:inline-flex"
+              >
+                Đăng nhập
               </Link>
-              <Link to={ROUTES.LOGIN}>
-                <Button variant="outline" size="sm">
-                  Đăng nhập
-                </Button>
+              <Link
+                to={ROUTES.REGISTER}
+                className="inline-flex min-h-10 items-center justify-center rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[#14229c] sm:px-5"
+              >
+                Đăng ký
               </Link>
+              <button
+                type="button"
+                aria-label={
+                  saved.length > 0 ? `Phòng đã lưu (${saved.length})` : 'Tài khoản & phòng đã lưu'
+                }
+                onClick={() => setShowSaved(true)}
+                className="relative grid size-10 place-items-center rounded-full border border-line-strong bg-chip text-ink transition hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+              >
+                <User className="size-4" aria-hidden="true" />
+                {saved.length > 0 && (
+                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                    {saved.length}
+                  </span>
+                )}
+              </button>
             </>
           )}
 
@@ -190,12 +251,12 @@ export const Navbar: React.FC = () => {
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-primary-nav"
             aria-label={isMobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
-            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-sm border border-border-subtle bg-surface-card text-text-primary hover:bg-canvas transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-border-subtle bg-surface-card text-text-primary transition-colors hover:bg-wash focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 md:hidden"
           >
             {isMobileMenuOpen ? (
-              <X className="w-4 h-4" aria-hidden="true" />
+              <X className="size-4" aria-hidden="true" />
             ) : (
-              <Menu className="w-4 h-4" aria-hidden="true" />
+              <Menu className="size-4" aria-hidden="true" />
             )}
           </button>
         </div>
@@ -206,25 +267,52 @@ export const Navbar: React.FC = () => {
         <nav
           id="mobile-primary-nav"
           aria-label="Điều hướng di động"
-          className="md:hidden border-t border-border-subtle bg-surface-card px-4 py-3 space-y-1 shadow-soft-sm"
+          className="space-y-1 border-t border-border-subtle bg-surface-card px-4 py-3 shadow-soft-sm md:hidden"
         >
           <Link to={ROUTES.HOME} onClick={closeMobileMenu} className={mobileNavLinkClass(ROUTES.HOME)}>
             Trang chủ
           </Link>
           <Link to={ROUTES.ROOMS} onClick={closeMobileMenu} className={mobileNavLinkClass(ROUTES.ROOMS)}>
-            Phòng trọ &amp; KTX
+            Tìm phòng
           </Link>
+          <Link
+            to={ROUTES.ROOMMATES}
+            onClick={closeMobileMenu}
+            className={`${mobileNavLinkClass(ROUTES.ROOMMATES)} flex items-center gap-2`}
+          >
+            <Users className="size-4 shrink-0" aria-hidden="true" />
+            <span>Ghép người ở ghép</span>
+          </Link>
+          <Link
+            to={landlordTarget}
+            onClick={closeMobileMenu}
+            className={mobileNavLinkClass(landlordTarget)}
+          >
+            Dành cho chủ trọ
+          </Link>
+
+          {!isAuthenticated && (
+            <>
+              <div className="my-1.5 border-t border-border-subtle" />
+              <Link
+                to={ROUTES.LOGIN}
+                onClick={closeMobileMenu}
+                className={mobileNavLinkClass(ROUTES.LOGIN)}
+              >
+                Đăng nhập
+              </Link>
+              <Link
+                to={ROUTES.REGISTER}
+                onClick={closeMobileMenu}
+                className={mobileNavLinkClass(ROUTES.REGISTER)}
+              >
+                Đăng ký tài khoản
+              </Link>
+            </>
+          )}
+
           {isAuthenticated && user && (
             <>
-              <Link
-                to={ROUTES.ROOMMATES}
-                onClick={closeMobileMenu}
-                aria-current={isActive(ROUTES.ROOMMATES) ? 'page' : undefined}
-                className={`${mobileNavLinkClass(ROUTES.ROOMMATES)} flex items-center gap-2`}
-              >
-                <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>Ghép người ở ghép</span>
-              </Link>
               <div className="my-1.5 border-t border-border-subtle" />
               <Link
                 to={ROUTES.PROFILE}
@@ -265,14 +353,14 @@ export const Navbar: React.FC = () => {
                 to={ROUTES.MESSAGES}
                 onClick={closeMobileMenu}
                 aria-label={messagesAriaLabel}
-                aria-current={isActive(ROUTES.MESSAGES) ? 'page' : undefined}
+                aria-current={isActivePath(ROUTES.MESSAGES) ? 'page' : undefined}
                 className={`${mobileNavLinkClass(ROUTES.MESSAGES)} flex items-center justify-between gap-2`}
               >
                 <span>Tin nhắn</span>
                 {unreadBadgeLabel && (
                   <span
                     aria-hidden="true"
-                    className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
+                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-danger px-1.5 text-xs font-semibold text-white"
                   >
                     {unreadBadgeLabel}
                   </span>
@@ -282,20 +370,20 @@ export const Navbar: React.FC = () => {
                 to={ROUTES.NOTIFICATIONS}
                 onClick={closeMobileMenu}
                 aria-label={notificationsAriaLabel}
-                aria-current={isActive(ROUTES.NOTIFICATIONS) ? 'page' : undefined}
+                aria-current={isActivePath(ROUTES.NOTIFICATIONS) ? 'page' : undefined}
                 className={`${mobileNavLinkClass(ROUTES.NOTIFICATIONS)} flex items-center justify-between gap-2`}
               >
                 <span>Thông báo</span>
                 {unreadNotificationsBadge && (
                   <span
                     aria-hidden="true"
-                    className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-pill bg-danger text-white text-xs font-semibold"
+                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-pill bg-danger px-1.5 text-xs font-semibold text-white"
                   >
                     {unreadNotificationsBadge}
                   </span>
                 )}
               </Link>
-              {user?.role === 'landlord' && (
+              {user.role === 'landlord' && (
                 <Link
                   to={ROUTES.LANDLORD_DASHBOARD}
                   onClick={closeMobileMenu}
@@ -304,7 +392,7 @@ export const Navbar: React.FC = () => {
                   Cổng Chủ trọ
                 </Link>
               )}
-              {user?.role === 'admin' && (
+              {user.role === 'admin' && (
                 <Link
                   to={ROUTES.ADMIN_DASHBOARD}
                   onClick={closeMobileMenu}
@@ -320,7 +408,7 @@ export const Navbar: React.FC = () => {
                   closeMobileMenu();
                   logout();
                 }}
-                className="w-full text-left px-3 py-2 rounded-sm text-sm font-medium text-danger hover:bg-danger-soft transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+                className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium text-danger transition-colors hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
               >
                 Đăng xuất
               </button>
@@ -328,6 +416,8 @@ export const Navbar: React.FC = () => {
           )}
         </nav>
       )}
+
+      {showSaved && <SavedRoomsDialog onClose={() => setShowSaved(false)} />}
     </header>
   );
 };

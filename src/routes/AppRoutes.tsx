@@ -1,7 +1,10 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 import { Loading } from '@/components/ui';
+import { RootLayout } from '@/components/layout/RootLayout';
+import { LandingLayout } from '@/features/landing/layout/LandingLayout';
+import { HomeLayout } from '@/features/rooms/layout/HomeLayout';
 import MainLayout from '@/layouts/MainLayout';
 import OwnerLayout from '@/layouts/OwnerLayout';
 
@@ -13,9 +16,9 @@ const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
-const HomePage = lazy(() => import('@/pages/home/HomePage'));
-const RoomsPage = lazy(() => import('@/pages/rooms/RoomsPage'));
-const RoomDetailPage = lazy(() => import('@/pages/rooms/RoomDetailPage'));
+const LandingPage = lazy(() => import('@/pages/LandingPage'));
+const DiscoveryHomePage = lazy(() => import('@/pages/HomePage'));
+const DiscoveryRoomDetailPage = lazy(() => import('@/pages/RoomDetailPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
@@ -136,38 +139,55 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // 2. Các tuyến đường giao diện chính sử dụng MainLayout (Navbar + Footer)
+  // 2. Tuyến Landing, Homepage tìm phòng và Chi tiết phòng (FE-03 & FE-04)
   {
-    path: ROUTES.HOME,
-    element: <MainLayout />,
+    element: <RootLayout />,
     children: [
-      // Tuyến công khai (Public Routes)
       {
-        index: true,
-        element: (
-          <Suspense fallback={routeFallback}>
-            <HomePage />
-          </Suspense>
-        ),
+        element: <LandingLayout />,
+        children: [
+          {
+            path: ROUTES.HOME,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandingPage />
+              </Suspense>
+            ),
+          },
+        ],
       },
       {
-        path: 'rooms',
-        element: (
-          <Suspense fallback={routeFallback}>
-            <RoomsPage />
-          </Suspense>
-        ),
-      },
-      {
-        path: 'rooms/:id',
-        element: (
-          <Suspense fallback={routeFallback}>
-            <RoomDetailPage />
-          </Suspense>
-        ),
+        element: <HomeLayout />,
+        children: [
+          {
+            path: ROUTES.ROOMS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <DiscoveryHomePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ROOM_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <DiscoveryRoomDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'home',
+            element: <Navigate to={ROUTES.ROOMS} replace />,
+          },
+        ],
       },
 
-      // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
+      // 3. Các tuyến đường giao diện chính sử dụng MainLayout (Navbar + Footer)
+      {
+        path: ROUTES.HOME,
+        element: <MainLayout />,
+        children: [
+          // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
       {
         element: <ProtectedRoutes />,
         children: [
@@ -541,6 +561,8 @@ export const router = createBrowserRouter([
             <NotFoundPage />
           </Suspense>
         ),
+      },
+    ],
       },
     ],
   },

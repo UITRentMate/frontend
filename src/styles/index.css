@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -78,6 +78,18 @@
   --color-settled-border: #BFDBFE;
   --color-settled-text: #1D4ED8;
 
+  /* FE-03 / FE-04 Landing & Discovery tokens */
+  --color-ink: #091540;
+  --color-muted: #485a9a;
+  --color-soft: #6d82c4;
+  --color-brand: #1b2cc1;
+  --color-wash: #f6faff;
+  --color-page: #fbf8ff;
+  --color-chip: #eff2ff;
+  --color-tint: #f3f2ff;
+  --color-line: #e0e7ff;
+  --color-line-strong: #cdd6ff;
+
   /* Border Radius */
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -102,6 +114,21 @@
   --border-subtle: #D8ECFA;
 }
 
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    scroll-padding-top: 76px;
+  }
+  button, select {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
@@ -114,6 +141,23 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
+}
+
+/* FE-03 / FE-04 utilities */
+@utility section-title {
+  font-size: clamp(1.625rem, 3vw, 2rem);
+  line-height: 1.375;
+  letter-spacing: -.8px;
+  font-weight: 700;
+}
+@utility font-mono-bold { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+@utility font-mono-medium { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+
+@layer components {
+  .shell { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-8 xl:px-10; }
+  .listing-grid { @apply grid gap-6 sm:grid-cols-2 lg:grid-cols-3; }
+  .footer-title { @apply mb-2 text-sm font-bold tracking-[.3px]; }
+  .footer-links a, .footer-links button { @apply inline-flex min-h-11 items-center gap-1.5 text-left text-sm text-muted hover:underline; }
 }
 
 /* Typography scale utilities based on RentMate System Design */

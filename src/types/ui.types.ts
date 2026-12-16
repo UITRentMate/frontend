@@ -89,3 +89,35 @@ export interface UserAvatarProps {
   sizeClassName?: string;
   className?: string;
 }
+
+export type DialogVariant = 'home' | 'landing';
+
+export interface DialogProps {
+  title: string;
+  onClose: () => void;
+  variant?: DialogVariant;
+  maxWidthClassName?: string;
+  children: ReactNode;
+}
+
+export interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
+  src: string;
+  alt: string;
+}
+
+export interface StatePanelProps {
+  title: string;
+  message?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+export interface LoadingStateProps {
+  label?: string;
+}
+
+export interface DiscoveryIconProps {
+  file: string;
+  className?: string;
+}
+
