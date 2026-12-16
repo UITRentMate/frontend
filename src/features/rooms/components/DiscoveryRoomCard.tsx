@@ -8,7 +8,7 @@ import { useSavedRooms } from '../saved/SavedRoomsProvider';
 import { RoomStatusBadge } from './RoomStatusBadge';
 
 /** Thẻ phòng (Homepage). Bấm vào thẻ → trang chi tiết; nút tim → lưu phòng trong phiên. */
-export function RoomCard({ room }: { room: Room }) {
+export function DiscoveryRoomCard({ room }: { room: Room }) {
   const { isSaved, toggle } = useSavedRooms();
   const saved = isSaved(room.id);
   return (
