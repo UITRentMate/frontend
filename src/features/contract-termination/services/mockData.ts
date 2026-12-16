@@ -1,0 +1,117 @@
+import type { ContractTerminationContext } from '../types';
+
+export const MOCK_CONTRACT_TERMINATION_CONTEXT: ContractTerminationContext = {
+  id: 'rm-ctr-001',
+  contractCode: 'RM-CTR-001',
+  status: 'ACTIVE',
+  viewerRole: 'PRIMARY_TENANT',
+  minimumNoticeDays: 30,
+  room: {
+    id: 'room-ag-302',
+    roomCode: 'AG-302',
+    title: 'Phòng Studio gác lửng ban công AG-302',
+    address: '285/12 Cách Mạng Tháng 8, Phường 12, Quận 10, TP.HCM',
+  },
+  primaryTenant: {
+    id: 'tenant-primary-001',
+    name: 'Thành viên RentMate',
+  },
+  landlord: {
+    id: 'landlord-nva',
+    name: 'Nguyễn Văn An',
+  },
+  startDate: '01/11/2026',
+  endDate: '31/10/2027',
+  durationMonths: 12,
+  paperSignedDate: '28/10/2026',
+  monthlyRent: 4500000,
+  depositAmount: 4500000,
+  hasLiquidationStatement: false,
+  settlementStatusNote: 'Chưa hoàn tất (đối soát điện nước, tài sản khi đến ngày hẹn)',
+  activeNotice: null,
+};
+
+export const MOCK_CONTRACT_TERMINATION_BY_ID: Record<string, ContractTerminationContext> = {
+  'rm-ctr-001': MOCK_CONTRACT_TERMINATION_CONTEXT,
+  'rm-ctr-002': {
+    ...MOCK_CONTRACT_TERMINATION_CONTEXT,
+    id: 'rm-ctr-002',
+    contractCode: 'RM-CTR-002',
+    viewerRole: 'CO_RESIDENT',
+    primaryTenant: {
+      id: 'tenant-primary-002',
+      name: 'Lê Hoàng Nam',
+    },
+  },
+  'ctr-001': {
+    ...MOCK_CONTRACT_TERMINATION_CONTEXT,
+    id: 'ctr-001',
+  },
+  'ctr-002': {
+    ...MOCK_CONTRACT_TERMINATION_CONTEXT,
+    id: 'ctr-002',
+    contractCode: 'RM-CTR-002',
+    status: 'DEPOSIT_CONFIRMED',
+    viewerRole: 'PRIMARY_TENANT',
+    room: {
+      id: 'room-b-205',
+      roomCode: 'B-205',
+      title: 'Phòng B-205',
+      address: '45/3 Tô Hiến Thành, Phường 13, Quận 10, TP.HCM',
+    },
+    landlord: {
+      id: 'landlord-ttm',
+      name: 'Trần Thị Mai',
+    },
+    startDate: '15/11/2026',
+    endDate: '14/11/2027',
+    paperSignedDate: '',
+    monthlyRent: 5200000,
+    depositAmount: 5200000,
+  },
+  'ctr-003': {
+    ...MOCK_CONTRACT_TERMINATION_CONTEXT,
+    id: 'ctr-003',
+    contractCode: 'RM-CTR-003',
+    status: 'PENDING_TENANT_CONFIRMATION',
+    viewerRole: 'PRIMARY_TENANT',
+    room: {
+      id: 'room-c-104',
+      roomCode: 'C-104',
+      title: 'Phòng C-104',
+      address: '118/6 Bạch Đằng, Phường 24, Quận Bình Thạnh, TP.HCM',
+    },
+    landlord: {
+      id: 'landlord-lhl',
+      name: 'Lê Hoàng Long',
+    },
+    startDate: '01/12/2026',
+    endDate: '31/05/2027',
+    durationMonths: 6,
+    paperSignedDate: '',
+    monthlyRent: 3800000,
+    depositAmount: 3800000,
+  },
+  'ctr-004': {
+    ...MOCK_CONTRACT_TERMINATION_CONTEXT,
+    id: 'ctr-004',
+    contractCode: 'RM-CTR-004',
+    status: 'EXPIRED',
+    viewerRole: 'CO_RESIDENT',
+    room: {
+      id: 'room-d-301',
+      roomCode: 'D-301',
+      title: 'Phòng D-301',
+      address: '354/15 Lý Thường Kiệt, Phường 14, Quận 10, TP.HCM',
+    },
+    landlord: {
+      id: 'landlord-pmd',
+      name: 'Phạm Minh Đức',
+    },
+    startDate: '01/08/2025',
+    endDate: '31/07/2026',
+    paperSignedDate: '28/07/2025',
+    monthlyRent: 4200000,
+    depositAmount: 4200000,
+  },
+};

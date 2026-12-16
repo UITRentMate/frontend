@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { Dialog } from '../ui/Dialog';
 
 type Notify = (title: string, text: string) => void;
@@ -10,8 +10,12 @@ export const NOT_READY = 'Tính năng này chưa được kích hoạt trong phi
 
 export function NoticeProvider({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState<{ title: string; text: string } | null>(null);
+  const notify = useCallback<Notify>((title, text) => {
+    setNotice({ title, text });
+  }, []);
+
   return (
-    <NoticeContext.Provider value={(title, text) => setNotice({ title, text })}>
+    <NoticeContext.Provider value={notify}>
       {children}
       {notice && (
         <Dialog title={notice.title} onClose={() => setNotice(null)}>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 type Variant = 'home' | 'landing';
 
@@ -20,6 +20,7 @@ interface Props {
 
 export function Dialog({ title, onClose, variant = 'home', children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const dialog = ref.current;
     const opener = document.activeElement;
@@ -35,7 +36,7 @@ export function Dialog({ title, onClose, variant = 'home', children }: Props) {
   return (
     <dialog
       ref={ref}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       className={`fixed inset-0 m-auto max-h-[calc(100dvh-32px)] w-[min(560px,calc(100%-32px))] overflow-auto text-ink ${SHELL[variant]}`}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => {
@@ -45,7 +46,7 @@ export function Dialog({ title, onClose, variant = 'home', children }: Props) {
       }}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
-        <h2 id="dialog-title" className={`font-bold ${variant === 'home' ? 'text-2xl leading-8' : 'pt-2 text-xl'}`}>{title}</h2>
+        <h2 id={titleId} className={`font-bold ${variant === 'home' ? 'text-2xl leading-8' : 'pt-2 text-xl'}`}>{title}</h2>
         <button type="button" autoFocus={variant === 'landing'} aria-label="Đóng" onClick={onClose} className={`grid size-11 shrink-0 place-items-center ${CLOSE[variant]}`}>×</button>
       </div>
       {children}

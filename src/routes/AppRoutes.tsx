@@ -1,0 +1,578 @@
+import { lazy, Suspense } from 'react';
+import { createBrowserRouter } from 'react-router-dom';
+
+import { Loading } from '@/components/ui';
+import { RootLayout } from '@/components/layout/RootLayout';
+import { LandingLayout } from '@/features/landing/layout/LandingLayout';
+import { HomeLayout } from '@/features/rooms/layout/HomeLayout';
+import MainLayout from '@/layouts/MainLayout';
+import OwnerLayout from '@/layouts/OwnerLayout';
+
+import AdminRoutes from './AdminRoutes';
+import ProtectedRoutes from './ProtectedRoutes';
+import { ROUTES } from './paths';
+
+const LoginPage = lazy(() => import('@/pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('@/pages/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('@/pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/pages/auth/ResetPasswordPage'));
+const LandingPage = lazy(() => import('@/pages/LandingPage'));
+const DiscoveryHomePage = lazy(() => import('@/pages/HomePage'));
+const DiscoveryRoomDetailPage = lazy(() => import('@/pages/RoomDetailPage'));
+const RoomsPage = lazy(() => import('@/pages/rooms/RoomsPage'));
+const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
+const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
+const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const LandlordDashboardPage = lazy(() =>
+  import('@/pages/landlord/LandlordDashboardPage').then((module) => ({
+    default: module.LandlordDashboardPage,
+  })),
+);
+const LandlordPropertiesPage = lazy(() => import('@/pages/landlord/LandlordPropertiesPage'));
+const LandlordAppointmentsPage = lazy(() => import('@/pages/landlord/LandlordAppointmentsPage'));
+const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
+const BookingConfirmationPage = lazy(
+  () => import('@/pages/booking-confirmation/BookingConfirmationPage'),
+);
+const BookingDetailPage = lazy(() => import('@/pages/booking-detail/BookingDetailPage'));
+const DepositPaymentPage = lazy(() => import('@/pages/deposit-payment/DepositPaymentPage'));
+const ContractDetailPage = lazy(() => import('@/pages/contract-detail/ContractDetailPage'));
+const ContractsPage = lazy(() => import('@/pages/contracts/ContractsPage'));
+const InvoicesPage = lazy(() => import('@/pages/invoices/InvoicesPage'));
+const PaymentHistoryPage = lazy(() => import('@/pages/payment-history/PaymentHistoryPage'));
+const InvoiceDetailPage = lazy(() => import('@/pages/invoice-detail/InvoiceDetailPage'));
+const InvoicePaymentPage = lazy(() => import('@/pages/invoice-payment/InvoicePaymentPage'));
+const ContractConfirmationPage = lazy(
+  () => import('@/pages/contract-confirmation/ContractConfirmationPage'),
+);
+const ContractRenewalPage = lazy(() => import('@/pages/contract-renewal/ContractRenewalPage'));
+const ContractTerminationPage = lazy(
+  () => import('@/pages/contract-termination/ContractTerminationPage'),
+);
+const CoResidentsPage = lazy(() => import('@/pages/co-residents/CoResidentsPage'));
+const CoResidentDetailPage = lazy(
+  () => import('@/pages/co-resident-detail/CoResidentDetailPage'),
+);
+const IncidentsPage = lazy(() => import('@/pages/incidents/IncidentsPage'));
+const IncidentReportPage = lazy(() => import('@/pages/incidents/IncidentReportPage'));
+const IncidentDetailPage = lazy(() => import('@/pages/incidents/IncidentDetailPage'));
+const ComplaintsPage = lazy(() => import('@/pages/complaints/ComplaintsPage'));
+const ComplaintDetailPage = lazy(
+  () => import('@/pages/complaint-detail/ComplaintDetailPage'),
+);
+const MessagesPage = lazy(() => import('@/pages/messages/MessagesPage'));
+const MessageDetailPage = lazy(() => import('@/pages/messages/MessageDetailPage'));
+const NotificationsPage = lazy(() => import('@/pages/notifications/NotificationsPage'));
+const RoommatesPage = lazy(() => import('@/pages/roommates/RoommatesPage'));
+const RoommateDetailPage = lazy(() => import('@/pages/roommates/RoommateDetailPage'));
+const RoommateProfilePage = lazy(() => import('@/pages/roommates/RoommateProfilePage'));
+const RoommateGroupsPage = lazy(() => import('@/pages/roommates/RoommateGroupsPage'));
+
+const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
+
+export const router = createBrowserRouter([
+  // 1. Tuyến đường Đăng nhập & Đăng ký (Toàn màn hình, độc lập với MainLayout)
+  {
+    path: ROUTES.LOGIN,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <LoginPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: ROUTES.REGISTER,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <RegisterPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: ROUTES.FORGOT_PASSWORD,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <ForgotPasswordPage />
+      </Suspense>
+    ),
+  },
+  {
+    path: ROUTES.RESET_PASSWORD,
+    element: (
+      <Suspense fallback={routeFallback}>
+        <ResetPasswordPage />
+      </Suspense>
+    ),
+  },
+  {
+    element: <ProtectedRoutes requiredRole="landlord" />,
+    children: [
+      {
+        element: <OwnerLayout />,
+        children: [
+          {
+            path: ROUTES.LANDLORD_DASHBOARD,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandlordDashboardPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.LANDLORD_PROPERTIES,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandlordPropertiesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.LANDLORD_APPOINTMENTS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandlordAppointmentsPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+    ],
+  },
+
+  // 2. Tuyến Landing, Homepage tìm phòng và Chi tiết phòng (FE-03 & FE-04)
+  {
+    element: <RootLayout />,
+    children: [
+      {
+        element: <LandingLayout />,
+        children: [
+          {
+            path: ROUTES.HOME,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandingPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+      {
+        element: <HomeLayout />,
+        children: [
+          {
+            path: 'home',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <DiscoveryHomePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <DiscoveryRoomDetailPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+    ],
+  },
+
+  // 3. Các tuyến đường giao diện chính sử dụng MainLayout (Navbar + Footer)
+  {
+    path: ROUTES.HOME,
+    element: <MainLayout />,
+    children: [
+      // Tuyến công khai (Public Routes)
+      {
+        path: 'rooms',
+        element: (
+          <Suspense fallback={routeFallback}>
+            <RoomsPage />
+          </Suspense>
+        ),
+      },
+
+      // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
+      {
+        element: <ProtectedRoutes />,
+        children: [
+          {
+            path: 'profile',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ProfilePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rental-request',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RentalRequestPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/rental-request',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RentalRequestPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'schedule-tour',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ScheduleTourPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/schedule-tour',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ScheduleTourPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/booking-confirmation',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'booking-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/booking-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <BookingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'deposit-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <DepositPaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rooms/:id/deposit-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <DepositPaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-confirmation',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/confirm',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractConfirmationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-renewal',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractRenewalPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/renew',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractRenewalPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-termination',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractTerminationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/terminate',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractTerminationPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'co-residents',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/co-residents',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'co-resident-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id/co-residents/:residentId',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <CoResidentDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoicesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices/payment-history',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <PaymentHistoryPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoice-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoiceDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices/:id',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoiceDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoice-payment',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoicePaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'invoices/:id/pay',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <InvoicePaymentPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contract-detail',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'contracts/:id',
+            element: (
+              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                <ContractDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'incidents',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <IncidentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.INCIDENT_REPORT,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <IncidentReportPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.INCIDENT_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <IncidentDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.REPAIR_TICKET_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <IncidentDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'complaints',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ComplaintsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'complaints/:id',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ComplaintDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'complaint-detail',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <ComplaintDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.NOTIFICATIONS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <NotificationsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'messages',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MessagesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.MESSAGE_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MessageDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'roommates',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommatesPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'roommates/me',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommateProfilePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'roommates/groups',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommateGroupsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'roommates/:candidateId',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <RoommateDetailPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+
+      // Tuyến bảo vệ dành riêng cho Quản trị viên (Admin Routes)
+      {
+        element: <AdminRoutes />,
+        children: [
+          {
+            path: 'admin/dashboard',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminDashboardPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+
+      // Tuyến 404 Not Found
+      {
+        path: '*',
+        element: (
+          <Suspense fallback={routeFallback}>
+            <NotFoundPage />
+          </Suspense>
+        ),
+      },
+    ],
+  },
+]);
+
+export default router;
