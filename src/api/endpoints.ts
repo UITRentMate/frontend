@@ -137,4 +137,26 @@ export const ENDPOINTS = {
     ROOM_DETAIL: (id: string) => `/discovery/rooms/${encodeURIComponent(id)}`,
     BUILDINGS: '/discovery/buildings',
   },
+  LANDLORD_CONTRACTS: {
+    OVERVIEW: '/landlord/contracts-overview',
+    CREATE: '/landlord/contracts',
+    SAVE_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/draft`,
+    SIGN_AND_SEND: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/sign`,
+    SAVE_RENEWAL_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/renew-draft`,
+    SUBMIT_RENEWAL: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/renew`,
+    SAVE_HANDOVER_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/handover-draft`,
+    COMPLETE_HANDOVER: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/handover`,
+    SAVE_SETTLEMENT_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/settle-deposit-draft`,
+    COMPLETE_SETTLEMENT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/settle-deposit`,
+    UNILATERAL_TERMINATE: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/unilateral-terminate`,
+  },
 } as const;
