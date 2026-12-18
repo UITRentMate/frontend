@@ -42,6 +42,7 @@ export interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
+  showCloseButton?: boolean;
   className?: string;
   bodyClassName?: string;
 }
