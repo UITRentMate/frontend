@@ -11,6 +11,7 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   footer,
   size = 'md',
+  showCloseButton = true,
   className = '',
   bodyClassName = '',
 }) => {
@@ -103,7 +104,7 @@ export const Modal: React.FC<ModalProps> = ({
         )}
 
         {/* Close button if no header */}
-        {!title && !description && (
+        {!title && !description && showCloseButton && (
           <button
             type="button"
             onClick={onClose}
