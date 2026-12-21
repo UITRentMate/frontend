@@ -137,4 +137,20 @@ export const ENDPOINTS = {
     ROOM_DETAIL: (id: string) => `/discovery/rooms/${encodeURIComponent(id)}`,
     BUILDINGS: '/discovery/buildings',
   },
+  LANDLORD_DEBT_LEDGER: {
+    OVERVIEW: '/landlord/debt-ledger-overview',
+    SEND_REMINDER: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/remind`,
+    BATCH_REMIND: '/landlord/debt-ledger/batch-remind',
+    WAIVE_PENALTY: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/waive-penalty`,
+    RECORD_PAYMENT: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/payments`,
+    SEND_RECEIPT_APP: (recordId: string, receiptId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/receipts/${encodeURIComponent(receiptId)}/send-app`,
+    UPDATE_LIQUIDATION_EVIDENCE: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/liquidation-evidence`,
+    LIQUIDATE_BAD_DEBT: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/liquidate`,
+  },
 } as const;
