@@ -13,14 +13,17 @@ async function bootstrap() {
       { registerPropertyMockAdapter },
       { registerLandlordAppointmentsMockAdapter },
       { registerRoomsDiscoveryMockAdapter },
+      { registerAdminPortalMockAdapter },
     ] = await Promise.all([
       import('@/features/properties/api/propertyMockHandler'),
       import('@/features/landlord-appointments/api/landlordAppointmentsMockHandler'),
       import('@/features/rooms/api/roomsDiscoveryMockHandler'),
+      import('@/features/admin-portal/api/adminPortalMockHandler'),
     ]);
     registerPropertyMockAdapter();
     registerLandlordAppointmentsMockAdapter();
     registerRoomsDiscoveryMockAdapter();
+    registerAdminPortalMockAdapter();
   }
 
   const rootElement = document.getElementById('root');

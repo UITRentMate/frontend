@@ -27,6 +27,8 @@ export const ROUTES = {
   RESET_PASSWORD: '/reset-password',
   PROFILE: '/profile',
   ADMIN_DASHBOARD: '/admin/dashboard',
+  ADMIN_LANDLORD_KYC: '/admin/landlord-kyc',
+  ADMIN_LANDLORD_KYC_DETAIL: '/admin/landlord-kyc/:kycId',
   LANDLORD_DASHBOARD: '/landlord/dashboard',
   LANDLORD_PROPERTIES: '/landlord/properties',
   LANDLORD_APPOINTMENTS: '/landlord/appointments',

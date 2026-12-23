@@ -7,6 +7,7 @@ import { LandingLayout } from '@/features/landing/layout/LandingLayout';
 import { HomeLayout } from '@/features/rooms/layout/HomeLayout';
 import MainLayout from '@/layouts/MainLayout';
 import OwnerLayout from '@/layouts/OwnerLayout';
+import AdminLayout from '@/layouts/AdminLayout';
 
 import AdminRoutes from './AdminRoutes';
 import ProtectedRoutes from './ProtectedRoutes';
@@ -23,6 +24,8 @@ const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminKycQueuePage = lazy(() => import('@/pages/admin/AdminKycQueuePage'));
+const AdminKycDetailPage = lazy(() => import('@/pages/admin/AdminKycDetailPage'));
 const LandlordDashboardPage = lazy(() =>
   import('@/pages/landlord/LandlordDashboardPage').then((module) => ({
     default: module.LandlordDashboardPage,
@@ -103,6 +106,40 @@ export const router = createBrowserRouter([
         <ResetPasswordPage />
       </Suspense>
     ),
+  },
+  {
+    element: <AdminRoutes />,
+    children: [
+      {
+        element: <AdminLayout />,
+        children: [
+          {
+            path: ROUTES.ADMIN_DASHBOARD,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminDashboardPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LANDLORD_KYC,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminKycQueuePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LANDLORD_KYC_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminKycDetailPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+    ],
   },
   {
     element: <ProtectedRoutes requiredRole="landlord" />,
@@ -532,21 +569,6 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <RoommateDetailPage />
-              </Suspense>
-            ),
-          },
-        ],
-      },
-
-      // Tuyến bảo vệ dành riêng cho Quản trị viên (Admin Routes)
-      {
-        element: <AdminRoutes />,
-        children: [
-          {
-            path: 'admin/dashboard',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <AdminDashboardPage />
               </Suspense>
             ),
           },

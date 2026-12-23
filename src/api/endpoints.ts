@@ -137,4 +137,10 @@ export const ENDPOINTS = {
     ROOM_DETAIL: (id: string) => `/discovery/rooms/${encodeURIComponent(id)}`,
     BUILDINGS: '/discovery/buildings',
   },
+  ADMIN_PORTAL: {
+    OVERVIEW: '/admin/overview',
+    SAVE_KYC_DRAFT: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/draft`,
+    APPROVE_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/approve`,
+    REJECT_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/reject`,
+  },
 } as const;
