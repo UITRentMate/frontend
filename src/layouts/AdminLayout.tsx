@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Building2,
+  Home,
   LayoutGrid,
   LogOut,
   Menu,
@@ -105,6 +106,21 @@ function AdminSidebarContent({
                   {pendingKycCount}
                 </span>
               )}
+            </NavLink>
+
+            <NavLink
+              to={ROUTES.ADMIN_LISTINGS}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-brand-50 text-brand-600'
+                    : 'text-text-secondary hover:bg-canvas hover:text-text-primary'
+                }`
+              }
+            >
+              <Home className="h-4 w-4 shrink-0" />
+              <span>Quản lý tin đăng</span>
             </NavLink>
           </nav>
         </div>

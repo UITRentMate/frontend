@@ -3,6 +3,9 @@ import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse } from '@/types';
 
 import type {
+  AdminListingModerationInput,
+  AdminListingRecord,
+  AdminListingReportReviewInput,
   AdminPortalOverview,
   AdminUserActionInput,
   AdminUserRecord,
@@ -68,6 +71,45 @@ export const adminPortalApi = {
   ): Promise<ApiResponse<AdminUserRecord>> {
     const response = await apiClient.post<ApiResponse<AdminUserRecord>>(
       ENDPOINTS.ADMIN_PORTAL.USER_ACTION(input.userId),
+      input,
+    );
+    return response.data;
+  },
+
+  async getListings(signal?: AbortSignal): Promise<ApiResponse<AdminListingRecord[]>> {
+    const response = await apiClient.get<ApiResponse<AdminListingRecord[]>>(
+      ENDPOINTS.ADMIN_PORTAL.LISTINGS,
+      { signal },
+    );
+    return response.data;
+  },
+
+  async getListingDetail(
+    listingId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<AdminListingRecord>> {
+    const response = await apiClient.get<ApiResponse<AdminListingRecord>>(
+      ENDPOINTS.ADMIN_PORTAL.LISTING_DETAIL(listingId),
+      { signal },
+    );
+    return response.data;
+  },
+
+  async moderateListing(
+    input: AdminListingModerationInput,
+  ): Promise<ApiResponse<AdminListingRecord>> {
+    const response = await apiClient.post<ApiResponse<AdminListingRecord>>(
+      ENDPOINTS.ADMIN_PORTAL.LISTING_MODERATE(input.listingId),
+      input,
+    );
+    return response.data;
+  },
+
+  async reviewListingReport(
+    input: AdminListingReportReviewInput,
+  ): Promise<ApiResponse<AdminListingRecord>> {
+    const response = await apiClient.post<ApiResponse<AdminListingRecord>>(
+      ENDPOINTS.ADMIN_PORTAL.LISTING_REVIEW_REPORT(input.listingId, input.reportId),
       input,
     );
     return response.data;

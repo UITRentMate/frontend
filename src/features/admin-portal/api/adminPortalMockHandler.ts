@@ -10,10 +10,14 @@ import {
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse } from '@/types';
 
+import { mockAdminListingsService } from '../services/mockAdminListingsService';
 import { mockAdminPortalService } from '../services/mockAdminPortalService';
 import { mockAdminUsersService } from '../services/mockAdminUsersService';
 import type {
   AdminKycChecklistState,
+  AdminListingModerationInput,
+  AdminListingModerationMode,
+  AdminListingReportReviewInput,
   AdminUserActionInput,
   AdminUserActionMode,
   AdminUserLockType,
@@ -107,6 +111,15 @@ export const adminPortalMockHandler: MockRouteHandler = async ({
     method === 'get' ? /^\/admin\/users\/([^/]+)$/.exec(path) : null;
   const userActionMatch =
     method === 'post' ? /^\/admin\/users\/([^/]+)\/actions$/.exec(path) : null;
+  const isListingsList = method === 'get' && path === ENDPOINTS.ADMIN_PORTAL.LISTINGS;
+  const listingDetailMatch =
+    method === 'get' ? /^\/admin\/listings\/([^/]+)$/.exec(path) : null;
+  const listingModerateMatch =
+    method === 'post' ? /^\/admin\/listings\/([^/]+)\/moderate$/.exec(path) : null;
+  const listingReportReviewMatch =
+    method === 'post'
+      ? /^\/admin\/listings\/([^/]+)\/reports\/([^/]+)\/review$/.exec(path)
+      : null;
 
   const isMatched =
     isOverview ||
@@ -115,13 +128,60 @@ export const adminPortalMockHandler: MockRouteHandler = async ({
     Boolean(method === 'post' && rejectMatch) ||
     isUsersList ||
     Boolean(userDetailMatch) ||
-    Boolean(userActionMatch);
+    Boolean(userActionMatch) ||
+    isListingsList ||
+    Boolean(listingDetailMatch) ||
+    Boolean(listingModerateMatch) ||
+    Boolean(listingReportReviewMatch);
 
   if (!isMatched) {
     return null;
   }
 
   assertNotAborted(config);
+
+  if (isListingsList) {
+    const data = await mockAdminListingsService.getListings();
+    return toSuccessResponse(data, 'Tải danh sách tin đăng thành công.', config);
+  }
+
+  if (listingDetailMatch) {
+    const data = await mockAdminListingsService.getListingById(
+      decodeURIComponent(listingDetailMatch[1]),
+    );
+    return toSuccessResponse(data, 'Tải chi tiết tin đăng thành công.', config);
+  }
+
+  if (listingModerateMatch) {
+    const record = toPayloadRecord(payload);
+    const mode: AdminListingModerationMode =
+      readString(record, 'mode') === 'restore' ? 'restore' : 'force_hide';
+    const input: AdminListingModerationInput = {
+      listingId: decodeURIComponent(listingModerateMatch[1]),
+      mode,
+      reason: readString(record, 'reason'),
+      notifyLandlord: record.notifyLandlord === true,
+    };
+    const data = await mockAdminListingsService.moderateListing(input);
+    return toSuccessResponse(
+      data,
+      mode === 'restore'
+        ? 'Đã khôi phục hiển thị tin đăng.'
+        : 'Đã cưỡng chế ẩn tin đăng.',
+      config,
+    );
+  }
+
+  if (listingReportReviewMatch) {
+    const record = toPayloadRecord(payload);
+    const input: AdminListingReportReviewInput = {
+      listingId: decodeURIComponent(listingReportReviewMatch[1]),
+      reportId: decodeURIComponent(listingReportReviewMatch[2]),
+      reviewNote: readString(record, 'reviewNote'),
+    };
+    const data = await mockAdminListingsService.reviewReport(input);
+    return toSuccessResponse(data, 'Đã đánh dấu rà soát báo cáo vi phạm.', config);
+  }
 
   if (isOverview) {
     const data = await mockAdminPortalService.getOverview();

@@ -5,4 +5,7 @@ export const adminPortalKeys = {
   users: (adminId: string) => [...adminPortalKeys.user(adminId), 'users'] as const,
   userDetail: (adminId: string, targetUserId: string) =>
     [...adminPortalKeys.users(adminId), targetUserId] as const,
+  listings: (adminId: string) => [...adminPortalKeys.user(adminId), 'listings'] as const,
+  listingDetail: (adminId: string, listingId: string) =>
+    [...adminPortalKeys.listings(adminId), listingId] as const,
 };

@@ -29,6 +29,8 @@ const AdminUserDetailPage = lazy(() => import('@/pages/admin/AdminUserDetailPage
 const AdminUserDocumentsPage = lazy(() => import('@/pages/admin/AdminUserDocumentsPage'));
 const AdminKycQueuePage = lazy(() => import('@/pages/admin/AdminKycQueuePage'));
 const AdminKycDetailPage = lazy(() => import('@/pages/admin/AdminKycDetailPage'));
+const AdminListingsPage = lazy(() => import('@/pages/admin/AdminListingsPage'));
+const AdminListingDetailPage = lazy(() => import('@/pages/admin/AdminListingDetailPage'));
 const LandlordDashboardPage = lazy(() =>
   import('@/pages/landlord/LandlordDashboardPage').then((module) => ({
     default: module.LandlordDashboardPage,
@@ -161,6 +163,22 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <AdminKycDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LISTINGS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminListingsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LISTING_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminListingDetailPage />
               </Suspense>
             ),
           },

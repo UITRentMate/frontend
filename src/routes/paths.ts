@@ -32,6 +32,8 @@ export const ROUTES = {
   ADMIN_USER_DOCUMENTS: '/admin/users/:userId/documents',
   ADMIN_LANDLORD_KYC: '/admin/landlord-kyc',
   ADMIN_LANDLORD_KYC_DETAIL: '/admin/landlord-kyc/:kycId',
+  ADMIN_LISTINGS: '/admin/listings',
+  ADMIN_LISTING_DETAIL: '/admin/listings/:listingId',
   LANDLORD_DASHBOARD: '/landlord/dashboard',
   LANDLORD_PROPERTIES: '/landlord/properties',
   LANDLORD_APPOINTMENTS: '/landlord/appointments',

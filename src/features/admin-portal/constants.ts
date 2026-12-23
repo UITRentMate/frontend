@@ -3,6 +3,9 @@ import type {
   AdminKycDocumentTab,
   AdminKycFilterTab,
   AdminKycStatus,
+  AdminListingReportFilter,
+  AdminListingStatus,
+  AdminListingStatusFilter,
   AdminRegionId,
   AdminUserAccountStatus,
   AdminUserLockType,
@@ -175,6 +178,55 @@ export const ADMIN_USER_STATUS_META: Record<
   },
   permanently_locked: {
     label: 'Khóa vĩnh viễn',
+    badgeClass: 'border-danger-border bg-danger-soft text-danger',
+    dotClass: 'bg-danger',
+  },
+};
+
+export const ADMIN_LISTING_DEFAULT_PAGE_SIZE = 5;
+export const ADMIN_LISTING_PAGE_SIZE_OPTIONS = [5, 10, 20] as const;
+export const MIN_LISTING_MODERATION_REASON_LENGTH = 10;
+
+export const ADMIN_LISTING_STATUS_TABS: Array<{
+  id: AdminListingStatusFilter;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tất cả tin đăng' },
+  { id: 'active', label: 'Đang hiển thị' },
+  { id: 'hidden_by_landlord', label: 'Đã ẩn bởi chủ trọ' },
+  { id: 'hidden_by_admin', label: 'Đã ẩn bởi Admin' },
+  { id: 'reported', label: 'Tin bị báo cáo' },
+];
+
+export const ADMIN_LISTING_REPORT_FILTER_OPTIONS: Array<{
+  id: AdminListingReportFilter;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tất cả báo cáo' },
+  { id: 'has_reports', label: 'Có báo cáo vi phạm' },
+  { id: 'no_reports', label: 'Chưa có báo cáo' },
+];
+
+export const ADMIN_LISTING_STATUS_META: Record<
+  AdminListingStatus,
+  {
+    label: string;
+    badgeClass: string;
+    dotClass: string;
+  }
+> = {
+  active: {
+    label: 'Đang hiển thị',
+    badgeClass: 'border-success-border bg-success-soft text-secondary-700',
+    dotClass: 'bg-secondary-500',
+  },
+  hidden_by_landlord: {
+    label: 'Đã ẩn bởi chủ trọ',
+    badgeClass: 'border-border-subtle bg-slate-100 text-text-secondary',
+    dotClass: 'bg-slate-400',
+  },
+  hidden_by_admin: {
+    label: 'Đã ẩn bởi Admin',
     badgeClass: 'border-danger-border bg-danger-soft text-danger',
     dotClass: 'bg-danger',
   },

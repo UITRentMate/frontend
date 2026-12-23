@@ -145,5 +145,11 @@ export const ENDPOINTS = {
     USERS: '/admin/users',
     USER_DETAIL: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,
     USER_ACTION: (userId: string) => `/admin/users/${encodeURIComponent(userId)}/actions`,
+    LISTINGS: '/admin/listings',
+    LISTING_DETAIL: (listingId: string) => `/admin/listings/${encodeURIComponent(listingId)}`,
+    LISTING_MODERATE: (listingId: string) =>
+      `/admin/listings/${encodeURIComponent(listingId)}/moderate`,
+    LISTING_REVIEW_REPORT: (listingId: string, reportId: string) =>
+      `/admin/listings/${encodeURIComponent(listingId)}/reports/${encodeURIComponent(reportId)}/review`,
   },
 } as const;
