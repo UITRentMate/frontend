@@ -1,6 +1,9 @@
 export { AdminDashboardWorkspace } from './components/AdminDashboardWorkspace';
 export { AdminKycQueueWorkspace } from './components/AdminKycQueueWorkspace';
 export { AdminKycDetailWorkspace } from './components/AdminKycDetailWorkspace';
+export { AdminUsersWorkspace } from './components/AdminUsersWorkspace';
+export { AdminUserDetailWorkspace } from './components/AdminUserDetailWorkspace';
+export { AdminUserDocumentsWorkspace } from './components/AdminUserDocumentsWorkspace';
 export { adminPortalApi } from './api/adminPortalApi';
 export { registerAdminPortalMockAdapter } from './api/adminPortalMockHandler';
 export { adminPortalKeys } from './hooks/adminPortalKeys';

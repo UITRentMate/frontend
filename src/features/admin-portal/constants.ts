@@ -4,6 +4,10 @@ import type {
   AdminKycFilterTab,
   AdminKycStatus,
   AdminRegionId,
+  AdminUserAccountStatus,
+  AdminUserLockType,
+  AdminUserRoleFilter,
+  AdminUserStatusFilter,
 } from './types';
 
 export const ADMIN_REGION_OPTIONS: Array<{
@@ -100,3 +104,78 @@ export const ADMIN_KYC_DOCUMENT_TABS: Array<{
 
 export const MIN_REJECTION_REASON_LENGTH = 10;
 export const MAX_INTERNAL_NOTE_LENGTH = 500;
+
+export const ADMIN_USERS_PAGE_SIZE = 6;
+export const MIN_USER_ACTION_REASON_LENGTH = 10;
+
+export const ADMIN_USER_ROLE_TABS: Array<{
+  id: AdminUserRoleFilter;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tất cả vai trò' },
+  { id: 'tenant', label: 'Người thuê' },
+  { id: 'landlord', label: 'Chủ trọ' },
+];
+
+export const ADMIN_USER_STATUS_OPTIONS: Array<{
+  id: AdminUserStatusFilter;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tất cả trạng thái' },
+  { id: 'active', label: 'Đang hoạt động' },
+  { id: 'temp_locked', label: 'Tạm khóa' },
+  { id: 'permanently_locked', label: 'Khóa vĩnh viễn' },
+  { id: 'reported', label: 'Đang bị báo cáo' },
+];
+
+export const ADMIN_USER_LOCK_OPTIONS: Array<{
+  id: AdminUserLockType;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: 'temp_locked_7d',
+    label: 'Tạm khóa 7 ngày',
+    description: 'Tự động ẩn phòng trống và hạn chế gửi tin mới trong 7 ngày.',
+  },
+  {
+    id: 'temp_locked_review',
+    label: 'Tạm khóa chờ duyệt',
+    description: 'Đóng băng thao tác giao dịch cho đến khi hoàn tất rà soát khiếu nại.',
+  },
+  {
+    id: 'permanently_locked',
+    label: 'Khóa vĩnh viễn',
+    description: 'Thu hồi quyền truy cập dài hạn đối với tài khoản vi phạm nghiêm trọng.',
+  },
+];
+
+export const ADMIN_USER_STATUS_META: Record<
+  AdminUserAccountStatus,
+  {
+    label: string;
+    badgeClass: string;
+    dotClass: string;
+  }
+> = {
+  active: {
+    label: 'Đang hoạt động',
+    badgeClass: 'border-success-border bg-success-soft text-secondary-700',
+    dotClass: 'bg-secondary-500',
+  },
+  temp_locked_review: {
+    label: 'Tạm khóa (Chờ duyệt)',
+    badgeClass: 'border-warning-border bg-warning-soft text-warning-text',
+    dotClass: 'bg-warning',
+  },
+  temp_locked_7d: {
+    label: 'Tạm khóa (7 ngày)',
+    badgeClass: 'border-warning-border bg-warning-soft text-warning-text',
+    dotClass: 'bg-warning',
+  },
+  permanently_locked: {
+    label: 'Khóa vĩnh viễn',
+    badgeClass: 'border-danger-border bg-danger-soft text-danger',
+    dotClass: 'bg-danger',
+  },
+};

@@ -11,9 +11,12 @@ import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse } from '@/types';
 
 import { mockAdminPortalService } from '../services/mockAdminPortalService';
+import { mockAdminUsersService } from '../services/mockAdminUsersService';
 import type {
   AdminKycChecklistState,
-  AdminPortalOverview,
+  AdminUserActionInput,
+  AdminUserActionMode,
+  AdminUserLockType,
   ApproveKycInput,
   RejectKycInput,
   SaveKycDraftInput,
@@ -57,11 +60,11 @@ function readChecklist(record: Record<string, unknown>): AdminKycChecklistState 
   };
 }
 
-function toSuccessResponse(
-  data: AdminPortalOverview,
+function toSuccessResponse<T>(
+  data: T,
   message: string,
   config: InternalAxiosRequestConfig,
-): AxiosResponse<ApiResponse<AdminPortalOverview>> {
+): AxiosResponse<ApiResponse<T>> {
   return {
     data: {
       success: true,
@@ -76,6 +79,19 @@ function toSuccessResponse(
   };
 }
 
+function readActionMode(raw: string): AdminUserActionMode {
+  if (raw === 'lock') return 'lock';
+  if (raw === 'unlock') return 'unlock';
+  return 'warn';
+}
+
+function readLockType(raw: string): AdminUserLockType | undefined {
+  if (raw === 'temp_locked_7d') return 'temp_locked_7d';
+  if (raw === 'temp_locked_review') return 'temp_locked_review';
+  if (raw === 'permanently_locked') return 'permanently_locked';
+  return undefined;
+}
+
 export const adminPortalMockHandler: MockRouteHandler = async ({
   method,
   path,
@@ -86,12 +102,20 @@ export const adminPortalMockHandler: MockRouteHandler = async ({
   const draftMatch = /^\/admin\/kyc\/([^/]+)\/draft$/.exec(path);
   const approveMatch = /^\/admin\/kyc\/([^/]+)\/approve$/.exec(path);
   const rejectMatch = /^\/admin\/kyc\/([^/]+)\/reject$/.exec(path);
+  const isUsersList = method === 'get' && path === ENDPOINTS.ADMIN_PORTAL.USERS;
+  const userDetailMatch =
+    method === 'get' ? /^\/admin\/users\/([^/]+)$/.exec(path) : null;
+  const userActionMatch =
+    method === 'post' ? /^\/admin\/users\/([^/]+)\/actions$/.exec(path) : null;
 
   const isMatched =
     isOverview ||
     Boolean(method === 'post' && draftMatch) ||
     Boolean(method === 'post' && approveMatch) ||
-    Boolean(method === 'post' && rejectMatch);
+    Boolean(method === 'post' && rejectMatch) ||
+    isUsersList ||
+    Boolean(userDetailMatch) ||
+    Boolean(userActionMatch);
 
   if (!isMatched) {
     return null;
@@ -102,6 +126,37 @@ export const adminPortalMockHandler: MockRouteHandler = async ({
   if (isOverview) {
     const data = await mockAdminPortalService.getOverview();
     return toSuccessResponse(data, 'Tải dữ liệu tổng quan quản trị thành công.', config);
+  }
+
+  if (isUsersList) {
+    const data = await mockAdminUsersService.getUsers();
+    return toSuccessResponse(data, 'Tải danh sách tài khoản thành công.', config);
+  }
+
+  if (userDetailMatch) {
+    const data = await mockAdminUsersService.getUserById(
+      decodeURIComponent(userDetailMatch[1]),
+    );
+    return toSuccessResponse(data, 'Tải chi tiết tài khoản thành công.', config);
+  }
+
+  if (userActionMatch) {
+    const record = toPayloadRecord(payload);
+    const mode = readActionMode(readString(record, 'mode'));
+    const input: AdminUserActionInput = {
+      userId: decodeURIComponent(userActionMatch[1]),
+      mode,
+      lockType: readLockType(readString(record, 'lockType')),
+      reason: readString(record, 'reason'),
+    };
+    const data = await mockAdminUsersService.performAction(input);
+    const message =
+      mode === 'lock'
+        ? 'Đã khóa tài khoản người dùng.'
+        : mode === 'unlock'
+          ? 'Đã mở khóa tài khoản người dùng.'
+          : 'Đã gửi cảnh cáo nhắc nhở tới người dùng.';
+    return toSuccessResponse(data, message, config);
   }
 
   if (draftMatch) {

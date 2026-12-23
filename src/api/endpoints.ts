@@ -142,5 +142,8 @@ export const ENDPOINTS = {
     SAVE_KYC_DRAFT: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/draft`,
     APPROVE_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/approve`,
     REJECT_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/reject`,
+    USERS: '/admin/users',
+    USER_DETAIL: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,
+    USER_ACTION: (userId: string) => `/admin/users/${encodeURIComponent(userId)}/actions`,
   },
 } as const;

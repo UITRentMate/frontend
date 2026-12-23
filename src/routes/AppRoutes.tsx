@@ -24,6 +24,9 @@ const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'));
+const AdminUserDetailPage = lazy(() => import('@/pages/admin/AdminUserDetailPage'));
+const AdminUserDocumentsPage = lazy(() => import('@/pages/admin/AdminUserDocumentsPage'));
 const AdminKycQueuePage = lazy(() => import('@/pages/admin/AdminKycQueuePage'));
 const AdminKycDetailPage = lazy(() => import('@/pages/admin/AdminKycDetailPage'));
 const LandlordDashboardPage = lazy(() =>
@@ -118,6 +121,30 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <AdminDashboardPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_USERS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminUsersPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_USER_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminUserDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_USER_DOCUMENTS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminUserDocumentsPage />
               </Suspense>
             ),
           },
