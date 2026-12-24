@@ -44,21 +44,13 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
         <NavLink to={ROUTES.LANDLORD_DASHBOARD} end className="owner-nav-link" onClick={onNavigate}><img src={icons.dashboard} alt="" /><span>Tổng quan</span></NavLink>
         {navigationGroups.map((group) => (
           <div key={group.label} className="owner-nav-group"><h2>{group.label}</h2>
-            {group.links.map((item) => item.to ? (
-              !item.to.includes('?') ? (
-                <NavLink key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
-                  <img src={item.icon} alt="" /><span>{item.label}</span>
-                  {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
-                  {'alert' in item && <i className="owner-status-dot bg-danger" />}
-                </NavLink>
-              ) : (
-                <Link key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
-                  <img src={item.icon} alt="" /><span>{item.label}</span>
-                  {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
-                  {'alert' in item && <i className="owner-status-dot bg-danger" />}
-                </Link>
-              )
-            ) : <button key={item.label} type="button" className="owner-nav-link" onClick={() => setUnavailableModule(item.label)}><img src={item.icon} alt="" /><span>{item.label}</span></button>)}
+            {group.links.map((item) => (
+              <NavLink key={item.label} to={item.to} className="owner-nav-link" onClick={onNavigate}>
+                <img src={item.icon} alt="" /><span>{item.label}</span>
+                {'badge' in item && <span className="owner-nav-badge">{appointmentCount}</span>}
+                {'alert' in item && <i className="owner-status-dot bg-danger" />}
+              </NavLink>
+            ))}
           </div>
         ))}
       </nav>
