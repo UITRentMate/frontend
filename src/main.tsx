@@ -18,6 +18,7 @@ async function bootstrap() {
       { registerLandlordDebtMockAdapter },
       { registerRoomsDiscoveryMockAdapter },
       { registerLandlordIncidentsMockAdapter },
+      { registerAdminPortalMockAdapter },
     ] = await Promise.all([
       import('@/features/properties/api/propertyMockHandler'),
       import('@/features/landlord-appointments/api/landlordAppointmentsMockHandler'),
@@ -27,6 +28,7 @@ async function bootstrap() {
       import('@/features/landlord-debt-ledger/api/landlordDebtMockHandler'),
       import('@/features/rooms/api/roomsDiscoveryMockHandler'),
       import('@/features/landlord-incidents/api/landlordIncidentsMockHandler'),
+      import('@/features/admin-portal/api/adminPortalMockHandler'),
     ]);
     registerPropertyMockAdapter();
     registerLandlordAppointmentsMockAdapter();
@@ -36,6 +38,7 @@ async function bootstrap() {
     registerLandlordDebtMockAdapter();
     registerRoomsDiscoveryMockAdapter();
     registerLandlordIncidentsMockAdapter();
+    registerAdminPortalMockAdapter();
   }
 
   const rootElement = document.getElementById('root');

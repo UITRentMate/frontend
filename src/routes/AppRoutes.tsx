@@ -7,6 +7,7 @@ import { LandingLayout } from '@/features/landing/layout/LandingLayout';
 import { HomeLayout } from '@/features/rooms/layout/HomeLayout';
 import MainLayout from '@/layouts/MainLayout';
 import OwnerLayout from '@/layouts/OwnerLayout';
+import AdminLayout from '@/layouts/AdminLayout';
 
 import AdminRoutes from './AdminRoutes';
 import ProtectedRoutes from './ProtectedRoutes';
@@ -23,6 +24,17 @@ const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'));
+const AdminUserDetailPage = lazy(() => import('@/pages/admin/AdminUserDetailPage'));
+const AdminUserDocumentsPage = lazy(() => import('@/pages/admin/AdminUserDocumentsPage'));
+const AdminKycQueuePage = lazy(() => import('@/pages/admin/AdminKycQueuePage'));
+const AdminKycDetailPage = lazy(() => import('@/pages/admin/AdminKycDetailPage'));
+const AdminListingsPage = lazy(() => import('@/pages/admin/AdminListingsPage'));
+const AdminListingDetailPage = lazy(() => import('@/pages/admin/AdminListingDetailPage'));
+const AdminComplaintsPage = lazy(() => import('@/pages/admin/AdminComplaintsPage'));
+const AdminComplaintDetailPage = lazy(() => import('@/pages/admin/AdminComplaintDetailPage'));
+const AdminAuditLogsPage = lazy(() => import('@/pages/admin/AdminAuditLogsPage'));
+const AdminAuditActorDetailPage = lazy(() => import('@/pages/admin/AdminAuditActorDetailPage'));
 const LandlordDashboardPage = lazy(() =>
   import('@/pages/landlord/LandlordDashboardPage').then((module) => ({
     default: module.LandlordDashboardPage,
@@ -110,6 +122,112 @@ export const router = createBrowserRouter([
         <ResetPasswordPage />
       </Suspense>
     ),
+  },
+  {
+    element: <AdminRoutes />,
+    children: [
+      {
+        element: <AdminLayout />,
+        children: [
+          {
+            path: ROUTES.ADMIN_DASHBOARD,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminDashboardPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_USERS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminUsersPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_USER_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminUserDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_USER_DOCUMENTS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminUserDocumentsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LANDLORD_KYC,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminKycQueuePage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LANDLORD_KYC_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminKycDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LISTINGS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminListingsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_LISTING_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminListingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_COMPLAINTS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminComplaintsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_COMPLAINT_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminComplaintDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_AUDIT_LOGS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminAuditLogsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_AUDIT_ACTOR_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminAuditActorDetailPage />
+              </Suspense>
+            ),
+          },
+        ],
+      },
+    ],
   },
   {
     element: <ProtectedRoutes requiredRole="landlord" />,
@@ -579,21 +697,6 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <RoommateDetailPage />
-              </Suspense>
-            ),
-          },
-        ],
-      },
-
-      // Tuyến bảo vệ dành riêng cho Quản trị viên (Admin Routes)
-      {
-        element: <AdminRoutes />,
-        children: [
-          {
-            path: 'admin/dashboard',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <AdminDashboardPage />
               </Suspense>
             ),
           },

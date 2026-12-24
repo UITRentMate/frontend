@@ -212,4 +212,27 @@ export const ENDPOINTS = {
       `/landlord/incidents/${encodeURIComponent(ticketId)}/close-sla`,
     TECHNICIANS: '/landlord/incidents/technicians',
   },
+  ADMIN_PORTAL: {
+    OVERVIEW: '/admin/overview',
+    SAVE_KYC_DRAFT: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/draft`,
+    APPROVE_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/approve`,
+    REJECT_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/reject`,
+    USERS: '/admin/users',
+    USER_DETAIL: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,
+    USER_ACTION: (userId: string) => `/admin/users/${encodeURIComponent(userId)}/actions`,
+    LISTINGS: '/admin/listings',
+    LISTING_DETAIL: (listingId: string) => `/admin/listings/${encodeURIComponent(listingId)}`,
+    LISTING_MODERATE: (listingId: string) =>
+      `/admin/listings/${encodeURIComponent(listingId)}/moderate`,
+    LISTING_REVIEW_REPORT: (listingId: string, reportId: string) =>
+      `/admin/listings/${encodeURIComponent(listingId)}/reports/${encodeURIComponent(reportId)}/review`,
+    COMPLAINTS: '/admin/complaints',
+    COMPLAINT_DETAIL: (complaintId: string) =>
+      `/admin/complaints/${encodeURIComponent(complaintId)}`,
+    COMPLAINT_RESOLVE: (complaintId: string) =>
+      `/admin/complaints/${encodeURIComponent(complaintId)}/resolve`,
+    AUDIT_LOGS: '/admin/audit-logs',
+    AUDIT_ACTOR_DETAIL: (actorId: string) =>
+      `/admin/audit-logs/actors/${encodeURIComponent(actorId)}`,
+  },
 } as const;

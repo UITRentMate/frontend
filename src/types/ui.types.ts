@@ -78,6 +78,19 @@ export interface OwnerLayoutProps {
   className?: string;
 }
 
+export interface AdminLayoutProps {
+  children?: ReactNode;
+  className?: string;
+}
+
+export interface AdminSidebarContentProps {
+  pendingKycCount: number;
+  userName: string;
+  userEmail: string;
+  onNavigate?: () => void;
+  onLogout: () => void;
+}
+
 export interface UserMenuDropdownProps {
   user: User;
   currentPath: string;
