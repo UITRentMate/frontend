@@ -32,6 +32,7 @@ export const ROUTES = {
   LANDLORD_APPOINTMENTS: '/landlord/appointments',
   LANDLORD_CONTRACTS: '/landlord/contracts',
   LANDLORD_RESIDENTS: '/landlord/residents',
+  LANDLORD_UTILITIES_INVOICES: '/landlord/utilities-invoices',
   NOT_FOUND: '*',
   CONTRACT_CONFIRMATION: '/contract-confirmation',
   CONTRACT_CONFIRMATION_BY_ID: '/contracts/:id/confirm',

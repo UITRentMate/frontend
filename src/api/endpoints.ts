@@ -169,4 +169,20 @@ export const ENDPOINTS = {
     MARK_REGISTERED: (residentId: string) =>
       `/landlord/residents/${encodeURIComponent(residentId)}/mark-registered`,
   },
+  LANDLORD_UTILITIES_INVOICES: {
+    OVERVIEW: '/landlord/utilities-invoices-overview',
+    SAVE_METERS_DRAFT: '/landlord/utilities/meters-draft',
+    FINALIZE_METERS: '/landlord/utilities/finalize-meters',
+    ADD_SURCHARGE: '/landlord/utilities/surcharges',
+    ISSUE_BATCH: '/landlord/invoices/issue-batch',
+    APPROVE_PAYMENT: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/approve`,
+    BATCH_APPROVE: '/landlord/invoices/batch-approve',
+    REJECT_TRANSFER: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/reject`,
+    RECORD_PARTIAL: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/partial`,
+    SEND_REMINDER: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/remind`,
+  },
 } as const;
