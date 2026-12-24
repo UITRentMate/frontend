@@ -22,7 +22,7 @@ const navigationGroups = [
   ] },
   { label: 'Tài chính & Vận hành', links: [
     { label: 'Điện nước & Hóa đơn', icon: icons.invoices, to: ROUTES.LANDLORD_UTILITIES_INVOICES },
-    { label: 'Sổ công nợ', icon: icons.debt, to: `${ROUTES.LANDLORD_DASHBOARD}?action=ledger` },
+    { label: 'Sổ công nợ', icon: icons.debt, to: ROUTES.LANDLORD_DEBT_LEDGER },
     { label: 'Báo cáo sự cố', icon: icons.incidents, to: `${ROUTES.LANDLORD_DASHBOARD}?task=urgent-incidents`, alert: true },
   ] },
 ];

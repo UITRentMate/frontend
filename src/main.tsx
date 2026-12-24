@@ -15,6 +15,7 @@ async function bootstrap() {
       { registerLandlordContractsMockAdapter },
       { registerLandlordResidentsMockAdapter },
       { registerLandlordUtilitiesMockAdapter },
+      { registerLandlordDebtMockAdapter },
       { registerRoomsDiscoveryMockAdapter },
     ] = await Promise.all([
       import('@/features/properties/api/propertyMockHandler'),
@@ -22,6 +23,7 @@ async function bootstrap() {
       import('@/features/landlord-contracts/api/landlordContractsMockHandler'),
       import('@/features/landlord-residents/api/landlordResidentsMockHandler'),
       import('@/features/landlord-utilities-invoices/api/landlordUtilitiesMockHandler'),
+      import('@/features/landlord-debt-ledger/api/landlordDebtMockHandler'),
       import('@/features/rooms/api/roomsDiscoveryMockHandler'),
     ]);
     registerPropertyMockAdapter();
@@ -29,6 +31,7 @@ async function bootstrap() {
     registerLandlordContractsMockAdapter();
     registerLandlordResidentsMockAdapter();
     registerLandlordUtilitiesMockAdapter();
+    registerLandlordDebtMockAdapter();
     registerRoomsDiscoveryMockAdapter();
   }
 
