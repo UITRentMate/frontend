@@ -10,10 +10,14 @@ import {
 import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse } from '@/types';
 
+import { mockAdminAuditLogsService } from '../services/mockAdminAuditLogsService';
+import { mockAdminComplaintsService } from '../services/mockAdminComplaintsService';
 import { mockAdminListingsService } from '../services/mockAdminListingsService';
 import { mockAdminPortalService } from '../services/mockAdminPortalService';
 import { mockAdminUsersService } from '../services/mockAdminUsersService';
 import type {
+  AdminComplaintActionInput,
+  AdminComplaintSanctionId,
   AdminKycChecklistState,
   AdminListingModerationInput,
   AdminListingModerationMode,
@@ -96,6 +100,19 @@ function readLockType(raw: string): AdminUserLockType | undefined {
   return undefined;
 }
 
+function readSanctions(raw: unknown): AdminComplaintSanctionId[] {
+  if (!Array.isArray(raw)) return [];
+  const allowed: AdminComplaintSanctionId[] = [
+    'temp_lock_account',
+    'perm_lock_account',
+    'hide_listing',
+    'revoke_landlord',
+  ];
+  return raw.filter((item): item is AdminComplaintSanctionId =>
+    typeof item === 'string' && allowed.includes(item as AdminComplaintSanctionId),
+  );
+}
+
 export const adminPortalMockHandler: MockRouteHandler = async ({
   method,
   path,
@@ -120,6 +137,14 @@ export const adminPortalMockHandler: MockRouteHandler = async ({
     method === 'post'
       ? /^\/admin\/listings\/([^/]+)\/reports\/([^/]+)\/review$/.exec(path)
       : null;
+  const isComplaintsList = method === 'get' && path === ENDPOINTS.ADMIN_PORTAL.COMPLAINTS;
+  const complaintDetailMatch =
+    method === 'get' ? /^\/admin\/complaints\/([^/]+)$/.exec(path) : null;
+  const complaintResolveMatch =
+    method === 'post' ? /^\/admin\/complaints\/([^/]+)\/resolve$/.exec(path) : null;
+  const isAuditLogsList = method === 'get' && path === ENDPOINTS.ADMIN_PORTAL.AUDIT_LOGS;
+  const auditActorMatch =
+    method === 'get' ? /^\/admin\/audit-logs\/actors\/([^/]+)$/.exec(path) : null;
 
   const isMatched =
     isOverview ||
@@ -132,13 +157,63 @@ export const adminPortalMockHandler: MockRouteHandler = async ({
     isListingsList ||
     Boolean(listingDetailMatch) ||
     Boolean(listingModerateMatch) ||
-    Boolean(listingReportReviewMatch);
+    Boolean(listingReportReviewMatch) ||
+    isComplaintsList ||
+    Boolean(complaintDetailMatch) ||
+    Boolean(complaintResolveMatch) ||
+    isAuditLogsList ||
+    Boolean(auditActorMatch);
 
   if (!isMatched) {
     return null;
   }
 
   assertNotAborted(config);
+
+  if (isComplaintsList) {
+    const data = await mockAdminComplaintsService.getComplaints();
+    return toSuccessResponse(data, 'Tải danh sách khiếu nại thành công.', config);
+  }
+
+  if (complaintDetailMatch) {
+    const data = await mockAdminComplaintsService.getComplaintById(
+      decodeURIComponent(complaintDetailMatch[1]),
+    );
+    return toSuccessResponse(data, 'Tải hồ sơ khiếu nại thành công.', config);
+  }
+
+  if (complaintResolveMatch) {
+    const record = toPayloadRecord(payload);
+    const input: AdminComplaintActionInput = {
+      complaintId: decodeURIComponent(complaintResolveMatch[1]),
+      decision: readString(record, 'decision') === 'reject' ? 'reject' : 'resolve',
+      sanctions: readSanctions(record.sanctions),
+      conclusionNote: readString(record, 'conclusionNote'),
+      isDraft: record.isDraft === true,
+    };
+    const data = await mockAdminComplaintsService.resolveComplaint(input);
+    return toSuccessResponse(
+      data,
+      input.isDraft
+        ? 'Đã lưu bản nháp thẩm định khiếu nại.'
+        : input.decision === 'resolve'
+          ? 'Đã giải quyết khiếu nại & ghi nhật ký hệ thống.'
+          : 'Đã bác bỏ khiếu nại & ghi nhật ký hệ thống.',
+      config,
+    );
+  }
+
+  if (isAuditLogsList) {
+    const data = await mockAdminAuditLogsService.getLogs();
+    return toSuccessResponse(data, 'Tải nhật ký hệ thống thành công.', config);
+  }
+
+  if (auditActorMatch) {
+    const data = await mockAdminAuditLogsService.getActorDetail(
+      decodeURIComponent(auditActorMatch[1]),
+    );
+    return toSuccessResponse(data, 'Tải hồ sơ hoạt động tài khoản thành công.', config);
+  }
 
   if (isListingsList) {
     const data = await mockAdminListingsService.getListings();

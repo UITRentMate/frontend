@@ -3,6 +3,10 @@ import { apiClient } from '@/lib/apiClient';
 import type { ApiResponse } from '@/types';
 
 import type {
+  AdminAuditActorProfile,
+  AdminAuditLogDetailRecord,
+  AdminComplaintActionInput,
+  AdminComplaintRecord,
   AdminListingModerationInput,
   AdminListingRecord,
   AdminListingReportReviewInput,
@@ -112,6 +116,63 @@ export const adminPortalApi = {
       ENDPOINTS.ADMIN_PORTAL.LISTING_REVIEW_REPORT(input.listingId, input.reportId),
       input,
     );
+    return response.data;
+  },
+
+  async getComplaints(signal?: AbortSignal): Promise<ApiResponse<AdminComplaintRecord[]>> {
+    const response = await apiClient.get<ApiResponse<AdminComplaintRecord[]>>(
+      ENDPOINTS.ADMIN_PORTAL.COMPLAINTS,
+      { signal },
+    );
+    return response.data;
+  },
+
+  async getComplaintDetail(
+    complaintId: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<AdminComplaintRecord>> {
+    const response = await apiClient.get<ApiResponse<AdminComplaintRecord>>(
+      ENDPOINTS.ADMIN_PORTAL.COMPLAINT_DETAIL(complaintId),
+      { signal },
+    );
+    return response.data;
+  },
+
+  async resolveComplaint(
+    input: AdminComplaintActionInput,
+  ): Promise<ApiResponse<AdminComplaintRecord>> {
+    const response = await apiClient.post<ApiResponse<AdminComplaintRecord>>(
+      ENDPOINTS.ADMIN_PORTAL.COMPLAINT_RESOLVE(input.complaintId),
+      input,
+    );
+    return response.data;
+  },
+
+  async getAuditLogs(
+    signal?: AbortSignal,
+  ): Promise<ApiResponse<AdminAuditLogDetailRecord[]>> {
+    const response = await apiClient.get<ApiResponse<AdminAuditLogDetailRecord[]>>(
+      ENDPOINTS.ADMIN_PORTAL.AUDIT_LOGS,
+      { signal },
+    );
+    return response.data;
+  },
+
+  async getAuditActorDetail(
+    actorId: string,
+    signal?: AbortSignal,
+  ): Promise<
+    ApiResponse<{
+      profile: AdminAuditActorProfile;
+      activities: AdminAuditLogDetailRecord[];
+    }>
+  > {
+    const response = await apiClient.get<
+      ApiResponse<{
+        profile: AdminAuditActorProfile;
+        activities: AdminAuditLogDetailRecord[];
+      }>
+    >(ENDPOINTS.ADMIN_PORTAL.AUDIT_ACTOR_DETAIL(actorId), { signal });
     return response.data;
   },
 };

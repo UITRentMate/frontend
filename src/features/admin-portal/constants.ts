@@ -1,4 +1,8 @@
 import type {
+  AdminAuditCategory,
+  AdminComplaintSanctionId,
+  AdminComplaintStatus,
+  AdminComplaintTargetType,
   AdminDateRangeId,
   AdminKycDocumentTab,
   AdminKycFilterTab,
@@ -230,4 +234,90 @@ export const ADMIN_LISTING_STATUS_META: Record<
     badgeClass: 'border-danger-border bg-danger-soft text-danger',
     dotClass: 'bg-danger',
   },
+};
+
+export const ADMIN_COMPLAINT_DEFAULT_PAGE_SIZE = 5;
+export const ADMIN_AUDIT_DEFAULT_PAGE_SIZE = 6;
+export const ADMIN_TABLE_PAGE_SIZE_OPTIONS = [5, 6, 10, 20] as const;
+export const MIN_COMPLAINT_CONCLUSION_LENGTH = 10;
+
+export const ADMIN_COMPLAINT_STATUS_META: Record<
+  AdminComplaintStatus,
+  {
+    label: string;
+    badgeClass: string;
+    dotClass: string;
+  }
+> = {
+  pending: {
+    label: 'Chờ xử lý',
+    badgeClass: 'border-warning-border bg-warning-soft text-warning-text',
+    dotClass: 'bg-warning',
+  },
+  in_review: {
+    label: 'Đang xử lý',
+    badgeClass: 'border-info-border bg-info-soft text-sky-700',
+    dotClass: 'bg-info',
+  },
+  resolved: {
+    label: 'Đã giải quyết',
+    badgeClass: 'border-success-border bg-success-soft text-secondary-700',
+    dotClass: 'bg-secondary-500',
+  },
+  rejected: {
+    label: 'Bị từ chối',
+    badgeClass: 'border-border-subtle bg-slate-100 text-text-secondary',
+    dotClass: 'bg-slate-400',
+  },
+};
+
+export const ADMIN_COMPLAINT_TARGET_META: Record<
+  AdminComplaintTargetType,
+  {
+    label: string;
+    badgeClass: string;
+  }
+> = {
+  landlord: {
+    label: 'Chủ trọ',
+    badgeClass: 'border-brand-200 bg-brand-50 text-brand-700',
+  },
+  listing: {
+    label: 'Tin đăng',
+    badgeClass: 'border-expired-border bg-expired-soft text-expired-text',
+  },
+  tenant: {
+    label: 'Người thuê',
+    badgeClass: 'border-info-border bg-info-soft text-sky-700',
+  },
+};
+
+export const ADMIN_COMPLAINT_SANCTION_OPTIONS: Array<{
+  id: AdminComplaintSanctionId;
+  label: string;
+}> = [
+  { id: 'temp_lock_account', label: 'Khóa tài khoản tạm thời' },
+  { id: 'perm_lock_account', label: 'Khóa tài khoản vĩnh viễn' },
+  { id: 'hide_listing', label: 'Ẩn tin đăng phòng liên quan' },
+  { id: 'revoke_landlord', label: 'Tước quyền Chủ trọ' },
+];
+
+export const ADMIN_AUDIT_CATEGORY_OPTIONS: Array<{
+  id: 'all' | AdminAuditCategory;
+  label: string;
+}> = [
+  { id: 'all', label: 'Tất cả thao tác' },
+  { id: 'complaint', label: 'Khiếu nại & Tranh chấp' },
+  { id: 'listing', label: 'Kiểm duyệt tin đăng' },
+  { id: 'contract', label: 'Hợp đồng & Cọc' },
+  { id: 'account', label: 'Tài khoản & KYC' },
+  { id: 'auth', label: 'Đăng nhập & Hồ sơ' },
+];
+
+export const ADMIN_AUDIT_CATEGORY_LABELS: Record<AdminAuditCategory, string> = {
+  complaint: 'Khiếu nại',
+  listing: 'Tin đăng',
+  contract: 'Hợp đồng & Cọc',
+  account: 'Tài khoản & KYC',
+  auth: 'Đăng nhập & Hồ sơ',
 };

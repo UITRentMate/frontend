@@ -2,10 +2,12 @@ import { useRef } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import {
   Building2,
+  History,
   Home,
   LayoutGrid,
   LogOut,
   Menu,
+  Scale,
   ShieldCheck,
   Users,
   X,
@@ -121,6 +123,36 @@ function AdminSidebarContent({
             >
               <Home className="h-4 w-4 shrink-0" />
               <span>Quản lý tin đăng</span>
+            </NavLink>
+
+            <NavLink
+              to={ROUTES.ADMIN_COMPLAINTS}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-brand-50 text-brand-600'
+                    : 'text-text-secondary hover:bg-canvas hover:text-text-primary'
+                }`
+              }
+            >
+              <Scale className="h-4 w-4 shrink-0" />
+              <span>Khiếu nại & tranh chấp</span>
+            </NavLink>
+
+            <NavLink
+              to={ROUTES.ADMIN_AUDIT_LOGS}
+              onClick={onNavigate}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-brand-50 text-brand-600'
+                    : 'text-text-secondary hover:bg-canvas hover:text-text-primary'
+                }`
+              }
+            >
+              <History className="h-4 w-4 shrink-0" />
+              <span>Nhật ký hệ thống</span>
             </NavLink>
           </nav>
         </div>

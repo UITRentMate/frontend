@@ -31,6 +31,10 @@ const AdminKycQueuePage = lazy(() => import('@/pages/admin/AdminKycQueuePage'));
 const AdminKycDetailPage = lazy(() => import('@/pages/admin/AdminKycDetailPage'));
 const AdminListingsPage = lazy(() => import('@/pages/admin/AdminListingsPage'));
 const AdminListingDetailPage = lazy(() => import('@/pages/admin/AdminListingDetailPage'));
+const AdminComplaintsPage = lazy(() => import('@/pages/admin/AdminComplaintsPage'));
+const AdminComplaintDetailPage = lazy(() => import('@/pages/admin/AdminComplaintDetailPage'));
+const AdminAuditLogsPage = lazy(() => import('@/pages/admin/AdminAuditLogsPage'));
+const AdminAuditActorDetailPage = lazy(() => import('@/pages/admin/AdminAuditActorDetailPage'));
 const LandlordDashboardPage = lazy(() =>
   import('@/pages/landlord/LandlordDashboardPage').then((module) => ({
     default: module.LandlordDashboardPage,
@@ -179,6 +183,38 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <AdminListingDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_COMPLAINTS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminComplaintsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_COMPLAINT_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminComplaintDetailPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_AUDIT_LOGS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminAuditLogsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.ADMIN_AUDIT_ACTOR_DETAIL,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <AdminAuditActorDetailPage />
               </Suspense>
             ),
           },

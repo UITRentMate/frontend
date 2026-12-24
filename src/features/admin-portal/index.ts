@@ -6,6 +6,10 @@ export { AdminUserDetailWorkspace } from './components/AdminUserDetailWorkspace'
 export { AdminUserDocumentsWorkspace } from './components/AdminUserDocumentsWorkspace';
 export { AdminListingsWorkspace } from './components/AdminListingsWorkspace';
 export { AdminListingDetailWorkspace } from './components/AdminListingDetailWorkspace';
+export { AdminComplaintsWorkspace } from './components/AdminComplaintsWorkspace';
+export { AdminComplaintDetailWorkspace } from './components/AdminComplaintDetailWorkspace';
+export { AdminAuditLogsWorkspace } from './components/AdminAuditLogsWorkspace';
+export { AdminAuditActorDetailWorkspace } from './components/AdminAuditActorDetailWorkspace';
 export { adminPortalApi } from './api/adminPortalApi';
 export { registerAdminPortalMockAdapter } from './api/adminPortalMockHandler';
 export { adminPortalKeys } from './hooks/adminPortalKeys';
