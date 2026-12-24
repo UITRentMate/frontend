@@ -36,6 +36,7 @@ const LandlordUtilitiesInvoicesPage = lazy(
   () => import('@/pages/landlord/LandlordUtilitiesInvoicesPage'),
 );
 const LandlordDebtLedgerPage = lazy(() => import('@/pages/landlord/LandlordDebtLedgerPage'));
+const LandlordIncidentsPage = lazy(() => import('@/pages/landlord/LandlordIncidentsPage'));
 const NotFoundPage = lazy(() => import('@/pages/errors/NotFoundPage'));
 const BookingConfirmationPage = lazy(
   () => import('@/pages/booking-confirmation/BookingConfirmationPage'),
@@ -169,6 +170,14 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <LandlordDebtLedgerPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.LANDLORD_INCIDENTS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <LandlordIncidentsPage />
               </Suspense>
             ),
           },

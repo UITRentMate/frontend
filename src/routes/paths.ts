@@ -34,6 +34,7 @@ export const ROUTES = {
   LANDLORD_RESIDENTS: '/landlord/residents',
   LANDLORD_UTILITIES_INVOICES: '/landlord/utilities-invoices',
   LANDLORD_DEBT_LEDGER: '/landlord/debt-ledger',
+  LANDLORD_INCIDENTS: '/landlord/incidents',
   NOT_FOUND: '*',
   CONTRACT_CONFIRMATION: '/contract-confirmation',
   CONTRACT_CONFIRMATION_BY_ID: '/contracts/:id/confirm',

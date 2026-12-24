@@ -201,4 +201,15 @@ export const ENDPOINTS = {
     LIQUIDATE_BAD_DEBT: (recordId: string) =>
       `/landlord/debt-ledger/${encodeURIComponent(recordId)}/liquidate`,
   },
+  LANDLORD_INCIDENTS: {
+    OVERVIEW: '/landlord/incidents',
+    CREATE: '/landlord/incidents',
+    INTAKE: (ticketId: string) => `/landlord/incidents/${encodeURIComponent(ticketId)}/intake`,
+    COMPLETE: (ticketId: string) => `/landlord/incidents/${encodeURIComponent(ticketId)}/complete`,
+    REMIND_ACCEPTANCE: (ticketId: string) =>
+      `/landlord/incidents/${encodeURIComponent(ticketId)}/remind-acceptance`,
+    CLOSE_SLA: (ticketId: string) =>
+      `/landlord/incidents/${encodeURIComponent(ticketId)}/close-sla`,
+    TECHNICIANS: '/landlord/incidents/technicians',
+  },
 } as const;
