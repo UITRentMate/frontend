@@ -159,4 +159,14 @@ export const ENDPOINTS = {
     UNILATERAL_TERMINATE: (contractId: string) =>
       `/landlord/contracts/${encodeURIComponent(contractId)}/unilateral-terminate`,
   },
+  LANDLORD_RESIDENTS: {
+    OVERVIEW: '/landlord/residents-overview',
+    ADD_RESIDENT: '/landlord/residents',
+    REMOVE_RESIDENT: (residentId: string) =>
+      `/landlord/residents/${encodeURIComponent(residentId)}/remove`,
+    REMIND_CCCD: (residentId: string) =>
+      `/landlord/residents/${encodeURIComponent(residentId)}/remind-cccd`,
+    MARK_REGISTERED: (residentId: string) =>
+      `/landlord/residents/${encodeURIComponent(residentId)}/mark-registered`,
+  },
 } as const;

@@ -18,7 +18,7 @@ const navigationGroups = [
   { label: 'Khách thuê & Hợp đồng', links: [
     { label: 'Lịch hẹn & Yêu cầu', icon: icons.appointments, to: ROUTES.LANDLORD_APPOINTMENTS, badge: true },
     { label: 'Hợp đồng thuê', icon: icons.contracts, to: ROUTES.LANDLORD_CONTRACTS },
-    { label: 'Cư dân & Tạm trú', icon: icons.residents },
+    { label: 'Cư dân & Tạm trú', icon: icons.residents, to: ROUTES.LANDLORD_RESIDENTS },
   ] },
   { label: 'Tài chính & Vận hành', links: [
     { label: 'Điện nước & Hóa đơn', icon: icons.invoices, to: `${ROUTES.LANDLORD_DASHBOARD}?action=utilities` },
