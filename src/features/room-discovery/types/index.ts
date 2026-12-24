@@ -1,0 +1,130 @@
+export type RoomSortOption =
+  | 'newest'
+  | 'price_asc'
+  | 'price_desc'
+  | 'area_asc'
+  | 'area_desc';
+
+export type PublicOccupancyStatus = 'VACANT';
+
+export interface RoomSearchParams {
+  keyword?: string;
+  province?: string;
+  district?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minArea?: number;
+  maxArea?: number;
+  capacity?: number;
+  amenities?: string[];
+  sortBy?: RoomSortOption;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface RoomSearchQueryParams {
+  keyword?: string;
+  province?: string;
+  district?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  minArea?: number;
+  maxArea?: number;
+  capacity?: number;
+  amenities?: string;
+  sortBy?: RoomSortOption;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface RoomCardDTO {
+  roomId: string;
+  roomCode: string;
+  title: string;
+  monthlyRent: number;
+  areaM2: number;
+  maxOccupants: number;
+  occupancyStatus: PublicOccupancyStatus;
+  coverImageUrl: string | null;
+  address: string;
+  propertyId: string;
+  propertyName: string;
+  amenities: string[];
+}
+
+export interface PaginatedRoomResponse {
+  items: RoomCardDTO[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface RoomPricingDTO {
+  monthlyRent: number;
+  depositRequired: number;
+  electricityRate: number;
+  waterRate: number;
+}
+
+export interface PublicRoomImageDTO {
+  id: string;
+  imageUrl: string;
+  sortOrder: number;
+}
+
+export interface AmenityItemDTO {
+  id: string;
+  name: string;
+}
+
+export interface PublicRoomAmenitiesDTO {
+  roomAmenities: AmenityItemDTO[];
+  propertyAmenities: AmenityItemDTO[];
+}
+
+export interface PublicRoomServiceFeeDTO {
+  id: string;
+  feeName: string;
+  monthlyAmount: number;
+  isRequired: boolean;
+}
+
+export interface PropertySummaryDTO {
+  totalRooms: number;
+  vacantRooms: number;
+}
+
+export interface PropertyInDetailDTO {
+  id: string;
+  name: string;
+  address: string;
+  houseRules: string | null;
+  coverImageUrl: string | null;
+  summary: PropertySummaryDTO;
+}
+
+/** Public-safe landlord projection (strictly no phone, email, or CCCD). */
+export interface LandlordPublicDTO {
+  id: string;
+  fullName: string;
+  isVerified: boolean;
+}
+
+export interface PublicRoomDetailDTO {
+  roomId: string;
+  roomCode: string;
+  title: string;
+  description: string | null;
+  areaM2: number;
+  maxOccupants: number;
+  floor: number | null;
+  occupancyStatus: PublicOccupancyStatus;
+  createdAt: string;
+  pricing: RoomPricingDTO;
+  images: PublicRoomImageDTO[];
+  amenities: PublicRoomAmenitiesDTO;
+  serviceFees: PublicRoomServiceFeeDTO[];
+  property: PropertyInDetailDTO;
+  landlord: LandlordPublicDTO;
+}
