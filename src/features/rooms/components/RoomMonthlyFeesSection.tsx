@@ -76,10 +76,10 @@ export function RoomMonthlyFeesSection({ room }: RoomMonthlyFeesSectionProps) {
           <div className="flex items-center justify-between gap-3 py-3.5">
             <dt className="flex items-center gap-2.5 text-sm font-medium text-ink">
               <Building2 className="size-4 text-soft" aria-hidden="true" />
-              Phí dịch vụ &amp; Quản lý chung
+              Phí dịch vụ khác
             </dt>
-            <dd className="text-sm font-bold text-ink">
-              150.000 ₫ <span className="text-xs font-normal text-muted">/phòng/tháng</span>
+            <dd className="text-sm font-medium text-muted">
+              Không có phí khác
             </dd>
           </div>
         )}
@@ -90,8 +90,8 @@ export function RoomMonthlyFeesSection({ room }: RoomMonthlyFeesSectionProps) {
             Phí gửi xe máy tại hầm
           </dt>
           <dd className="text-right">
-            <span className="block text-sm font-bold text-[#047857]">
-              {room.parkingFeeLabel ?? 'Miễn phí 1 xe'}
+            <span className="block text-sm font-medium text-ink">
+              {room.parkingFeeLabel ?? 'Chưa cập nhật'}
             </span>
             {room.parkingFeeSubLabel && (
               <span className="block text-[11px] text-soft">{room.parkingFeeSubLabel}</span>

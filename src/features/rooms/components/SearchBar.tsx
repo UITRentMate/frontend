@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { Icon } from '@/components/ui/Icon';
+import { useAmenitiesQuery } from '@/features/amenities';
 import { formatNumber } from '@/lib/format';
 
 import {
-  AMENITY_FILTERS,
   EMPTY_FILTERS,
   MAX_PRICE_OPTIONS,
   REGIONS,
-  SUGGESTIONS,
 } from '../filters';
 import type { SearchBarProps } from '../types';
 import type { RoomFilters } from '@/types/room';
@@ -24,6 +23,8 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
   const [draft, setDraft] = useState(filters);
   const [advanced, setAdvanced] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const amenitiesQuery = useAmenitiesQuery('ROOM');
+  const amenityOptions = amenitiesQuery.data ?? [];
   useEffect(() => setDraft(filters), [filters]);
 
   const set = <K extends keyof RoomFilters>(key: K, value: RoomFilters[K]) =>
@@ -34,10 +35,8 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
     onApply({ ...draft, keyword: draft.keyword.trim() });
   };
 
-  const chips = draft.keyword
-    .split(', ')
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const quickPriceActive = draft.maxPrice === 3_000_000;
+  const quickAmenityOptions = amenityOptions.slice(0, 2);
 
   return (
     <form
@@ -55,7 +54,7 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
           <textarea
             ref={textarea}
             id="room-query"
-            maxLength={250}
+            maxLength={100}
             value={draft.keyword}
             onChange={(e) => set('keyword', e.target.value)}
             onKeyDown={(e) => {
@@ -127,10 +126,26 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
               onChange={(e) => set('amenity', e.target.value)}
             >
               <option value="">Tất cả tiện nghi</option>
-              {AMENITY_FILTERS.map((a) => (
-                <option key={a}>{a}</option>
+              {amenityOptions.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
               ))}
             </select>
+            {amenitiesQuery.isError && (
+              <span className="flex items-center gap-2 text-xs font-normal text-danger">
+                Không tải được tiện nghi.
+                <button
+                  type="button"
+                  onClick={() => {
+                    void amenitiesQuery.refetch();
+                  }}
+                  className="cursor-pointer font-semibold text-brand hover:underline"
+                >
+                  Thử lại
+                </button>
+              </span>
+            )}
           </label>
         </div>
         <div className="mt-3 flex flex-wrap gap-3">
@@ -153,22 +168,36 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
           Mô tả nhu cầu bằng tiếng Việt để RentMate tìm các phòng phù hợp.
         </p>
         <div className="flex flex-wrap gap-2">
-          {SUGGESTIONS.map((item) => {
-            const selected = chips.includes(item);
+          <button
+            type="button"
+            aria-pressed={quickPriceActive}
+            className="inline-flex items-center rounded-full text-xs font-semibold text-brand"
+            onClick={() => {
+              const nextMaxPrice = quickPriceActive ? 0 : 3_000_000;
+              set('maxPrice', nextMaxPrice);
+              onApply({ ...draft, keyword: draft.keyword.trim(), maxPrice: nextMaxPrice });
+            }}
+          >
+            <span
+              className={`rounded-full border border-line-strong/70 px-3 py-1.5 transition ${
+                quickPriceActive ? 'bg-brand text-white' : 'bg-chip hover:border-brand'
+              }`}
+            >
+              {quickPriceActive ? '✓' : '•'} Dưới 3 triệu/tháng
+            </span>
+          </button>
+          {quickAmenityOptions.map((item) => {
+            const selected = draft.amenity === item.id;
             return (
               <button
-                key={item}
+                key={item.id}
                 type="button"
                 aria-pressed={selected}
                 className="inline-flex items-center rounded-full text-xs font-semibold text-brand"
                 onClick={() => {
-                  set(
-                    'keyword',
-                    selected
-                      ? chips.filter((w) => w !== item).join(', ')
-                      : [...chips, item].join(', '),
-                  );
-                  textarea.current?.focus();
+                  const nextAmenity = selected ? '' : item.id;
+                  set('amenity', nextAmenity);
+                  onApply({ ...draft, keyword: draft.keyword.trim(), amenity: nextAmenity });
                 }}
               >
                 <span
@@ -176,7 +205,7 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
                     selected ? 'bg-brand text-white' : 'bg-chip hover:border-brand'
                   }`}
                 >
-                  {selected ? '✓' : '•'} {item}
+                  {selected ? '✓' : '•'} {item.name}
                 </span>
               </button>
             );

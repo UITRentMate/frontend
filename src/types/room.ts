@@ -122,6 +122,8 @@ export interface RoomFilters {
   district: string;
   /** 0 = không giới hạn (VND/tháng) */
   maxPrice: number;
-  /** '' = tất cả tiện nghi */
+  /** '' = tất cả tiện nghi (UUID v4 khi chọn từ GET /api/v1/amenities?scope=ROOM) */
   amenity: string;
+  /** Tùy chọn: danh sách nhiều UUID v4 tiện ích */
+  amenities?: string[];
 }
