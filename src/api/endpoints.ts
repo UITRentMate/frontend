@@ -235,4 +235,70 @@ export const ENDPOINTS = {
     AUDIT_ACTOR_DETAIL: (actorId: string) =>
       `/admin/audit-logs/actors/${encodeURIComponent(actorId)}`,
   },
+  // Group 4: Canonical backend OpenAPI contracts
+  METERS_INVOICES: {
+    RECORD_METER_READING: (contractId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/meter-readings`,
+    LIST_ROOM_METER_READINGS: (roomId: string) =>
+      `/rooms/${encodeURIComponent(roomId)}/meter-readings`,
+    CREATE_INVOICE: (contractId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/invoices`,
+    LIST_INVOICES: '/invoices',
+    INVOICE_DETAIL: (invoiceId: string) =>
+      `/invoices/${encodeURIComponent(invoiceId)}`,
+    UPDATE_DRAFT_INVOICE: (invoiceId: string) =>
+      `/invoices/${encodeURIComponent(invoiceId)}`,
+    ISSUE_INVOICE: (invoiceId: string) =>
+      `/invoices/${encodeURIComponent(invoiceId)}/issue`,
+    CANCEL_INVOICE: (invoiceId: string) =>
+      `/invoices/${encodeURIComponent(invoiceId)}/cancel`,
+  },
+  INVOICE_PAYMENTS_DEBTS: {
+    PAYMENT_PROOFS: (invoiceId: string) =>
+      `/invoices/${encodeURIComponent(invoiceId)}/payment-proofs`,
+    CONFIRM_PROOF: (proofId: string) =>
+      `/payment-proofs/${encodeURIComponent(proofId)}/confirm`,
+    REJECT_PROOF: (proofId: string) =>
+      `/payment-proofs/${encodeURIComponent(proofId)}/reject`,
+    DEBTS_LIST: '/debts',
+    DEBT_DETAIL: (invoiceId: string) =>
+      `/debts/${encodeURIComponent(invoiceId)}`,
+  },
+  REPAIR_TICKETS: {
+    CREATE: '/repair-tickets',
+    LIST: '/repair-tickets',
+    DETAIL: (ticketId: string) =>
+      `/repair-tickets/${encodeURIComponent(ticketId)}`,
+    ACCEPT: (ticketId: string) =>
+      `/repair-tickets/${encodeURIComponent(ticketId)}/accept`,
+    COMPLETE: (ticketId: string) =>
+      `/repair-tickets/${encodeURIComponent(ticketId)}/complete`,
+    CONFIRM_COMPLETION: (ticketId: string) =>
+      `/repair-tickets/${encodeURIComponent(ticketId)}/confirm-completion`,
+    REJECT_COMPLETION: (ticketId: string) =>
+      `/repair-tickets/${encodeURIComponent(ticketId)}/reject-completion`,
+  },
+  COMPLAINTS_MANAGEMENT: {
+    CREATE: '/complaints',
+    LIST: '/complaints',
+    DETAIL: (complaintId: string) =>
+      `/complaints/${encodeURIComponent(complaintId)}`,
+    EVIDENCE: (complaintId: string) =>
+      `/complaints/${encodeURIComponent(complaintId)}/evidence`,
+    ADMIN_INVESTIGATE: (complaintId: string) =>
+      `/admin/complaints/${encodeURIComponent(complaintId)}/investigate`,
+    ADMIN_EVIDENCE_REQUESTS: (complaintId: string) =>
+      `/admin/complaints/${encodeURIComponent(complaintId)}/evidence-requests`,
+    ADMIN_RESOLUTION: (complaintId: string) =>
+      `/admin/complaints/${encodeURIComponent(complaintId)}/resolution`,
+  },
+  IN_APP_NOTIFICATIONS: {
+    LIST: '/notifications',
+    UNREAD_COUNT: '/notifications/unread-count',
+    READ_ALL: '/notifications/read-all',
+    DETAIL: (notificationId: string) =>
+      `/notifications/${encodeURIComponent(notificationId)}`,
+    MARK_READ: (notificationId: string) =>
+      `/notifications/${encodeURIComponent(notificationId)}/read`,
+  },
 } as const;
