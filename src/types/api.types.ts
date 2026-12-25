@@ -21,7 +21,9 @@ export interface PaginatedResponse<T> {
 
 export interface ApiError {
   statusCode: number;
+  code?: string;
   message: string;
+  traceId?: string;
   errors?: Record<string, string[]>;
   timestamp?: string;
 }

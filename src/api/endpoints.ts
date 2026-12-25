@@ -235,4 +235,27 @@ export const ENDPOINTS = {
     AUDIT_ACTOR_DETAIL: (actorId: string) =>
       `/admin/audit-logs/actors/${encodeURIComponent(actorId)}`,
   },
+  // Group 5: Canonical backend OpenAPI contracts
+  ADMIN_DASHBOARD: {
+    OVERVIEW: '/admin/dashboard',
+    TRENDS: '/admin/dashboard/trends',
+  },
+  ADMIN_OPERATIONS: {
+    USERS: '/admin/users',
+    USER_DETAIL: (userId: string) =>
+      `/admin/users/${encodeURIComponent(userId)}`,
+    LOCK_USER: (userId: string) =>
+      `/admin/users/${encodeURIComponent(userId)}/lock`,
+    UNLOCK_USER: (userId: string) =>
+      `/admin/users/${encodeURIComponent(userId)}/unlock`,
+    WARN_USER: (userId: string) =>
+      `/admin/users/${encodeURIComponent(userId)}/warnings`,
+    LOCK_ROOM: (roomId: string) =>
+      `/admin/rooms/${encodeURIComponent(roomId)}/lock`,
+    UNLOCK_ROOM: (roomId: string) =>
+      `/admin/rooms/${encodeURIComponent(roomId)}/unlock`,
+    AUDIT_LOGS: '/admin/audit-logs',
+    AUDIT_LOG_DETAIL: (logId: string) =>
+      `/admin/audit-logs/${encodeURIComponent(logId)}`,
+  },
 } as const;
