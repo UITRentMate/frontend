@@ -1,0 +1,256 @@
+import type { MessageDirection } from '@/features/conversations-api/types';
+import { isValidUuid, normalizeUuidId } from '@/utils/contractValidators';
+
+import {
+  CHAT_LIMITS,
+  SOCKET_EVENTS,
+  type ConversationDeletedEvent,
+  type ConversationTypingEvent,
+  type ConversationUpdatedEvent,
+  type MessageCreatedEvent,
+  type MessagesReadEvent,
+  type NotificationNewEvent,
+  type RealtimeConnectOptions,
+  type RealtimeEventListener,
+  type RealtimeSocketLike,
+  type RealtimeSocketManagerOptions,
+  type SocketAckResponse,
+  type SocketUnsubscribe,
+} from '../types';
+
+export function normalizeSocketUuid(id: string): string {
+  return normalizeUuidId(id);
+}
+
+export function buildUserRoom(userId: string): string {
+  return `user:${normalizeUuidId(userId)}`;
+}
+
+export function buildConversationRoom(conversationId: string): string {
+  return `conversation:${normalizeUuidId(conversationId)}`;
+}
+
+export function inferMessageDirection(
+  senderId: string,
+  currentUserId: string,
+): MessageDirection {
+  return normalizeUuidId(senderId) === normalizeUuidId(currentUserId)
+    ? 'outgoing'
+    : 'incoming';
+}
+
+export function createRealtimeSocketManager(options: RealtimeSocketManagerOptions) {
+  const ackTimeoutMs = options.ackTimeoutMs ?? CHAT_LIMITS.DEFAULT_ACK_TIMEOUT_MS;
+  let socket: RealtimeSocketLike | null = null;
+  const activeListeners: Array<{ event: string; handler: (...args: unknown[]) => void }> = [];
+
+  function registerListener<T>(
+    event: string,
+    listener: RealtimeEventListener<T>,
+  ): SocketUnsubscribe {
+    if (!socket) {
+      return () => {};
+    }
+    const target = socket;
+    const handler = (...args: unknown[]) => {
+      listener(args[0] as T);
+    };
+    activeListeners.push({ event, handler });
+    target.on(event, handler);
+
+    return () => {
+      target.off(event, handler);
+      const index = activeListeners.findIndex(
+        (entry) => entry.event === event && entry.handler === handler,
+      );
+      if (index !== -1) activeListeners.splice(index, 1);
+    };
+  }
+
+  function emitWithAck(event: string, payload: unknown): Promise<SocketAckResponse> {
+    if (!socket || !socket.connected) {
+      return Promise.resolve({
+        ok: false,
+        error: 'DISCONNECTED',
+        message: 'Kết nối realtime chưa sẵn sàng.',
+      });
+    }
+
+    return new Promise<SocketAckResponse>((resolve) => {
+      let settled = false;
+      const timer = globalThis.setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        resolve({
+          ok: false,
+          error: 'ACK_TIMEOUT',
+          message: 'Quá thời gian chờ phản hồi từ máy chủ realtime.',
+        });
+      }, ackTimeoutMs);
+
+      socket?.emit(event, payload, (ack) => {
+        if (settled) return;
+        settled = true;
+        globalThis.clearTimeout(timer);
+        if (!ack || typeof ack !== 'object' || typeof ack.ok !== 'boolean') {
+          resolve({
+            ok: false,
+            error: 'INTERNAL_SERVER_ERROR',
+            message: 'Phản hồi realtime không hợp lệ.',
+          });
+          return;
+        }
+        resolve(ack);
+      });
+    });
+  }
+
+  function validateNormalizedConversationId(
+    conversationId: string,
+  ): { normalized?: string; error?: SocketAckResponse } {
+    const normalized = normalizeSocketUuid(conversationId);
+    if (!isValidUuid(normalized)) {
+      return {
+        error: {
+          ok: false,
+          error: 'INVALID_CONVERSATION_ID',
+          message: 'conversationId không đúng định dạng UUID.',
+        },
+      };
+    }
+    return { normalized };
+  }
+
+  return {
+    connect(connectOptions: RealtimeConnectOptions): RealtimeSocketLike {
+      if (socket) {
+        this.disconnect();
+      }
+      const token = connectOptions.accessToken.trim();
+      if (!token) {
+        throw new Error('Cần JWT access token để kết nối Socket.IO realtime.');
+      }
+      socket = options.connectFactory(connectOptions.url, {
+        path: connectOptions.path ?? CHAT_LIMITS.DEFAULT_SOCKET_PATH,
+        withCredentials: true,
+        auth: { token },
+      });
+      return socket;
+    },
+
+    disconnect(): void {
+      if (!socket) return;
+      for (const entry of activeListeners) {
+        socket.off(entry.event, entry.handler);
+      }
+      activeListeners.length = 0;
+      socket.disconnect();
+      socket = null;
+    },
+
+    isConnected(): boolean {
+      return Boolean(socket?.connected);
+    },
+
+    async joinConversation(conversationId: string): Promise<SocketAckResponse> {
+      const checked = validateNormalizedConversationId(conversationId);
+      if (checked.error || !checked.normalized) {
+        return checked.error ?? {
+          ok: false,
+          error: 'INVALID_CONVERSATION_ID',
+          message: 'conversationId không đúng định dạng UUID.',
+        };
+      }
+      return emitWithAck(SOCKET_EVENTS.CONVERSATION_JOIN, {
+        conversationId: checked.normalized,
+      });
+    },
+
+    async leaveConversation(conversationId: string): Promise<SocketAckResponse> {
+      const checked = validateNormalizedConversationId(conversationId);
+      if (checked.error || !checked.normalized) {
+        return checked.error ?? {
+          ok: false,
+          error: 'INVALID_CONVERSATION_ID',
+          message: 'conversationId không đúng định dạng UUID.',
+        };
+      }
+      return emitWithAck(SOCKET_EVENTS.CONVERSATION_LEAVE, {
+        conversationId: checked.normalized,
+      });
+    },
+
+    async setTyping(conversationId: string, isTyping: boolean): Promise<SocketAckResponse> {
+      const checked = validateNormalizedConversationId(conversationId);
+      if (checked.error || !checked.normalized) {
+        return checked.error ?? {
+          ok: false,
+          error: 'INVALID_CONVERSATION_ID',
+          message: 'conversationId không đúng định dạng UUID.',
+        };
+      }
+      return emitWithAck(SOCKET_EVENTS.CONVERSATION_TYPING, {
+        conversationId: checked.normalized,
+        isTyping: Boolean(isTyping),
+      });
+    },
+
+    async sendMessage(conversationId: string, content: string): Promise<SocketAckResponse> {
+      const checked = validateNormalizedConversationId(conversationId);
+      if (checked.error || !checked.normalized) {
+        return checked.error ?? {
+          ok: false,
+          error: 'INVALID_CONVERSATION_ID',
+          message: 'conversationId không đúng định dạng UUID.',
+        };
+      }
+      const trimmed = content.trim();
+      if (!trimmed || trimmed.length > CHAT_LIMITS.MAX_MESSAGE_LENGTH) {
+        return {
+          ok: false,
+          error: 'VALIDATION_ERROR',
+          statusCode: 400,
+          message: `Nội dung tin nhắn phải từ 1 đến ${CHAT_LIMITS.MAX_MESSAGE_LENGTH} ký tự.`,
+        };
+      }
+      return emitWithAck(SOCKET_EVENTS.MESSAGE_SEND, {
+        conversationId: checked.normalized,
+        content: trimmed,
+      });
+    },
+
+    onTyping(listener: RealtimeEventListener<ConversationTypingEvent>): SocketUnsubscribe {
+      return registerListener(SOCKET_EVENTS.CONVERSATION_TYPING, listener);
+    },
+
+    onMessageNew(listener: RealtimeEventListener<MessageCreatedEvent>): SocketUnsubscribe {
+      return registerListener(SOCKET_EVENTS.MESSAGE_NEW, listener);
+    },
+
+    onMessagesRead(listener: RealtimeEventListener<MessagesReadEvent>): SocketUnsubscribe {
+      return registerListener(SOCKET_EVENTS.MESSAGES_READ, listener);
+    },
+
+    onConversationUpdated(
+      listener: RealtimeEventListener<ConversationUpdatedEvent>,
+    ): SocketUnsubscribe {
+      return registerListener(SOCKET_EVENTS.CONVERSATION_UPDATED, listener);
+    },
+
+    onConversationDeleted(
+      listener: RealtimeEventListener<ConversationDeletedEvent>,
+    ): SocketUnsubscribe {
+      return registerListener(SOCKET_EVENTS.CONVERSATION_DELETED, listener);
+    },
+
+    onNotificationNew(
+      listener: RealtimeEventListener<NotificationNewEvent>,
+    ): SocketUnsubscribe {
+      return registerListener(SOCKET_EVENTS.NOTIFICATION_NEW, listener);
+    },
+
+    onConnectError(listener: RealtimeEventListener<Error>): SocketUnsubscribe {
+      return registerListener('connect_error', listener);
+    },
+  };
+}
