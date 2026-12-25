@@ -159,8 +159,8 @@ export function validateListingModerationInput(
     }
     return null;
   }
-  if (trimmed.length < Math.min(5, MIN_LISTING_MODERATION_REASON_LENGTH)) {
-    return 'Vui lòng nhập lý do khóa phòng tối thiểu 5 ký tự.';
+  if (trimmed.length < MIN_LISTING_MODERATION_REASON_LENGTH) {
+    return `Vui lòng nhập lý do khóa phòng tối thiểu ${MIN_LISTING_MODERATION_REASON_LENGTH} ký tự.`;
   }
   if (trimmed.length > 1000) {
     return 'Lý do khóa phòng không được vượt quá 1000 ký tự.';

@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
@@ -116,7 +116,7 @@ export function useConfirmPaymentProof() {
       });
       if (result.invoice.status === 'PAID') {
         void queryClient.invalidateQueries({
-          queryKey: contractsDepositsKeys.lists(userId),
+          queryKey: contractsDepositsKeys.user(userId),
         });
         void queryClient.invalidateQueries({
           queryKey: terminationLiquidationKeys.user(userId),

@@ -174,7 +174,7 @@ export function validateIncidentMediaFile(
   allowVideo = true,
 ): string | null {
   if (!allowVideo) {
-    if (!STRICT_IMAGE_MIME_TYPES.has(file.type)) {
+    if (!STRICT_IMAGE_MIME_TYPES.has(file.type.toLowerCase())) {
       return `Tệp "${file.name}" phải là định dạng hình ảnh JPG, PNG hoặc WEBP.`;
     }
     if (file.size <= 0) {

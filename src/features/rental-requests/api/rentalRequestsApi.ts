@@ -1,4 +1,4 @@
-﻿import { ENDPOINTS } from '@/api/endpoints';
+import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
@@ -34,6 +34,8 @@ const RENTAL_REQUEST_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ROOM_ALREADY_HELD: 'Phòng hiện không đủ điều kiện để giữ chỗ.',
   EXCEEDS_ROOM_MAX_OCCUPANTS:
     'Số lượng thành viên nhóm vượt quá sức chứa tối đa của phòng.',
+  GROUP_LOCKED_BY_RENTAL_REQUEST:
+    'Nhóm ở ghép đang có yêu cầu thuê đang xử lý nên chưa thể gửi thêm yêu cầu mới.',
   VALIDATION_ERROR: 'Dữ liệu yêu cầu thuê không hợp lệ.',
 };
 

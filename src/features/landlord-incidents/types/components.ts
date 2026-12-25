@@ -18,11 +18,9 @@ export interface IncidentsDashboardViewProps {
   onChangeTab: (tab: LandlordIncidentFilterTab) => void;
   onChangeSearch: (value: string) => void;
   onResetFilters: () => void;
-  onOpenCreate: () => void;
   onOpenIntake: (ticketId: string) => void;
   onOpenComplete: (ticketId: string) => void;
   onOpenDetail: (ticketId: string) => void;
-  onRemindAcceptance: (ticketId: string) => void;
 }
 
 export interface CreateIncidentViewProps {
@@ -58,6 +56,5 @@ export interface IncidentAcceptanceDetailViewProps {
   ticket: LandlordIncidentTicket;
   isPending: boolean;
   onBackToDashboard: () => void;
-  onRemindAcceptance: (ticketId: string) => void;
   onCloseBySla: (ticketId: string) => void;
 }

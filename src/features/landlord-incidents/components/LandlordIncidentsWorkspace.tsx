@@ -135,17 +135,6 @@ export function LandlordIncidentsWorkspace() {
     }
   };
 
-  const handleRemindAcceptance = async (ticketId: string) => {
-    setPendingTicketId(ticketId);
-    try {
-      await vm.remindAcceptance(ticketId);
-    } catch {
-      // Lỗi đã được hiển thị qua feedbackError từ mutation
-    } finally {
-      setPendingTicketId(null);
-    }
-  };
-
   const handleCloseBySla = async (ticketId: string) => {
     setPendingTicketId(ticketId);
     try {
@@ -272,9 +261,6 @@ export function LandlordIncidentsWorkspace() {
             setLocalError('');
             vm.backToDashboard();
           }}
-          onRemindAcceptance={(ticketId) => {
-            void handleRemindAcceptance(ticketId);
-          }}
           onCloseBySla={(ticketId) => {
             void handleCloseBySla(ticketId);
           }}
@@ -299,16 +285,9 @@ export function LandlordIncidentsWorkspace() {
           vm.setActiveTab('all');
           vm.setSearchQuery('');
         }}
-        onOpenCreate={() => {
-          setLocalError('');
-          vm.openCreateView();
-        }}
         onOpenIntake={handleOpenWorkflow}
         onOpenComplete={handleOpenWorkflow}
         onOpenDetail={handleOpenWorkflow}
-        onRemindAcceptance={(ticketId) => {
-          void handleRemindAcceptance(ticketId);
-        }}
       />
     </div>
   );

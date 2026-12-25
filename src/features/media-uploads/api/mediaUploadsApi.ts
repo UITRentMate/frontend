@@ -104,7 +104,7 @@ export const mediaUploadsApi = {
             ? (response.data as { code?: string; message?: string; traceId?: string; errors?: Record<string, string[]> })
             : {};
         throw mapContractApiError(
-          { statusCode: 400, ...errBody },
+          { ...errBody, statusCode: 400 },
           MEDIA_ERROR_MESSAGES,
           'Không thể tải bộ ảnh phòng trọ lên.',
         );

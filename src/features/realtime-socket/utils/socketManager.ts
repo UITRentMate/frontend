@@ -168,14 +168,14 @@ export function createRealtimeSocketManager(options: RealtimeSocketManagerOption
 
   return {
     connect(connectOptions: RealtimeConnectOptions): RealtimeSocketLike {
+      const token = connectOptions.accessToken.trim();
+      if (!token) {
+        throw new Error('Cần JWT access token để kết nối Socket.IO realtime.');
+      }
       if (socket) {
         detachAllFromSocket(socket);
         socket.disconnect();
         socket = null;
-      }
-      const token = connectOptions.accessToken.trim();
-      if (!token) {
-        throw new Error('Cần JWT access token để kết nối Socket.IO realtime.');
       }
       socket = connectFactory(connectOptions.url, {
         path: connectOptions.path ?? CHAT_LIMITS.DEFAULT_SOCKET_PATH,

@@ -1,4 +1,4 @@
-﻿import { ENDPOINTS } from '@/api/endpoints';
+import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
@@ -137,7 +137,7 @@ export const residenceReportsApi = {
       if (response.status >= 400) {
         const errBody = await parseBlobErrorBody(response.data);
         throw mapContractApiError(
-          { statusCode: response.status, ...errBody },
+          { ...errBody, statusCode: response.status },
           RESIDENCE_ERROR_MESSAGES,
           'Không thể xuất file danh sách khai báo tạm trú.',
         );

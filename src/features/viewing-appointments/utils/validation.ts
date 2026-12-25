@@ -1,4 +1,4 @@
-﻿import {
+import {
   isValidIsoDateTimeWithOffset,
   isValidUuid,
   isValidVnPhone,

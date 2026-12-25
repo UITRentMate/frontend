@@ -60,7 +60,6 @@ export const LandlordUtilitiesWorkspace: React.FC = () => {
     handleUpdateElectricNew,
     handleUpdateWaterNew,
     handleUploadMeterPhoto,
-    handleRunBatchOcr,
     openDetailForInvoice,
     openDetailByRoom,
   } = useLandlordUtilitiesInvoices();
@@ -239,7 +238,6 @@ export const LandlordUtilitiesWorkspace: React.FC = () => {
           onUpdateElectricNew={handleUpdateElectricNew}
           onUpdateWaterNew={handleUpdateWaterNew}
           onUploadMeterPhoto={handleUploadMeterPhoto}
-          onRunBatchOcr={handleRunBatchOcr}
           onSaveDraft={() => mutations.saveMetersDraft(draftReadings)}
           onFinalizeAll={() => mutations.finalizeMeters(draftReadings)}
         />

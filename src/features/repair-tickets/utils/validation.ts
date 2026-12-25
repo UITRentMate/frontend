@@ -1,4 +1,4 @@
-﻿import {
+import {
   isValidIsoDateTimeWithOffset,
   isValidUuid,
   validateImageUploadBatch,
@@ -73,9 +73,10 @@ export function validateCompleteRepairTicketPayload(payload: {
     hasCost &&
     (!Number.isFinite(payload.repairCost) ||
       (payload.repairCost ?? -1) < 0 ||
-      (payload.repairCost ?? 0) > MAX_REPAIR_COST)
+      (payload.repairCost ?? 0) > MAX_REPAIR_COST ||
+      !/^\d+(\.\d{1,2})?$/.test(String(payload.repairCost)))
   ) {
-    return 'Chi phí sửa chữa không hợp lệ.';
+    return 'Chi phí sửa chữa không hợp lệ (tối đa 2 chữ số thập phân).';
   }
   if (
     hasBearer &&

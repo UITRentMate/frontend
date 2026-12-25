@@ -1,4 +1,4 @@
-﻿import { isValidUuid } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import type {
   ExportResidenceReportRequest,
