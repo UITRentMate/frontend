@@ -95,7 +95,7 @@ export function RoommateDetailSidebar({
           Danh tính được bảo vệ
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          Hồ sơ này chỉ hiển thị thông tin ứng viên đã chia sẻ để tìm bạn ở ghép. Số điện thoại và họ tên đầy đủ được ẩn.
+          Email luôn được ẩn. Số điện thoại chỉ mở khóa sau khi kết nối được chấp nhận hoặc khi hai bạn cùng tham gia một nhóm ở ghép đang hoạt động.
         </p>
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-subtle pt-2 text-xs text-text-muted">
           Quyền riêng tư của ứng viên

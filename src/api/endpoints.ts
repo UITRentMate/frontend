@@ -271,6 +271,58 @@ export const ENDPOINTS = {
     AUDIT_ACTOR_DETAIL: (actorId: string) =>
       `/admin/audit-logs/actors/${encodeURIComponent(actorId)}`,
   },
+  // Group 6: Canonical backend OpenAPI contracts
+  ROOMMATE_MATCHING: {
+    MY_PROFILE: '/roommate-profiles/me',
+    MY_VISIBILITY: '/roommate-profiles/me/visibility',
+    CANDIDATES: '/roommate-matches/candidates',
+    CANDIDATE_DETAIL: (profileId: string) =>
+      `/roommate-matches/${encodeURIComponent(profileId)}`,
+    COMPATIBILITY: (profileId: string) =>
+      `/roommate-matches/${encodeURIComponent(profileId)}/compatibility`,
+    CONNECTIONS: '/roommate-connections',
+    ACCEPT_CONNECTION: (connectionId: string) =>
+      `/roommate-connections/${encodeURIComponent(connectionId)}/accept`,
+    REJECT_CONNECTION: (connectionId: string) =>
+      `/roommate-connections/${encodeURIComponent(connectionId)}/reject`,
+    CANCEL_CONNECTION: (connectionId: string) =>
+      `/roommate-connections/${encodeURIComponent(connectionId)}/cancel`,
+    GROUPS: '/roommate-groups',
+    MY_GROUP: '/roommate-groups/me',
+    JOIN_GROUP_BY_CODE: '/roommate-groups/join-by-code',
+    GROUP_INVITATIONS: (groupId: string) =>
+      `/roommate-groups/${encodeURIComponent(groupId)}/invitations`,
+    INVITATIONS: '/roommate-group-invitations',
+    RESPOND_INVITATION: (invitationId: string) =>
+      `/roommate-group-invitations/${encodeURIComponent(invitationId)}/respond`,
+    TRANSFER_LEADER: (groupId: string) =>
+      `/roommate-groups/${encodeURIComponent(groupId)}/transfer-leader`,
+    LEAVE_GROUP: (groupId: string) =>
+      `/roommate-groups/${encodeURIComponent(groupId)}/leave`,
+    REMOVE_MEMBER: (groupId: string, memberId: string) =>
+      `/roommate-groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(memberId)}/remove`,
+    DISSOLVE_GROUP: (groupId: string) =>
+      `/roommate-groups/${encodeURIComponent(groupId)}/dissolve`,
+  },
+  CONVERSATIONS: {
+    LIST: '/conversations',
+    OPEN: '/conversations',
+    DETAIL: (conversationId: string) =>
+      `/conversations/${encodeURIComponent(conversationId)}`,
+    DELETE: (conversationId: string) =>
+      `/conversations/${encodeURIComponent(conversationId)}`,
+    MESSAGES: (conversationId: string) =>
+      `/conversations/${encodeURIComponent(conversationId)}/messages`,
+    SEND_MESSAGE: (conversationId: string) =>
+      `/conversations/${encodeURIComponent(conversationId)}/messages`,
+    MARK_READ: (conversationId: string) =>
+      `/conversations/${encodeURIComponent(conversationId)}/read`,
+  },
+  AI_ASSISTANT: {
+    QUERY: '/ai/assistant/query',
+    ROOM_SEARCH: '/ai/room-search',
+    ROOMMATE_MATCH_EXPLANATION: '/ai/roommate-match-explanation',
+  },
   // Group 5: Canonical backend OpenAPI contracts
   ADMIN_DASHBOARD: {
     OVERVIEW: '/admin/dashboard',

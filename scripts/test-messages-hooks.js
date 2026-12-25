@@ -294,6 +294,7 @@ assert.deepEqual(resolvedNoSearch.result.data.categoryCounts, {
   ALL: 2,
   ROOM_RENTAL: 1,
   ROOM_TOUR: 1,
+  ROOMMATE: 0,
 });
 assert.equal(resolvedNoSearch.result.data.totalUnreadCount, 2);
 const refetchResult = await resolvedNoSearch.result.refetch();

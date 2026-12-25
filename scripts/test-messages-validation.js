@@ -30,6 +30,7 @@ assert.strictEqual(MAX_MESSAGES_PAGE_SIZE, 100);
 assert.strictEqual(isValidMessageCategoryFilter('ALL'), true);
 assert.strictEqual(isValidMessageCategoryFilter('ROOM_RENTAL'), true);
 assert.strictEqual(isValidMessageCategoryFilter('ROOM_TOUR'), true);
+assert.strictEqual(isValidMessageCategoryFilter('ROOMMATE'), true);
 assert.strictEqual(isValidMessageCategoryFilter('INVALID'), false);
 assert.strictEqual(isValidMessageCategoryFilter(null), false);
 
@@ -37,7 +38,7 @@ assert.strictEqual(isValidMessageCategoryFilter(null), false);
 assert.strictEqual(normalizeMessageSearch('  Nguyễn   Văn An  '), 'Nguyễn Văn An');
 assert.strictEqual(normalizeMessageSearch('Phòng\u0000 AG\u0007-302'), 'Phòng AG-302');
 assert.strictEqual(normalizeMessageSearch('   '), '');
-assert.strictEqual(normalizeMessageSearch('a'.repeat(150)).length, 100);
+assert.strictEqual(normalizeMessageSearch('a'.repeat(150)).length, 120);
 
 assert.deepEqual(
   normalizeMessageQueryParams({ page: 2.9, limit: 500, category: 'ROOM_TOUR', search: '  Đức  ' }),
@@ -54,6 +55,7 @@ assert.deepEqual(computeMessageCategoryCounts(MOCK_MESSAGES), {
   ALL: 3,
   ROOM_RENTAL: 2,
   ROOM_TOUR: 1,
+  ROOMMATE: 0,
 });
 assert.strictEqual(computeTotalUnreadCount(MOCK_MESSAGES), 1);
 
@@ -65,6 +67,7 @@ assert.deepEqual(malformedCounts, {
   ALL: 4,
   ROOM_RENTAL: 2,
   ROOM_TOUR: 1,
+  ROOMMATE: 0,
 });
 
 assert.strictEqual(
@@ -87,6 +90,7 @@ assert.deepEqual(defaultPage.categoryCounts, {
   ALL: 3,
   ROOM_RENTAL: 2,
   ROOM_TOUR: 1,
+  ROOMMATE: 0,
 });
 assert.strictEqual(defaultPage.totalUnreadCount, 1);
 
@@ -97,6 +101,7 @@ assert.deepEqual(tourOnly.categoryCounts, {
   ALL: 3,
   ROOM_RENTAL: 2,
   ROOM_TOUR: 1,
+  ROOMMATE: 0,
 });
 assert.strictEqual(tourOnly.totalUnreadCount, 1);
 
@@ -107,6 +112,7 @@ assert.deepEqual(searchByName.categoryCounts, {
   ALL: 1,
   ROOM_RENTAL: 1,
   ROOM_TOUR: 0,
+  ROOMMATE: 0,
 });
 assert.strictEqual(searchByName.totalUnreadCount, 1);
 
@@ -194,16 +200,24 @@ assert.strictEqual(normalizeNonNegativeInt('2'), undefined);
 assert.strictEqual(normalizePositiveInt(0), undefined);
 assert.strictEqual(normalizePositiveInt(2), 2);
 
-assert.strictEqual(normalizeMessageSearch('  a '.repeat(60)).length <= 100, true);
-assert.strictEqual(normalizeMessageSearch('abc   ' + 'x'.repeat(97)), 'abc ' + 'x'.repeat(96));
+assert.strictEqual(normalizeMessageSearch('  a '.repeat(70)).length <= 120, true);
+assert.strictEqual(normalizeMessageSearch('abc   ' + 'x'.repeat(117)), 'abc ' + 'x'.repeat(116));
 
 assert.strictEqual(normalizeCategoryCounts(null), undefined);
 assert.strictEqual(normalizeCategoryCounts({ ALL: 3, ROOM_RENTAL: 2 }), undefined);
 assert.strictEqual(normalizeCategoryCounts({ ALL: 3, ROOM_RENTAL: -1, ROOM_TOUR: 1 }), undefined);
+assert.strictEqual(normalizeCategoryCounts({ ALL: 3, ROOM_RENTAL: 2, ROOM_TOUR: 1, ROOMMATE: -1 }), undefined);
 assert.deepEqual(normalizeCategoryCounts({ ALL: 3, ROOM_RENTAL: 2, ROOM_TOUR: 1 }), {
   ALL: 3,
   ROOM_RENTAL: 2,
   ROOM_TOUR: 1,
+  ROOMMATE: 0,
+});
+assert.deepEqual(normalizeCategoryCounts({ ALL: 5, ROOM_RENTAL: 2, ROOM_TOUR: 1, ROOMMATE: 2 }), {
+  ALL: 5,
+  ROOM_RENTAL: 2,
+  ROOM_TOUR: 1,
+  ROOMMATE: 2,
 });
 
 assert.throws(() => normalizeMessageListResponse(null));
