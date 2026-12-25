@@ -10,6 +10,42 @@ export const ENDPOINTS = {
     ME: '/users/me',
     CHANGE_PASSWORD: '/users/me/password',
   },
+  ROOM_DISCOVERY: {
+    SEARCH: '/rooms/search',
+    DETAIL: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}`,
+  },
+  LANDLORD_PROPERTIES: {
+    LIST: '/landlord/properties',
+    CREATE: '/landlord/properties',
+    DETAIL: (propertyId: string) =>
+      `/landlord/properties/${encodeURIComponent(propertyId)}`,
+    UPDATE: (propertyId: string) =>
+      `/landlord/properties/${encodeURIComponent(propertyId)}`,
+    ARCHIVE: (propertyId: string) =>
+      `/landlord/properties/${encodeURIComponent(propertyId)}/archive`,
+    PUBLIC_DETAIL: (propertyId: string) =>
+      `/properties/${encodeURIComponent(propertyId)}`,
+  },
+  LANDLORD_ROOMS: {
+    LIST_BY_PROPERTY: (propertyId: string) =>
+      `/landlord/properties/${encodeURIComponent(propertyId)}/rooms`,
+    CREATE: (propertyId: string) =>
+      `/landlord/properties/${encodeURIComponent(propertyId)}/rooms`,
+    DETAIL: (roomId: string) => `/landlord/rooms/${encodeURIComponent(roomId)}`,
+    UPDATE: (roomId: string) => `/landlord/rooms/${encodeURIComponent(roomId)}`,
+    OPERATIONAL_STATUS: (roomId: string) =>
+      `/landlord/rooms/${encodeURIComponent(roomId)}/operational-status`,
+    VISIBILITY: (roomId: string) =>
+      `/landlord/rooms/${encodeURIComponent(roomId)}/visibility`,
+  },
+  MEDIA_UPLOADS: {
+    PROPERTY_COVER_IMAGE: (propertyId: string) =>
+      `/landlord/properties/${encodeURIComponent(propertyId)}/cover-image`,
+    ROOM_IMAGES: (roomId: string) =>
+      `/landlord/rooms/${encodeURIComponent(roomId)}/images`,
+    DELETE_ROOM_IMAGE: (roomId: string, imageId: string) =>
+      `/landlord/rooms/${encodeURIComponent(roomId)}/images/${encodeURIComponent(imageId)}`,
+  },
   ROOMS: {
     LIST: '/rooms',
     DETAIL: (id: string) => `/rooms/${id}`,
