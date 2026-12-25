@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Droplets,
   Lock,
-  ScanLine,
   Search,
   ShieldAlert,
   TrendingUp,
@@ -42,7 +41,6 @@ export const MeterReadingsBatchView: React.FC<MeterReadingsBatchViewProps> = ({
   onUpdateElectricNew,
   onUpdateWaterNew,
   onUploadMeterPhoto,
-  onRunBatchOcr,
   onSaveDraft,
   onFinalizeAll,
 }) => {
@@ -113,16 +111,6 @@ export const MeterReadingsBatchView: React.FC<MeterReadingsBatchViewProps> = ({
               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
               Đã nhập: {batchMetrics.validOrSpikeCount}/{batchMetrics.totalRooms} phòng
             </span>
-
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onRunBatchOcr}
-              className="h-9 rounded-xl border-slate-200 bg-white px-3.5 text-xs font-semibold text-text-primary hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 whitespace-nowrap"
-            >
-              <ScanLine className="mr-1.5 h-3.5 w-3.5 text-brand-500" aria-hidden="true" />
-              Quét ảnh công tơ hàng loạt OCR
-            </Button>
           </div>
         </div>
       </header>
@@ -278,7 +266,7 @@ export const MeterReadingsBatchView: React.FC<MeterReadingsBatchViewProps> = ({
                 <th className="px-4 py-3.5">Tiêu thụ Điện</th>
                 <th className="px-4 py-3.5">Đồng hồ Nước (Cũ → Mới)</th>
                 <th className="px-4 py-3.5">Tiêu thụ Nước</th>
-                <th className="px-4 py-3.5">Ảnh công tơ / OCR</th>
+                <th className="px-4 py-3.5">Ảnh công tơ</th>
                 <th className="px-5 py-3.5 text-right">Trạng thái kiểm duyệt</th>
               </tr>
             </thead>
@@ -431,12 +419,12 @@ export const MeterReadingsBatchView: React.FC<MeterReadingsBatchViewProps> = ({
                             <Camera className="h-3 w-3" aria-hidden="true" />
                             {isInvalid
                               ? 'Tải ảnh lại'
-                              : row.ocrScanned && row.electricNew !== null
-                                ? `OCR ${row.electricNew}`
-                                : '+ Thêm ảnh/OCR'}
+                              : row.electricNew !== null
+                                ? 'Đổi ảnh'
+                                : '+ Thêm ảnh'}
                             <input
                               type="file"
-                              accept="image/*"
+                              accept="image/jpeg,image/png,image/webp"
                               className="sr-only"
                               onChange={(event) => void handlePhotoSelect(row.roomCode, event)}
                             />
