@@ -8,7 +8,8 @@ import { ENDPOINTS } from '@/api/endpoints';
 import type { ApiError } from '@/types/api.types';
 import { tokenStorage } from '@/utils/tokenStorage';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+export const API_BASE_URL =
+  import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 export const MULTIPART_UPLOAD_TIMEOUT_MS = 60_000;
@@ -45,6 +46,7 @@ interface FailedQueueItem {
 }
 
 type UnauthorizedHandler = () => void;
+type TokenRefreshedHandler = (nextAccessToken: string) => void;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -58,9 +60,14 @@ export const apiClient = axios.create({
 let isRefreshing = false;
 let failedQueue: FailedQueueItem[] = [];
 let unauthorizedHandler: UnauthorizedHandler | null = null;
+let tokenRefreshedHandler: TokenRefreshedHandler | null = null;
 
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
   unauthorizedHandler = handler;
+}
+
+export function setTokenRefreshedHandler(handler: TokenRefreshedHandler | null): void {
+  tokenRefreshedHandler = handler;
 }
 
 function clearAuthAndNotify(): void {
@@ -150,6 +157,11 @@ apiClient.interceptors.response.use(
 
         tokenStorage.setAccessToken(newAccessToken, tokenStorage.isRemembered());
         processQueue(null, newAccessToken);
+        try {
+          tokenRefreshedHandler?.(newAccessToken);
+        } catch {
+          // Không để lỗi callback phụ (vd: reconnect socket) làm hỏng các request HTTP đã retry
+        }
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {

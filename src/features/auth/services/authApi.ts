@@ -113,7 +113,7 @@ export const authApi = {
       ) {
         throw new Error(apiErr.message);
       }
-      if (!import.meta.env.DEV) {
+      if (!(import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true')) {
         throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
       }
       await delay(500);
@@ -155,7 +155,7 @@ export const authApi = {
       ) {
         throw new Error(apiErr.message);
       }
-      if (!import.meta.env.DEV) {
+      if (!(import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true')) {
         throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
       }
       await delay(500);
@@ -200,7 +200,11 @@ export const authApi = {
         throw new Error(apiErr.message || 'Không thể gửi yêu cầu đặt lại mật khẩu.');
       }
 
-      if (import.meta.env.DEV && isNetworkOfflineError(apiErr)) {
+      if (
+        import.meta.env.DEV &&
+        import.meta.env.VITE_USE_MOCK === 'true' &&
+        isNetworkOfflineError(apiErr)
+      ) {
         return forgotPasswordMock(payload);
       }
 
@@ -238,7 +242,11 @@ export const authApi = {
         );
       }
 
-      if (import.meta.env.DEV && isNetworkOfflineError(apiErr)) {
+      if (
+        import.meta.env.DEV &&
+        import.meta.env.VITE_USE_MOCK === 'true' &&
+        isNetworkOfflineError(apiErr)
+      ) {
         return resetPasswordMock(payload);
       }
 

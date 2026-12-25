@@ -129,7 +129,12 @@ export const profileApi = {
         throw wrapError(apiErr.message || 'Thông tin cập nhật không hợp lệ. Vui lòng kiểm tra lại.');
       }
 
-      if (!savedTextUser && import.meta.env.DEV && isOfflineError(apiErr)) {
+      if (
+        !savedTextUser &&
+        import.meta.env.DEV &&
+        import.meta.env.VITE_USE_MOCK === 'true' &&
+        isOfflineError(apiErr)
+      ) {
         return updateProfileMock(payload, currentUser);
       }
 
@@ -182,7 +187,11 @@ export const profileApi = {
         throw new Error(apiErr.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại thông tin.');
       }
 
-      if (import.meta.env.DEV && isOfflineError(apiErr)) {
+      if (
+        import.meta.env.DEV &&
+        import.meta.env.VITE_USE_MOCK === 'true' &&
+        isOfflineError(apiErr)
+      ) {
         return changePasswordMock(payload);
       }
 

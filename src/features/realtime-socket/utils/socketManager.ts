@@ -18,12 +18,44 @@ import {
   type RealtimeSocketConnectFactory,
   type RealtimeSocketLike,
   type RealtimeSocketManagerOptions,
+  type ResolveRealtimeSocketConfigInput,
+  type ResolvedRealtimeSocketConfig,
   type SocketAckResponse,
   type SocketUnsubscribe,
 } from '../types';
 
 export function normalizeSocketUuid(id: string): string {
   return normalizeUuidId(id);
+}
+
+export function resolveRealtimeSocketConfig(
+  input: ResolveRealtimeSocketConfigInput = {},
+): ResolvedRealtimeSocketConfig {
+  const defaultOrigin = input.originFallback?.trim().replace(/\/+$/, '')
+    || (typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'http://localhost:5000');
+
+  const explicitUrl = input.socketUrl?.trim().replace(/\/+$/, '');
+  let url = explicitUrl || '';
+
+  if (!url) {
+    const apiBase = input.apiBaseUrl?.trim() || 'http://localhost:5000/api/v1';
+    if (apiBase.startsWith('/')) {
+      url = defaultOrigin;
+    } else {
+      try {
+        url = new URL(apiBase).origin;
+      } catch {
+        url = defaultOrigin;
+      }
+    }
+  }
+
+  const rawPath = input.socketPath?.trim() || CHAT_LIMITS.DEFAULT_SOCKET_PATH;
+  const path = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
+
+  return { url, path };
 }
 
 export function buildUserRoom(userId: string): string {
