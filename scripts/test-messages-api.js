@@ -130,6 +130,7 @@ assert.deepEqual(mockAll.categoryCounts, {
   ALL: 3,
   ROOM_RENTAL: 2,
   ROOM_TOUR: 1,
+  ROOMMATE: 0,
 });
 assert.equal(mockAll.totalUnreadCount, 1);
 

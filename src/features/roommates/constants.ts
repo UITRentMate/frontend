@@ -13,7 +13,7 @@ import type {
   RoommateSortSelectOption,
 } from './types';
 
-export const ROOMMATE_BIO_LIMIT = 300;
+export const ROOMMATE_BIO_LIMIT = 2000;
 export const ROOMMATE_HABITS: readonly RoommateHabit[] = ['SLEEP', 'SMOKING', 'COOKING', 'GUESTS', 'PETS', 'CLEANLINESS'];
 
 export const ROOMMATE_HABIT_LABELS: Readonly<Record<RoommateHabit, string>> = {

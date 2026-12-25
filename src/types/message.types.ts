@@ -1,4 +1,4 @@
-export type MessageThreadCategory = 'ROOM_RENTAL' | 'ROOM_TOUR';
+export type MessageThreadCategory = 'ROOM_RENTAL' | 'ROOM_TOUR' | 'ROOMMATE';
 
 export type MessageFilterCategory = 'ALL' | MessageThreadCategory;
 
