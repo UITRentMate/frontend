@@ -390,7 +390,7 @@ export const BadDebtLiquidationView: React.FC<BadDebtLiquidationViewProps> = ({
                   className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500 focus:ring-brand-500"
                 />
                 <span>
-                  Tôi cam đoan đã thông báo thanh lý qua SMS, Cuộc gọi và Zalo nhưng khách thuê{' '}
+                  Tôi cam đoan đã gửi thông báo thanh lý trên hệ thống nhưng khách thuê{' '}
                   <strong className="text-text-primary">không phản hồi sau 05 ngày</strong>.
                 </span>
               </label>

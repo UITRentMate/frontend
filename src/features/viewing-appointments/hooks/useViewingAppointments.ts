@@ -1,0 +1,129 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useAuth } from '@/hooks/useAuth';
+import { isValidUuidV4 } from '@/utils/contractValidators';
+
+import { viewingAppointmentsApi } from '../api/viewingAppointmentsApi';
+import type {
+  CancelViewingAppointmentRequest,
+  ConfirmViewingAppointmentRequest,
+  CreateViewingAppointmentRequest,
+  RejectViewingAppointmentRequest,
+  ViewingAppointmentsQueryParams,
+} from '../types';
+import { viewingAppointmentKeys } from './viewingAppointmentKeys';
+
+export function useViewingAppointments(params?: ViewingAppointmentsQueryParams) {
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useQuery({
+    queryKey: viewingAppointmentKeys.list(userId, params),
+    queryFn: ({ signal }) => viewingAppointmentsApi.list(params, signal),
+    enabled: user?.role === 'tenant' || user?.role === 'landlord',
+    staleTime: 30_000,
+  });
+}
+
+export function useViewingAppointmentDetail(appointmentId: string) {
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+  const trimmed = appointmentId.trim();
+
+  return useQuery({
+    queryKey: viewingAppointmentKeys.detail(userId, trimmed),
+    queryFn: ({ signal }) => viewingAppointmentsApi.getDetail(trimmed, signal),
+    enabled:
+      (user?.role === 'tenant' || user?.role === 'landlord') &&
+      isValidUuidV4(trimmed),
+    staleTime: 30_000,
+  });
+}
+
+export function useCreateViewingAppointment() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useMutation({
+    mutationFn: (payload: CreateViewingAppointmentRequest) =>
+      viewingAppointmentsApi.create(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.lists(userId),
+      });
+    },
+  });
+}
+
+export function useConfirmViewingAppointment() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useMutation({
+    mutationFn: ({
+      appointmentId,
+      payload,
+    }: {
+      appointmentId: string;
+      payload: ConfirmViewingAppointmentRequest;
+    }) => viewingAppointmentsApi.confirm(appointmentId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.detail(userId, variables.appointmentId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.lists(userId),
+      });
+    },
+  });
+}
+
+export function useRejectViewingAppointment() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useMutation({
+    mutationFn: ({
+      appointmentId,
+      payload,
+    }: {
+      appointmentId: string;
+      payload: RejectViewingAppointmentRequest;
+    }) => viewingAppointmentsApi.reject(appointmentId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.detail(userId, variables.appointmentId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.lists(userId),
+      });
+    },
+  });
+}
+
+export function useCancelViewingAppointment() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useMutation({
+    mutationFn: ({
+      appointmentId,
+      payload,
+    }: {
+      appointmentId: string;
+      payload: CancelViewingAppointmentRequest;
+    }) => viewingAppointmentsApi.cancel(appointmentId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.detail(userId, variables.appointmentId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.lists(userId),
+      });
+    },
+  });
+}

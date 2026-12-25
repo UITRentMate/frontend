@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -7,8 +6,6 @@ import {
   Building2,
   CheckCircle2,
   ExternalLink,
-  Eye,
-  EyeOff,
   GraduationCap,
   History,
   IdCard,
@@ -53,12 +50,10 @@ export function AdminUserDetailView({
   onOpenReport,
   onOpenRoommateProfile,
 }: AdminUserDetailViewProps) {
-  const [maskId, setMaskId] = useState(true);
-
   const statusMeta = ADMIN_USER_STATUS_META[user.status];
   const locked = isUserLocked(user.status);
   const isLandlord = user.role === 'landlord';
-  const displayedNationalId = maskId ? maskNationalId(user.nationalId) : user.nationalId;
+  const displayedNationalId = maskNationalId(user.nationalId);
 
   return (
     <div className="flex flex-col gap-5">
@@ -245,17 +240,9 @@ export function AdminUserDetailView({
                 </dd>
               </div>
               <div>
-                <dt className="text-[11px] font-medium text-text-muted">Số CCCD (Bảo mật)</dt>
-                <dd className="mt-0.5 flex items-center gap-1.5 font-mono font-bold text-text-primary">
-                  <span>{displayedNationalId}</span>
-                  <button
-                    type="button"
-                    onClick={() => setMaskId((prev) => !prev)}
-                    aria-label={maskId ? 'Hiện đầy đủ số CCCD' : 'Ẩn số CCCD'}
-                    className="rounded p-0.5 text-text-muted transition-colors hover:bg-canvas hover:text-brand-600"
-                  >
-                    {maskId ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  </button>
+                <dt className="text-[11px] font-medium text-text-muted">Số CCCD (Đã che)</dt>
+                <dd className="mt-0.5 font-mono font-bold text-text-primary">
+                  {displayedNationalId}
                 </dd>
               </div>
               <div className="sm:col-span-2">

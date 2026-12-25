@@ -4,6 +4,12 @@ const UUID_REGEX =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 const UUID_V4_REGEX =
   /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_DATETIME_WITH_TZ_REGEX =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,6})?)?(Z|[+-]\d{2}:\d{2})$/;
+const VN_PHONE_REGEX = /^0\d{9}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const BILLING_MONTH_REGEX = /^\d{4}-(0[1-9]|1[0-2])$/;
 const ROOMMATE_GROUP_CODE_REGEX = /^[A-Z0-9]{8}$/;
 
 const MAX_PAGE_SIZE = 50;
@@ -50,6 +56,42 @@ export function normalizeRoommateGroupCode(code: string): string {
   return code.trim().toUpperCase();
 }
 
+export function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function isValidIsoDate(value: string): boolean {
+  const trimmed = value.trim();
+  if (!ISO_DATE_REGEX.test(trimmed)) return false;
+  const parsed = new Date(`${trimmed}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return false;
+  return parsed.toISOString().slice(0, 10) === trimmed;
+}
+
+export function isValidIsoDateTimeWithOffset(value: string): boolean {
+  const trimmed = value.trim();
+  if (!ISO_DATETIME_WITH_TZ_REGEX.test(trimmed)) return false;
+  return !Number.isNaN(Date.parse(trimmed));
+}
+
+export function isValidVnPhone(value: string): boolean {
+  return VN_PHONE_REGEX.test(value.trim());
+}
+
+export function isValidEmail(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.length <= 255 && EMAIL_REGEX.test(trimmed);
+}
+
+export function isValidBillingMonth(value: string): boolean {
+  return BILLING_MONTH_REGEX.test(value.trim());
+}
+
 export function validatePagination(
   page?: number,
   pageSize?: number,
@@ -88,6 +130,60 @@ export function validateImageUploadFile(
     return `${label} vượt quá giới hạn tối đa 5MB.`;
   }
   return null;
+}
+
+export function validateImageUploadBatch(
+  files: ReadonlyArray<{ type: string; size: number; name?: string }>,
+  minCount: number,
+  maxCount: number,
+  label: string,
+): string | null {
+  if (files.length < minCount) {
+    return `Vui lòng đính kèm ít nhất ${minCount} ${label}.`;
+  }
+  if (files.length > maxCount) {
+    return `Chỉ được đính kèm tối đa ${maxCount} ${label}.`;
+  }
+  for (let i = 0; i < files.length; i += 1) {
+    const file = files[i];
+    const itemLabel = file.name ? `${label} "${file.name}"` : `${label} thứ ${i + 1}`;
+    const err = validateImageUploadFile(file, itemLabel);
+    if (err) return err;
+  }
+  return null;
+}
+
+/**
+ * Safely parse filename from Content-Disposition header (blocks path traversal & control chars).
+ */
+export function extractSafeDownloadFilename(
+  contentDisposition: string | undefined,
+  fallback: string,
+): string {
+  if (!contentDisposition) return fallback;
+  const match =
+    /filename\*=UTF-8''([^;]+)|filename="([^"]+)"|filename=([^;]+)/i.exec(
+      contentDisposition,
+    );
+  const raw = match?.[1] ?? match?.[2] ?? match?.[3];
+  if (!raw) return fallback;
+
+  let decoded = raw.trim();
+  try {
+    decoded = decodeURIComponent(decoded);
+  } catch {
+    return fallback;
+  }
+
+  const base = decoded
+    .replace(/[/\\]/g, '_')
+    .replace(/\.\.+/g, '.')
+    .replace(/[\r\n\0"<>:|?*]/g, '')
+    .replace(/^[._]+/, '')
+    .trim()
+    .slice(0, 120);
+
+  return base.length > 0 && base !== '.' ? base : fallback;
 }
 
 export function readHeaderValue(
