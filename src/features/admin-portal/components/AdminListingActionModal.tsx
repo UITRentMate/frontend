@@ -17,7 +17,6 @@ function AdminListingActionForm({
   listing: NonNullable<AdminListingActionModalProps['listing']>;
 }) {
   const [reason, setReason] = useState('');
-  const [notifyLandlord, setNotifyLandlord] = useState(true);
   const [error, setError] = useState('');
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -26,7 +25,7 @@ function AdminListingActionForm({
       listingId: listing.id,
       mode,
       reason: reason.trim(),
-      notifyLandlord,
+      notifyLandlord: true,
     };
     const validationError = validateListingModerationInput(payload);
     if (validationError) {
@@ -54,7 +53,7 @@ function AdminListingActionForm({
           htmlFor="admin-listing-moderation-reason"
           className="mb-1.5 block text-xs font-bold text-text-primary"
         >
-          {mode === 'force_hide' ? 'Lý do cưỡng chế ẩn tin' : 'Ghi chú khôi phục hiển thị'}{' '}
+          {mode === 'force_hide' ? 'Lý do khóa phòng vi phạm' : 'Ghi chú mở khóa phòng'}{' '}
           <span className="text-danger">*</span>
         </label>
         <textarea
@@ -78,15 +77,10 @@ function AdminListingActionForm({
         </p>
       </div>
 
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-canvas/60 px-3.5 py-2.5 text-xs text-text-secondary">
-        <input
-          type="checkbox"
-          checked={notifyLandlord}
-          onChange={(event) => setNotifyLandlord(event.target.checked)}
-          className="h-4 w-4 rounded border-border-subtle text-brand-500 focus:ring-brand-500"
-        />
-        <span>Gửi thông báo giải trình tới chủ trọ ({listing.landlord.fullName})</span>
-      </label>
+      <p className="rounded-xl border border-border-subtle bg-canvas/60 px-3.5 py-2.5 text-xs text-text-secondary">
+        Thao tác chỉ cập nhật cờ kiểm duyệt (<strong>adminLocked</strong>) và giữ nguyên trạng thái{' '}
+        <strong>visibilityStatus</strong> của phòng trên hệ thống.
+      </p>
 
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="outline" size="sm" onClick={onClose}>
@@ -106,7 +100,7 @@ function AdminListingActionForm({
           ) : (
             <Eye className="h-3.5 w-3.5" />
           )}
-          {mode === 'force_hide' ? 'Xác nhận ẩn tin đăng' : 'Xác nhận khôi phục'}
+          {mode === 'force_hide' ? 'Xác nhận khóa phòng' : 'Xác nhận mở khóa'}
         </Button>
       </div>
     </form>
@@ -127,13 +121,13 @@ export function AdminListingActionModal({
 
   const title =
     mode === 'force_hide'
-      ? `Cưỡng chế ẩn tin đăng ${listing.code}`
-      : `Khôi phục hiển thị tin đăng ${listing.code}`;
+      ? `Khóa phòng vi phạm ${listing.code}`
+      : `Mở khóa phòng ${listing.code}`;
 
   const description =
     mode === 'force_hide'
-      ? `Tin "${listing.title}" sẽ ngừng hiển thị ngay lập tức trên mục tìm phòng sinh viên.`
-      : `Tin "${listing.title}" sẽ được mở hiển thị lại cho người thuê.`;
+      ? `Phòng "${listing.title}" sẽ bị đánh dấu khóa kiểm duyệt (adminLocked = true).`
+      : `Phòng "${listing.title}" sẽ được gỡ khóa kiểm duyệt (adminLocked = false).`;
 
   return (
     <Modal
