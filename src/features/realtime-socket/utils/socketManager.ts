@@ -34,7 +34,9 @@ export function inferMessageDirection(
   senderId: string,
   currentUserId: string,
 ): MessageDirection {
-  return normalizeUuidId(senderId) === normalizeUuidId(currentUserId)
+  const normalizedSender = normalizeUuidId(senderId);
+  const normalizedCurrent = normalizeUuidId(currentUserId);
+  return normalizedSender && normalizedCurrent && normalizedSender === normalizedCurrent
     ? 'outgoing'
     : 'incoming';
 }
@@ -88,20 +90,32 @@ export function createRealtimeSocketManager(options: RealtimeSocketManagerOption
         });
       }, ackTimeoutMs);
 
-      socket?.emit(event, payload, (ack) => {
-        if (settled) return;
-        settled = true;
-        globalThis.clearTimeout(timer);
-        if (!ack || typeof ack !== 'object' || typeof ack.ok !== 'boolean') {
+      try {
+        socket?.emit(event, payload, (ack) => {
+          if (settled) return;
+          settled = true;
+          globalThis.clearTimeout(timer);
+          if (!ack || typeof ack !== 'object' || typeof ack.ok !== 'boolean') {
+            resolve({
+              ok: false,
+              error: 'INTERNAL_SERVER_ERROR',
+              message: 'Phản hồi realtime không hợp lệ.',
+            });
+            return;
+          }
+          resolve(ack);
+        });
+      } catch {
+        if (!settled) {
+          settled = true;
+          globalThis.clearTimeout(timer);
           resolve({
             ok: false,
             error: 'INTERNAL_SERVER_ERROR',
-            message: 'Phản hồi realtime không hợp lệ.',
+            message: 'Không thể gửi sự kiện realtime.',
           });
-          return;
         }
-        resolve(ack);
-      });
+      }
     });
   }
 

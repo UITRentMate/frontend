@@ -329,6 +329,7 @@ test('Realtime Socket.IO contract and manager handle rooms, events, acks, and cl
   assert.equal(buildConversationRoom(UUID_1), `conversation:${UUID_1.toLowerCase()}`);
   assert.equal(inferMessageDirection(UUID_1, UUID_1), 'outgoing');
   assert.equal(inferMessageDirection(UUID_2, UUID_1), 'incoming');
+  assert.equal(inferMessageDirection('', ''), 'incoming');
 
   const handlers = new Map();
   const emitted = [];

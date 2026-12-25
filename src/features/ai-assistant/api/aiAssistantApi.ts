@@ -53,6 +53,14 @@ function throwIfRateLimited(status: number, data: unknown, headers: unknown): vo
   throw err;
 }
 
+function handleAiError(error: unknown, fallback: string): Error {
+  const apiErr = error as Partial<AiRateLimitedError> | null;
+  if (apiErr?.statusCode === 429 && error instanceof Error) {
+    return error;
+  }
+  return mapContractApiError(error, AI_ERROR_MESSAGES, fallback);
+}
+
 export const aiAssistantApi = {
   async queryAssistant(
     input: AiAssistantQueryRequest,
@@ -71,7 +79,7 @@ export const aiAssistantApi = {
       throwIfRateLimited(response.status, response.data, response.headers);
       return response.data;
     } catch (error) {
-      throw mapContractApiError(error, AI_ERROR_MESSAGES, 'Không thể gửi câu hỏi tới trợ lý AI.');
+      throw handleAiError(error, 'Không thể gửi câu hỏi tới trợ lý AI.');
     }
   },
 
@@ -92,7 +100,7 @@ export const aiAssistantApi = {
       throwIfRateLimited(response.status, response.data, response.headers);
       return response.data;
     } catch (error) {
-      throw mapContractApiError(error, AI_ERROR_MESSAGES, 'Không thể tìm phòng bằng AI NLP.');
+      throw handleAiError(error, 'Không thể tìm phòng bằng AI NLP.');
     }
   },
 
@@ -114,7 +122,7 @@ export const aiAssistantApi = {
       throwIfRateLimited(response.status, response.data, response.headers);
       return response.data;
     } catch (error) {
-      throw mapContractApiError(error, AI_ERROR_MESSAGES, 'Không thể tạo giải thích ghép đôi AI.');
+      throw handleAiError(error, 'Không thể tạo giải thích ghép đôi AI.');
     }
   },
 };
