@@ -13,7 +13,7 @@ const MAX_STORAGE_DATA_URL_LENGTH = 256 * 1024; // Tránh vượt quota ~5MB c�
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
-  const { user, setUser, logout } = useAuth();
+  const { user, setUser } = useAuth();
 
   return useMutation<UpdateProfileResponse, Error, UpdateProfilePayload>({
     mutationKey: profileKeys.update(),
@@ -53,10 +53,8 @@ export function useUpdateProfile() {
         queryClient.setQueryData(authKeys.currentUser(), savedUser);
         queryClient.invalidateQueries({ queryKey: profileKeys.all });
       }
-      // Nếu interceptor đã xóa token do 401 Unauthorized, đồng bộ đăng xuất ngay trên AuthContext
-      if (!tokenStorage.getAccessToken()) {
-        void logout();
-      }
+      // Lưu ý: 401 refresh thất bại đã được apiClient.clearAuthAndNotify() đồng bộ trực tiếp,
+      // không gọi logout() thừa để tránh race xóa cookie phiên đăng nhập mới.
     },
   });
 }

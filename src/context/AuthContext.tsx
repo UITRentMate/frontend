@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { authKeys } from '../features/auth/hooks/authKeys';
 import { authApi } from '../features/auth/services/authApi';
 import { setUnauthorizedHandler } from '../lib/apiClient';
@@ -9,13 +9,20 @@ import type { User, AuthContextValue, AuthProviderProps } from '../types';
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const sessionVersionRef = useRef<number>(0);
+
+  const setUser = useCallback((nextUser: User | null) => {
+    sessionVersionRef.current += 1;
+    setUserState(nextUser);
+  }, []);
 
   const clearLocalSession = useCallback(() => {
+    sessionVersionRef.current += 1;
     tokenStorage.clearAuth();
     queryClient.clear();
-    setUser(null);
+    setUserState(null);
   }, []);
 
   useEffect(() => {
@@ -31,7 +38,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const token = tokenStorage.getAccessToken();
 
     if (storedUser && token) {
-      setUser(storedUser);
+      setUserState(storedUser);
     }
 
     if (!token) {
@@ -41,14 +48,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       };
     }
 
+    const mountSessionVersion = sessionVersionRef.current;
+
     void authApi
       .getCurrentUser()
       .then((freshUser) => {
         if (!isMounted || !freshUser) return;
+        if (mountSessionVersion !== sessionVersionRef.current) return;
         if (!tokenStorage.getAccessToken()) return;
         tokenStorage.setUser(freshUser, tokenStorage.isRemembered());
         queryClient.setQueryData(authKeys.currentUser(), freshUser);
-        setUser(freshUser);
+        setUserState(freshUser);
       })
       .finally(() => {
         if (isMounted) {

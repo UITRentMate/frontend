@@ -153,11 +153,21 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
+        const isAxiosRefreshErr = axios.isAxiosError<BackendErrorBody>(refreshError);
+        const hasHttpResponse = isAxiosRefreshErr && Boolean(refreshError.response);
+        const isAuthFailure =
+          !isAxiosRefreshErr ||
+          refreshError.response?.status === 401 ||
+          refreshError.response?.status === 403;
         const formattedRefreshError = formatApiError(
-          axios.isAxiosError<BackendErrorBody>(refreshError) ? refreshError : error,
+          isAxiosRefreshErr ? refreshError : error,
         );
         processQueue(formattedRefreshError, null);
-        clearAuthAndNotify();
+        // Only clear session when server explicitly rejected refresh (or body missing accessToken),
+        // not on transient network/timeout errors.
+        if (hasHttpResponse ? isAuthFailure : !isAxiosRefreshErr) {
+          clearAuthAndNotify();
+        }
         return Promise.reject(formattedRefreshError);
       } finally {
         isRefreshing = false;

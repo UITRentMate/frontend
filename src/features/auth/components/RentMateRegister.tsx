@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types';
@@ -56,6 +56,16 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const redirectTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const isLoading = registerMutation.isPending;
 
@@ -137,7 +147,11 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
           : '';
       setSuccessMessage(`${response.message}${landlordNote}`);
 
-      setTimeout(() => {
+      if (redirectTimerRef.current !== null) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+      redirectTimerRef.current = window.setTimeout(() => {
+        redirectTimerRef.current = null;
         if (onSuccess) {
           onSuccess();
         } else {
@@ -279,10 +293,16 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                 inputMode="numeric"
                 required
                 autoComplete="tel"
-                maxLength={10}
+                maxLength={15}
                 value={phone}
                 onChange={(e) => {
-                  setPhone(e.target.value.replace(/[^\d]/g, '').slice(0, 10));
+                  let digits = e.target.value.replace(/[^\d+]/g, '');
+                  if (digits.startsWith('+84')) {
+                    digits = `0${digits.slice(3)}`;
+                  } else if (digits.startsWith('84') && digits.length >= 11) {
+                    digits = `0${digits.slice(2)}`;
+                  }
+                  setPhone(digits.replace(/[^\d]/g, '').slice(0, 10));
                   clearFieldError('phone');
                 }}
                 aria-invalid={phoneError ? true : undefined}
@@ -423,7 +443,7 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
 
             <button
               type="submit"
-              disabled={isLoading || (password.length > 0 && !isPasswordValid)}
+              disabled={isLoading}
               className="w-full py-3 bg-[#1B2CC1] hover:bg-[#16239A] active:bg-[#101A74] text-white font-medium text-sm rounded-lg shadow-sm transition-all duration-200 mt-6 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isLoading ? (

@@ -103,7 +103,7 @@ export const authApi = {
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
       if (apiErr?.statusCode && apiErr.statusCode < 500) {
-        throw new Error(apiErr.message || 'Email hoặc mật khẩu không chính xác.');
+        throw createDetailedApiError(apiErr, 'Email hoặc mật khẩu không chính xác.');
       }
       if (
         apiErr?.statusCode === 500 &&

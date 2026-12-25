@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState, type FormEvent } from 'rea
 import { Link, useNavigate } from 'react-router-dom';
 
 // 2. Cấu hình, hằng số & tiện ích toàn cục (@/)
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import {
   PASSWORD_RULE_MESSAGE,
@@ -28,6 +29,7 @@ import type { SecuritySettingsTabProps } from '../types';
 
 export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ className = '' }) => {
   const navigate = useNavigate();
+  const { setUser } = useAuth();
   const changePasswordMutation = useChangePassword();
   const resetMutationRef = useRef(changePasswordMutation.reset);
   resetMutationRef.current = changePasswordMutation.reset;
@@ -134,6 +136,7 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
           : 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.';
       setSuccessMessage(nextMessage);
       navigate(ROUTES.LOGIN, { replace: true, state: { message: nextMessage } });
+      setUser(null);
     } catch (err: unknown) {
       const message =
         err instanceof Error
