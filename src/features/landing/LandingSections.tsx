@@ -254,7 +254,7 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
                 onChange={(e) => setDistrict(e.target.value)}
               >
                 <option value="">Tất cả khu vực</option>
-                {[...new Set(all.map((r) => r.address.district))].map((d) => (
+                {[...new Set(all.map((r) => r.address.district).filter(Boolean))].map((d) => (
                   <option key={d}>{d}</option>
                 ))}
               </select>

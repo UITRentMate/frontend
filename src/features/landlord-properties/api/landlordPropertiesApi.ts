@@ -157,6 +157,28 @@ export const landlordPropertiesApi = {
   },
 
   /**
+   * PATCH /api/v1/landlord/properties/{propertyId}/unarchive
+   */
+  async unarchive(propertyId: string): Promise<SuccessMessageResponse> {
+    const id = assertPropertyId(propertyId);
+    try {
+      const response = await apiClient.patch<SuccessMessageResponse>(
+        ENDPOINTS.LANDLORD_PROPERTIES.UNARCHIVE(id),
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(
+        error,
+        {
+          ...PROPERTY_ERROR_MESSAGES,
+          CONFLICT: 'Chỉ có thể khôi phục khu trọ đang ở trạng thái lưu trữ.',
+        },
+        'Không thể khôi phục khu trọ.',
+      );
+    }
+  },
+
+  /**
    * GET /api/v1/properties/{propertyId} (Public, no Bearer required)
    */
   async getPublicDetail(

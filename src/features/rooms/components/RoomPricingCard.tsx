@@ -35,7 +35,12 @@ export function RoomPricingCard({ room }: RoomPricingCardProps) {
 
       <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-muted">
         <span>Tiền đặt cọc giữ chỗ:</span>
-        <strong className="font-semibold text-ink">{formatVnd(room.depositVnd)} (1 tháng)</strong>
+        <strong className="font-semibold text-ink">
+          {formatVnd(room.depositVnd)}
+          {room.priceVnd > 0
+            ? ` (${Number((room.depositVnd / room.priceVnd).toFixed(1))} tháng)`
+            : ''}
+        </strong>
       </div>
 
       <div

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { managementAssets } from '@/assets/property-management';
-import { MANAGEMENT_UNSUPPORTED } from '@/constants';
 import { rentFormatter } from '@/utils/formatCurrency';
 
 import { Button } from '@/components/ui';
@@ -11,7 +10,12 @@ import type { RoomManagementCardProps } from '../types';
 
 export function RoomManagementCard({
   room,
+  isMutating = false,
   onConfigurePrice,
+  onToggleVisibility,
+  onToggleMaintenance,
+  onManageImages,
+  onNavigateContracts,
   onUnsupported,
 }: RoomManagementCardProps) {
   const [failedImage, setFailedImage] = useState(false);
@@ -23,7 +27,7 @@ export function RoomManagementCard({
       : room.status === 'reserved'
         ? 'Duyệt cọc ngay'
         : room.status === 'maintenance'
-          ? 'Cập nhật tiến độ'
+          ? 'Mở lại phòng'
           : 'Xem hợp đồng';
 
   const actionIcon =
@@ -58,8 +62,19 @@ export function RoomManagementCard({
       onConfigurePrice(room);
       return;
     }
+    if (room.status === 'maintenance' && onToggleMaintenance) {
+      onToggleMaintenance(room);
+      return;
+    }
+    if ((room.status === 'reserved' || room.status === 'occupied') && onNavigateContracts) {
+      onNavigateContracts(room);
+      return;
+    }
     onUnsupported();
   };
+
+  const canToggleOperational = room.status === 'vacant' || room.status === 'maintenance';
+  const canToggleVisibility = room.status === 'vacant' || room.status === 'maintenance';
   return <article
     data-status={room.status}
     className="group/room flex min-w-0 flex-col overflow-hidden border border-border-subtle rounded-[12px]
@@ -78,7 +93,11 @@ export function RoomManagementCard({
         {room.code}
         <span>
           •{' '}
-          {room.floor === 0 ? 'Tầng trệt' : `Tầng ${room.floor}`}
+          {room.floorRaw === null
+            ? 'Chưa rõ tầng'
+            : room.floor === 0
+              ? 'Tầng trệt'
+              : `Tầng ${room.floor}`}
         </span>
       </h2>
       <span
@@ -214,17 +233,19 @@ export function RoomManagementCard({
           <span>
             Điện
             <b>
-              {room.electricityRate ? `${rentFormatter.format(room.electricityRate)}đ` : 'Chưa cấu hình'}
+              {room.electricityRate !== undefined
+                ? `${rentFormatter.format(room.electricityRate)}đ`
+                : 'Chưa cấu hình'}
             </b>
           </span>
           <span>
             Nước
             <b>
               {room.waterBillingMode === 'person'
-                ? room.waterPerPersonRate
+                ? room.waterPerPersonRate !== undefined
                   ? `${rentFormatter.format(room.waterPerPersonRate)}đ/người`
                   : 'Chưa cấu hình'
-                : room.waterRate
+                : room.waterRate !== undefined
                   ? `${rentFormatter.format(room.waterRate)}đ/m³`
                   : 'Chưa cấu hình'}
             </b>
@@ -232,7 +253,13 @@ export function RoomManagementCard({
           <span>
             Tiền cọc
             <b>
-              {room.depositMonths ? `${room.depositMonths} tháng` : 'Chưa cấu hình'}
+              {room.depositAmount !== undefined && room.depositAmount !== null
+                ? room.monthlyRent && room.monthlyRent > 0
+                  ? `${Number((room.depositAmount / room.monthlyRent).toFixed(1))} tháng`
+                  : `${rentFormatter.format(room.depositAmount)}đ`
+                : room.depositMonths !== undefined
+                  ? `${room.depositMonths} tháng`
+                  : 'Chưa cấu hình'}
             </b>
           </span>
         </div>
@@ -273,9 +300,12 @@ export function RoomManagementCard({
       </>}
 
       {room.status === 'reserved' && <p className="text-[11px]/[18px] text-text-muted">
-        Khoản cọc dự kiến:{' '}
-        {room.monthlyRent === null ? 'Chưa cấu hình' : `${rentFormatter.format(room.monthlyRent)} đ`}
-        {' '}(minh họa)
+        Tiền cọc cam kết:{' '}
+        {room.depositAmount !== undefined && room.depositAmount !== null
+          ? `${rentFormatter.format(room.depositAmount)} đ`
+          : room.monthlyRent === null
+            ? 'Chưa cấu hình'
+            : `${rentFormatter.format(room.monthlyRent)} đ`}
       </p>}
 
       {room.status === 'maintenance' && <p className="text-[11px]/[18px] text-text-muted">
@@ -285,18 +315,36 @@ export function RoomManagementCard({
     </div>
 
     <footer>
-      <span className="flex flex-1 items-center gap-[7px] text-[10px] text-text-muted">
+      <button
+        type="button"
+        disabled={!canToggleVisibility || isMutating || !onToggleVisibility}
+        aria-pressed={room.isPublished}
+        aria-label={`Chuyển trạng thái hiển thị công khai phòng ${room.code}`}
+        onClick={() => onToggleVisibility?.(room)}
+        className="flex flex-1 items-center gap-[7px] text-[10px] text-text-muted disabled:cursor-not-allowed disabled:opacity-70"
+      >
         <span
           className={`relative h-3.5 w-7 rounded-pill after:absolute after:top-0.5 after:size-2.5 after:rounded-pill after:bg-surface-card after:content-[''] ${room.isPublished ? 'bg-brand-500 after:left-4' : 'bg-border-subtle after:left-0.5'}`}
         />
         {visibilityLabel}
-      </span>
+      </button>
+      {canToggleOperational && room.status === 'vacant' && onToggleMaintenance && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={isMutating}
+          onClick={() => onToggleMaintenance(room)}
+        >
+          Bảo trì
+        </Button>
+      )}
       <Button
         type="button"
         size="sm"
         variant={room.status === 'vacant' ? 'primary' : 'outline'}
+        disabled={isMutating}
         onClick={handlePrimaryAction}
-        title={room.status === 'vacant' ? undefined : MANAGEMENT_UNSUPPORTED}
       >
         <img
           src={actionIcon}
@@ -306,11 +354,12 @@ export function RoomManagementCard({
       </Button>
       <button
         type="button"
-        aria-label={`Thao tác khác cho ${room.code}`}
-        onClick={onUnsupported}
+        aria-label={`Quản lý ảnh phòng ${room.code}`}
+        title="Quản lý ảnh phòng"
+        onClick={() => (onManageImages ? onManageImages(room) : onUnsupported())}
       >
         <img
-          src={managementAssets.page.moreActionsIcon}
+          src={managementAssets.room.uploadIcon}
           alt=""
         />
       </button>

@@ -24,6 +24,9 @@ export const ENDPOINTS = {
     ADMIN_REJECT: (applicationId: string) =>
       `/admin/landlord-verifications/${encodeURIComponent(applicationId)}/reject`,
   },
+  AMENITIES: {
+    LIST: '/amenities',
+  },
   ROOM_DISCOVERY: {
     SEARCH: '/rooms/search',
     DETAIL: (roomId: string) => `/rooms/${encodeURIComponent(roomId)}`,
@@ -37,6 +40,8 @@ export const ENDPOINTS = {
       `/landlord/properties/${encodeURIComponent(propertyId)}`,
     ARCHIVE: (propertyId: string) =>
       `/landlord/properties/${encodeURIComponent(propertyId)}/archive`,
+    UNARCHIVE: (propertyId: string) =>
+      `/landlord/properties/${encodeURIComponent(propertyId)}/unarchive`,
     PUBLIC_DETAIL: (propertyId: string) =>
       `/properties/${encodeURIComponent(propertyId)}`,
   },

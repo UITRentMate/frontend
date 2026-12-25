@@ -1,3 +1,7 @@
+import type {
+  BackendPropertyStatus,
+  LandlordPropertyStatsDTO,
+} from '@/features/landlord-properties/types';
 import type { ManagedRoom, RoomStatus } from '@/features/rooms/types';
 
 export interface ManagedProperty {
@@ -11,6 +15,11 @@ export interface ManagedProperty {
   street: string;
   floors: number[];
   amenities: string[];
+  amenityIds?: string[];
+  houseRules?: string | null;
+  coverImageUrl?: string | null;
+  backendStatus?: BackendPropertyStatus;
+  stats?: LandlordPropertyStatsDTO;
   gateMode: 'free' | 'scheduled';
   visitorRules?: string[];
   safetyRules: string[];
@@ -26,7 +35,11 @@ export interface PropertyManagementData {
 export type PropertyFormValues = Pick<
   ManagedProperty,
   'name' | 'city' | 'district' | 'ward' | 'street' | 'amenities' | 'gateMode' | 'safetyRules'
->;
+> & {
+  amenityIds?: string[];
+  houseRules?: string;
+  coverImageUrl?: string | null;
+};
 
 export type PropertyFormErrors = Partial<Record<keyof PropertyFormValues, string>>;
 
@@ -37,6 +50,9 @@ export interface PropertySettingsValues {
   ward: string;
   street: string;
   amenities: string[];
+  amenityIds?: string[];
+  houseRules?: string;
+  coverImageUrl?: string | null;
   gateMode: 'free' | 'scheduled';
   visitorRules: string[];
   safetyRules: string[];
@@ -67,7 +83,9 @@ export interface PropertySettingsModalProps {
   isPending: boolean;
   error: string;
   onClose: () => void;
-  onSubmit: (values: PropertySettingsValues, isDraft?: boolean) => void;
+  onSubmit: (values: PropertySettingsValues) => void;
+  onUploadCoverImage?: (file: File) => Promise<void>;
+  onToggleArchive?: (nextArchived: boolean) => Promise<void>;
 }
 
 export interface PropertyAddressSectionProps {
@@ -124,5 +142,8 @@ export interface RoomFilterToolbarProps {
   onStatusChange: (value: RoomStatus | 'all') => void;
   onClearFilters: () => void;
   onOpenAddRoom: () => void;
+  viewMode?: 'grid' | 'list';
+  onViewModeChange?: (mode: 'grid' | 'list') => void;
+  onExportCsv?: () => void;
   onUnsupported: () => void;
 }

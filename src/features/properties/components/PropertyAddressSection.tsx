@@ -1,9 +1,8 @@
 import { managementAssets } from '@/assets/property-management';
-
 import { PencilIcon } from '@/components/ui';
 
-import { MOCK_ADDRESS_OPTIONS } from '../constants';
 import type { PropertyAddressSectionProps } from '../types';
+import { buildAddressString } from '../utils/propertyManagementMappers';
 
 export function PropertyAddressSection({
   profileCode,
@@ -13,9 +12,7 @@ export function PropertyAddressSection({
   onToggleEditAddress,
   onChange,
 }: PropertyAddressSectionProps) {
-  const city = MOCK_ADDRESS_OPTIONS.find((option) => option.city === values.city);
-  const district = city?.districts.find((option) => option.name === values.district);
-  const formattedAddress = `${values.street}, ${values.ward}, ${values.district}`;
+  const formattedAddress = buildAddressString(values) || 'Chưa nhập địa chỉ';
 
   return (
     <section className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs">
@@ -65,7 +62,7 @@ export function PropertyAddressSection({
 
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-text-muted">Địa chỉ đăng ký hành chính</span>
+            <span className="text-xs font-medium text-text-muted">Địa chỉ khu trọ</span>
             <button
               type="button"
               onClick={onToggleEditAddress}
@@ -74,15 +71,10 @@ export function PropertyAddressSection({
               {isEditingAddress ? 'Thu gọn' : 'Đổi địa chỉ'}
             </button>
           </div>
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-border-subtle bg-canvas/60 px-2.5 py-2 text-xs text-text-primary">
-            <span className="flex min-w-0 items-center gap-1.5 truncate">
-              <img src={managementAssets.page.locationIcon} alt="" className="size-3.5 shrink-0" />
-              <span className="truncate" title={formattedAddress}>
-                {formattedAddress}
-              </span>
-            </span>
-            <span className="shrink-0 rounded-pill border border-success-border bg-success-soft px-2 py-0.5 text-[10px] font-semibold text-secondary-600">
-              Đã đối soát
+          <div className="flex items-center gap-1.5 rounded-lg border border-border-subtle bg-canvas/60 px-2.5 py-2 text-xs text-text-primary">
+            <img src={managementAssets.page.locationIcon} alt="" className="size-3.5 shrink-0" />
+            <span className="truncate" title={formattedAddress}>
+              {formattedAddress}
             </span>
           </div>
         </div>
@@ -97,22 +89,19 @@ export function PropertyAddressSection({
             >
               Tỉnh / Thành phố *
             </label>
-            <select
+            <input
               id="settings-city"
               name="city"
+              type="text"
               value={values.city}
+              placeholder="VD: TP. Hồ Chí Minh"
               aria-invalid={Boolean(errors.city)}
               aria-describedby={errors.city ? 'settings-city-error' : undefined}
-              onChange={(e) => onChange({ ...values, city: e.target.value, district: '', ward: '' })}
-              className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
-            >
-              <option value="">Chọn tỉnh / thành phố</option>
-              {MOCK_ADDRESS_OPTIONS.map((option) => (
-                <option key={option.city} value={option.city}>
-                  {option.city}
-                </option>
-              ))}
-            </select>
+              onChange={(e) => onChange({ ...values, city: e.target.value })}
+              className={`w-full rounded-sm border bg-white px-2.5 py-1.5 text-xs text-text-primary ${
+                errors.city ? 'border-danger' : 'border-border-subtle'
+              }`}
+            />
             {errors.city && (
               <span id="settings-city-error" className="mt-1 block text-[11px] text-danger">
                 {errors.city}
@@ -125,25 +114,21 @@ export function PropertyAddressSection({
               htmlFor="settings-district"
               className="mb-1 block text-[11px] font-semibold text-text-primary"
             >
-              Quận / Huyện *
+              Quận / Huyện / TP *
             </label>
-            <select
+            <input
               id="settings-district"
               name="district"
+              type="text"
               value={values.district}
-              disabled={!city}
+              placeholder="VD: TP. Thủ Đức"
               aria-invalid={Boolean(errors.district)}
               aria-describedby={errors.district ? 'settings-district-error' : undefined}
-              onChange={(e) => onChange({ ...values, district: e.target.value, ward: '' })}
-              className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
-            >
-              <option value="">Chọn quận / huyện</option>
-              {city?.districts.map((option) => (
-                <option key={option.name} value={option.name}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
+              onChange={(e) => onChange({ ...values, district: e.target.value })}
+              className={`w-full rounded-sm border bg-white px-2.5 py-1.5 text-xs text-text-primary ${
+                errors.district ? 'border-danger' : 'border-border-subtle'
+              }`}
+            />
             {errors.district && (
               <span id="settings-district-error" className="mt-1 block text-[11px] text-danger">
                 {errors.district}
@@ -158,23 +143,19 @@ export function PropertyAddressSection({
             >
               Phường / Xã *
             </label>
-            <select
+            <input
               id="settings-ward"
               name="ward"
+              type="text"
               value={values.ward}
-              disabled={!district}
+              placeholder="VD: Phường Linh Trung"
               aria-invalid={Boolean(errors.ward)}
               aria-describedby={errors.ward ? 'settings-ward-error' : undefined}
               onChange={(e) => onChange({ ...values, ward: e.target.value })}
-              className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
-            >
-              <option value="">Chọn phường / xã</option>
-              {district?.wards.map((ward) => (
-                <option key={ward} value={ward}>
-                  {ward}
-                </option>
-              ))}
-            </select>
+              className={`w-full rounded-sm border bg-white px-2.5 py-1.5 text-xs text-text-primary ${
+                errors.ward ? 'border-danger' : 'border-border-subtle'
+              }`}
+            />
             {errors.ward && (
               <span id="settings-ward-error" className="mt-1 block text-[11px] text-danger">
                 {errors.ward}
@@ -194,10 +175,13 @@ export function PropertyAddressSection({
               name="street"
               type="text"
               value={values.street}
+              placeholder="VD: 123 Đường số 5"
               aria-invalid={Boolean(errors.street)}
               aria-describedby={errors.street ? 'settings-street-error' : undefined}
               onChange={(e) => onChange({ ...values, street: e.target.value })}
-              className="w-full rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
+              className={`w-full rounded-sm border bg-white px-2.5 py-1.5 text-xs text-text-primary ${
+                errors.street ? 'border-danger' : 'border-border-subtle'
+              }`}
             />
             {errors.street && (
               <span id="settings-street-error" className="mt-1 block text-[11px] text-danger">

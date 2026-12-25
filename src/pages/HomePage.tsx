@@ -17,7 +17,9 @@ import {
 import {
   useAvailableRoomsQuery,
   useBuildingsQuery,
+  usePublicPropertyDetailQuery,
 } from '@/features/rooms/hooks/useDiscoveryRooms';
+import { mapPublicPropertyDetailToBuilding } from '@/features/rooms/utils/discoveryMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { Building, RoomFilters } from '@/types/room';
@@ -49,7 +51,11 @@ export default function HomePage() {
 
   const roomsQuery = useAvailableRoomsQuery(filters);
   const buildingsQuery = useBuildingsQuery();
-  const isFiltered = Object.values(filters).some(Boolean);
+  const selectedBuildingId = view?.type === 'building' ? view.building.id : null;
+  const buildingDetailQuery = usePublicPropertyDetailQuery(selectedBuildingId);
+  const isFiltered = Object.values(filters).some((value) =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value),
+  );
 
   const apply = (next: RoomFilters) => {
     setFilters(next);
@@ -63,8 +69,16 @@ export default function HomePage() {
     results.current?.scrollIntoView({ block: 'start' });
   };
 
-  const rooms = roomsQuery.data ?? [];
+  const rooms = roomsQuery.data?.rooms ?? [];
+  const totalItems = roomsQuery.data?.totalItems ?? rooms.length;
   const buildings = buildingsQuery.data ?? [];
+  const activeBuildingDetail = buildingDetailQuery.data;
+  const dialogBuilding =
+    view?.type === 'building'
+      ? activeBuildingDetail
+        ? mapPublicPropertyDetailToBuilding(activeBuildingDetail)
+        : view.building
+      : null;
 
   return (
     <>
@@ -135,7 +149,7 @@ export default function HomePage() {
               role="status"
               className="mb-4 rounded-xl border border-line-strong bg-chip px-4 py-3 text-sm text-muted"
             >
-              Tìm thấy <strong className="text-brand">{rooms.length} phòng</strong>
+              Tìm thấy <strong className="text-brand">{totalItems} phòng</strong>
               {filters.district && ` tại ${filters.district}`}
               {filters.keyword && ` cho “${filters.keyword}”`}.
             </p>
@@ -237,28 +251,54 @@ export default function HomePage() {
         </section>
       </div>
 
-      {view?.type === 'building' && (
-        <Dialog title={view.building.name} onClose={() => setView(null)}>
+      {view?.type === 'building' && dialogBuilding && (
+        <Dialog title={dialogBuilding.name} onClose={() => setView(null)}>
           <div className="space-y-4">
             <div className="aspect-[1.619] overflow-hidden rounded-xl">
               <SafeImage
-                src={view.building.image}
-                alt={view.building.name}
+                src={dialogBuilding.image}
+                alt={dialogBuilding.name}
                 className="size-full object-cover"
               />
             </div>
             <p className="flex items-start gap-2 text-sm leading-6 text-muted">
               <Icon file="3f1e7.svg" className="mt-1" />
-              {view.building.address}
+              {dialogBuilding.address}
             </p>
             <p className="font-semibold text-brand">
-              {view.building.availableRooms} phòng còn trống trong khu trọ
+              {dialogBuilding.availableRooms} phòng còn trống trong khu trọ
             </p>
+            {buildingDetailQuery.isPending && (
+              <p className="text-xs text-muted">Đang tải thông tin chi tiết khu trọ…</p>
+            )}
+            {buildingDetailQuery.isError && (
+              <p className="text-xs text-danger">
+                Không tải thêm được tiện ích và nội quy khu trọ.
+              </p>
+            )}
+            {activeBuildingDetail && activeBuildingDetail.amenities.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeBuildingDetail.amenities.map((amenity) => (
+                  <span
+                    key={amenity.id}
+                    className="rounded-full border border-line-strong bg-chip px-2.5 py-1 text-xs font-medium text-ink"
+                  >
+                    {amenity.name}
+                  </span>
+                ))}
+              </div>
+            )}
+            {activeBuildingDetail?.houseRules && (
+              <div className="rounded-xl border border-line-strong bg-page p-3 text-xs leading-5 whitespace-pre-line text-muted">
+                <strong className="mb-1 block text-ink">Nội quy khu trọ</strong>
+                {activeBuildingDetail.houseRules}
+              </div>
+            )}
             <button
               type="button"
               className={primary}
               onClick={() => {
-                const d = view.building.district;
+                const d = dialogBuilding.district;
                 setView(null);
                 apply({ ...EMPTY_FILTERS, district: d });
               }}
