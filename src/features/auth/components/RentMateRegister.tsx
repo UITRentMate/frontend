@@ -1,6 +1,19 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/routes/paths';
+import type { ApiError } from '@/types';
+import {
+  PASSWORD_RULE_MESSAGE,
+  hasMinPasswordLength,
+  hasPasswordLowercase,
+  hasPasswordNumber,
+  hasPasswordSpecialChar,
+  hasPasswordUppercase,
+  hasValidMaxPasswordLength,
+  isStrongBackendPassword,
+  isValidEmail,
+  isValidVnPhone,
+} from '@/utils/validators';
 import {
   EyeIcon,
   EyeOffIcon,
@@ -16,6 +29,14 @@ import RegisterBanner from './RegisterBanner';
 import AuthFooter from './AuthFooter';
 import type { RentMateRegisterProps } from '../types';
 
+function getFirstFieldError(
+  fieldErrors: Record<string, string[]> | undefined,
+  key: string,
+): string | undefined {
+  const list = fieldErrors?.[key];
+  return Array.isArray(list) && list.length > 0 ? list[0] : undefined;
+}
+
 export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
   onSuccess,
   className = '',
@@ -23,60 +44,90 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
   const navigate = useNavigate();
   const registerMutation = useRegister();
 
-  // State quản lý form bám sát yêu cầu kỹ thuật: không hardcode credentials
   const [role, setRole] = useState<'tenant' | 'landlord'>('tenant');
   const [fullName, setFullName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
+  const [phone, setPhone] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
+  const [acceptedTerms, setAcceptedTerms] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isLoading = registerMutation.isPending;
 
-  // Real-time password criteria
-  const hasMinLength = password.length >= 8;
-  const hasLetterAndNumber = /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
-  const isPasswordValid = hasMinLength && hasLetterAndNumber;
+  const hasMinLength = hasMinPasswordLength(password);
+  const hasValidMaxBytes = hasValidMaxPasswordLength(password);
+  const hasLowercase = hasPasswordLowercase(password);
+  const hasUppercase = hasPasswordUppercase(password);
+  const hasNumber = hasPasswordNumber(password);
+  const hasSpecialChar = hasPasswordSpecialChar(password);
+  const isPasswordValid = isStrongBackendPassword(password);
   const isConfirmMatching = confirmPassword ? password === confirmPassword : true;
 
-  // Xử lý gửi biểu mẫu
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
+    setFieldErrors({});
     setSuccessMessage(null);
 
-    // Validation cơ bản
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!fullName.trim()) {
-      setErrorMessage('Vui lòng nhập họ và tên của bạn.');
+    const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName || trimmedName.length > 150) {
+      setFieldErrors({ fullName: ['Họ và tên phải từ 1 đến 150 ký tự.'] });
+      setErrorMessage('Vui lòng kiểm tra lại họ và tên.');
       return;
     }
-    if (!email.trim() || !emailRegex.test(email.trim())) {
+    if (!trimmedEmail || !isValidEmail(trimmedEmail)) {
+      setFieldErrors({ email: ['Vui lòng nhập địa chỉ email hợp lệ.'] });
       setErrorMessage('Vui lòng nhập địa chỉ email hợp lệ.');
       return;
     }
-    if (!hasMinLength) {
-      setErrorMessage('Mật khẩu phải có độ dài tối thiểu 8 ký tự.');
+    if (!isValidVnPhone(trimmedPhone)) {
+      setFieldErrors({
+        phone: ['Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0.'],
+      });
+      setErrorMessage('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0.');
       return;
     }
-    if (!hasLetterAndNumber) {
-      setErrorMessage('Mật khẩu phải chứa cả chữ cái và chữ số.');
+    if (!isPasswordValid) {
+      setFieldErrors({ password: [PASSWORD_RULE_MESSAGE] });
+      setErrorMessage(PASSWORD_RULE_MESSAGE);
       return;
     }
     if (password !== confirmPassword) {
+      setFieldErrors({ confirmPassword: ['Mật khẩu xác nhận không trùng khớp.'] });
       setErrorMessage('Mật khẩu xác nhận không trùng khớp.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setFieldErrors({ acceptedTerms: ['Vui lòng đồng ý với điều khoản dịch vụ.'] });
+      setErrorMessage('Vui lòng đồng ý với điều khoản dịch vụ trước khi đăng ký.');
       return;
     }
 
     try {
       const response = await registerMutation.mutateAsync({
-        fullName: fullName.trim(),
-        email: email.trim(),
+        fullName: trimmedName,
+        email: trimmedEmail,
+        phone: trimmedPhone,
         password,
         confirmPassword,
+        acceptedTerms: true,
         role,
       });
 
@@ -86,7 +137,6 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
           : '';
       setSuccessMessage(`${response.message}${landlordNote}`);
 
-      // Chuyển hướng sau khi thông báo thành công
       setTimeout(() => {
         if (onSuccess) {
           onSuccess();
@@ -95,6 +145,10 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
         }
       }, 1500);
     } catch (err: unknown) {
+      const apiErr = err as Partial<ApiError> | null;
+      if (apiErr?.errors && typeof apiErr.errors === 'object') {
+        setFieldErrors(apiErr.errors);
+      }
       const msg =
         err instanceof Error
           ? err.message
@@ -103,18 +157,21 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
     }
   };
 
+  const fullNameError = getFirstFieldError(fieldErrors, 'fullName');
+  const emailError = getFirstFieldError(fieldErrors, 'email');
+  const phoneError = getFirstFieldError(fieldErrors, 'phone');
+  const passwordError = getFirstFieldError(fieldErrors, 'password');
+  const confirmPasswordError = getFirstFieldError(fieldErrors, 'confirmPassword');
+  const acceptedTermsError = getFirstFieldError(fieldErrors, 'acceptedTerms');
+
   return (
     <div
       className={`min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-white text-[#091540] ${className}`}
     >
-      {/* 1. Cột trái: Form Đăng Ký & Điều Hướng */}
       <div className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16 xl:px-20 min-h-screen overflow-y-auto">
-        {/* A. Top Sub-Header */}
         <RegisterSubHeader />
 
-        {/* B. Khối Form Trung Tâm */}
         <div className="max-w-md w-full mx-auto my-auto py-6">
-          {/* Tiêu đề khối */}
           <div className="mb-6">
             <h1 className="text-2xl sm:text-3xl font-bold text-[#091540] font-heading tracking-tight">
               Tạo tài khoản RentMate
@@ -124,10 +181,8 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
             </p>
           </div>
 
-          {/* Bộ chuyển đổi vai trò (Role Switcher) */}
           <RoleSwitcher selectedRole={role} onChange={setRole} />
 
-          {/* Thông báo Alert Thành công */}
           {successMessage && (
             <div
               role="status"
@@ -138,7 +193,6 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
             </div>
           )}
 
-          {/* Thông báo Alert Lỗi bảo mật mỏng */}
           {errorMessage && (
             <div
               role="alert"
@@ -149,9 +203,7 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
             </div>
           )}
 
-          {/* Biểu mẫu đăng ký */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Trường Họ và tên */}
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label
                 htmlFor="register-fullname"
@@ -164,14 +216,25 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                 type="text"
                 required
                 autoComplete="name"
+                maxLength={150}
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => {
+                  setFullName(e.target.value);
+                  clearFieldError('fullName');
+                }}
+                aria-invalid={fullNameError ? true : undefined}
                 placeholder="Nguyễn Văn A"
-                className="w-full px-4 py-2.5 rounded-lg border border-[#D8ECFA] text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:border-[#1B2CC1] focus:ring-2 focus:ring-[#1B2CC1]/15 transition"
+                className={`w-full px-4 py-2.5 rounded-lg border text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:ring-2 transition ${
+                  fullNameError
+                    ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                    : 'border-[#D8ECFA] focus:border-[#1B2CC1] focus:ring-[#1B2CC1]/15'
+                }`}
               />
+              {fullNameError && (
+                <p className="text-xs text-red-500 mt-1 font-medium">{fullNameError}</p>
+              )}
             </div>
 
-            {/* Trường Email */}
             <div>
               <label
                 htmlFor="register-email"
@@ -184,14 +247,57 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                 type="email"
                 required
                 autoComplete="email"
+                maxLength={255}
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
+                aria-invalid={emailError ? true : undefined}
                 placeholder="name@example.com"
-                className="w-full px-4 py-2.5 rounded-lg border border-[#D8ECFA] text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:border-[#1B2CC1] focus:ring-2 focus:ring-[#1B2CC1]/15 transition"
+                className={`w-full px-4 py-2.5 rounded-lg border text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:ring-2 transition ${
+                  emailError
+                    ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                    : 'border-[#D8ECFA] focus:border-[#1B2CC1] focus:ring-[#1B2CC1]/15'
+                }`}
               />
+              {emailError && (
+                <p className="text-xs text-red-500 mt-1 font-medium">{emailError}</p>
+              )}
             </div>
 
-            {/* Trường Mật khẩu */}
+            <div>
+              <label
+                htmlFor="register-phone"
+                className="text-sm font-medium text-[#091540] mb-1.5 block"
+              >
+                Số điện thoại <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="register-phone"
+                type="tel"
+                inputMode="numeric"
+                required
+                autoComplete="tel"
+                maxLength={10}
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value.replace(/[^\d]/g, '').slice(0, 10));
+                  clearFieldError('phone');
+                }}
+                aria-invalid={phoneError ? true : undefined}
+                placeholder="0901234567"
+                className={`w-full px-4 py-2.5 rounded-lg border text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:ring-2 transition ${
+                  phoneError
+                    ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                    : 'border-[#D8ECFA] focus:border-[#1B2CC1] focus:ring-[#1B2CC1]/15'
+                }`}
+              />
+              {phoneError && (
+                <p className="text-xs text-red-500 mt-1 font-medium">{phoneError}</p>
+              )}
+            </div>
+
             <div>
               <label
                 htmlFor="register-password"
@@ -206,9 +312,17 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                   required
                   autoComplete="new-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearFieldError('password');
+                  }}
+                  aria-invalid={passwordError ? true : undefined}
                   placeholder="Tạo mật khẩu"
-                  className="w-full px-4 py-2.5 pr-10 rounded-lg border border-[#D8ECFA] text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:border-[#1B2CC1] focus:ring-2 focus:ring-[#1B2CC1]/15 transition"
+                  className={`w-full px-4 py-2.5 pr-10 rounded-lg border text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:ring-2 transition ${
+                    passwordError
+                      ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
+                      : 'border-[#D8ECFA] focus:border-[#1B2CC1] focus:ring-[#1B2CC1]/15'
+                  }`}
                 />
                 <button
                   type="button"
@@ -219,15 +333,21 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                   {showPassword ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
                 </button>
               </div>
+              {passwordError && (
+                <p className="text-xs text-red-500 mt-1 font-medium">{passwordError}</p>
+              )}
 
-              {/* Danh sách điều kiện mật khẩu (Password Criteria Checklist) */}
               <PasswordCriteria
                 hasMinLength={hasMinLength}
-                hasLetterAndNumber={hasLetterAndNumber}
+                hasLetterAndNumber={hasLowercase && hasUppercase && hasNumber}
+                hasValidMaxBytes={hasValidMaxBytes}
+                hasLowercase={hasLowercase}
+                hasUppercase={hasUppercase}
+                hasNumber={hasNumber}
+                hasSpecialChar={hasSpecialChar}
               />
             </div>
 
-            {/* Trường Xác nhận mật khẩu */}
             <div>
               <label
                 htmlFor="register-confirm-password"
@@ -242,10 +362,14 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                   required
                   autoComplete="new-password"
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    clearFieldError('confirmPassword');
+                  }}
+                  aria-invalid={confirmPasswordError || (!isConfirmMatching && confirmPassword) ? true : undefined}
                   placeholder="Nhập lại mật khẩu"
                   className={`w-full px-4 py-2.5 pr-10 rounded-lg border text-sm text-[#091540] placeholder:text-[#9FA8CD] focus:outline-none focus:ring-2 transition ${
-                    !isConfirmMatching && confirmPassword
+                    confirmPasswordError || (!isConfirmMatching && confirmPassword)
                       ? 'border-red-400 focus:border-red-500 focus:ring-red-200'
                       : 'border-[#D8ECFA] focus:border-[#1B2CC1] focus:ring-[#1B2CC1]/15'
                   }`}
@@ -264,15 +388,39 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                 </button>
               </div>
 
-              {/* Cảnh báo mật khẩu không khớp */}
-              {!isConfirmMatching && confirmPassword && (
+              {(confirmPasswordError || (!isConfirmMatching && confirmPassword)) && (
                 <p className="text-xs text-red-500 mt-1 font-medium">
-                  Mật khẩu xác nhận không trùng khớp.
+                  {confirmPasswordError || 'Mật khẩu xác nhận không trùng khớp.'}
                 </p>
               )}
             </div>
 
-            {/* Nút Đăng ký */}
+            <div>
+              <label
+                htmlFor="register-accepted-terms"
+                className="flex items-start gap-2.5 text-xs text-[#6E7DB4] cursor-pointer select-none"
+              >
+                <input
+                  id="register-accepted-terms"
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => {
+                    setAcceptedTerms(e.target.checked);
+                    clearFieldError('acceptedTerms');
+                  }}
+                  aria-invalid={acceptedTermsError ? true : undefined}
+                  className="mt-0.5 w-4 h-4 rounded border-[#D8ECFA] text-[#1B2CC1] accent-[#1B2CC1] cursor-pointer"
+                />
+                <span>
+                  Tôi đồng ý với điều khoản dịch vụ và chính sách bảo mật của RentMate.{' '}
+                  <span className="text-red-500">*</span>
+                </span>
+              </label>
+              {acceptedTermsError && (
+                <p className="text-xs text-red-500 mt-1 font-medium">{acceptedTermsError}</p>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={isLoading || (password.length > 0 && !isPasswordValid)}
@@ -288,7 +436,6 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
               )}
             </button>
 
-            {/* Hàng liên kết chuyển về Đăng nhập */}
             <div className="text-center pt-3">
               <p className="text-sm text-slate-600">
                 Đã có tài khoản?{' '}
@@ -303,11 +450,9 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
           </form>
         </div>
 
-        {/* Chân trang Cột trái */}
         <AuthFooter className="border-t-0 px-0 lg:px-0 pt-4" />
       </div>
 
-      {/* 2. Cột phải: Visual Showcase Banner */}
       <div className="hidden lg:block relative h-full w-full overflow-hidden">
         <RegisterBanner />
       </div>

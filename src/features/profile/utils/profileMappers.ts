@@ -5,6 +5,12 @@ import type {
   UpdateProfilePayload,
 } from '../types';
 
+function normalizeNullableString(value: string | null): string | null {
+  if (value === null) return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function buildUpdateProfileRequest(
   payload: UpdateProfilePayload,
 ): BackendUpdateUserProfileRequest {
@@ -17,22 +23,19 @@ export function buildUpdateProfileRequest(
     body.phone = payload.phone.trim();
   }
   if (payload.dateOfBirth !== undefined) {
-    body.dateOfBirth = payload.dateOfBirth === null ? null : payload.dateOfBirth.trim();
+    body.dateOfBirth = normalizeNullableString(payload.dateOfBirth);
   }
   if (payload.address !== undefined) {
-    body.address = payload.address === null ? null : payload.address.trim();
+    body.address = normalizeNullableString(payload.address);
   }
   if (payload.idCardNumber !== undefined) {
-    body.idCardNumber =
-      payload.idCardNumber === null ? null : payload.idCardNumber.trim();
+    body.idCardNumber = normalizeNullableString(payload.idCardNumber);
   }
   if (payload.idCardIssuedDate !== undefined) {
-    body.idCardIssuedDate =
-      payload.idCardIssuedDate === null ? null : payload.idCardIssuedDate.trim();
+    body.idCardIssuedDate = normalizeNullableString(payload.idCardIssuedDate);
   }
   if (payload.idCardIssuedPlace !== undefined) {
-    body.idCardIssuedPlace =
-      payload.idCardIssuedPlace === null ? null : payload.idCardIssuedPlace.trim();
+    body.idCardIssuedPlace = normalizeNullableString(payload.idCardIssuedPlace);
   }
 
   return body;

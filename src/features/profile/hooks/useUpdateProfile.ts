@@ -5,7 +5,7 @@ import { tokenStorage } from '@/utils/tokenStorage';
 
 import { authKeys } from '@/features/auth/hooks/authKeys';
 
-import { profileApi } from '../services/profileApi';
+import { profileApi, type PartialProfileUpdateError } from '../services/profileApi';
 import type { UpdateProfilePayload, UpdateProfileResponse } from '../types';
 import { profileKeys } from './profileKeys';
 
@@ -44,10 +44,18 @@ export function useUpdateProfile() {
       queryClient.setQueryData(authKeys.currentUser(), data.user);
       queryClient.invalidateQueries({ queryKey: profileKeys.all });
     },
-    onError: () => {
+    onError: (error) => {
+      // Nếu phần text đã lưu thành công trước khi upload avatar lỗi, đồng bộ state/cache ngay
+      const savedUser = (error as PartialProfileUpdateError | null)?.savedUser;
+      if (savedUser && tokenStorage.getAccessToken()) {
+        setUser(savedUser);
+        tokenStorage.setUser(savedUser, tokenStorage.isRemembered());
+        queryClient.setQueryData(authKeys.currentUser(), savedUser);
+        queryClient.invalidateQueries({ queryKey: profileKeys.all });
+      }
       // Nếu interceptor đã xóa token do 401 Unauthorized, đồng bộ đăng xuất ngay trên AuthContext
       if (!tokenStorage.getAccessToken()) {
-        logout();
+        void logout();
       }
     },
   });

@@ -1,15 +1,12 @@
 // 1. Thư viện bên ngoài (React, Router)
 import React, { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 // 2. Cấu hình, hằng số & tiện ích toàn cục (@/)
 import { ROUTES } from '@/routes/paths';
 import {
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  hasMinPasswordLength,
-  hasPasswordNumberOrSpecial,
-  hasValidMaxPasswordLength,
+  PASSWORD_RULE_MESSAGE,
+  isStrongBackendPassword,
   validateChangePasswordRules,
 } from '@/utils';
 
@@ -30,6 +27,7 @@ import { useChangePassword } from '../hooks/useChangePassword';
 import type { SecuritySettingsTabProps } from '../types';
 
 export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ className = '' }) => {
+  const navigate = useNavigate();
   const changePasswordMutation = useChangePassword();
   const resetMutationRef = useRef(changePasswordMutation.reset);
   resetMutationRef.current = changePasswordMutation.reset;
@@ -54,10 +52,7 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isAllEmpty = !currentPassword && !newPassword && !confirmPassword;
-  const hasMinLength = hasMinPasswordLength(newPassword);
-  const hasValidMaxLength = hasValidMaxPasswordLength(newPassword);
-  const hasNumberOrSpecial = hasPasswordNumberOrSpecial(newPassword);
-  const isNewPasswordRuleMet = hasMinLength && hasValidMaxLength && hasNumberOrSpecial;
+  const isNewPasswordRuleMet = isStrongBackendPassword(newPassword);
 
   const currentPasswordError = useMemo<string | undefined>(() => {
     if (hasSubmitted && !currentPassword) {
@@ -68,20 +63,14 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
 
   const newPasswordError = useMemo<string | undefined>(() => {
     if (!hasSubmitted) return undefined;
-    if (!hasMinLength) {
-      return `Mật khẩu mới phải có tối thiểu ${PASSWORD_MIN_LENGTH} ký tự.`;
-    }
-    if (!hasValidMaxLength) {
-      return `Mật khẩu mới không được vượt quá ${PASSWORD_MAX_LENGTH} ký tự.`;
-    }
-    if (!hasNumberOrSpecial) {
-      return 'Mật khẩu mới phải bao gồm ít nhất 1 số hoặc ký tự đặc biệt.';
+    if (!isNewPasswordRuleMet) {
+      return PASSWORD_RULE_MESSAGE;
     }
     if (currentPassword && newPassword === currentPassword) {
       return 'Mật khẩu mới không được trùng với mật khẩu hiện tại.';
     }
     return undefined;
-  }, [hasSubmitted, hasMinLength, hasValidMaxLength, hasNumberOrSpecial, currentPassword, newPassword]);
+  }, [hasSubmitted, isNewPasswordRuleMet, currentPassword, newPassword]);
 
   const confirmPasswordError = useMemo<string | undefined>(() => {
     if (!confirmPassword && hasSubmitted) {
@@ -142,8 +131,9 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
       const nextMessage =
         typeof response?.message === 'string' && response.message.trim()
           ? response.message
-          : 'Đổi mật khẩu thành công!';
+          : 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.';
       setSuccessMessage(nextMessage);
+      navigate(ROUTES.LOGIN, { replace: true, state: { message: nextMessage } });
     } catch (err: unknown) {
       const message =
         err instanceof Error
@@ -288,7 +278,7 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
               ) : (
                 <AlertCircleIcon className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>Mật khẩu tối thiểu 8 ký tự, bao gồm ít nhất 1 số hoặc ký tự đặc biệt.</span>
+              <span>{PASSWORD_RULE_MESSAGE}</span>
             </div>
           </div>
 

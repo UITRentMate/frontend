@@ -10,6 +10,9 @@ import { tokenStorage } from '@/utils/tokenStorage';
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
 
+export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+export const MULTIPART_UPLOAD_TIMEOUT_MS = 60_000;
+
 const AUTH_NO_REFRESH_PATHS = [
   ENDPOINTS.AUTH.LOGIN,
   ENDPOINTS.AUTH.REGISTER,
@@ -41,9 +44,11 @@ interface FailedQueueItem {
   reject: (reason: unknown) => void;
 }
 
+type UnauthorizedHandler = () => void;
+
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: DEFAULT_REQUEST_TIMEOUT_MS,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -52,8 +57,18 @@ export const apiClient = axios.create({
 
 let isRefreshing = false;
 let failedQueue: FailedQueueItem[] = [];
+let unauthorizedHandler: UnauthorizedHandler | null = null;
 
-function processQueue(error: unknown, nextToken: string | null): void {
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+function clearAuthAndNotify(): void {
+  tokenStorage.clearAuth();
+  unauthorizedHandler?.();
+}
+
+function processQueue(error: ApiError | null, nextToken: string | null): void {
   const queue = failedQueue;
   failedQueue = [];
   for (const item of queue) {
@@ -124,7 +139,7 @@ apiClient.interceptors.response.use(
           `${API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
           undefined,
           {
-            timeout: 10000,
+            timeout: DEFAULT_REQUEST_TIMEOUT_MS,
             withCredentials: true,
           },
         );
@@ -138,20 +153,19 @@ apiClient.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
-        tokenStorage.clearAuth();
-        return Promise.reject(
-          formatApiError(
-            axios.isAxiosError<BackendErrorBody>(refreshError) ? refreshError : error,
-          ),
+        const formattedRefreshError = formatApiError(
+          axios.isAxiosError<BackendErrorBody>(refreshError) ? refreshError : error,
         );
+        processQueue(formattedRefreshError, null);
+        clearAuthAndNotify();
+        return Promise.reject(formattedRefreshError);
       } finally {
         isRefreshing = false;
       }
     }
 
     if (status === 401 && !shouldSkipRefresh(originalRequest)) {
-      tokenStorage.clearAuth();
+      clearAuthAndNotify();
     }
 
     return Promise.reject(formatApiError(error));

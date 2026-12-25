@@ -17,6 +17,16 @@ const { buildUpdateProfileRequest, buildChangePasswordRequest } = await import(
   '../src/features/profile/utils/profileMappers.ts'
 );
 const {
+  PASSWORD_MAX_LENGTH,
+  getUtf8ByteLength,
+  isStrongBackendPassword,
+  isValidVnPhone,
+  validateChangePasswordRules,
+} = await import('../src/utils/validators.ts');
+const { validateAvatarFile } = await import(
+  '../src/features/profile/utils/avatarValidation.ts'
+);
+const {
   validateRejectReason,
   validateVerificationFile,
 } = await import('../src/features/landlord-verifications/utils/validation.ts');
@@ -175,8 +185,82 @@ test('Landlord verification validators and query keys enforce OpenAPI rules', ()
     'user-1',
     'mine',
   ]);
-  assert.deepEqual(
-    landlordVerificationKeys.adminList('admin-1', { status: 'PENDING', page: 1, limit: 20 }),
-    ['landlord-verifications', 'admin-1', 'admin', 'list', { status: 'PENDING', page: 1, limit: 20 }],
+  assert.deepEqual(landlordVerificationKeys.adminList('admin-1', { status: 'PENDING', page: 1, limit: 20 }), [
+    'landlord-verifications',
+    'admin-1',
+    'admin',
+    'list',
+    { status: 'PENDING', page: 1, limit: 20 },
+  ]);
+});
+
+test('PR #47 review fixes: password bytes/complexity, acceptedTerms, nullable profile fields, and WebP avatar', async () => {
+  // Password policy matches backend (8-72 UTF-8 bytes, lower/upper/digit/special)
+  assert.equal(PASSWORD_MAX_LENGTH, 72);
+  assert.equal(isStrongBackendPassword('Abcd123!'), true);
+  assert.equal(isStrongBackendPassword('abcd1234'), false);
+  assert.equal(isStrongBackendPassword('Abcd1234'), false);
+  assert.equal(isStrongBackendPassword('Abcdefg!'), false);
+  assert.equal(isStrongBackendPassword('a'.repeat(70) + 'A1!'), false);
+
+  // Multi-byte UTF-8 check: 40 Vietnamese 'ệ' chars = 120 UTF-8 bytes (> 72 bytes)
+  const multiBytePassword = `${'ệ'.repeat(40)}Aa1!`;
+  assert.ok(multiBytePassword.length < 72);
+  assert.ok(getUtf8ByteLength(multiBytePassword) > 72);
+  assert.equal(isStrongBackendPassword(multiBytePassword), false);
+
+  assert.equal(isValidVnPhone('0901234567'), true);
+  assert.equal(isValidVnPhone('1234567890'), false);
+  assert.ok(
+    validateChangePasswordRules({
+      currentPassword: 'OldPassword@123',
+      newPassword: 'weakpassword',
+      confirmPassword: 'weakpassword',
+    }),
   );
+
+  // Registration rejects acceptedTerms: false
+  assert.throws(() =>
+    buildRegisterRequest({
+      fullName: 'Nguyen Van A',
+      email: 'a@example.com',
+      phone: '0901234567',
+      password: 'Password@123',
+      confirmPassword: 'Password@123',
+      acceptedTerms: false,
+      role: 'tenant',
+    }),
+  );
+
+  // Profile mapper converts empty/whitespace strings to null for nullable fields
+  assert.deepEqual(
+    buildUpdateProfileRequest({
+      name: 'Nguyen Van A',
+      dateOfBirth: '',
+      address: '   ',
+      idCardNumber: '',
+      idCardIssuedDate: '   ',
+      idCardIssuedPlace: '',
+    }),
+    {
+      fullName: 'Nguyen Van A',
+      dateOfBirth: null,
+      address: null,
+      idCardNumber: null,
+      idCardIssuedDate: null,
+      idCardIssuedPlace: null,
+    },
+  );
+
+  // Avatar validator supports real WebP magic bytes and rejects fake WebP
+  const validWebpBytes = new Uint8Array([
+    0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50,
+  ]);
+  const validWebpFile = new File([validWebpBytes], 'avatar.webp', { type: 'image/webp' });
+  assert.equal(await validateAvatarFile(validWebpFile), null);
+
+  const fakeWebpFile = new File([new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])], 'fake.webp', {
+    type: 'image/webp',
+  });
+  assert.ok(await validateAvatarFile(fakeWebpFile));
 });
