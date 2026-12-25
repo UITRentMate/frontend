@@ -448,7 +448,7 @@ export const DebtLedgerDashboardView: React.FC<DebtLedgerDashboardViewProps> = (
                                 size="sm"
                                 isLoading={isRowPending}
                                 onClick={() =>
-                                  onSendReminder({ recordId: record.id, channel: 'SMS' })
+                                  onSendReminder({ recordId: record.id, channel: 'App' })
                                 }
                                 className="whitespace-nowrap"
                               >

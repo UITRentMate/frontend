@@ -32,7 +32,7 @@ export const MessagesFilterBar: React.FC<MessagesFilterBarProps> = ({
           <input
             id="messages-search-input"
             type="search"
-            maxLength={100}
+            maxLength={120}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Tìm theo tên hoặc nội dung tin nhắn"

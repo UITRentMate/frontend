@@ -333,7 +333,7 @@ const invalidProfileErrors = validateRoommateProfile({
   moveInMonth: '2026-13',
   housingType: 'INVALID',
   schoolOrWork: 'x'.repeat(101),
-  bio: 'y'.repeat(301),
+  bio: 'y'.repeat(2001),
   habits: { SLEEP: 'INVALID_HABIT' },
 });
 assert.ok(invalidProfileErrors.gender);
