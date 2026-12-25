@@ -16,7 +16,29 @@ export interface ProfileAvatarSectionProps {
 
 export interface UpdateProfilePayload {
   name: string;
+  phone?: string;
+  dateOfBirth?: string | null;
+  address?: string | null;
+  idCardNumber?: string | null;
+  idCardIssuedDate?: string | null;
+  idCardIssuedPlace?: string | null;
   avatarFile?: File | null;
+}
+
+export interface BackendUpdateUserProfileRequest {
+  fullName?: string;
+  phone?: string;
+  dateOfBirth?: string | null;
+  address?: string | null;
+  idCardNumber?: string | null;
+  idCardIssuedDate?: string | null;
+  idCardIssuedPlace?: string | null;
+}
+
+export interface BackendChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+  confirmNewPassword: string;
 }
 
 export interface UpdateProfileResponse {

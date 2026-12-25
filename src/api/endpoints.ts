@@ -2,13 +2,27 @@ export const ENDPOINTS = {
   AUTH: {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
-    ME: '/auth/me',
+    REFRESH: '/auth/refresh',
+    LOGOUT: '/auth/logout',
+    ME: '/users/me',
     FORGOT_PASSWORD: '/auth/forgot-password',
     RESET_PASSWORD: '/auth/reset-password',
   },
   USERS: {
     ME: '/users/me',
+    AVATAR: '/users/me/avatar',
     CHANGE_PASSWORD: '/users/me/password',
+  },
+  LANDLORD_VERIFICATIONS: {
+    SUBMIT: '/landlord-verifications',
+    ME: '/landlord-verifications/me',
+    ADMIN_LIST: '/admin/landlord-verifications',
+    ADMIN_DETAIL: (applicationId: string) =>
+      `/admin/landlord-verifications/${encodeURIComponent(applicationId)}`,
+    ADMIN_APPROVE: (applicationId: string) =>
+      `/admin/landlord-verifications/${encodeURIComponent(applicationId)}/approve`,
+    ADMIN_REJECT: (applicationId: string) =>
+      `/admin/landlord-verifications/${encodeURIComponent(applicationId)}/reject`,
   },
   ROOM_DISCOVERY: {
     SEARCH: '/rooms/search',

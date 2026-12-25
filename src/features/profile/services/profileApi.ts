@@ -1,4 +1,6 @@
 import { ENDPOINTS } from '@/api/endpoints';
+import type { BackendCurrentUserResponse } from '@/features/auth/types/auth.types';
+import { mapCurrentUserToUser } from '@/features/auth/utils/authMappers';
 import apiClient from '@/lib/apiClient';
 import type { ApiError, User } from '@/types';
 import { validateChangePasswordRules } from '@/utils';
@@ -10,6 +12,10 @@ import type {
   UpdateProfileResponse,
 } from '../types';
 import { validateAvatarFile } from '../utils/avatarValidation';
+import {
+  buildChangePasswordRequest,
+  buildUpdateProfileRequest,
+} from '../utils/profileMappers';
 import { changePasswordMock, updateProfileMock } from './mockProfileData';
 
 const isOfflineError = (apiErr: Partial<ApiError>): boolean => {
@@ -24,13 +30,38 @@ const isOfflineError = (apiErr: Partial<ApiError>): boolean => {
 };
 
 export const profileApi = {
+  /**
+   * Upload ảnh đại diện qua POST /api/v1/users/me/avatar (multipart field: "avatar")
+   */
+  uploadAvatar: async (avatarFile: File): Promise<User> => {
+    const fileError = await validateAvatarFile(avatarFile);
+    if (fileError) {
+      throw new Error(fileError);
+    }
+
+    const formData = new FormData();
+    formData.append('avatar', avatarFile);
+
+    const response = await apiClient.post<BackendCurrentUserResponse>(
+      ENDPOINTS.USERS.AVATAR,
+      formData,
+      {
+        headers: { 'Content-Type': undefined },
+      },
+    );
+    return mapCurrentUserToUser(response.data);
+  },
+
+  /**
+   * Cập nhật hồ sơ qua PUT /api/v1/users/me và (nếu có) tải avatar qua POST /api/v1/users/me/avatar
+   */
   updateProfile: async (
     payload: UpdateProfilePayload,
-    currentUser: User
+    currentUser: User,
   ): Promise<UpdateProfileResponse> => {
     const trimmedName = payload.name.trim();
-    if (trimmedName.length < 2 || trimmedName.length > 100) {
-      throw new Error('Họ và tên phải từ 2 đến 100 ký tự.');
+    if (trimmedName.length < 2 || trimmedName.length > 150) {
+      throw new Error('Họ và tên phải từ 2 đến 150 ký tự.');
     }
 
     if (payload.avatarFile) {
@@ -41,34 +72,42 @@ export const profileApi = {
     }
 
     try {
-      if (payload.avatarFile) {
-        const formData = new FormData();
-        formData.append('name', trimmedName);
-        formData.append('avatar', payload.avatarFile);
+      const profileRequest = buildUpdateProfileRequest(payload);
+      const profileResponse = await apiClient.put<BackendCurrentUserResponse>(
+        ENDPOINTS.USERS.ME,
+        profileRequest,
+      );
+      let updatedUser = mapCurrentUserToUser(profileResponse.data);
 
-        // Bỏ Content-Type mặc định của apiClient để trình duyệt tự sinh boundary cho multipart/form-data
-        const response = await apiClient.patch<UpdateProfileResponse>(ENDPOINTS.USERS.ME, formData, {
-          headers: { 'Content-Type': undefined },
-        });
-        return response.data;
+      if (payload.avatarFile) {
+        updatedUser = await profileApi.uploadAvatar(payload.avatarFile);
       }
 
-      const response = await apiClient.patch<UpdateProfileResponse>(ENDPOINTS.USERS.ME, {
-        name: trimmedName,
-      });
-      return response.data;
+      return {
+        user: updatedUser,
+        message: 'Cập nhật hồ sơ cá nhân thành công!',
+      };
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
       const statusCode = apiErr?.statusCode;
+      const code = apiErr?.code;
 
-      if (statusCode === 401 || statusCode === 403) {
-        throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+      if (statusCode === 401 || statusCode === 403 || code === 'ACCOUNT_LOCKED') {
+        throw new Error(
+          apiErr.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        );
       }
-      if (statusCode === 413) {
+      if (code === 'PHONE_ALREADY_EXISTS' || statusCode === 409) {
+        throw new Error('Số điện thoại đã được tài khoản khác sử dụng.');
+      }
+      if (code === 'FILE_TOO_LARGE' || statusCode === 413) {
         throw new Error('Dung lượng ảnh đại diện vượt quá giới hạn cho phép (5MB).');
       }
+      if (code === 'UNSUPPORTED_MEDIA_TYPE' || statusCode === 415) {
+        throw new Error('Chỉ hỗ trợ file ảnh định dạng JPEG, PNG hoặc WebP.');
+      }
       if (statusCode && statusCode >= 400 && statusCode < 500) {
-        throw new Error('Thông tin cập nhật không hợp lệ. Vui lòng kiểm tra lại.');
+        throw new Error(apiErr.message || 'Thông tin cập nhật không hợp lệ. Vui lòng kiểm tra lại.');
       }
 
       if (import.meta.env.DEV && isOfflineError(apiErr)) {
@@ -79,6 +118,9 @@ export const profileApi = {
     }
   },
 
+  /**
+   * Đổi mật khẩu qua PATCH /api/v1/users/me/password
+   */
   changePassword: async (payload: ChangePasswordPayload): Promise<ChangePasswordResponse> => {
     const validationError = validateChangePasswordRules(payload);
     if (validationError) {
@@ -86,30 +128,39 @@ export const profileApi = {
     }
 
     try {
-      const response = await apiClient.put<ChangePasswordResponse | undefined>(
+      const response = await apiClient.patch<{ message?: string }>(
         ENDPOINTS.USERS.CHANGE_PASSWORD,
-        payload
+        buildChangePasswordRequest(payload),
       );
       const data = response.data;
       return {
-        success: data?.success ?? true,
+        success: true,
         message:
           typeof data?.message === 'string' && data.message.trim()
             ? data.message
-            : 'Đổi mật khẩu thành công!',
+            : 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.',
       };
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
       const statusCode = apiErr?.statusCode;
+      const code = apiErr?.code;
 
+      if (code === 'INVALID_CURRENT_PASSWORD') {
+        throw new Error('Mật khẩu hiện tại không đúng.');
+      }
       if (statusCode === 400 || statusCode === 422) {
-        throw new Error('Mật khẩu hiện tại không chính xác hoặc mật khẩu mới không hợp lệ.');
+        throw new Error(
+          apiErr.message ||
+            'Mật khẩu hiện tại không chính xác hoặc mật khẩu mới không hợp lệ.',
+        );
       }
       if (statusCode === 401 || statusCode === 403) {
-        throw new Error('Mật khẩu hiện tại không chính xác hoặc phiên đăng nhập đã hết hạn.');
+        throw new Error(
+          apiErr.message || 'Mật khẩu hiện tại không chính xác hoặc phiên đăng nhập đã hết hạn.',
+        );
       }
       if (statusCode && statusCode >= 400 && statusCode < 500) {
-        throw new Error('Không thể đổi mật khẩu. Vui lòng kiểm tra lại thông tin.');
+        throw new Error(apiErr.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại thông tin.');
       }
 
       if (import.meta.env.DEV && isOfflineError(apiErr)) {
