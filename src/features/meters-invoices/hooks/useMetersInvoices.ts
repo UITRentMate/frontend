@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { metersInvoicesApi } from '../api/metersInvoicesApi';
 import type {
@@ -37,7 +38,7 @@ export function useInvoiceDetail(invoiceId: string) {
     queryFn: ({ signal }) => metersInvoicesApi.getInvoiceDetail(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }
@@ -56,7 +57,7 @@ export function useRoomMeterReadings(
       metersInvoicesApi.listRoomMeterReadings(trimmed, params, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }
@@ -157,6 +158,9 @@ export function useIssueInvoice() {
       void queryClient.invalidateQueries({
         queryKey: metersInvoicesKeys.invoices(userId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: invoicePaymentsDebtsKeys.debts(userId),
+      });
     },
   });
 }
@@ -181,6 +185,9 @@ export function useCancelInvoice() {
       );
       void queryClient.invalidateQueries({
         queryKey: metersInvoicesKeys.invoices(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: invoicePaymentsDebtsKeys.debts(userId),
       });
     },
   });

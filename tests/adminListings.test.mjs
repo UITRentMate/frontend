@@ -125,9 +125,18 @@ test('Listing stats, filtering, pagination, masking, validation, and CSV export 
     validateListingModerationInput({
       listingId: 'rm-1025',
       mode: 'force_hide',
-      reason: 'Quá ngắn',
+      reason: 'abc',
       notifyLandlord: true,
     }),
+  );
+  assert.equal(
+    validateListingModerationInput({
+      listingId: 'rm-1025',
+      mode: 'restore',
+      reason: '',
+      notifyLandlord: true,
+    }),
+    null,
   );
   assert.equal(
     validateListingModerationInput({

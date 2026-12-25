@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { contractResidentKeys } from '@/features/contract-residents/hooks/contractResidentKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { contractsDepositsApi } from '../api/contractsDepositsApi';
 import type {
@@ -61,7 +61,7 @@ export function useContractDetail(contractId: string) {
     queryFn: ({ signal }) => contractsDepositsApi.getDetail(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }
@@ -77,7 +77,7 @@ export function useDepositReceipts(contractId: string) {
       contractsDepositsApi.listDepositReceipts(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }

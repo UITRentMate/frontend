@@ -142,5 +142,7 @@ export async function updateMockRoommateGroup(
     localStorage.setItem(storageKey, JSON.stringify(groups));
     return group;
   };
-  return navigator.locks ? navigator.locks.request(storageKey, update) : update();
+  return typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function'
+    ? navigator.locks.request(storageKey, update)
+    : update();
 }

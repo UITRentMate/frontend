@@ -1,6 +1,6 @@
 import {
   isValidEmail,
-  isValidUuidV4,
+  isValidUuid,
   isValidVnPhone,
   validatePagination,
 } from '@/utils/contractValidators';
@@ -12,7 +12,7 @@ export function validateResidentIdentifier(identifier: string): string | null {
   if (trimmed.length === 0) {
     return 'Vui lòng nhập email hoặc số điện thoại người được mời.';
   }
-  if (isValidUuidV4(trimmed)) {
+  if (isValidUuid(trimmed)) {
     return 'Không hỗ trợ mời bằng UUID; vui lòng nhập email hoặc số điện thoại.';
   }
   if (!isValidEmail(trimmed) && !isValidVnPhone(trimmed)) {

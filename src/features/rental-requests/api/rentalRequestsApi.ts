@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -34,6 +34,8 @@ const RENTAL_REQUEST_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ROOM_ALREADY_HELD: 'Phòng hiện không đủ điều kiện để giữ chỗ.',
   EXCEEDS_ROOM_MAX_OCCUPANTS:
     'Số lượng thành viên nhóm vượt quá sức chứa tối đa của phòng.',
+  GROUP_LOCKED_BY_RENTAL_REQUEST:
+    'Nhóm ở ghép đang có yêu cầu thuê đang xử lý nên chưa thể gửi thêm yêu cầu mới.',
   VALIDATION_ERROR: 'Dữ liệu yêu cầu thuê không hợp lệ.',
 };
 
@@ -86,7 +88,7 @@ export const rentalRequestsApi = {
     requestId: string,
     signal?: AbortSignal,
   ): Promise<RentalRequestDetailResponse> {
-    const id = assertUuidV4(requestId, 'Mã yêu cầu thuê');
+    const id = assertUuid(requestId, 'Mã yêu cầu thuê');
     try {
       const response = await apiClient.get<RentalRequestDetailResponse>(
         ENDPOINTS.RENTAL_REQUESTS.DETAIL(id),
@@ -99,7 +101,7 @@ export const rentalRequestsApi = {
   },
 
   async approve(requestId: string): Promise<ApproveRentalRequestResponse> {
-    const id = assertUuidV4(requestId, 'Mã yêu cầu thuê');
+    const id = assertUuid(requestId, 'Mã yêu cầu thuê');
     try {
       const response = await apiClient.patch<ApproveRentalRequestResponse>(
         ENDPOINTS.RENTAL_REQUESTS.APPROVE(id),
@@ -114,7 +116,7 @@ export const rentalRequestsApi = {
     requestId: string,
     payload: RejectRentalRequestPayload,
   ): Promise<RejectRentalRequestResponse> {
-    const id = assertUuidV4(requestId, 'Mã yêu cầu thuê');
+    const id = assertUuid(requestId, 'Mã yêu cầu thuê');
     const err = validateRentalRejectReason(payload.reason);
     if (err) throw new Error(err);
     try {

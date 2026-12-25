@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  isValidUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -28,11 +28,7 @@ const PROPERTY_ERROR_MESSAGES: Readonly<Record<string, string>> = {
 };
 
 function assertPropertyId(propertyId: string): string {
-  const trimmed = propertyId.trim();
-  if (!isValidUuidV4(trimmed)) {
-    throw new Error('Mã khu trọ không đúng định dạng UUID v4.');
-  }
-  return trimmed;
+  return assertUuid(propertyId, 'Mã khu trọ');
 }
 
 export const landlordPropertiesApi = {

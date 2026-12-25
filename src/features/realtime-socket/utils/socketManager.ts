@@ -1,3 +1,5 @@
+import { io } from 'socket.io-client';
+
 import type { MessageDirection } from '@/features/conversations-api/types';
 import { isValidUuid, normalizeUuidId } from '@/utils/contractValidators';
 
@@ -10,8 +12,10 @@ import {
   type MessageCreatedEvent,
   type MessagesReadEvent,
   type NotificationNewEvent,
+  type RealtimeClientFactoryOptions,
   type RealtimeConnectOptions,
   type RealtimeEventListener,
+  type RealtimeSocketConnectFactory,
   type RealtimeSocketLike,
   type RealtimeSocketManagerOptions,
   type SocketAckResponse,
@@ -41,31 +45,58 @@ export function inferMessageDirection(
     : 'incoming';
 }
 
-export function createRealtimeSocketManager(options: RealtimeSocketManagerOptions) {
+export const defaultSocketConnectFactory: RealtimeSocketConnectFactory = (
+  url: string,
+  options: RealtimeClientFactoryOptions,
+): RealtimeSocketLike => {
+  const client = io(url, {
+    path: options.path,
+    withCredentials: options.withCredentials,
+    auth: options.auth,
+    autoConnect: true,
+    transports: ['websocket', 'polling'],
+  });
+  return client as unknown as RealtimeSocketLike;
+};
+
+export function createRealtimeSocketManager(options: RealtimeSocketManagerOptions = {}) {
+  const connectFactory = options.connectFactory ?? defaultSocketConnectFactory;
   const ackTimeoutMs = options.ackTimeoutMs ?? CHAT_LIMITS.DEFAULT_ACK_TIMEOUT_MS;
   let socket: RealtimeSocketLike | null = null;
-  const activeListeners: Array<{ event: string; handler: (...args: unknown[]) => void }> = [];
+  const registeredListeners: Array<{ event: string; handler: (...args: unknown[]) => void }> = [];
+
+  function detachAllFromSocket(target: RealtimeSocketLike): void {
+    for (const entry of registeredListeners) {
+      target.off(entry.event, entry.handler);
+    }
+  }
+
+  function attachAllToSocket(target: RealtimeSocketLike): void {
+    for (const entry of registeredListeners) {
+      target.on(entry.event, entry.handler);
+    }
+  }
 
   function registerListener<T>(
     event: string,
     listener: RealtimeEventListener<T>,
   ): SocketUnsubscribe {
-    if (!socket) {
-      return () => {};
-    }
-    const target = socket;
     const handler = (...args: unknown[]) => {
       listener(args[0] as T);
     };
-    activeListeners.push({ event, handler });
-    target.on(event, handler);
+    registeredListeners.push({ event, handler });
+    if (socket) {
+      socket.on(event, handler);
+    }
 
     return () => {
-      target.off(event, handler);
-      const index = activeListeners.findIndex(
+      if (socket) {
+        socket.off(event, handler);
+      }
+      const index = registeredListeners.findIndex(
         (entry) => entry.event === event && entry.handler === handler,
       );
-      if (index !== -1) activeListeners.splice(index, 1);
+      if (index !== -1) registeredListeners.splice(index, 1);
     };
   }
 
@@ -98,7 +129,7 @@ export function createRealtimeSocketManager(options: RealtimeSocketManagerOption
           if (!ack || typeof ack !== 'object' || typeof ack.ok !== 'boolean') {
             resolve({
               ok: false,
-              error: 'INTERNAL_SERVER_ERROR',
+              error: 'INTERNAL_ERROR',
               message: 'Phản hồi realtime không hợp lệ.',
             });
             return;
@@ -111,7 +142,7 @@ export function createRealtimeSocketManager(options: RealtimeSocketManagerOption
           globalThis.clearTimeout(timer);
           resolve({
             ok: false,
-            error: 'INTERNAL_SERVER_ERROR',
+            error: 'INTERNAL_ERROR',
             message: 'Không thể gửi sự kiện realtime.',
           });
         }
@@ -137,29 +168,36 @@ export function createRealtimeSocketManager(options: RealtimeSocketManagerOption
 
   return {
     connect(connectOptions: RealtimeConnectOptions): RealtimeSocketLike {
-      if (socket) {
-        this.disconnect();
-      }
       const token = connectOptions.accessToken.trim();
       if (!token) {
         throw new Error('Cần JWT access token để kết nối Socket.IO realtime.');
       }
-      socket = options.connectFactory(connectOptions.url, {
+      if (socket) {
+        detachAllFromSocket(socket);
+        socket.disconnect();
+        socket = null;
+      }
+      socket = connectFactory(connectOptions.url, {
         path: connectOptions.path ?? CHAT_LIMITS.DEFAULT_SOCKET_PATH,
         withCredentials: true,
         auth: { token },
       });
+      attachAllToSocket(socket);
       return socket;
     },
 
     disconnect(): void {
       if (!socket) return;
-      for (const entry of activeListeners) {
-        socket.off(entry.event, entry.handler);
-      }
-      activeListeners.length = 0;
+      detachAllFromSocket(socket);
       socket.disconnect();
       socket = null;
+    },
+
+    clearListeners(): void {
+      if (socket) {
+        detachAllFromSocket(socket);
+      }
+      registeredListeners.length = 0;
     },
 
     isConnected(): boolean {
@@ -268,3 +306,5 @@ export function createRealtimeSocketManager(options: RealtimeSocketManagerOption
     },
   };
 }
+
+export const realtimeSocketManager = createRealtimeSocketManager();

@@ -100,9 +100,13 @@ test('User filters, summary stats, pagination, validation, and CSV export behave
   const clamped = paginateAdminUsers(users, 99, 6);
   assert.equal(clamped.safePage, page1.totalPages);
 
-  // Validation
+  // Validation (aligned to backend: min 5 chars for warn/lock, optional for unlock)
   assert.ok(
-    validateUserActionInput({ userId: 'usr-089', mode: 'warn', reason: 'Quá ngắn' }),
+    validateUserActionInput({ userId: 'usr-089', mode: 'warn', reason: 'abc' }),
+  );
+  assert.equal(
+    validateUserActionInput({ userId: 'usr-089', mode: 'unlock', reason: '' }),
+    null,
   );
   assert.ok(
     validateUserActionInput({

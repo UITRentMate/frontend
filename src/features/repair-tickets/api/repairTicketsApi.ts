@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -94,7 +94,7 @@ export const repairTicketsApi = {
     ticketId: string,
     signal?: AbortSignal,
   ): Promise<RepairTicketDetailDTO> {
-    const id = assertUuidV4(ticketId, 'Mã phiếu sự cố');
+    const id = assertUuid(ticketId, 'Mã phiếu sự cố');
     try {
       const response = await apiClient.get<RepairTicketDetailDTO>(
         ENDPOINTS.REPAIR_TICKETS.DETAIL(id),
@@ -110,7 +110,7 @@ export const repairTicketsApi = {
     ticketId: string,
     payload: AcceptRepairTicketPayload,
   ): Promise<RepairTicketDetailDTO> {
-    const id = assertUuidV4(ticketId, 'Mã phiếu sự cố');
+    const id = assertUuid(ticketId, 'Mã phiếu sự cố');
     const err = validateAcceptRepairTicketPayload(payload);
     if (err) throw new Error(err);
     try {
@@ -131,7 +131,7 @@ export const repairTicketsApi = {
     ticketId: string,
     payload: CompleteRepairTicketPayload,
   ): Promise<RepairTicketDetailDTO> {
-    const id = assertUuidV4(ticketId, 'Mã phiếu sự cố');
+    const id = assertUuid(ticketId, 'Mã phiếu sự cố');
     const err = validateCompleteRepairTicketPayload(payload);
     if (err) throw new Error(err);
 
@@ -159,7 +159,7 @@ export const repairTicketsApi = {
   },
 
   async confirmCompletion(ticketId: string): Promise<RepairTicketDetailDTO> {
-    const id = assertUuidV4(ticketId, 'Mã phiếu sự cố');
+    const id = assertUuid(ticketId, 'Mã phiếu sự cố');
     try {
       const response = await apiClient.patch<RepairTicketDetailDTO>(
         ENDPOINTS.REPAIR_TICKETS.CONFIRM_COMPLETION(id),
@@ -174,7 +174,7 @@ export const repairTicketsApi = {
     ticketId: string,
     payload: RejectRepairCompletionPayload,
   ): Promise<RepairTicketDetailDTO> {
-    const id = assertUuidV4(ticketId, 'Mã phiếu sự cố');
+    const id = assertUuid(ticketId, 'Mã phiếu sự cố');
     const err = validateRejectRepairCompletionPayload(payload);
     if (err) throw new Error(err);
 

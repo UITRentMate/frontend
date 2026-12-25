@@ -3,7 +3,6 @@ import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 
 import { Button, Modal } from '@/components/ui';
 
-import { MIN_LISTING_MODERATION_REASON_LENGTH } from '../constants';
 import type { AdminListingActionModalProps } from '../types';
 import { validateListingModerationInput } from '../utils/listingHelpers';
 
@@ -53,8 +52,8 @@ function AdminListingActionForm({
           htmlFor="admin-listing-moderation-reason"
           className="mb-1.5 block text-xs font-bold text-text-primary"
         >
-          {mode === 'force_hide' ? 'Lý do khóa phòng vi phạm' : 'Ghi chú mở khóa phòng'}{' '}
-          <span className="text-danger">*</span>
+          {mode === 'force_hide' ? 'Lý do khóa phòng vi phạm' : 'Ghi chú mở khóa phòng (tùy chọn)'}{' '}
+          {mode === 'force_hide' && <span className="text-danger">*</span>}
         </label>
         <textarea
           id="admin-listing-moderation-reason"
@@ -73,7 +72,9 @@ function AdminListingActionForm({
           className="w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs text-text-primary placeholder:text-text-disabled focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
         />
         <p className="mt-1 text-[11px] text-text-muted">
-          Tối thiểu {MIN_LISTING_MODERATION_REASON_LENGTH} ký tự. Quyết định sẽ được ghi vào lịch sử kiểm duyệt.
+          {mode === 'force_hide'
+            ? 'Tối thiểu 5 ký tự. Quyết định sẽ được ghi vào lịch sử kiểm duyệt.'
+            : 'Tùy chọn (tối đa 1000 ký tự). Quyết định sẽ được ghi vào lịch sử kiểm duyệt.'}
         </p>
       </div>
 

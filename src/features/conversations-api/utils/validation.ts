@@ -1,4 +1,5 @@
 import {
+  isValidIsoDateTimeWithOffset,
   isValidUuid,
   validateImageUploadFile,
   validatePagination,
@@ -52,7 +53,12 @@ export function buildMessageHistoryParams(
     if (trimmed.length > CONVERSATION_BEFORE_MAX_LENGTH) {
       throw new Error(`Con trỏ phân trang before không vượt quá ${CONVERSATION_BEFORE_MAX_LENGTH} ký tự.`);
     }
-    if (trimmed.length > 0) result.before = trimmed;
+    if (trimmed.length > 0) {
+      if (!isValidUuid(trimmed) && !isValidIsoDateTimeWithOffset(trimmed)) {
+        throw new Error('Con trỏ phân trang before phải là UUID hoặc thời gian ISO 8601 có múi giờ.');
+      }
+      result.before = trimmed;
+    }
   }
   return result;
 }

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { rentalRequestsApi } from '../api/rentalRequestsApi';
 import type {
@@ -34,7 +34,7 @@ export function useRentalRequestDetail(requestId: string) {
     queryFn: ({ signal }) => rentalRequestsApi.getDetail(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }

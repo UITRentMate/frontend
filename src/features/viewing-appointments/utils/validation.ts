@@ -1,6 +1,6 @@
 import {
   isValidIsoDateTimeWithOffset,
-  isValidUuidV4,
+  isValidUuid,
   isValidVnPhone,
   validatePagination,
 } from '@/utils/contractValidators';
@@ -17,8 +17,8 @@ const MAX_REASON_LENGTH = 500;
 export function validateCreateViewingAppointment(
   payload: CreateViewingAppointmentRequest,
 ): string | null {
-  if (!isValidUuidV4(payload.roomId)) {
-    return 'Mã phòng không đúng định dạng UUID v4.';
+  if (!isValidUuid(payload.roomId)) {
+    return 'Mã phòng không đúng định dạng UUID.';
   }
 
   if (payload.proposedSlots.length < 1 || payload.proposedSlots.length > 3) {
@@ -78,8 +78,8 @@ export function buildViewingAppointmentsParams(
   const query: ViewingAppointmentsQueryParams = {};
   if (params.status) query.status = params.status;
   if (params.roomId) {
-    if (!isValidUuidV4(params.roomId)) {
-      throw new Error('Mã phòng không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.roomId)) {
+      throw new Error('Mã phòng không đúng định dạng UUID.');
     }
     query.roomId = params.roomId.trim();
   }

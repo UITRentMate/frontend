@@ -4,7 +4,7 @@ import { contractResidentKeys } from '@/features/contract-residents/hooks/contra
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { contractRenewalsApi } from '../api/contractRenewalsApi';
 import type {
@@ -23,7 +23,7 @@ export function useContractRenewals(contractId: string) {
     queryFn: ({ signal }) => contractRenewalsApi.list(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }

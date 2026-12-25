@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { inAppNotificationKeys } from '@/features/in-app-notifications/hooks/inAppNotificationKeys';
 import { repairTicketKeys } from '@/features/repair-tickets/hooks/repairTicketKeys';
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { complaintsManagementApi } from '../api/complaintsManagementApi';
 import type {
@@ -60,7 +60,7 @@ export function useManagedComplaintDetail(complaintId: string) {
   return useQuery({
     queryKey: complaintsManagementKeys.detail(userId, trimmed),
     queryFn: ({ signal }) => complaintsManagementApi.getDetail(trimmed, signal),
-    enabled: Boolean(user) && isValidUuidV4(trimmed),
+    enabled: Boolean(user) && isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }

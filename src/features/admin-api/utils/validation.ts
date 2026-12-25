@@ -1,7 +1,7 @@
 import {
   isValidIsoDate,
   isValidIsoDateTimeWithOffset,
-  isValidUuidV4,
+  isValidUuid,
   validatePagination,
 } from '@/utils/contractValidators';
 
@@ -100,7 +100,7 @@ export function validateAdminRequiredReason(reason: string): string | null {
 
 export function validateAdminOptionalReason(reason?: string): string | null {
   if (reason === undefined) return null;
-  if (reason.length > 1000) {
+  if (reason.trim().length > 1000) {
     return 'Lý do không được vượt quá 1000 ký tự.';
   }
   return null;
@@ -115,9 +115,9 @@ export function validateWarnAdminUserPayload(
   }
   if (
     payload.relatedComplaintId !== undefined &&
-    !isValidUuidV4(payload.relatedComplaintId)
+    !isValidUuid(payload.relatedComplaintId)
   ) {
-    return 'Mã khiếu nại liên quan không đúng định dạng UUID v4.';
+    return 'Mã khiếu nại liên quan không đúng định dạng UUID.';
   }
   return null;
 }
@@ -161,17 +161,29 @@ export function buildAdminAuditLogsParams(
   if (err) throw new Error(err);
 
   const query: AdminAuditLogsListParams = {};
-  if (params.entityType) query.entityType = params.entityType.trim().slice(0, 60);
+  if (params.entityType !== undefined) {
+    const trimmed = params.entityType.trim();
+    if (trimmed.length > 60) {
+      throw new Error('entityType không được vượt quá 60 ký tự.');
+    }
+    if (trimmed.length > 0) query.entityType = trimmed;
+  }
   if (params.entityId) {
-    if (!isValidUuidV4(params.entityId)) {
-      throw new Error('entityId không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.entityId)) {
+      throw new Error('entityId không đúng định dạng UUID.');
     }
     query.entityId = params.entityId.trim();
   }
-  if (params.action) query.action = params.action.trim().slice(0, 60);
+  if (params.action !== undefined) {
+    const trimmed = params.action.trim();
+    if (trimmed.length > 60) {
+      throw new Error('action không được vượt quá 60 ký tự.');
+    }
+    if (trimmed.length > 0) query.action = trimmed;
+  }
   if (params.actorId) {
-    if (!isValidUuidV4(params.actorId)) {
-      throw new Error('actorId không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.actorId)) {
+      throw new Error('actorId không đúng định dạng UUID.');
     }
     query.actorId = params.actorId.trim();
   }
@@ -180,6 +192,13 @@ export function buildAdminAuditLogsParams(
   }
   if (params.to !== undefined) {
     query.to = validateAuditDateBound(params.to, 'Ngày kết thúc (to)');
+  }
+  if (query.from && query.to) {
+    const fromMs = Date.parse(isValidIsoDate(query.from) ? `${query.from}T00:00:00Z` : query.from);
+    const toMs = Date.parse(isValidIsoDate(query.to) ? `${query.to}T23:59:59.999Z` : query.to);
+    if (!Number.isNaN(fromMs) && !Number.isNaN(toMs) && fromMs > toMs) {
+      throw new Error('Ngày bắt đầu (from) không được lớn hơn ngày kết thúc (to).');
+    }
   }
   if (params.page !== undefined) query.page = params.page;
   if (params.limit !== undefined) query.limit = params.limit;

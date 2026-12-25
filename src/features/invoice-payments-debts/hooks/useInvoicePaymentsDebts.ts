@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
+import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
+import { terminationLiquidationKeys } from '@/features/termination-liquidation/hooks/terminationLiquidationKeys';
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { invoicePaymentsDebtsApi } from '../api/invoicePaymentsDebtsApi';
 import type {
@@ -24,7 +27,7 @@ export function usePaymentProofs(invoiceId: string) {
       invoicePaymentsDebtsApi.listPaymentProofs(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }
@@ -52,7 +55,7 @@ export function useDebtDetail(invoiceId: string) {
       invoicePaymentsDebtsApi.getDebtDetail(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }
@@ -111,6 +114,17 @@ export function useConfirmPaymentProof() {
       void queryClient.invalidateQueries({
         queryKey: metersInvoicesKeys.invoices(userId),
       });
+      if (result.invoice.status === 'PAID') {
+        void queryClient.invalidateQueries({
+          queryKey: contractsDepositsKeys.user(userId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: terminationLiquidationKeys.user(userId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: residenceReportKeys.user(userId),
+        });
+      }
     },
   });
 }

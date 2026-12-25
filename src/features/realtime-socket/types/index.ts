@@ -34,6 +34,7 @@ export type SocketAckErrorCode =
   | 'CONVERSATION_LOCKED'
   | 'RATE_LIMITED'
   | 'NOT_IMPLEMENTED'
+  | 'INTERNAL_ERROR'
   | 'INTERNAL_SERVER_ERROR'
   | 'DISCONNECTED'
   | 'ACK_TIMEOUT';
@@ -101,6 +102,8 @@ export interface ConversationDeletedEvent {
   conversationId: string;
   participantIds: string[];
   deletedAt: string;
+  removedUserId?: string;
+  hardDeleted?: boolean;
 }
 
 export interface NotificationNewEvent {
@@ -148,7 +151,7 @@ export type RealtimeSocketConnectFactory = (
 ) => RealtimeSocketLike;
 
 export interface RealtimeSocketManagerOptions {
-  connectFactory: RealtimeSocketConnectFactory;
+  connectFactory?: RealtimeSocketConnectFactory;
   ackTimeoutMs?: number;
 }
 

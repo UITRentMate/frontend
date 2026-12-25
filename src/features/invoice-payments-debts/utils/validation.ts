@@ -31,9 +31,10 @@ export function validateConfirmPaymentProofPayload(
   if (
     !Number.isFinite(payload.confirmedAmount) ||
     payload.confirmedAmount < 0.01 ||
-    payload.confirmedAmount > MAX_CONFIRMED_AMOUNT
+    payload.confirmedAmount > MAX_CONFIRMED_AMOUNT ||
+    !/^\d+(\.\d{1,2})?$/.test(String(payload.confirmedAmount))
   ) {
-    return 'Số tiền xác nhận phải từ 0.01 đến 999,999,999,999.99.';
+    return 'Số tiền xác nhận phải từ 0.01 đến 999,999,999,999.99 (tối đa 2 chữ số thập phân).';
   }
   return null;
 }

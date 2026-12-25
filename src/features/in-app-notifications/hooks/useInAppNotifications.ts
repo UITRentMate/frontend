@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { inAppNotificationsApi } from '../api/inAppNotificationsApi';
 import type { NotificationsListQueryParams } from '../types';
@@ -45,9 +45,12 @@ export function useInAppNotificationDetail(notificationId: string) {
       queryClient.setQueryData(inAppNotificationKeys.unreadCount(userId), {
         unreadCount: detail.unreadCount,
       });
+      void queryClient.invalidateQueries({
+        queryKey: inAppNotificationKeys.lists(userId),
+      });
       return detail;
     },
-    enabled: Boolean(user) && isValidUuidV4(trimmed),
+    enabled: Boolean(user) && isValidUuid(trimmed),
     staleTime: 15_000,
   });
 }

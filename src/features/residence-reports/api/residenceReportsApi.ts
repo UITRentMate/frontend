@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   extractSafeDownloadFilename,
   mapContractApiError,
 } from '@/utils/contractValidators';
@@ -48,13 +48,25 @@ function readHeaderValue(headers: unknown, name: string): string | undefined {
   return typeof direct === 'string' ? direct : undefined;
 }
 
-async function parseBlobErrorBody(blob: unknown): Promise<{ code?: string; message?: string }> {
+async function parseBlobErrorBody(
+  blob: unknown,
+): Promise<{
+  code?: string;
+  message?: string;
+  traceId?: string;
+  errors?: Record<string, string[]>;
+}> {
   if (!(blob instanceof Blob)) return {};
   try {
     const text = await blob.text();
     const parsed: unknown = JSON.parse(text);
     if (typeof parsed === 'object' && parsed !== null) {
-      return parsed as { code?: string; message?: string };
+      return parsed as {
+        code?: string;
+        message?: string;
+        traceId?: string;
+        errors?: Record<string, string[]>;
+      };
     }
   } catch {
     return {};
@@ -82,7 +94,7 @@ export const residenceReportsApi = {
     params?: ResidenceReportFilterInput,
     signal?: AbortSignal,
   ): Promise<ResidenceReportResponse> {
-    const id = assertUuidV4(propertyId, 'Mã khu trọ');
+    const id = assertUuid(propertyId, 'Mã khu trọ');
     const query = buildResidenceReportQueryParams(params);
     try {
       const response = await apiClient.get<ResidenceReportResponse>(
@@ -103,7 +115,7 @@ export const residenceReportsApi = {
     propertyId: string,
     payload: ExportResidenceReportRequest = {},
   ): Promise<ExportResidenceReportResult> {
-    const id = assertUuidV4(propertyId, 'Mã khu trọ');
+    const id = assertUuid(propertyId, 'Mã khu trọ');
     const err = validateExportResidenceReportPayload(payload);
     if (err) throw new Error(err);
 
@@ -125,7 +137,7 @@ export const residenceReportsApi = {
       if (response.status >= 400) {
         const errBody = await parseBlobErrorBody(response.data);
         throw mapContractApiError(
-          errBody,
+          { ...errBody, statusCode: response.status },
           RESIDENCE_ERROR_MESSAGES,
           'Không thể xuất file danh sách khai báo tạm trú.',
         );
@@ -162,7 +174,7 @@ export const residenceReportsApi = {
     propertyId: string,
     payload: RemindResidenceInfoRequest = {},
   ): Promise<RemindResidenceInfoResponse> {
-    const id = assertUuidV4(propertyId, 'Mã khu trọ');
+    const id = assertUuid(propertyId, 'Mã khu trọ');
     const err = validateRemindResidencePayload(payload);
     if (err) throw new Error(err);
 

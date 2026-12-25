@@ -1,6 +1,6 @@
 import {
   isValidIsoDateTimeWithOffset,
-  isValidUuidV4,
+  isValidUuid,
   validateImageUploadBatch,
   validatePagination,
 } from '@/utils/contractValidators';
@@ -26,11 +26,11 @@ export function validateCreateRepairTicketPayload(payload: {
   if (!payload.roomId && !payload.propertyId) {
     return 'Vui lòng chọn phòng trọ hoặc khu trọ bị sự cố.';
   }
-  if (payload.roomId && !isValidUuidV4(payload.roomId)) {
-    return 'Mã phòng không đúng định dạng UUID v4.';
+  if (payload.roomId && !isValidUuid(payload.roomId)) {
+    return 'Mã phòng không đúng định dạng UUID.';
   }
-  if (payload.propertyId && !isValidUuidV4(payload.propertyId)) {
-    return 'Mã khu trọ không đúng định dạng UUID v4.';
+  if (payload.propertyId && !isValidUuid(payload.propertyId)) {
+    return 'Mã khu trọ không đúng định dạng UUID.';
   }
   const title = payload.title.trim();
   if (title.length < 5 || title.length > 200) {
@@ -73,9 +73,10 @@ export function validateCompleteRepairTicketPayload(payload: {
     hasCost &&
     (!Number.isFinite(payload.repairCost) ||
       (payload.repairCost ?? -1) < 0 ||
-      (payload.repairCost ?? 0) > MAX_REPAIR_COST)
+      (payload.repairCost ?? 0) > MAX_REPAIR_COST ||
+      !/^\d+(\.\d{1,2})?$/.test(String(payload.repairCost)))
   ) {
-    return 'Chi phí sửa chữa không hợp lệ.';
+    return 'Chi phí sửa chữa không hợp lệ (tối đa 2 chữ số thập phân).';
   }
   if (
     hasBearer &&
@@ -115,14 +116,14 @@ export function buildRepairTicketsListParams(
   if (params.status) query.status = params.status;
   if (params.priority) query.priority = params.priority;
   if (params.propertyId) {
-    if (!isValidUuidV4(params.propertyId)) {
-      throw new Error('Mã khu trọ không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.propertyId)) {
+      throw new Error('Mã khu trọ không đúng định dạng UUID.');
     }
     query.propertyId = params.propertyId.trim();
   }
   if (params.roomId) {
-    if (!isValidUuidV4(params.roomId)) {
-      throw new Error('Mã phòng không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.roomId)) {
+      throw new Error('Mã phòng không đúng định dạng UUID.');
     }
     query.roomId = params.roomId.trim();
   }

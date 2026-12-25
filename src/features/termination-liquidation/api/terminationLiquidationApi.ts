@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
   validateImageUploadFile,
 } from '@/utils/contractValidators';
@@ -54,7 +54,7 @@ export const terminationLiquidationApi = {
     contractId: string,
     payload: CreateTerminationNoticePayload,
   ): Promise<TerminationNoticeDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateTerminationNoticePayload(payload);
     if (err) throw new Error(err);
     try {
@@ -75,7 +75,7 @@ export const terminationLiquidationApi = {
     contractId: string,
     signal?: AbortSignal,
   ): Promise<TerminationNoticesListResponse> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.get<TerminationNoticesListResponse>(
         ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.NOTICES(id),
@@ -91,7 +91,7 @@ export const terminationLiquidationApi = {
     contractId: string,
     payload: LiquidationInputPayload,
   ): Promise<LiquidationDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateLiquidationInput(payload);
     if (err) throw new Error(err);
     const body: LiquidationInputPayload = {
@@ -120,7 +120,7 @@ export const terminationLiquidationApi = {
     contractId: string,
     signal?: AbortSignal,
   ): Promise<LiquidationDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.get<LiquidationDTO>(
         ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.GET_LIQUIDATION(id),
@@ -136,7 +136,7 @@ export const terminationLiquidationApi = {
     liquidationId: string,
     payload: LiquidationInputPayload,
   ): Promise<LiquidationDTO> {
-    const id = assertUuidV4(liquidationId, 'Mã bảng thanh lý');
+    const id = assertUuid(liquidationId, 'Mã bảng thanh lý');
     const err = validateLiquidationInput(payload);
     if (err) throw new Error(err);
     const body: LiquidationInputPayload = {
@@ -162,7 +162,7 @@ export const terminationLiquidationApi = {
   },
 
   async confirmLiquidation(liquidationId: string): Promise<LiquidationDTO> {
-    const id = assertUuidV4(liquidationId, 'Mã bảng thanh lý');
+    const id = assertUuid(liquidationId, 'Mã bảng thanh lý');
     try {
       const response = await apiClient.patch<LiquidationDTO>(
         ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.CONFIRM_LIQUIDATION(id),
@@ -177,7 +177,7 @@ export const terminationLiquidationApi = {
     liquidationId: string,
     payload: DisputeLiquidationPayload,
   ): Promise<LiquidationDTO> {
-    const id = assertUuidV4(liquidationId, 'Mã bảng thanh lý');
+    const id = assertUuid(liquidationId, 'Mã bảng thanh lý');
     const err = validateDisputePayload(payload);
     if (err) throw new Error(err);
     try {
@@ -200,7 +200,7 @@ export const terminationLiquidationApi = {
     liquidationId: string,
     payload: UploadRefundProofPayload,
   ): Promise<LiquidationDTO> {
-    const id = assertUuidV4(liquidationId, 'Mã bảng thanh lý');
+    const id = assertUuid(liquidationId, 'Mã bảng thanh lý');
     const err = validateImageUploadFile(payload.refundProof, 'Ảnh hoàn tiền cọc');
     if (err) throw new Error(err);
 
@@ -220,7 +220,7 @@ export const terminationLiquidationApi = {
   },
 
   async confirmRefund(liquidationId: string): Promise<LiquidationDTO> {
-    const id = assertUuidV4(liquidationId, 'Mã bảng thanh lý');
+    const id = assertUuid(liquidationId, 'Mã bảng thanh lý');
     try {
       const response = await apiClient.patch<LiquidationDTO>(
         ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.CONFIRM_REFUND(id),
@@ -235,7 +235,7 @@ export const terminationLiquidationApi = {
     contractId: string,
     payload: UnilateralLiquidationPayload,
   ): Promise<LiquidationDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateUnilateralLiquidationPayload(payload);
     if (err) throw new Error(err);
 

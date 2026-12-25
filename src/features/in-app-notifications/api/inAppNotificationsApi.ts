@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -64,7 +64,7 @@ export const inAppNotificationsApi = {
     notificationId: string,
     signal?: AbortSignal,
   ): Promise<NotificationActionResponse> {
-    const id = assertUuidV4(notificationId, 'Mã thông báo');
+    const id = assertUuid(notificationId, 'Mã thông báo');
     try {
       const response = await apiClient.get<NotificationActionResponse>(
         ENDPOINTS.IN_APP_NOTIFICATIONS.DETAIL(id),
@@ -83,7 +83,7 @@ export const inAppNotificationsApi = {
   async markAsRead(
     notificationId: string,
   ): Promise<NotificationActionResponse> {
-    const id = assertUuidV4(notificationId, 'Mã thông báo');
+    const id = assertUuid(notificationId, 'Mã thông báo');
     try {
       const response = await apiClient.patch<NotificationActionResponse>(
         ENDPOINTS.IN_APP_NOTIFICATIONS.MARK_READ(id),

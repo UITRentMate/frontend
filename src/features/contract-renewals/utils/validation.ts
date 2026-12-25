@@ -6,6 +6,7 @@ import type {
 } from '../types';
 
 const MAX_NOTE_LENGTH = 1000;
+const MAX_PROPOSED_RENT = 999_999_999_999.99;
 
 export function validateCreateRenewalPayload(
   payload: CreateContractRenewalPayload,
@@ -15,9 +16,11 @@ export function validateCreateRenewalPayload(
   }
   if (
     payload.proposedRent !== undefined &&
-    (!Number.isFinite(payload.proposedRent) || payload.proposedRent < 0.01)
+    (!Number.isFinite(payload.proposedRent) ||
+      payload.proposedRent < 0.01 ||
+      payload.proposedRent > MAX_PROPOSED_RENT)
   ) {
-    return 'Giá thuê đề xuất phải lớn hơn 0.';
+    return 'Giá thuê đề xuất phải lớn hơn 0 và nằm trong phạm vi hợp lệ.';
   }
   if (payload.note !== undefined) {
     const trimmed = payload.note.trim();
