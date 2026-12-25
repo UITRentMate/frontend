@@ -1,192 +1,225 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { CONTRACT_PAGE_SIZE } from '../constants';
 import type {
-  ActiveContractModal,
-  ContractDurationFilter,
-  ContractModalKind,
-  LandlordContractItem,
-  LandlordContractTab,
-} from '../types';
+  ContractDetailDTO,
+  ContractLifecycleStatus,
+} from '@/features/contracts-deposits/types';
 import {
-  buildContractsCsvReport,
-  filterLandlordContracts,
-  getContractTabCounts,
-  paginateItems,
-} from '../utils/helpers';
-import { useLandlordContractsMutations } from './useLandlordContractsMutations';
-import { useLandlordContractsOverview } from './useLandlordContractsOverview';
+  formatContractCode,
+  getContractStatusLabelVi,
+} from '@/features/contracts-deposits/utils/pr3a2Mappers';
 
-const VALID_TABS: LandlordContractTab[] = [
-  'all',
-  'active',
-  'expiring_soon',
-  'handover_settling',
-  'ended',
+import { useLandlordContractsMutations } from './useLandlordContractsMutations';
+import {
+  useLandlordContractDetailQuery,
+  useLandlordContractsOverview,
+} from './useLandlordContractsOverview';
+
+export type LandlordContractStatusTab = 'ALL' | ContractLifecycleStatus;
+
+const PAGE_SIZE = 20;
+
+const VALID_TABS: readonly LandlordContractStatusTab[] = [
+  'ALL',
+  'DRAFT',
+  'PENDING_TENANT_CONFIRMATION',
+  'AWAITING_DEPOSIT',
+  'DEPOSIT_CONFIRMED',
+  'ACTIVE',
+  'RENEWED',
+  'LIQUIDATING',
+  'CANCELLED',
+  'EXPIRED',
+  'TERMINATED',
 ];
+
+function csvCell(value: string | number | null | undefined): string {
+  const str = String(value ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
 
 export function useLandlordContracts() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialParamTab = searchParams.get('tab') as LandlordContractTab | null;
-  const initialTab: LandlordContractTab =
-    initialParamTab && VALID_TABS.includes(initialParamTab) ? initialParamTab : 'all';
+  const rawTab = searchParams.get('status') as LandlordContractStatusTab | null;
+  const initialTab: LandlordContractStatusTab =
+    rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'ALL';
 
-  const [activeTab, setActiveTabState] = useState<LandlordContractTab>(initialTab);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [durationFilter, setDurationFilter] = useState<ContractDurationFilter>('all');
-  const [floorFilter, setFloorFilter] = useState('all');
+  const [activeTab, setActiveTabState] = useState<LandlordContractStatusTab>(initialTab);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [activeModal, setActiveModal] = useState<ActiveContractModal | null>(null);
+  const [detailContractId, setDetailContractId] = useState<string | null>(null);
+  const [handoverContract, setHandoverContract] = useState<ContractDetailDTO | null>(null);
   const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
   const [modalError, setModalError] = useState('');
 
-  const { query, userId, logout } = useLandlordContractsOverview();
-
-  const handleTabChange = (tab: LandlordContractTab) => {
-    setActiveTabState(tab);
-    setCurrentPage(1);
-    const nextParams = new URLSearchParams(searchParams);
-    if (tab === 'all') {
-      nextParams.delete('tab');
-    } else {
-      nextParams.set('tab', tab);
+  useEffect(() => {
+    const paramStatus = searchParams.get('status') as LandlordContractStatusTab | null;
+    const syncedTab: LandlordContractStatusTab =
+      paramStatus && VALID_TABS.includes(paramStatus) ? paramStatus : 'ALL';
+    if (syncedTab !== activeTab) {
+      setActiveTabState(syncedTab);
+      setCurrentPage(1);
     }
-    setSearchParams(nextParams, { replace: true });
-  };
+  }, [searchParams, activeTab]);
 
-  const handleSearchChange = (value: string) => {
-    setSearchQuery(value);
-    setCurrentPage(1);
-  };
+  useEffect(() => {
+    const trimmed = searchInput.trim();
+    if (trimmed === debouncedSearch) return;
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(trimmed);
+      setCurrentPage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput, debouncedSearch]);
 
-  const handleDurationFilterChange = (value: ContractDurationFilter) => {
-    setDurationFilter(value);
-    setCurrentPage(1);
-  };
+  const { query, userId, logout } = useLandlordContractsOverview({
+    status: activeTab === 'ALL' ? undefined : activeTab,
+    search: debouncedSearch || undefined,
+    page: currentPage,
+    pageSize: PAGE_SIZE,
+  });
 
-  const handleFloorFilterChange = (value: string) => {
-    setFloorFilter(value);
-    setCurrentPage(1);
-  };
-
-  const handleResetFilters = () => {
-    setActiveTabState('all');
-    setSearchQuery('');
-    setDurationFilter('all');
-    setFloorFilter('all');
-    setCurrentPage(1);
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete('tab');
-    setSearchParams(nextParams, { replace: true });
-  };
-
-  const openModal = (kind: ContractModalKind, contractId?: string) => {
-    setModalError('');
-    setActiveModal({ kind, contractId });
-  };
-
-  const closeModal = () => {
-    setModalError('');
-    setActiveModal(null);
-  };
+  const detailQuery = useLandlordContractDetailQuery(detailContractId);
 
   const mutations = useLandlordContractsMutations({
     userId,
     logout,
     onSuccessNotice: (message) => {
+      setActionError('');
       setModalError('');
       setNotice(message);
     },
     onModalError: (message) => {
-      setModalError(message);
+      setNotice('');
+      if (detailContractId || handoverContract) {
+        setModalError(message);
+      } else {
+        setActionError(message);
+      }
     },
-    onCloseModal: closeModal,
+    onCloseHandover: () => {
+      setHandoverContract(null);
+      setModalError('');
+    },
   });
 
-  const overview = query.data;
-  const contracts = useMemo(() => overview?.contracts ?? [], [overview?.contracts]);
-
-  const tabCounts = useMemo(() => getContractTabCounts(contracts), [contracts]);
-
-  const floors = useMemo(() => {
-    const unique = new Set<number>();
-    for (const contract of contracts) {
-      unique.add(contract.floorNumber);
+  const handleTabChange = (nextTab: LandlordContractStatusTab) => {
+    setActiveTabState(nextTab);
+    setCurrentPage(1);
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextTab === 'ALL') {
+      nextParams.delete('status');
+    } else {
+      nextParams.set('status', nextTab);
     }
-    return Array.from(unique).sort((a, b) => a - b);
-  }, [contracts]);
+    setSearchParams(nextParams, { replace: true });
+  };
 
-  const filteredContracts = useMemo(
-    () =>
-      filterLandlordContracts(contracts, {
-        activeTab,
-        searchQuery,
-        durationFilter,
-        floorFilter,
-      }),
-    [contracts, activeTab, searchQuery, durationFilter, floorFilter],
-  );
+  const handleResetFilters = () => {
+    setActiveTabState('ALL');
+    setSearchInput('');
+    setDebouncedSearch('');
+    setCurrentPage(1);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('status');
+    setSearchParams(nextParams, { replace: true });
+  };
 
-  const paginated = useMemo(
-    () => paginateItems(filteredContracts, currentPage, CONTRACT_PAGE_SIZE),
-    [filteredContracts, currentPage],
-  );
+  const openDetailModal = (contractId: string) => {
+    setModalError('');
+    setNotice('');
+    setDetailContractId(contractId);
+  };
 
-  const activeModalContract: LandlordContractItem | null = useMemo(() => {
-    if (!activeModal?.contractId) {
-      return null;
-    }
-    return contracts.find((item) => item.id === activeModal.contractId) ?? null;
-  }, [activeModal, contracts]);
+  const closeDetailModal = () => {
+    setModalError('');
+    setDetailContractId(null);
+  };
+
+  const openHandoverModal = (contract: ContractDetailDTO) => {
+    setModalError('');
+    setNotice('');
+    setHandoverContract(contract);
+  };
+
+  const closeHandoverModal = () => {
+    setModalError('');
+    setHandoverContract(null);
+  };
+
+  const items = query.data?.items ?? [];
 
   const handleExportCsv = () => {
-    const csv = buildContractsCsvReport(filteredContracts);
+    const header = [
+      'Mã HĐ',
+      'Phòng',
+      'Khu trọ',
+      'Người thuê',
+      'Bắt đầu',
+      'Kết thúc',
+      'Tiền thuê (VND)',
+      'Tiền cọc (VND)',
+      'Trạng thái',
+    ];
+    const rows = items.map((item) => [
+      formatContractCode(item.id),
+      item.room?.roomCode ?? item.roomId,
+      item.room?.property?.name ?? '',
+      item.tenant?.fullName ?? '',
+      item.startDate,
+      item.endDate,
+      item.rentSnapshot,
+      item.depositSnapshot,
+      getContractStatusLabelVi(item.status),
+    ]);
+    const csv = `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = `bao-cao-hop-dong-rentmate-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.download = `hop-dong-rentmate-trang-${currentPage}.csv`;
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
-    setNotice(`Đã xuất báo cáo CSV gồm ${filteredContracts.length} hợp đồng.`);
-  };
-
-  const handlePrintContract = (contract: LandlordContractItem) => {
-    openModal('detail', contract.id);
-    setNotice(`Đang mở bản xem trước A4 hợp đồng ${contract.contractCode} để in hoặc tải PDF.`);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setActionError('');
+    setNotice(`Đã xuất CSV gồm ${items.length} hợp đồng trên trang hiện tại.`);
   };
 
   return {
     query,
-    overview,
-    contracts,
-    filteredContracts,
-    paginated,
-    tabCounts,
-    floors,
+    detailQuery,
+    items,
+    page: query.data?.page ?? currentPage,
+    pageSize: query.data?.pageSize ?? PAGE_SIZE,
+    totalItems: query.data?.totalItems ?? 0,
+    totalPages: Math.max(1, query.data?.totalPages ?? 1),
     activeTab,
-    searchQuery,
-    durationFilter,
-    floorFilter,
-    activeModal,
-    activeModalContract,
-    notice,
-    modalError,
-    mutations,
-    setNotice,
-    handleTabChange,
-    handleSearchChange,
-    handleDurationFilterChange,
-    handleFloorFilterChange,
-    handleResetFilters,
+    searchInput,
+    setSearchInput,
     setCurrentPage,
-    openModal,
-    closeModal,
+    handleTabChange,
+    handleResetFilters,
+    detailContractId,
+    openDetailModal,
+    closeDetailModal,
+    handoverContract,
+    openHandoverModal,
+    closeHandoverModal,
+    notice,
+    actionError,
+    modalError,
+    clearMessages: () => {
+      setNotice('');
+      setActionError('');
+      setModalError('');
+    },
+    mutations,
     handleExportCsv,
-    handlePrintContract,
   };
 }

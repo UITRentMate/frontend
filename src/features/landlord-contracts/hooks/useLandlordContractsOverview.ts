@@ -1,28 +1,47 @@
 import { useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import type {
+  ContractDetailDTO,
+  ContractLifecycleStatus,
+  PaginatedContractsResponse,
+} from '@/features/contracts-deposits/types';
 import { useAuth } from '@/hooks/useAuth';
 import type { ApiError } from '@/types/api.types';
+import { isValidUuid } from '@/utils/contractValidators';
 import { tokenStorage } from '@/utils/tokenStorage';
 
-import { landlordContractsApi } from '../api/landlordContractsApi';
-import type { LandlordContractsOverview } from '../types';
 import { shouldRetryLandlordContractsQuery } from '../utils/helpers';
-import { landlordContractsKeys } from './landlordContractsKeys';
 
-export function useLandlordContractsOverview() {
+export interface LiveLandlordContractsQueryInput {
+  status?: ContractLifecycleStatus;
+  search?: string;
+  page: number;
+  pageSize: number;
+}
+
+export function useLandlordContractsOverview(params: LiveLandlordContractsQueryInput) {
   const { user, isAuthenticated, logout } = useAuth();
   const userId = user?.id || 'anonymous';
   const hasToken = Boolean(tokenStorage.getAccessToken());
   const hasSession = Boolean(isAuthenticated && user?.id && hasToken);
 
-  const query = useQuery<LandlordContractsOverview, ApiError | Error>({
-    queryKey: landlordContractsKeys.overview(userId),
-    queryFn: async ({ signal }) => (await landlordContractsApi.getOverview(signal)).data,
+  const normalizedParams = {
+    status: params.status,
+    search: params.search?.trim() || undefined,
+    page: params.page,
+    pageSize: Math.min(50, Math.max(1, params.pageSize)),
+  };
+
+  const query = useQuery<PaginatedContractsResponse, ApiError | Error>({
+    queryKey: contractsDepositsKeys.list(userId, normalizedParams),
+    queryFn: ({ signal }) => contractsDepositsApi.list(normalizedParams, signal),
     enabled: hasSession,
+    placeholderData: keepPreviousData,
     retry: shouldRetryLandlordContractsQuery,
-    staleTime: 1000 * 60 * 5,
-    gcTime: 1000 * 60 * 15,
+    staleTime: 30_000,
   });
 
   const errorStatusCode = query.isError
@@ -45,4 +64,21 @@ export function useLandlordContractsOverview() {
     errorStatusCode,
     logout,
   };
+}
+
+export function useLandlordContractDetailQuery(contractId: string | null) {
+  const { user, isAuthenticated } = useAuth();
+  const userId = user?.id || 'anonymous';
+  const trimmedId = contractId?.trim() || '';
+  const hasToken = Boolean(tokenStorage.getAccessToken());
+  const hasSession = Boolean(isAuthenticated && user?.id && hasToken);
+
+  return useQuery<ContractDetailDTO, ApiError | Error>({
+    queryKey: contractsDepositsKeys.detail(userId, trimmedId),
+    queryFn: ({ signal }) => contractsDepositsApi.getDetail(trimmedId, signal),
+    enabled: hasSession && isValidUuid(trimmedId),
+    retry: shouldRetryLandlordContractsQuery,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
 }
