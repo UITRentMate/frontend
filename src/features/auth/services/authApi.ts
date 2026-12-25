@@ -46,6 +46,17 @@ function isNetworkOfflineError(apiErr: Partial<ApiError>): boolean {
   );
 }
 
+function createDetailedApiError(apiErr: Partial<ApiError>, fallback: string): Error & Partial<ApiError> {
+  const detailed = new Error(apiErr.message || fallback) as Error & Partial<ApiError>;
+  if (typeof apiErr.statusCode === 'number') detailed.statusCode = apiErr.statusCode;
+  if (typeof apiErr.code === 'string') detailed.code = apiErr.code;
+  if (typeof apiErr.traceId === 'string') detailed.traceId = apiErr.traceId;
+  if (apiErr.errors && typeof apiErr.errors === 'object') {
+    detailed.errors = apiErr.errors;
+  }
+  return detailed;
+}
+
 export const authApi = {
   login: async (credentials: LoginCredentials): Promise<LoginResponseData> => {
     try {
@@ -72,8 +83,16 @@ export const authApi = {
           ENDPOINTS.AUTH.ME,
         );
         hydratedUser = mapCurrentUserToUser(meResponse.data);
-      } catch {
-        // Giữ thông tin tối thiểu từ /auth/login nếu /users/me lỗi tạm thời
+      } catch (meError) {
+        const meApiErr = meError as Partial<ApiError>;
+        if (meApiErr?.statusCode === 401 || meApiErr?.statusCode === 403) {
+          tokenStorage.clearAuth();
+          throw createDetailedApiError(
+            meApiErr,
+            'Không thể xác thực thông tin tài khoản. Vui lòng đăng nhập lại.',
+          );
+        }
+        // Giữ thông tin tối thiểu từ /auth/login nếu /users/me lỗi mạng/5xx tạm thời
       }
 
       return {
@@ -84,7 +103,7 @@ export const authApi = {
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
       if (apiErr?.statusCode && apiErr.statusCode < 500) {
-        throw new Error(apiErr.message || 'Email hoặc mật khẩu không chính xác.');
+        throw createDetailedApiError(apiErr, 'Email hoặc mật khẩu không chính xác.');
       }
       if (
         apiErr?.statusCode === 500 &&
@@ -126,7 +145,7 @@ export const authApi = {
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
       if (apiErr?.statusCode && apiErr.statusCode < 500) {
-        throw new Error(apiErr.message || 'Đăng ký tài khoản không thành công.');
+        throw createDetailedApiError(apiErr, 'Đăng ký tài khoản không thành công.');
       }
       if (
         apiErr?.statusCode === 500 &&

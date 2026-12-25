@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { authKeys } from '../features/auth/hooks/authKeys';
 import { authApi } from '../features/auth/services/authApi';
+import { setUnauthorizedHandler } from '../lib/apiClient';
 import { queryClient } from '../lib/queryClient';
 import { tokenStorage } from '../utils/tokenStorage';
 import type { User, AuthContextValue, AuthProviderProps } from '../types';
@@ -7,26 +9,75 @@ import type { User, AuthContextValue, AuthProviderProps } from '../types';
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const sessionVersionRef = useRef<number>(0);
+
+  const setUser = useCallback((nextUser: User | null) => {
+    sessionVersionRef.current += 1;
+    setUserState(nextUser);
+  }, []);
+
+  const clearLocalSession = useCallback(() => {
+    sessionVersionRef.current += 1;
+    tokenStorage.clearAuth();
+    queryClient.clear();
+    setUserState(null);
+  }, []);
 
   useEffect(() => {
-    // Khởi tạo trạng thái phiên đăng nhập từ tokenStorage khi mount
+    setUnauthorizedHandler(clearLocalSession);
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, [clearLocalSession]);
+
+  useEffect(() => {
+    let isMounted = true;
     const storedUser = tokenStorage.getUser<User>();
     const token = tokenStorage.getAccessToken();
 
     if (storedUser && token) {
-      setUser(storedUser);
+      setUserState(storedUser);
     }
-    setIsLoading(false);
+
+    if (!token) {
+      setIsLoading(false);
+      return () => {
+        isMounted = false;
+      };
+    }
+
+    const mountSessionVersion = sessionVersionRef.current;
+
+    void authApi
+      .getCurrentUser()
+      .then((freshUser) => {
+        if (!isMounted || !freshUser) return;
+        if (mountSessionVersion !== sessionVersionRef.current) return;
+        if (!tokenStorage.getAccessToken()) return;
+        tokenStorage.setUser(freshUser, tokenStorage.isRemembered());
+        queryClient.setQueryData(authKeys.currentUser(), freshUser);
+        setUserState(freshUser);
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const logout = () => {
-    void authApi.logout();
-    tokenStorage.clearAuth();
-    queryClient.clear();
-    setUser(null);
-  };
+  const logout = useCallback(async (): Promise<void> => {
+    try {
+      await authApi.logout();
+    } finally {
+      clearLocalSession();
+    }
+  }, [clearLocalSession]);
 
   const value: AuthContextValue = {
     user,

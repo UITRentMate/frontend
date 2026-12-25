@@ -12,5 +12,5 @@ export function isSafeAvatarUrl(url?: string | null): url is string {
   if (import.meta.env.DEV && trimmed.startsWith('http://')) {
     return true;
   }
-  return /^data:image\/(jpeg|png);base64,/i.test(trimmed);
+  return /^data:image\/(jpeg|png|webp);base64,/i.test(trimmed);
 }

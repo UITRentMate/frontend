@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import type { BackendCurrentUserResponse } from '@/features/auth/types/auth.types';
 import { mapCurrentUserToUser } from '@/features/auth/utils/authMappers';
-import apiClient from '@/lib/apiClient';
+import apiClient, { MULTIPART_UPLOAD_TIMEOUT_MS } from '@/lib/apiClient';
 import type { ApiError, User } from '@/types';
 import { validateChangePasswordRules } from '@/utils';
 
@@ -17,6 +17,10 @@ import {
   buildUpdateProfileRequest,
 } from '../utils/profileMappers';
 import { changePasswordMock, updateProfileMock } from './mockProfileData';
+
+export interface PartialProfileUpdateError extends Error {
+  savedUser?: User;
+}
 
 const isOfflineError = (apiErr: Partial<ApiError>): boolean => {
   const statusCode = apiErr?.statusCode;
@@ -47,6 +51,7 @@ export const profileApi = {
       formData,
       {
         headers: { 'Content-Type': undefined },
+        timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
       },
     );
     return mapCurrentUserToUser(response.data);
@@ -71,13 +76,16 @@ export const profileApi = {
       }
     }
 
+    let savedTextUser: User | undefined;
+
     try {
       const profileRequest = buildUpdateProfileRequest(payload);
       const profileResponse = await apiClient.put<BackendCurrentUserResponse>(
         ENDPOINTS.USERS.ME,
         profileRequest,
       );
-      let updatedUser = mapCurrentUserToUser(profileResponse.data);
+      savedTextUser = mapCurrentUserToUser(profileResponse.data);
+      let updatedUser = savedTextUser;
 
       if (payload.avatarFile) {
         updatedUser = await profileApi.uploadAvatar(payload.avatarFile);
@@ -92,29 +100,40 @@ export const profileApi = {
       const statusCode = apiErr?.statusCode;
       const code = apiErr?.code;
 
+      const wrapError = (message: string): PartialProfileUpdateError => {
+        const finalMessage = savedTextUser
+          ? `Đã lưu thông tin cá nhân, nhưng chưa tải được ảnh đại diện: ${message}`
+          : message;
+        const err: PartialProfileUpdateError = new Error(finalMessage);
+        if (savedTextUser) {
+          err.savedUser = savedTextUser;
+        }
+        return err;
+      };
+
       if (statusCode === 401 || statusCode === 403 || code === 'ACCOUNT_LOCKED') {
-        throw new Error(
+        throw wrapError(
           apiErr.message || 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
         );
       }
       if (code === 'PHONE_ALREADY_EXISTS' || statusCode === 409) {
-        throw new Error('Số điện thoại đã được tài khoản khác sử dụng.');
+        throw wrapError('Số điện thoại đã được tài khoản khác sử dụng.');
       }
       if (code === 'FILE_TOO_LARGE' || statusCode === 413) {
-        throw new Error('Dung lượng ảnh đại diện vượt quá giới hạn cho phép (5MB).');
+        throw wrapError('Dung lượng ảnh đại diện vượt quá giới hạn cho phép (5MB).');
       }
       if (code === 'UNSUPPORTED_MEDIA_TYPE' || statusCode === 415) {
-        throw new Error('Chỉ hỗ trợ file ảnh định dạng JPEG, PNG hoặc WebP.');
+        throw wrapError('Chỉ hỗ trợ file ảnh định dạng JPEG, PNG hoặc WebP.');
       }
       if (statusCode && statusCode >= 400 && statusCode < 500) {
-        throw new Error(apiErr.message || 'Thông tin cập nhật không hợp lệ. Vui lòng kiểm tra lại.');
+        throw wrapError(apiErr.message || 'Thông tin cập nhật không hợp lệ. Vui lòng kiểm tra lại.');
       }
 
-      if (import.meta.env.DEV && isOfflineError(apiErr)) {
+      if (!savedTextUser && import.meta.env.DEV && isOfflineError(apiErr)) {
         return updateProfileMock(payload, currentUser);
       }
 
-      throw new Error('Không thể cập nhật hồ sơ lúc này. Vui lòng thử lại sau.');
+      throw wrapError('Không thể cập nhật hồ sơ lúc này. Vui lòng thử lại sau.');
     }
   },
 

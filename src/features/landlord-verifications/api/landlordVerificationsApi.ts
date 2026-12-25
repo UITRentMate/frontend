@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import apiClient from '@/lib/apiClient';
+import apiClient, { MULTIPART_UPLOAD_TIMEOUT_MS } from '@/lib/apiClient';
 import type { ApiError } from '@/types';
 
 import type {
@@ -67,7 +67,10 @@ export const landlordVerificationsApi = {
       const response = await apiClient.post<LandlordVerificationDTO>(
         ENDPOINTS.LANDLORD_VERIFICATIONS.SUBMIT,
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {

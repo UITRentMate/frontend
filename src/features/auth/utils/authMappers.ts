@@ -44,10 +44,13 @@ export function buildLoginRequest(credentials: LoginCredentials): BackendLoginRe
 export function buildRegisterRequest(
   credentials: RegisterCredentials,
 ): BackendRegisterRequest {
+  if (credentials.acceptedTerms !== true) {
+    throw new Error('Bạn cần đồng ý với Điều khoản dịch vụ để đăng ký.');
+  }
   return {
     fullName: credentials.fullName.trim(),
     email: credentials.email.trim().toLowerCase(),
-    phone: (credentials.phone ?? '').trim(),
+    phone: credentials.phone.trim(),
     password: credentials.password,
     confirmPassword: credentials.confirmPassword ?? credentials.password,
     acceptedTerms: true,

@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/routes/paths';
-import { EyeIcon, EyeOffIcon, AlertCircleIcon, SpinnerIcon } from '@/components/ui/icons';
+import {
+  EyeIcon,
+  EyeOffIcon,
+  AlertCircleIcon,
+  CheckCircle2Icon,
+  SpinnerIcon,
+} from '@/components/ui/icons';
 import { useLogin } from '../hooks/useLogin';
 import { useAuth } from '@/hooks/useAuth';
 import AuthHeader from './AuthHeader';
@@ -11,8 +17,14 @@ import type { RentMateLoginProps } from '../types';
 
 export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, className = '' }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setUser } = useAuth();
   const loginMutation = useLogin();
+
+  const routeMessage =
+    typeof (location.state as { message?: unknown } | null)?.message === 'string'
+      ? (location.state as { message: string }).message.trim()
+      : '';
 
   // State management bám sát yêu cầu kỹ thuật: không hardcode credentials
   const [email, setEmail] = useState<string>('');
@@ -91,6 +103,17 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
                   Chào mừng bạn quay lại RentMate.
                 </p>
               </div>
+
+              {/* Thông báo thành công từ luồng đổi mật khẩu / đăng ký */}
+              {routeMessage && !errorMessage && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800"
+                >
+                  <CheckCircle2Icon className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span className="flex-1 leading-relaxed font-medium">{routeMessage}</span>
+                </div>
+              )}
 
               {/* Thông báo lỗi bảo mật dạng Alert mỏng viền đỏ nếu có */}
               {errorMessage && (

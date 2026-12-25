@@ -80,10 +80,10 @@ export interface LoginResponseData {
 export interface RegisterCredentials {
   fullName: string;
   email: string;
-  phone?: string;
+  phone: string;
   password: string;
   confirmPassword?: string;
-  acceptedTerms?: boolean;
+  acceptedTerms: boolean;
   role: 'tenant' | 'landlord';
 }
 

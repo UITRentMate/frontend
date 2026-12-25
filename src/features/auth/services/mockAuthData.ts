@@ -1,9 +1,8 @@
 import { ROUTES } from '@/routes/paths';
 import {
-  hasPasswordNumberOrSpecial,
-  hasValidPasswordLength,
+  isStrongBackendPassword,
   isValidEmail,
-  PASSWORD_MAX_LENGTH,
+  PASSWORD_RULE_MESSAGE,
 } from '@/utils';
 
 import type {
@@ -133,11 +132,8 @@ export async function registerMockUser(
   if (!normalizedEmail.includes('@')) {
     throw new Error('Địa chỉ email không đúng định dạng.');
   }
-  if (credentials.password.length < 8) {
-    throw new Error('Mật khẩu phải chứa tối thiểu 8 ký tự.');
-  }
-  if (!/[a-zA-Z]/.test(credentials.password) || !/[0-9]/.test(credentials.password)) {
-    throw new Error('Mật khẩu phải bao gồm cả chữ cái và số.');
+  if (!isStrongBackendPassword(credentials.password)) {
+    throw new Error(PASSWORD_RULE_MESSAGE);
   }
 
   const role = credentials.role;
@@ -198,16 +194,8 @@ export async function resetPasswordMock(
     throw tokenError;
   }
 
-  if (payload.newPassword.length > PASSWORD_MAX_LENGTH) {
-    throw new Error('Mật khẩu mới không được vượt quá 128 ký tự.');
-  }
-
-  if (!hasValidPasswordLength(payload.newPassword)) {
-    throw new Error('Mật khẩu mới phải có tối thiểu 8 ký tự (không tính khoảng trắng thừa).');
-  }
-
-  if (!hasPasswordNumberOrSpecial(payload.newPassword)) {
-    throw new Error('Mật khẩu mới phải chứa ít nhất một chữ số hoặc ký tự đặc biệt.');
+  if (!isStrongBackendPassword(payload.newPassword)) {
+    throw new Error(PASSWORD_RULE_MESSAGE);
   }
 
   if (payload.newPassword !== payload.confirmPassword) {

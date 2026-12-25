@@ -9,7 +9,7 @@ import { profileKeys } from './profileKeys';
 
 export function useChangePassword() {
   const queryClient = useQueryClient();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
 
   return useMutation<ChangePasswordResponse, Error, ChangePasswordPayload>({
     mutationKey: profileKeys.changePassword(),
@@ -22,11 +22,11 @@ export function useChangePassword() {
       }
       return profileApi.changePassword(payload);
     },
-    onError: () => {
-      // Đồng bộ AuthContext nếu interceptor đã xóa token do 401 hết phiên
-      if (!tokenStorage.getAccessToken()) {
-        logout();
-      }
+    onSuccess: () => {
+      // Backend đã thu hồi toàn bộ refresh session và xóa cookie sau khi đổi mật khẩu.
+      // UI điều hướng về ROUTES.LOGIN trước rồi mới gọi setUser(null) để không mất state.message.
+      tokenStorage.clearAuth();
+      queryClient.clear();
     },
     onSettled: () => {
       // Xóa ngay entry chứa mật khẩu plaintext khỏi MutationCache sau khi mutation kết thúc
