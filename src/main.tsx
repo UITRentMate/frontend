@@ -5,10 +5,7 @@ import App from './App';
 import './index.css';
 
 async function bootstrap() {
-  if (
-    import.meta.env.VITE_USE_MOCK === 'true' ||
-    (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK !== 'false')
-  ) {
+  if (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true') {
     const [
       { registerPropertyMockAdapter },
       { registerLandlordAppointmentsMockAdapter },

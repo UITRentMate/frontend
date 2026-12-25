@@ -123,6 +123,18 @@ export interface RealtimeConnectOptions {
   path?: string;
 }
 
+export interface ResolveRealtimeSocketConfigInput {
+  apiBaseUrl?: string;
+  socketUrl?: string;
+  socketPath?: string;
+  originFallback?: string;
+}
+
+export interface ResolvedRealtimeSocketConfig {
+  url: string;
+  path: string;
+}
+
 export interface RealtimeClientFactoryOptions {
   path: string;
   withCredentials: boolean;

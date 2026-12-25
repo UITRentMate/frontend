@@ -7,4 +7,5 @@ export {
   inferMessageDirection,
   normalizeSocketUuid,
   realtimeSocketManager,
+  resolveRealtimeSocketConfig,
 } from './utils/socketManager';
