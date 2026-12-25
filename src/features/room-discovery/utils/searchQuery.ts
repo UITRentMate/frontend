@@ -75,6 +75,9 @@ export function buildRoomSearchQueryParams(
 
   if (params.amenities && params.amenities.length > 0) {
     const cleaned = params.amenities.map((id) => id.trim()).filter(Boolean);
+    if (cleaned.length > 30) {
+      throw new Error('Chỉ được lọc tối đa 30 tiện ích cùng lúc.');
+    }
     for (const id of cleaned) {
       if (!isValidUuidV4(id)) {
         throw new Error('Danh sách tiện ích chứa UUID v4 không hợp lệ.');

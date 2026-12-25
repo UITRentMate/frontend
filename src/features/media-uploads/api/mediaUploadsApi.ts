@@ -1,7 +1,8 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  isValidUuidV4,
+  MULTIPART_UPLOAD_TIMEOUT_MS,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -19,19 +20,14 @@ import {
 const MEDIA_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   ROOM_IMAGE_LIMIT_EXCEEDED: 'Vượt quá giới hạn tối đa 10 ảnh của phòng trọ.',
   FILE_TOO_LARGE: 'Dung lượng file ảnh vượt quá giới hạn tối đa 5MB.',
-  INVALID_IMAGE_FORMAT: 'Định dạng file ảnh không hợp lệ (chỉ nhận JPEG, PNG, WebP).',
+  UNSUPPORTED_MEDIA_TYPE: 'Định dạng file ảnh không hợp lệ (chỉ nhận JPEG, PNG, WebP).',
+  PROPERTY_NOT_FOUND: 'Khu trọ không tồn tại hoặc bạn không có quyền truy cập.',
+  ROOM_NOT_FOUND: 'Phòng trọ không tồn tại hoặc bạn không có quyền truy cập.',
+  IMAGE_NOT_FOUND: 'Hình ảnh phòng trọ không tồn tại.',
   FORBIDDEN: 'Bạn không có quyền quản lý hình ảnh này.',
   NOT_FOUND: 'Khu trọ, phòng trọ hoặc ảnh không tồn tại.',
   VALIDATION_ERROR: 'Dữ liệu tải ảnh lên không hợp lệ.',
 };
-
-function assertUuid(id: string, label: string): string {
-  const trimmed = id.trim();
-  if (!isValidUuidV4(trimmed)) {
-    throw new Error(`${label} không đúng định dạng UUID v4.`);
-  }
-  return trimmed;
-}
 
 export const mediaUploadsApi = {
   /**
@@ -53,7 +49,10 @@ export const mediaUploadsApi = {
       const response = await apiClient.post<PropertyCoverImageResponse>(
         ENDPOINTS.MEDIA_UPLOADS.PROPERTY_COVER_IMAGE(validPropertyId),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {
@@ -89,6 +88,7 @@ export const mediaUploadsApi = {
         formData,
         {
           headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
           validateStatus: (status) =>
             status === 200 || status === 201 || status === 400,
         },
@@ -101,10 +101,10 @@ export const mediaUploadsApi = {
       if (response.status === 400) {
         const errBody =
           typeof response.data === 'object' && response.data !== null
-            ? (response.data as { code?: string; message?: string })
+            ? (response.data as { code?: string; message?: string; traceId?: string; errors?: Record<string, string[]> })
             : {};
         throw mapContractApiError(
-          errBody,
+          { statusCode: 400, ...errBody },
           MEDIA_ERROR_MESSAGES,
           'Không thể tải bộ ảnh phòng trọ lên.',
         );

@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { adminDashboardApi } from '../api/adminDashboardApi';
 import { adminOperationsApi } from '../api/adminOperationsApi';
@@ -63,7 +63,7 @@ export function useAdminOperationsUserDetail(targetUserId: string) {
   return useQuery({
     queryKey: adminApiKeys.userDetail(userId, trimmed),
     queryFn: ({ signal }) => adminOperationsApi.getUserDetail(trimmed, signal),
-    enabled: user?.role === 'admin' && isValidUuidV4(trimmed),
+    enabled: user?.role === 'admin' && isValidUuid(trimmed),
     staleTime: 0,
     gcTime: 60_000,
   });
@@ -221,7 +221,7 @@ export function useAdminAuditLogDetail(logId: string) {
   return useQuery({
     queryKey: adminApiKeys.auditLogDetail(userId, trimmed),
     queryFn: ({ signal }) => adminOperationsApi.getAuditLogDetail(trimmed, signal),
-    enabled: user?.role === 'admin' && isValidUuidV4(trimmed),
+    enabled: user?.role === 'admin' && isValidUuid(trimmed),
     staleTime: 60_000,
   });
 }

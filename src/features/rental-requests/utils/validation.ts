@@ -1,6 +1,6 @@
-import {
+﻿import {
   isValidIsoDate,
-  isValidUuidV4,
+  isValidUuid,
   validatePagination,
 } from '@/utils/contractValidators';
 
@@ -16,11 +16,16 @@ const MAX_PAGE_SIZE = 100;
 export function validateCreateRentalRequest(
   payload: CreateRentalRequestPayload,
 ): string | null {
-  if (!isValidUuidV4(payload.roomId)) {
-    return 'Mã phòng không đúng định dạng UUID v4.';
+  if (!isValidUuid(payload.roomId)) {
+    return 'Mã phòng không đúng định dạng UUID.';
   }
   if (!isValidIsoDate(payload.desiredMoveInDate)) {
     return 'Ngày dự kiến bắt đầu thuê phải đúng định dạng YYYY-MM-DD.';
+  }
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (payload.desiredMoveInDate.trim() < todayIso) {
+    return 'Ngày dự kiến bắt đầu thuê không được ở trong quá khứ.';
   }
   if (
     payload.durationMonths !== undefined &&
@@ -41,9 +46,9 @@ export function validateCreateRentalRequest(
   if (
     payload.roommateGroupId !== undefined &&
     payload.roommateGroupId !== null &&
-    !isValidUuidV4(payload.roommateGroupId)
+    !isValidUuid(payload.roommateGroupId)
   ) {
-    return 'Mã nhóm ở ghép không đúng định dạng UUID v4.';
+    return 'Mã nhóm ở ghép không đúng định dạng UUID.';
   }
   return null;
 }
@@ -74,8 +79,8 @@ export function buildRentalRequestsParams(
   const query: RentalRequestsQueryParams = {};
   if (params.status) query.status = params.status;
   if (params.roomId) {
-    if (!isValidUuidV4(params.roomId)) {
-      throw new Error('Mã phòng không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.roomId)) {
+      throw new Error('Mã phòng không đúng định dạng UUID.');
     }
     query.roomId = params.roomId.trim();
   }

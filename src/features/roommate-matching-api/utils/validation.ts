@@ -42,8 +42,11 @@ export function validateUpsertRoommateProfilePayload(
   payload: UpsertRoommateProfileRequest,
 ): string | null {
   const district = payload.districtKeyword.trim();
-  if (district.length < 2 || district.length > MAX_DISTRICT_LENGTH) {
-    return `Khu vực mong muốn phải từ 2 đến ${MAX_DISTRICT_LENGTH} ký tự.`;
+  const hasValidDistrictToken = district
+    .split(',')
+    .some((token) => token.trim().length >= 2);
+  if (district.length < 2 || district.length > MAX_DISTRICT_LENGTH || !hasValidDistrictToken) {
+    return `Khu vực mong muốn phải từ 2 đến ${MAX_DISTRICT_LENGTH} ký tự và chứa ít nhất 1 địa danh hợp lệ.`;
   }
   if (
     !Number.isFinite(payload.maxBudget) ||

@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import { contractResidentsApi } from '../api/contractResidentsApi';
 import type {
@@ -22,7 +22,7 @@ export function useContractResidents(contractId: string) {
     queryFn: ({ signal }) => contractResidentsApi.getResidents(trimmed, signal),
     enabled:
       (user?.role === 'tenant' || user?.role === 'landlord') &&
-      isValidUuidV4(trimmed),
+      isValidUuid(trimmed),
     staleTime: 30_000,
   });
 }
@@ -75,6 +75,9 @@ export function useAcceptResidentInvitation() {
       });
       void queryClient.invalidateQueries({
         queryKey: contractResidentKeys.contract(userId, accepted.contractId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: contractsDepositsKeys.lists(userId),
       });
       void queryClient.invalidateQueries({
         queryKey: contractsDepositsKeys.detail(userId, accepted.contractId),
@@ -140,6 +143,9 @@ export function useRemoveContractResident() {
     onSuccess: (removed) => {
       void queryClient.invalidateQueries({
         queryKey: contractResidentKeys.contract(userId, removed.contractId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: contractsDepositsKeys.lists(userId),
       });
       void queryClient.invalidateQueries({
         queryKey: contractsDepositsKeys.detail(userId, removed.contractId),

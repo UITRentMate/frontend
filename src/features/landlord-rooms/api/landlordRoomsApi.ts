@@ -1,7 +1,7 @@
 import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  isValidUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -24,23 +24,19 @@ const ROOM_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   DUPLICATE_ROOM_CODE: 'Mã phòng đã tồn tại trong khu trọ này.',
   INVALID_STATUS_TRANSITION:
     'Chủ trọ chỉ được phép chuyển trạng thái giữa VACANT và MAINTENANCE.',
-  ACTIVE_CONTRACT_EXISTS:
+  CANNOT_MAINTAIN_ACTIVE_ROOM:
     'Không thể chuyển sang bảo trì khi phòng đang có hợp đồng hoặc yêu cầu thuê có hiệu lực.',
-  VISIBILITY_CONDITION_FAILED:
-    'Không thể hiển thị phòng khi chưa đủ điều kiện công khai (VACANT, chưa lưu trữ, khu trọ & chủ trọ ACTIVE).',
+  CANNOT_PUBLISH_ROOM:
+    'Không thể hiển thị phòng khi chưa đủ 5 điều kiện công khai (VACANT, chưa lưu trữ, không bị Admin khóa adminLocked, khu trọ ACTIVE & chủ trọ ACTIVE).',
+  PROPERTY_NOT_FOUND:
+    'Khu trọ không tồn tại hoặc bạn không có quyền truy cập.',
+  ROOM_NOT_FOUND:
+    'Phòng trọ không tồn tại hoặc bạn không có quyền truy cập.',
   NOT_FOUND:
     'Khu trọ hoặc phòng trọ không tồn tại hoặc bạn không có quyền truy cập.',
   FORBIDDEN: 'Bạn không có quyền thao tác trên phòng trọ này.',
   VALIDATION_ERROR: 'Dữ liệu phòng trọ không hợp lệ.',
 };
-
-function assertUuid(id: string, label: string): string {
-  const trimmed = id.trim();
-  if (!isValidUuidV4(trimmed)) {
-    throw new Error(`${label} không đúng định dạng UUID v4.`);
-  }
-  return trimmed;
-}
 
 export const landlordRoomsApi = {
   /**

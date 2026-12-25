@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -140,7 +140,7 @@ export const complaintsManagementApi = {
     complaintId: string,
     signal?: AbortSignal,
   ): Promise<ManagedComplaintDetailDTO> {
-    const id = assertUuidV4(complaintId, 'Mã khiếu nại');
+    const id = assertUuid(complaintId, 'Mã khiếu nại');
     try {
       const response = await apiClient.get<ManagedComplaintDetailDTO>(
         ENDPOINTS.COMPLAINTS_MANAGEMENT.DETAIL(id),
@@ -156,7 +156,7 @@ export const complaintsManagementApi = {
     complaintId: string,
     payload: SubmitComplaintEvidencePayload,
   ): Promise<ManagedComplaintDetailDTO> {
-    const id = assertUuidV4(complaintId, 'Mã khiếu nại');
+    const id = assertUuid(complaintId, 'Mã khiếu nại');
     const err = validateSubmitComplaintEvidencePayload(payload);
     if (err) throw new Error(err);
 
@@ -190,7 +190,7 @@ export const complaintsManagementApi = {
   },
 
   async investigate(complaintId: string): Promise<ManagedComplaintDetailDTO> {
-    const id = assertUuidV4(complaintId, 'Mã khiếu nại');
+    const id = assertUuid(complaintId, 'Mã khiếu nại');
     try {
       const response = await apiClient.patch<ManagedComplaintDetailDTO>(
         ENDPOINTS.COMPLAINTS_MANAGEMENT.ADMIN_INVESTIGATE(id),
@@ -205,7 +205,7 @@ export const complaintsManagementApi = {
     complaintId: string,
     payload: RequestComplaintEvidencePayload,
   ): Promise<ManagedComplaintDetailDTO> {
-    const id = assertUuidV4(complaintId, 'Mã khiếu nại');
+    const id = assertUuid(complaintId, 'Mã khiếu nại');
     const err = validateRequestEvidencePayload(payload);
     if (err) throw new Error(err);
     try {
@@ -230,7 +230,7 @@ export const complaintsManagementApi = {
     complaintId: string,
     payload: ResolveComplaintPayload,
   ): Promise<ManagedComplaintDetailDTO> {
-    const id = assertUuidV4(complaintId, 'Mã khiếu nại');
+    const id = assertUuid(complaintId, 'Mã khiếu nại');
     const err = validateResolveComplaintPayload(payload);
     if (err) throw new Error(err);
     try {

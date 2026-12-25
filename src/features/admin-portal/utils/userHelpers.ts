@@ -128,8 +128,17 @@ export function validateUserActionInput(input: AdminUserActionInput): string | n
   if (input.mode === 'lock' && !input.lockType) {
     return 'Vui lòng chọn hình thức khóa tài khoản.';
   }
-  if (trimmedReason.length < MIN_USER_ACTION_REASON_LENGTH) {
-    return `Vui lòng nhập nội dung / lý do tối thiểu ${MIN_USER_ACTION_REASON_LENGTH} ký tự.`;
+  if (input.mode === 'unlock') {
+    if (trimmedReason.length > 1000) {
+      return 'Ghi chú mở khóa không được vượt quá 1000 ký tự.';
+    }
+    return null;
+  }
+  if (trimmedReason.length < Math.min(5, MIN_USER_ACTION_REASON_LENGTH)) {
+    return 'Vui lòng nhập nội dung / lý do tối thiểu 5 ký tự.';
+  }
+  if (trimmedReason.length > 1000) {
+    return 'Nội dung / lý do không được vượt quá 1000 ký tự.';
   }
   return null;
 }

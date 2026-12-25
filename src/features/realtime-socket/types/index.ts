@@ -34,7 +34,7 @@ export type SocketAckErrorCode =
   | 'CONVERSATION_LOCKED'
   | 'RATE_LIMITED'
   | 'NOT_IMPLEMENTED'
-  | 'INTERNAL_SERVER_ERROR'
+  | 'INTERNAL_ERROR'
   | 'DISCONNECTED'
   | 'ACK_TIMEOUT';
 
@@ -148,7 +148,7 @@ export type RealtimeSocketConnectFactory = (
 ) => RealtimeSocketLike;
 
 export interface RealtimeSocketManagerOptions {
-  connectFactory: RealtimeSocketConnectFactory;
+  connectFactory?: RealtimeSocketConnectFactory;
   ackTimeoutMs?: number;
 }
 

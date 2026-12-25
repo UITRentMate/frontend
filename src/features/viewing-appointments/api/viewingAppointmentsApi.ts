@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -81,7 +81,7 @@ export const viewingAppointmentsApi = {
     appointmentId: string,
     signal?: AbortSignal,
   ): Promise<ViewingAppointmentDetailResponse> {
-    const id = assertUuidV4(appointmentId, 'Mã lịch hẹn');
+    const id = assertUuid(appointmentId, 'Mã lịch hẹn');
     try {
       const response = await apiClient.get<ViewingAppointmentDetailResponse>(
         ENDPOINTS.VIEWING_APPOINTMENTS.DETAIL(id),
@@ -97,8 +97,8 @@ export const viewingAppointmentsApi = {
     appointmentId: string,
     payload: ConfirmViewingAppointmentRequest,
   ): Promise<ConfirmViewingAppointmentResponse> {
-    const id = assertUuidV4(appointmentId, 'Mã lịch hẹn');
-    const slotId = assertUuidV4(payload.selectedSlotId, 'Mã khung giờ');
+    const id = assertUuid(appointmentId, 'Mã lịch hẹn');
+    const slotId = assertUuid(payload.selectedSlotId, 'Mã khung giờ');
     try {
       const response = await apiClient.patch<ConfirmViewingAppointmentResponse>(
         ENDPOINTS.VIEWING_APPOINTMENTS.CONFIRM(id),
@@ -114,7 +114,7 @@ export const viewingAppointmentsApi = {
     appointmentId: string,
     payload: RejectViewingAppointmentRequest,
   ): Promise<RejectViewingAppointmentResponse> {
-    const id = assertUuidV4(appointmentId, 'Mã lịch hẹn');
+    const id = assertUuid(appointmentId, 'Mã lịch hẹn');
     const err = validateViewingReason(payload.reason);
     if (err) throw new Error(err);
     try {
@@ -132,7 +132,7 @@ export const viewingAppointmentsApi = {
     appointmentId: string,
     payload: CancelViewingAppointmentRequest,
   ): Promise<CancelViewingAppointmentResponse> {
-    const id = assertUuidV4(appointmentId, 'Mã lịch hẹn');
+    const id = assertUuid(appointmentId, 'Mã lịch hẹn');
     const err = validateViewingReason(payload.reason);
     if (err) throw new Error(err);
     try {

@@ -1,7 +1,7 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+﻿import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
-import { isValidUuidV4 } from '@/utils/contractValidators';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import {
   residenceReportsApi,
@@ -26,7 +26,7 @@ export function useResidenceReportPreview(
     queryKey: residenceReportKeys.preview(userId, trimmed, filters),
     queryFn: ({ signal }) =>
       residenceReportsApi.getPreview(trimmed, filters, signal),
-    enabled: user?.role === 'landlord' && isValidUuidV4(trimmed),
+    enabled: user?.role === 'landlord' && isValidUuid(trimmed),
     // PII (CCCD/DOB/address): do not cache long-term
     staleTime: 0,
     gcTime: 60_000,

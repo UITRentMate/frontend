@@ -1,4 +1,4 @@
-import { isValidUuidV4, validatePagination } from '@/utils/contractValidators';
+import { isValidUuid, validatePagination } from '@/utils/contractValidators';
 
 import type {
   CreateRoomRequest,
@@ -28,10 +28,10 @@ export function validateRoomPayload(payload: CreateRoomRequest): string | null {
 
   if (
     !Number.isFinite(payload.areaM2) ||
-    payload.areaM2 < 1 ||
+    payload.areaM2 <= 0 ||
     payload.areaM2 > MAX_AREA_M2
   ) {
-    return `Diện tích phòng phải từ 1 đến ${MAX_AREA_M2} m².`;
+    return `Diện tích phòng phải lớn hơn 0 và không vượt quá ${MAX_AREA_M2} m².`;
   }
 
   if (
@@ -56,8 +56,8 @@ export function validateRoomPayload(payload: CreateRoomRequest): string | null {
 
   if (payload.amenityIds) {
     for (const id of payload.amenityIds) {
-      if (!isValidUuidV4(id)) {
-        return 'Danh sách tiện ích phòng chứa UUID v4 không hợp lệ.';
+      if (!isValidUuid(id)) {
+        return 'Danh sách tiện ích phòng chứa UUID không hợp lệ.';
       }
     }
   }

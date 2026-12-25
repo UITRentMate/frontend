@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   isValidIsoDateTimeWithOffset,
   mapContractApiError,
 } from '@/utils/contractValidators';
@@ -62,7 +62,7 @@ export const metersInvoicesApi = {
     contractId: string,
     payload: RecordMeterReadingPayload,
   ): Promise<RecordMeterReadingResponse> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateRecordMeterReadingPayload(payload);
     if (err) throw new Error(err);
 
@@ -93,7 +93,7 @@ export const metersInvoicesApi = {
     params?: RoomMeterReadingsQueryParams,
     signal?: AbortSignal,
   ): Promise<ListRoomMeterReadingsResponse> {
-    const id = assertUuidV4(roomId, 'Mã phòng');
+    const id = assertUuid(roomId, 'Mã phòng');
     const query = buildRoomMeterReadingsParams(params);
     try {
       const response = await apiClient.get<ListRoomMeterReadingsResponse>(
@@ -114,7 +114,7 @@ export const metersInvoicesApi = {
     contractId: string,
     payload: CreateInvoiceRequest,
   ): Promise<InvoiceDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateCreateInvoicePayload(payload);
     if (err) throw new Error(err);
     const body: CreateInvoiceRequest =
@@ -176,7 +176,7 @@ export const metersInvoicesApi = {
     invoiceId: string,
     signal?: AbortSignal,
   ): Promise<InvoiceDetailDTO> {
-    const id = assertUuidV4(invoiceId, 'Mã hóa đơn');
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
     try {
       const response = await apiClient.get<InvoiceDetailDTO>(
         ENDPOINTS.METERS_INVOICES.INVOICE_DETAIL(id),
@@ -196,7 +196,7 @@ export const metersInvoicesApi = {
     invoiceId: string,
     payload: UpdateDraftInvoiceRequest,
   ): Promise<InvoiceDTO> {
-    const id = assertUuidV4(invoiceId, 'Mã hóa đơn');
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
     const err = validateUpdateDraftInvoicePayload(payload);
     if (err) throw new Error(err);
     const body: UpdateDraftInvoiceRequest = {
@@ -227,7 +227,7 @@ export const metersInvoicesApi = {
     invoiceId: string,
     payload?: IssueInvoiceRequest,
   ): Promise<InvoiceDetailDTO> {
-    const id = assertUuidV4(invoiceId, 'Mã hóa đơn');
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
     if (payload?.dueAt && !isValidIsoDateTimeWithOffset(payload.dueAt)) {
       throw new Error('Hạn thanh toán (dueAt) phải đúng định dạng ISO 8601 có múi giờ.');
     }
@@ -250,7 +250,7 @@ export const metersInvoicesApi = {
     invoiceId: string,
     payload: CancelInvoiceRequest,
   ): Promise<InvoiceDetailDTO> {
-    const id = assertUuidV4(invoiceId, 'Mã hóa đơn');
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
     const err = validateCancelInvoicePayload(payload);
     if (err) throw new Error(err);
     try {

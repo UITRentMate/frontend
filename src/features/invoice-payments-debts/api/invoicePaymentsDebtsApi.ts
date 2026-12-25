@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -40,7 +40,7 @@ export const invoicePaymentsDebtsApi = {
     invoiceId: string,
     payload: SubmitPaymentProofPayload,
   ): Promise<InvoicePaymentProofDTO> {
-    const id = assertUuidV4(invoiceId, 'Mã hóa đơn');
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
     const err = validateSubmitPaymentProofPayload(payload);
     if (err) throw new Error(err);
 
@@ -68,7 +68,7 @@ export const invoicePaymentsDebtsApi = {
     invoiceId: string,
     signal?: AbortSignal,
   ): Promise<ListPaymentProofsResponse> {
-    const id = assertUuidV4(invoiceId, 'Mã hóa đơn');
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
     try {
       const response = await apiClient.get<ListPaymentProofsResponse>(
         ENDPOINTS.INVOICE_PAYMENTS_DEBTS.PAYMENT_PROOFS(id),
@@ -88,7 +88,7 @@ export const invoicePaymentsDebtsApi = {
     proofId: string,
     payload?: ConfirmPaymentProofPayload,
   ): Promise<ConfirmPaymentProofResponse> {
-    const id = assertUuidV4(proofId, 'Mã chứng từ');
+    const id = assertUuid(proofId, 'Mã chứng từ');
     const err = validateConfirmPaymentProofPayload(payload);
     if (err) throw new Error(err);
     try {
@@ -110,7 +110,7 @@ export const invoicePaymentsDebtsApi = {
     proofId: string,
     payload: RejectPaymentProofPayload,
   ): Promise<InvoicePaymentProofDTO> {
-    const id = assertUuidV4(proofId, 'Mã chứng từ');
+    const id = assertUuid(proofId, 'Mã chứng từ');
     const err = validateRejectPaymentProofPayload(payload);
     if (err) throw new Error(err);
     try {
@@ -152,7 +152,7 @@ export const invoicePaymentsDebtsApi = {
     invoiceId: string,
     signal?: AbortSignal,
   ): Promise<DebtSummaryDTO> {
-    const id = assertUuidV4(invoiceId, 'Mã hóa đơn');
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
     try {
       const response = await apiClient.get<DebtSummaryDTO>(
         ENDPOINTS.INVOICE_PAYMENTS_DEBTS.DEBT_DETAIL(id),

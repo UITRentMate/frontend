@@ -3,7 +3,6 @@ import { AlertTriangle, Bell, Lock, Unlock } from 'lucide-react';
 
 import { Button, Modal } from '@/components/ui';
 
-import { MIN_USER_ACTION_REASON_LENGTH } from '../constants';
 import type { AdminUserActionModalProps } from '../types';
 import { validateUserActionInput } from '../utils/userHelpers';
 
@@ -76,8 +75,8 @@ function AdminUserActionForm({
           htmlFor="admin-user-action-reason"
           className="mb-1.5 block text-xs font-bold text-text-primary"
         >
-          {mode === 'unlock' ? 'Ghi chú mở khóa' : 'Lý do xử lý'}{' '}
-          <span className="text-danger">*</span>
+          {mode === 'unlock' ? 'Ghi chú mở khóa (tùy chọn)' : 'Lý do xử lý'}{' '}
+          {mode !== 'unlock' && <span className="text-danger">*</span>}
         </label>
         <textarea
           id="admin-user-action-reason"
@@ -98,7 +97,9 @@ function AdminUserActionForm({
           className="w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs text-text-primary placeholder:text-text-disabled focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
         />
         <p className="mt-1 text-[11px] text-text-muted">
-          Tối thiểu {MIN_USER_ACTION_REASON_LENGTH} ký tự. Thao tác sẽ được lưu vào nhật ký bất biến.
+          {mode === 'unlock'
+            ? 'Tùy chọn (tối đa 1000 ký tự). Thao tác sẽ được lưu vào nhật ký bất biến.'
+            : 'Tối thiểu 5 ký tự. Thao tác sẽ được lưu vào nhật ký bất biến.'}
         </p>
       </div>
 
@@ -146,7 +147,7 @@ export function AdminUserActionModal({
     mode === 'lock'
       ? `Mã tài khoản ${user.accountCode}. Nhập lý do khóa để ghi vào nhật ký kiểm toán bất biến.`
       : mode === 'unlock'
-        ? `Tài khoản ${user.accountCode} sẽ được khôi phục quyền truy cập và hiển thị phòng trống.`
+        ? `Tài khoản ${user.accountCode} sẽ được khôi phục quyền truy cập (accountStatus = ACTIVE). Cờ hiển thị phòng (visibilityStatus/adminLocked) không tự động thay đổi.`
         : `Gửi thông báo nhắc nhở trực tiếp tới ${user.email} và lưu lịch sử vi phạm.`;
 
   return (

@@ -419,7 +419,7 @@ export const MeterReadingsBatchView: React.FC<MeterReadingsBatchViewProps> = ({
                             <Camera className="h-3 w-3" aria-hidden="true" />
                             {isInvalid
                               ? 'Tải ảnh lại'
-                              : row.electricNew !== null
+                              : row.meterPhotoUrl
                                 ? 'Đổi ảnh'
                                 : '+ Thêm ảnh'}
                             <input

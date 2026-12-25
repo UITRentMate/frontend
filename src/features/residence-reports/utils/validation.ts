@@ -1,4 +1,4 @@
-import { isValidUuidV4 } from '@/utils/contractValidators';
+﻿import { isValidUuid } from '@/utils/contractValidators';
 
 import type {
   ExportResidenceReportRequest,
@@ -19,8 +19,8 @@ function validateUuidArray(ids: string[], label: string): string | null {
     return `${label} tối đa ${MAX_UUID_LIST} phần tử.`;
   }
   for (const id of ids) {
-    if (!isValidUuidV4(id)) {
-      return `${label} chứa UUID v4 không hợp lệ.`;
+    if (!isValidUuid(id)) {
+      return `${label} chứa UUID không hợp lệ.`;
     }
   }
   return null;

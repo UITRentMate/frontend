@@ -161,6 +161,19 @@ test('Roommate matching validators enforce profile, candidate, connection, and g
     validateUpsertRoommateProfilePayload({
       gender: 'MALE',
       preferredGender: 'MALE',
+      districtKeyword: ', , ',
+      maxBudget: 3500000,
+      sleepSchedule: 'EARLY',
+      smoking: false,
+      hasPets: false,
+      cookingFrequency: 'OCCASIONALLY',
+      noiseLevel: 'QUIET',
+    }),
+  );
+  assert.ok(
+    validateUpsertRoommateProfilePayload({
+      gender: 'MALE',
+      preferredGender: 'MALE',
       districtKeyword: 'Thủ Đức',
       maxBudget: 0,
       sleepSchedule: 'EARLY',
@@ -290,6 +303,7 @@ test('Conversations validators enforce UUID, category, search, and 5MB image-onl
     { before: UUID_1, limit: 30, direction: 'incoming', attachment: true },
   );
   assert.throws(() => buildMessageHistoryParams({ limit: 101 }));
+  assert.throws(() => buildMessageHistoryParams({ before: 'invalid-cursor' }));
 
   assert.equal(
     validateOpenConversationPayload({ relatedType: 'ROOMMATE_GROUP', relatedId: UUID_1 }),
@@ -406,6 +420,21 @@ test('Realtime Socket.IO contract and manager handle rooms, events, acks, and cl
   assert.equal(received.length, 1);
   unsubscribe();
   assert.equal(handlers.has('message:new'), false);
+
+  // Listener registered before connect() survives reconnect after token refresh
+  const reconnectReceived = [];
+  const unsubReconnect = manager.onMessagesRead((evt) => reconnectReceived.push(evt));
+  manager.connect({ url: 'http://localhost:5000', accessToken: 'jwt-refreshed' });
+  assert.equal(handlers.has('messages:read'), true);
+  handlers.get('messages:read')?.({
+    conversationId: UUID_1,
+    userId: UUID_2,
+    participantIds: [UUID_1, UUID_2],
+    lastReadAt: '2026-12-25T08:05:00.000Z',
+    unreadCount: 0,
+  });
+  assert.equal(reconnectReceived.length, 1);
+  unsubReconnect();
 
   manager.disconnect();
   assert.equal(disconnectCalled, true);

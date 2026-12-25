@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -62,7 +62,7 @@ export const adminOperationsApi = {
     userId: string,
     signal?: AbortSignal,
   ): Promise<AdminUserDetailResponse> {
-    const id = assertUuidV4(userId, 'Mã người dùng');
+    const id = assertUuid(userId, 'Mã người dùng');
     try {
       const response = await apiClient.get<AdminUserDetailResponse>(
         ENDPOINTS.ADMIN_OPERATIONS.USER_DETAIL(id),
@@ -78,7 +78,7 @@ export const adminOperationsApi = {
     userId: string,
     payload: ReasonRequiredPayload,
   ): Promise<LockAdminUserResponse> {
-    const id = assertUuidV4(userId, 'Mã người dùng');
+    const id = assertUuid(userId, 'Mã người dùng');
     const err = validateAdminRequiredReason(payload.reason);
     if (err) throw new Error(err);
     try {
@@ -96,7 +96,7 @@ export const adminOperationsApi = {
     userId: string,
     payload?: ReasonOptionalPayload,
   ): Promise<UnlockAdminUserResponse> {
-    const id = assertUuidV4(userId, 'Mã người dùng');
+    const id = assertUuid(userId, 'Mã người dùng');
     const err = validateAdminOptionalReason(payload?.reason);
     if (err) throw new Error(err);
     const body: ReasonOptionalPayload = payload?.reason?.trim()
@@ -117,7 +117,7 @@ export const adminOperationsApi = {
     userId: string,
     payload: WarnAdminUserPayload,
   ): Promise<WarnAdminUserResponse> {
-    const id = assertUuidV4(userId, 'Mã người dùng');
+    const id = assertUuid(userId, 'Mã người dùng');
     const err = validateWarnAdminUserPayload(payload);
     if (err) throw new Error(err);
     try {
@@ -140,7 +140,7 @@ export const adminOperationsApi = {
     roomId: string,
     payload: ReasonRequiredPayload,
   ): Promise<AdminRoomModerationResponse> {
-    const id = assertUuidV4(roomId, 'Mã phòng');
+    const id = assertUuid(roomId, 'Mã phòng');
     const err = validateAdminRequiredReason(payload.reason);
     if (err) throw new Error(err);
     try {
@@ -158,7 +158,7 @@ export const adminOperationsApi = {
     roomId: string,
     payload?: ReasonOptionalPayload,
   ): Promise<AdminRoomModerationResponse> {
-    const id = assertUuidV4(roomId, 'Mã phòng');
+    const id = assertUuid(roomId, 'Mã phòng');
     const err = validateAdminOptionalReason(payload?.reason);
     if (err) throw new Error(err);
     const body: ReasonOptionalPayload = payload?.reason?.trim()
@@ -195,7 +195,7 @@ export const adminOperationsApi = {
     logId: string,
     signal?: AbortSignal,
   ): Promise<AdminAuditLogDTO> {
-    const id = assertUuidV4(logId, 'Mã nhật ký');
+    const id = assertUuid(logId, 'Mã nhật ký');
     try {
       const response = await apiClient.get<AdminAuditLogDTO>(
         ENDPOINTS.ADMIN_OPERATIONS.AUDIT_LOG_DETAIL(id),

@@ -166,17 +166,31 @@ export function validateCompleteIncidentInput(
   return null;
 }
 
+const STRICT_IMAGE_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const STRICT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+
 export function validateIncidentMediaFile(
   file: { name: string; size: number; type: string },
   allowVideo = true,
 ): string | null {
+  if (!allowVideo) {
+    if (!STRICT_IMAGE_MIME_TYPES.has(file.type)) {
+      return `Tệp "${file.name}" phải là định dạng hình ảnh JPG, PNG hoặc WEBP.`;
+    }
+    if (file.size <= 0) {
+      return `Tệp "${file.name}" không hợp lệ hoặc bị rỗng.`;
+    }
+    if (file.size > STRICT_IMAGE_MAX_BYTES) {
+      return `Tệp "${file.name}" vượt quá dung lượng tối đa 5MB.`;
+    }
+    return null;
+  }
+
   const isImage = file.type.startsWith('image/');
   const isVideo = file.type.startsWith('video/');
 
-  if (!isImage && !(allowVideo && isVideo)) {
-    return allowVideo
-      ? `Tệp "${file.name}" không đúng định dạng ảnh hoặc video được hỗ trợ.`
-      : `Tệp "${file.name}" phải là định dạng hình ảnh (JPG, PNG, WEBP).`;
+  if (!isImage && !isVideo) {
+    return `Tệp "${file.name}" không đúng định dạng ảnh hoặc video được hỗ trợ.`;
   }
 
   if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {

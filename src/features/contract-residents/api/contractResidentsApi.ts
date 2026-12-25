@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -55,7 +55,7 @@ export const contractResidentsApi = {
     contractId: string,
     signal?: AbortSignal,
   ): Promise<ContractResidentsResponse> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.get<ContractResidentsResponse>(
         ENDPOINTS.CONTRACT_RESIDENTS.LIST(id),
@@ -71,7 +71,7 @@ export const contractResidentsApi = {
     contractId: string,
     payload: CreateResidentInvitationRequest,
   ): Promise<ResidentInvitationCreatedResponse> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateResidentIdentifier(payload.identifier);
     if (err) throw new Error(err);
     try {
@@ -104,7 +104,7 @@ export const contractResidentsApi = {
   async acceptInvitation(
     invitationId: string,
   ): Promise<AcceptResidentInvitationResponse> {
-    const id = assertUuidV4(invitationId, 'Mã lời mời');
+    const id = assertUuid(invitationId, 'Mã lời mời');
     try {
       const response = await apiClient.patch<AcceptResidentInvitationResponse>(
         ENDPOINTS.CONTRACT_RESIDENTS.ACCEPT_INVITATION(id),
@@ -118,7 +118,7 @@ export const contractResidentsApi = {
   async rejectInvitation(
     invitationId: string,
   ): Promise<InvitationStatusActionResponse> {
-    const id = assertUuidV4(invitationId, 'Mã lời mời');
+    const id = assertUuid(invitationId, 'Mã lời mời');
     try {
       const response = await apiClient.patch<InvitationStatusActionResponse>(
         ENDPOINTS.CONTRACT_RESIDENTS.REJECT_INVITATION(id),
@@ -132,7 +132,7 @@ export const contractResidentsApi = {
   async cancelInvitation(
     invitationId: string,
   ): Promise<InvitationStatusActionResponse> {
-    const id = assertUuidV4(invitationId, 'Mã lời mời');
+    const id = assertUuid(invitationId, 'Mã lời mời');
     try {
       const response = await apiClient.patch<InvitationStatusActionResponse>(
         ENDPOINTS.CONTRACT_RESIDENTS.CANCEL_INVITATION(id),
@@ -147,8 +147,8 @@ export const contractResidentsApi = {
     contractId: string,
     userId: string,
   ): Promise<RemoveContractResidentResponse> {
-    const validContractId = assertUuidV4(contractId, 'Mã hợp đồng');
-    const validUserId = assertUuidV4(userId, 'Mã người dùng');
+    const validContractId = assertUuid(contractId, 'Mã hợp đồng');
+    const validUserId = assertUuid(userId, 'Mã người dùng');
     try {
       const response = await apiClient.delete<RemoveContractResidentResponse>(
         ENDPOINTS.CONTRACT_RESIDENTS.REMOVE_RESIDENT(validContractId, validUserId),

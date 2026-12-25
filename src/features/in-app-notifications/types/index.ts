@@ -2,6 +2,7 @@ export type InAppNotificationCategory =
   | 'BOOKING_CONTRACT'
   | 'FINANCE'
   | 'REPAIR'
+  | 'ROOMMATE'
   | 'SYSTEM';
 
 export interface InAppNotificationPayloadDTO {

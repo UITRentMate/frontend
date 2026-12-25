@@ -53,7 +53,9 @@ export function AdminUserDetailView({
   const statusMeta = ADMIN_USER_STATUS_META[user.status];
   const locked = isUserLocked(user.status);
   const isLandlord = user.role === 'landlord';
-  const displayedNationalId = maskNationalId(user.nationalId);
+  const displayedNationalId = user.nationalId.includes('*') || user.nationalId.includes('•')
+    ? user.nationalId
+    : maskNationalId(user.nationalId);
 
   return (
     <div className="flex flex-col gap-5">

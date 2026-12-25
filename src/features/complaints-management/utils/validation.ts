@@ -1,5 +1,5 @@
-import {
-  isValidUuidV4,
+﻿import {
+  isValidUuid,
   validateImageUploadFile,
   validatePagination,
 } from '@/utils/contractValidators';
@@ -45,8 +45,8 @@ export function validateCreateComplaintPayload(payload: {
     ['Mã phòng trọ', targetRoomId],
     ['Mã người dùng bị khiếu nại', targetUserId],
   ] as const) {
-    if (value !== undefined && !isValidUuidV4(value)) {
-      return `${label} không đúng định dạng UUID v4.`;
+    if (value !== undefined && !isValidUuid(value)) {
+      return `${label} không đúng định dạng UUID.`;
     }
   }
 
@@ -82,7 +82,7 @@ export function validateSubmitComplaintEvidencePayload(payload: {
   if (!hasFile && !hasNote) {
     return 'Vui lòng đính kèm ảnh bằng chứng hoặc nhập ghi chú giải trình.';
   }
-  if (payload.evidenceNote !== undefined && (note.length < 5 || note.length > 2000)) {
+  if (hasNote && (note.length < 5 || note.length > 2000)) {
     return 'Ghi chú giải trình bằng chứng phải từ 5 đến 2000 ký tự.';
   }
   if (payload.evidence) {
@@ -94,8 +94,8 @@ export function validateSubmitComplaintEvidencePayload(payload: {
 export function validateRequestEvidencePayload(
   payload: RequestComplaintEvidencePayload,
 ): string | null {
-  if (!isValidUuidV4(payload.recipientUserId)) {
-    return 'Mã người nhận không đúng định dạng UUID v4.';
+  if (!isValidUuid(payload.recipientUserId)) {
+    return 'Mã người nhận không đúng định dạng UUID.';
   }
   const message = payload.message.trim();
   if (message.length < 10 || message.length > 1000) {
@@ -130,14 +130,14 @@ export function buildComplaintsListParams(
   const query: ManagedComplaintsListQueryParams = {};
   if (params.status) query.status = params.status;
   if (params.contractId) {
-    if (!isValidUuidV4(params.contractId)) {
-      throw new Error('Mã hợp đồng không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.contractId)) {
+      throw new Error('Mã hợp đồng không đúng định dạng UUID.');
     }
     query.contractId = params.contractId.trim();
   }
   if (params.originTicketId) {
-    if (!isValidUuidV4(params.originTicketId)) {
-      throw new Error('Mã phiếu sự cố không đúng định dạng UUID v4.');
+    if (!isValidUuid(params.originTicketId)) {
+      throw new Error('Mã phiếu sự cố không đúng định dạng UUID.');
     }
     query.originTicketId = params.originTicketId.trim();
   }

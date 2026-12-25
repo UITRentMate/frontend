@@ -31,23 +31,38 @@ export function buildContractsListParams(
   return query;
 }
 
+function addOneMonthIso(isoDate: string): string {
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const nextYear = m === 12 ? y + 1 : y;
+  const nextMonth = m === 12 ? 1 : m + 1;
+  const maxDayInNextMonth = new Date(Date.UTC(nextYear, nextMonth, 0)).getUTCDate();
+  const clampedDay = Math.min(d, maxDayInNextMonth);
+  return `${String(nextYear).padStart(4, '0')}-${String(nextMonth).padStart(2, '0')}-${String(clampedDay).padStart(2, '0')}`;
+}
+
 export function validateDraftUpdate(
   payload: UpdateContractDraftRequest,
 ): string | null {
   if (!isValidIsoDate(payload.startDate) || !isValidIsoDate(payload.endDate)) {
     return 'Ngày bắt đầu và ngày kết thúc phải theo định dạng YYYY-MM-DD.';
   }
-  if (payload.endDate <= payload.startDate) {
-    return 'Ngày kết thúc phải sau ngày bắt đầu hợp đồng.';
+  if (payload.endDate < addOneMonthIso(payload.startDate)) {
+    return 'Thời hạn hợp đồng phải tối thiểu 1 tháng.';
   }
   if (payload.serviceFees.length > MAX_FEE_ITEMS) {
     return `Tối đa ${MAX_FEE_ITEMS} khoản phí dịch vụ.`;
   }
+  const seenFeeNames = new Set<string>();
   for (const fee of payload.serviceFees) {
     const name = fee.feeName.trim();
     if (name.length === 0 || name.length > MAX_FEE_NAME_LENGTH) {
       return `Tên phí dịch vụ phải từ 1 đến ${MAX_FEE_NAME_LENGTH} ký tự.`;
     }
+    const normalizedName = name.toLowerCase();
+    if (seenFeeNames.has(normalizedName)) {
+      return `Khoản phí dịch vụ "${name}" bị trùng tên.`;
+    }
+    seenFeeNames.add(normalizedName);
     if (
       !Number.isFinite(fee.monthlyAmount) ||
       fee.monthlyAmount < 0 ||

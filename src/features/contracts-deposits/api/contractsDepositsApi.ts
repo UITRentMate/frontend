@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -76,7 +76,7 @@ export const contractsDepositsApi = {
     contractId: string,
     signal?: AbortSignal,
   ): Promise<ContractDetailDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.get<ContractDetailDTO>(
         ENDPOINTS.CONTRACTS_DEPOSITS.DETAIL(id),
@@ -92,7 +92,7 @@ export const contractsDepositsApi = {
     contractId: string,
     payload: UpdateContractDraftRequest,
   ): Promise<ContractDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateDraftUpdate(payload);
     if (err) throw new Error(err);
     try {
@@ -114,7 +114,7 @@ export const contractsDepositsApi = {
   },
 
   async sendDraft(contractId: string): Promise<ContractDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.patch<ContractDTO>(
         ENDPOINTS.CONTRACTS_DEPOSITS.SEND(id),
@@ -126,7 +126,7 @@ export const contractsDepositsApi = {
   },
 
   async acceptTerms(contractId: string): Promise<ContractDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.patch<ContractDTO>(
         ENDPOINTS.CONTRACTS_DEPOSITS.ACCEPT(id),
@@ -141,7 +141,7 @@ export const contractsDepositsApi = {
     contractId: string,
     payload: RequestContractRevisionPayload,
   ): Promise<ContractDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateRevisionNote(payload.note);
     if (err) throw new Error(err);
     try {
@@ -159,7 +159,7 @@ export const contractsDepositsApi = {
     contractId: string,
     payload: RecordContractHandoverPayload,
   ): Promise<HandoverRecordDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateHandoverInput(payload);
     if (err) throw new Error(err);
 
@@ -182,7 +182,7 @@ export const contractsDepositsApi = {
   },
 
   async activate(contractId: string): Promise<ContractDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.patch<ContractDTO>(
         ENDPOINTS.CONTRACTS_DEPOSITS.ACTIVATE(id),
@@ -197,7 +197,7 @@ export const contractsDepositsApi = {
     contractId: string,
     payload: CancelContractHoldPayload,
   ): Promise<ContractDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateCancelHoldReason(payload.reason);
     if (err) throw new Error(err);
     try {
@@ -215,7 +215,7 @@ export const contractsDepositsApi = {
     contractId: string,
     payload: SubmitDepositReceiptPayload,
   ): Promise<DepositReceiptDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateDepositReceiptInput(payload);
     if (err) throw new Error(err);
 
@@ -239,7 +239,7 @@ export const contractsDepositsApi = {
     contractId: string,
     signal?: AbortSignal,
   ): Promise<DepositReceiptListResponse> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.get<DepositReceiptListResponse>(
         ENDPOINTS.CONTRACTS_DEPOSITS.DEPOSIT_RECEIPTS(id),
@@ -254,7 +254,7 @@ export const contractsDepositsApi = {
   async confirmDepositReceipt(
     receiptId: string,
   ): Promise<DepositReviewResponse> {
-    const id = assertUuidV4(receiptId, 'Mã biên nhận');
+    const id = assertUuid(receiptId, 'Mã biên nhận');
     try {
       const response = await apiClient.patch<DepositReviewResponse>(
         ENDPOINTS.CONTRACTS_DEPOSITS.CONFIRM_RECEIPT(id),
@@ -269,7 +269,7 @@ export const contractsDepositsApi = {
     receiptId: string,
     payload: RejectDepositReceiptPayload,
   ): Promise<DepositReviewResponse> {
-    const id = assertUuidV4(receiptId, 'Mã biên nhận');
+    const id = assertUuid(receiptId, 'Mã biên nhận');
     const err = validateRejectReceiptReason(payload.rejectionReason);
     if (err) throw new Error(err);
     try {

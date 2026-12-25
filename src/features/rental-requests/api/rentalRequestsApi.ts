@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -86,7 +86,7 @@ export const rentalRequestsApi = {
     requestId: string,
     signal?: AbortSignal,
   ): Promise<RentalRequestDetailResponse> {
-    const id = assertUuidV4(requestId, 'Mã yêu cầu thuê');
+    const id = assertUuid(requestId, 'Mã yêu cầu thuê');
     try {
       const response = await apiClient.get<RentalRequestDetailResponse>(
         ENDPOINTS.RENTAL_REQUESTS.DETAIL(id),
@@ -99,7 +99,7 @@ export const rentalRequestsApi = {
   },
 
   async approve(requestId: string): Promise<ApproveRentalRequestResponse> {
-    const id = assertUuidV4(requestId, 'Mã yêu cầu thuê');
+    const id = assertUuid(requestId, 'Mã yêu cầu thuê');
     try {
       const response = await apiClient.patch<ApproveRentalRequestResponse>(
         ENDPOINTS.RENTAL_REQUESTS.APPROVE(id),
@@ -114,7 +114,7 @@ export const rentalRequestsApi = {
     requestId: string,
     payload: RejectRentalRequestPayload,
   ): Promise<RejectRentalRequestResponse> {
-    const id = assertUuidV4(requestId, 'Mã yêu cầu thuê');
+    const id = assertUuid(requestId, 'Mã yêu cầu thuê');
     const err = validateRentalRejectReason(payload.reason);
     if (err) throw new Error(err);
     try {

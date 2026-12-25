@@ -245,7 +245,7 @@ export interface RoommateGroupMemberDTO {
   profileId: string;
   userId: string;
   fullName: string;
-  phone: string;
+  phone: string | null;
   avatarUrl: string | null;
   gender: RoommateGender;
   sleepSchedule: SleepSchedule;

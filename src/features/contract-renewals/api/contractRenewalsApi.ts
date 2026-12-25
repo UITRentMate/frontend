@@ -1,7 +1,7 @@
-import { ENDPOINTS } from '@/api/endpoints';
+﻿import { ENDPOINTS } from '@/api/endpoints';
 import { apiClient } from '@/lib/apiClient';
 import {
-  assertUuidV4,
+  assertUuid,
   mapContractApiError,
 } from '@/utils/contractValidators';
 
@@ -39,7 +39,7 @@ export const contractRenewalsApi = {
     contractId: string,
     signal?: AbortSignal,
   ): Promise<ContractRenewalsListResponse> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     try {
       const response = await apiClient.get<ContractRenewalsListResponse>(
         ENDPOINTS.CONTRACT_RENEWALS.LIST(id),
@@ -55,7 +55,7 @@ export const contractRenewalsApi = {
     contractId: string,
     payload: CreateContractRenewalPayload,
   ): Promise<RenewalRequestDTO> {
-    const id = assertUuidV4(contractId, 'Mã hợp đồng');
+    const id = assertUuid(contractId, 'Mã hợp đồng');
     const err = validateCreateRenewalPayload(payload);
     if (err) throw new Error(err);
     try {
@@ -80,8 +80,8 @@ export const contractRenewalsApi = {
     renewalId: string,
     payload: RespondContractRenewalPayload,
   ): Promise<RespondContractRenewalResponse> {
-    const validContractId = assertUuidV4(contractId, 'Mã hợp đồng');
-    const validRenewalId = assertUuidV4(renewalId, 'Mã đề xuất gia hạn');
+    const validContractId = assertUuid(contractId, 'Mã hợp đồng');
+    const validRenewalId = assertUuid(renewalId, 'Mã đề xuất gia hạn');
     const err = validateRespondRenewalPayload(payload);
     if (err) throw new Error(err);
     try {
@@ -104,8 +104,8 @@ export const contractRenewalsApi = {
     contractId: string,
     renewalId: string,
   ): Promise<RenewalRequestDTO> {
-    const validContractId = assertUuidV4(contractId, 'Mã hợp đồng');
-    const validRenewalId = assertUuidV4(renewalId, 'Mã đề xuất gia hạn');
+    const validContractId = assertUuid(contractId, 'Mã hợp đồng');
+    const validRenewalId = assertUuid(renewalId, 'Mã đề xuất gia hạn');
     try {
       const response = await apiClient.patch<RenewalRequestDTO>(
         ENDPOINTS.CONTRACT_RENEWALS.CANCEL(validContractId, validRenewalId),
