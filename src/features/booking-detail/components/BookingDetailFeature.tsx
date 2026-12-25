@@ -1,275 +1,270 @@
-import React, { useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-
-import { useAuth } from '@/hooks/useAuth';
-import { ROUTES } from '@/routes/paths';
+import React from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 
 import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
 import { AlertCircleIcon } from '@/components/ui/icons';
+import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
+import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
+import { findActiveHoldContract } from '@/features/viewing-appointments/utils/pr3a1Mappers';
+import { useAuth } from '@/hooks/useAuth';
+import { formatVnd } from '@/lib/format';
+import { ROUTES } from '@/routes/paths';
+import { isValidUuid } from '@/utils/contractValidators';
 
-import { useBookingDetail, useInitiateDepositPayment } from '../hooks';
-import { canProceedDepositPayment } from '../utils/validation';
-import { BookingDetailBreadcrumb } from './BookingDetailBreadcrumb';
-import { BookingInfoSection } from './BookingInfoSection';
-import { DepositStatusCard } from './DepositStatusCard';
-import { HoldDeadlineCard } from './HoldDeadlineCard';
+const CONTRACT_STATUS_LABELS: Readonly<Record<string, string>> = {
+  DRAFT: 'Hợp đồng nháp',
+  PENDING_TENANT_CONFIRMATION: 'Chờ bạn xác nhận điều khoản',
+  AWAITING_DEPOSIT: 'Chờ nộp tiền đặt cọc',
+  DEPOSIT_CONFIRMED: 'Đã xác nhận tiền cọc',
+  ACTIVE: 'Đang có hiệu lực',
+  RENEWED: 'Đã gia hạn',
+  LIQUIDATING: 'Đang thanh lý',
+  TERMINATED: 'Đã chấm dứt',
+  CANCELLED: 'Đã hủy',
+  EXPIRED: 'Đã hết hạn',
+};
+
+const RECEIPT_STATUS_LABELS: Readonly<Record<string, string>> = {
+  PENDING: 'Chờ duyệt',
+  CONFIRMED: 'Đã xác nhận',
+  REJECTED: 'Bị từ chối',
+};
 
 export const BookingDetailFeature: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
 
-  const roomId = id?.trim() || '';
-  const {
-    data,
-    isLoading: isLoadingDetail,
-    isFetching: isRefreshingDetail,
-    isError: isErrorDetail,
-    refetch: refetchDetail,
-  } = useBookingDetail(roomId);
-  const { mutate: initiatePayment, isPending: isInitiatingPayment } =
-    useInitiateDepositPayment(roomId);
+  const roomId = id?.trim() ?? '';
+  const contractIdParam = searchParams.get('contractId')?.trim() ?? '';
+  const hasExplicitContractId = Boolean(contractIdParam);
+  const isExplicitContractUuid = !hasExplicitContractId || isValidUuid(contractIdParam);
 
-  const paymentLocked = useRef(false);
-  const [hasInitiatedPayment, setHasInitiatedPayment] = useState(false);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const explicitContractQuery = useQuery<ContractDetailDTO, Error>({
+    queryKey: contractsDepositsKeys.detail(userId, contractIdParam),
+    queryFn: ({ signal }) => contractsDepositsApi.getDetail(contractIdParam, signal),
+    enabled: Boolean(user?.id && hasExplicitContractId && isExplicitContractUuid),
+    staleTime: 15_000,
+    retry: false,
+  });
 
-  const handleBackToRoomOrList = () => {
-    const targetRoomId = data?.room.id || id?.trim();
-    navigate(targetRoomId ? ROUTES.ROOM_DETAIL.replace(':id', targetRoomId) : ROUTES.ROOMS);
-  };
+  const allContractsQuery = useQuery<ContractDetailDTO[], Error>({
+    queryKey: [...contractsDepositsKeys.lists(userId), 'all-booking-detail', roomId],
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, pageSize) =>
+        contractsDepositsApi.list({ page, pageSize }, signal),
+      ),
+    enabled: Boolean(user?.id && !hasExplicitContractId),
+    staleTime: 15_000,
+  });
 
-  const handleMessageLandlord = () => {
-    if (!data) return;
-    setErrorMessage(null);
-    setActionNotice(
-      `Tính năng nhắn tin đang được hoàn thiện. Bạn đang xem thông tin chủ nhà ${data.landlord.name}.`
-    );
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
+  const holdContract = hasExplicitContractId
+    ? (explicitContractQuery.data ?? null)
+    : findActiveHoldContract(allContractsQuery.data ?? [], { roomId: roomId || null });
 
-  const handleProceedPayment = () => {
-    if (!data || isInitiatingPayment || hasInitiatedPayment || paymentLocked.current) return;
-    if (
-      !canProceedDepositPayment(
-        data.deposit.status,
-        data.holdWindow.isExpired,
-        data.deposit.depositAmount
-      )
-    ) {
-      setErrorMessage('Yêu cầu đặt cọc hiện không khả dụng hoặc đã hết hạn giữ chỗ.');
-      return;
-    }
+  const receiptsQuery = useQuery({
+    queryKey: contractsDepositsKeys.receipts(userId, holdContract?.id ?? ''),
+    queryFn: ({ signal }) =>
+      contractsDepositsApi.listDepositReceipts(holdContract!.id, signal),
+    enabled: Boolean(user?.id && holdContract?.id),
+    staleTime: 15_000,
+  });
 
-    paymentLocked.current = true;
-    setActionNotice(null);
-    setErrorMessage(null);
-    initiatePayment(
-      {
-        roomId: data.room.id || roomId,
-        requestCode: data.contract.requestCode,
-        depositAmount: data.deposit.depositAmount,
-      },
-      {
-        onSuccess: (response) => {
-          setHasInitiatedPayment(true);
-          setActionNotice(response.message);
-          if (typeof window !== 'undefined') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        },
-        onError: (err) => {
-          paymentLocked.current = false;
-          setErrorMessage(
-            err.message || 'Không thể khởi tạo thanh toán tiền cọc lúc này. Vui lòng thử lại.'
-          );
-          if (typeof window !== 'undefined') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        },
-      }
-    );
-  };
-
-  if (isLoadingDetail) {
-    return (
-      <div className="w-full py-20 flex items-center justify-center">
-        <Loading message="Đang tải chi tiết đặt phòng..." fullScreen />
-      </div>
-    );
-  }
-
-  if ((isErrorDetail && !hasInitiatedPayment) || !data) {
+  if (!isExplicitContractUuid) {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
           <AlertCircleIcon className="w-6 h-6" />
         </div>
-        <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
+        <h2 className="text-base font-bold font-heading text-text-primary">
+          Mã hợp đồng không hợp lệ
+        </h2>
+        <p className="text-xs text-text-muted">
+          Liên kết chi tiết giữ chỗ chứa mã hợp đồng sai định dạng UUID.
+        </p>
+        <Button type="button" size="sm" onClick={() => navigate(ROUTES.CONTRACTS)}>
+          Danh sách hợp đồng
+        </Button>
+      </div>
+    );
+  }
+
+  if (hasExplicitContractId ? explicitContractQuery.isPending : allContractsQuery.isPending) {
+    return (
+      <div className="w-full py-20 flex items-center justify-center">
+        <Loading message="Đang tải chi tiết giữ chỗ..." fullScreen />
+      </div>
+    );
+  }
+
+  const activeError = hasExplicitContractId
+    ? explicitContractQuery.error
+    : allContractsQuery.error;
+
+  if (activeError) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
+        <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center">
+          <AlertCircleIcon className="w-6 h-6" />
+        </div>
+        <h2 className="text-base font-bold font-heading text-text-primary">
           Không thể tải chi tiết đặt phòng
         </h2>
-        <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
-          Thông tin đặt phòng này hiện không tồn tại, đã hết hạn giữ chỗ hoặc gặp sự cố kết nối.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+        <p className="text-xs text-text-muted">{activeError.message}</p>
+        <div className="flex flex-wrap justify-center gap-3">
           <Button
             type="button"
-            variant="primary"
             size="sm"
             onClick={() => {
-              void refetchDetail();
+              if (hasExplicitContractId) {
+                void explicitContractQuery.refetch();
+              } else {
+                void allContractsQuery.refetch();
+              }
             }}
-            className="w-full sm:w-auto"
           >
             Thử tải lại
           </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleBackToRoomOrList}
-            className="w-full sm:w-auto"
-          >
-            Quay lại bài đăng phòng
+          <Button type="button" variant="outline" size="sm" onClick={() => navigate(ROUTES.CONTRACTS)}>
+            Danh sách hợp đồng
           </Button>
         </div>
       </div>
     );
   }
 
-  const actualRoomId = data.room.id || roomId;
-  const resolvedContract = {
-    ...data.contract,
-    tenantName: user?.name || data.contract.tenantName || 'Thành viên RentMate',
-  };
-  const isDepositAmountValid =
-    Number.isFinite(data.deposit.depositAmount) && data.deposit.depositAmount > 0;
-  const unavailableAlert =
-    data.deposit.status === 'EXPIRED' || data.holdWindow.isExpired
-      ? 'Thời hạn giữ chỗ đã hết hạn nên không thể khởi tạo thanh toán tiền cọc.'
-      : !isDepositAmountValid
-        ? 'Số tiền đặt cọc không hợp lệ. Vui lòng kiểm tra lại thông tin đặt phòng.'
-        : null;
-  const canProceedPayment =
-    !hasInitiatedPayment &&
-    canProceedDepositPayment(
-      data.deposit.status,
-      data.holdWindow.isExpired,
-      data.deposit.depositAmount
-    );
-
-  return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
-      <BookingDetailBreadcrumb
-        roomId={actualRoomId}
-        district={data.room.district}
-        roomTitle={data.room.title}
-        roomCode={data.room.roomCode}
-      />
-
-      {isErrorDetail && hasInitiatedPayment && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
-        >
-          <span>
-            Chưa thể cập nhật trạng thái mới nhất từ máy chủ. Thông tin đặt phòng và giao dịch hiện
-            có vẫn được hiển thị.
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            isLoading={isRefreshingDetail}
-            disabled={isRefreshingDetail}
-            onClick={() => {
-              void refetchDetail();
-            }}
-          >
-            Thử cập nhật lại
+  if (!holdContract) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
+        <h2 className="text-base font-bold font-heading text-text-primary">
+          Không tìm thấy hợp đồng giữ chỗ
+        </h2>
+        <p className="text-xs text-text-muted">
+          Hiện chưa có hợp đồng giữ chỗ đang hoạt động cho phòng này.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {roomId && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => navigate(ROUTES.ROOM_DETAIL.replace(':id', roomId))}
+            >
+              Quay lại phòng
+            </Button>
+          )}
+          <Button type="button" variant="outline" size="sm" onClick={() => navigate(ROUTES.CONTRACTS)}>
+            Danh sách hợp đồng
           </Button>
         </div>
-      )}
+      </div>
+    );
+  }
 
-      {data.deposit.status === 'PAID' && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-secondary-50 border border-secondary-200 rounded-md text-xs text-secondary-700 font-medium"
-        >
-          Khoản tiền cọc giữ phòng này đã được thanh toán hoàn tất.
+  const receipts = receiptsQuery.data?.items ?? [];
+  const depositUrl = `${ROUTES.ROOM_DEPOSIT_PAYMENT.replace(':id', holdContract.roomId)}?contractId=${encodeURIComponent(holdContract.id)}`;
+  const detailUrl = ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(holdContract.id));
+  const confirmUrl = ROUTES.CONTRACT_CONFIRMATION_BY_ID.replace(':id', encodeURIComponent(holdContract.id));
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-text-primary">
+            Chi tiết giữ chỗ &amp; trạng thái cọc
+          </h1>
+          <p className="text-sm text-text-muted">
+            {holdContract.room?.roomCode ?? holdContract.roomId.slice(0, 8)} —{' '}
+            {holdContract.room?.property.name ?? 'Khu trọ RentMate'}
+          </p>
         </div>
-      )}
+        <span className="rounded-pill border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600">
+          {CONTRACT_STATUS_LABELS[holdContract.status] ?? holdContract.status}
+        </span>
+      </div>
 
-      {unavailableAlert && (
-        <div
-          role="alert"
-          className="p-3.5 bg-danger-soft border border-danger-border rounded-md text-xs text-danger font-medium"
-        >
-          {unavailableAlert}
-        </div>
-      )}
-
-      {errorMessage && (
-        <div
-          role="alert"
-          className="p-3.5 bg-danger-soft border border-danger-border rounded-md text-xs text-danger font-medium flex items-center justify-between gap-3"
-        >
-          <span>{errorMessage}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMessage(null)}
-            aria-label="Đóng thông báo lỗi"
-            className="text-danger hover:opacity-80 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-brand-50 border border-brand-200 rounded-md text-xs text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <span>{actionNotice}</span>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-700 hover:text-brand-900 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-7">
-          <BookingInfoSection
-            room={data.room}
-            landlord={data.landlord}
-            contract={resolvedContract}
-            recurringCost={data.recurringCost}
-            onMessageLandlord={handleMessageLandlord}
-          />
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="rounded-xl border border-border-subtle bg-surface-card p-5 shadow-soft-xs space-y-2 text-xs">
+          <h2 className="font-heading text-sm font-bold text-text-primary">Thông tin giữ chỗ</h2>
+          <p>Giá thuê: <strong>{formatVnd(holdContract.rentSnapshot)}/tháng</strong></p>
+          <p>Tiền cọc: <strong className="text-brand-600">{formatVnd(holdContract.depositSnapshot)}</strong></p>
+          <p>Thời hạn: <strong>{holdContract.startDate} → {holdContract.endDate}</strong></p>
+          <p>
+            Hạn giữ chỗ:{' '}
+            <strong>
+              {holdContract.holdExpiresAt
+                ? new Date(holdContract.holdExpiresAt).toLocaleString('vi-VN')
+                : '—'}
+            </strong>
+          </p>
+          <p>
+            Hạn đóng cọc:{' '}
+            <strong>
+              {holdContract.depositDeadlineAt
+                ? new Date(holdContract.depositDeadlineAt).toLocaleString('vi-VN')
+                : '—'}
+            </strong>
+          </p>
         </div>
 
-        <div className="lg:col-span-5 lg:sticky lg:top-20 flex flex-col gap-5">
-          <DepositStatusCard deposit={data.deposit} />
-          <HoldDeadlineCard
-            holdWindow={data.holdWindow}
-            canProceedPayment={canProceedPayment}
-            isInitiatingPayment={isInitiatingPayment}
-            onProceedPayment={handleProceedPayment}
-            onBackToRoom={handleBackToRoomOrList}
-          />
+        <div className="rounded-xl border border-border-subtle bg-surface-card p-5 shadow-soft-xs space-y-3 text-xs">
+          <h2 className="font-heading text-sm font-bold text-text-primary">Lịch sử biên nhận cọc</h2>
+          {receiptsQuery.isPending ? (
+            <p className="text-text-muted">Đang tải lịch sử biên nhận...</p>
+          ) : receiptsQuery.isError ? (
+            <div className="space-y-2">
+              <p className="text-danger">{receiptsQuery.error.message}</p>
+              <Button type="button" size="sm" variant="outline" onClick={() => void receiptsQuery.refetch()}>
+                Thử lại
+              </Button>
+            </div>
+          ) : receipts.length === 0 ? (
+            <p className="text-text-muted">Chưa có biên nhận đặt cọc nào được nộp.</p>
+          ) : (
+            <ul className="space-y-2">
+              {receipts.map((receipt) => (
+                <li
+                  key={receipt.id}
+                  className="rounded-lg border border-border-subtle bg-canvas p-2.5 space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <strong>{formatVnd(Number(receipt.amount))}</strong>
+                    <span className="font-semibold text-brand-600">
+                      {RECEIPT_STATUS_LABELS[receipt.status] ?? receipt.status}
+                    </span>
+                  </div>
+                  <p className="text-text-muted">
+                    {new Date(receipt.submittedAt).toLocaleString('vi-VN')}
+                  </p>
+                  {receipt.rejectionReason && (
+                    <p className="text-danger">Lý do từ chối: {receipt.rejectionReason}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
+      </section>
+
+      <div className="flex flex-wrap gap-3">
+        {holdContract.status === 'PENDING_TENANT_CONFIRMATION' && (
+          <Button type="button" size="sm" onClick={() => navigate(confirmUrl)}>
+            Xác nhận điều khoản hợp đồng
+          </Button>
+        )}
+        {holdContract.status === 'AWAITING_DEPOSIT' && (
+          <Button type="button" size="sm" onClick={() => navigate(depositUrl)}>
+            Nộp biên nhận tiền cọc
+          </Button>
+        )}
+        <Button type="button" variant="outline" size="sm" onClick={() => navigate(detailUrl)}>
+          Xem chi tiết hợp đồng
+        </Button>
       </div>
     </div>
   );

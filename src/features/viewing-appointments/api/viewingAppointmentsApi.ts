@@ -8,12 +8,17 @@ import {
 import type {
   CancelViewingAppointmentRequest,
   CancelViewingAppointmentResponse,
+  CompleteViewingAppointmentResponse,
   ConfirmViewingAppointmentRequest,
   ConfirmViewingAppointmentResponse,
+  CreateExternalViewingAppointmentRequest,
+  CreateExternalViewingAppointmentResponse,
   CreateViewingAppointmentRequest,
   CreateViewingAppointmentResponse,
   RejectViewingAppointmentRequest,
   RejectViewingAppointmentResponse,
+  RescheduleViewingAppointmentRequest,
+  RescheduleViewingAppointmentResponse,
   ViewingAppointmentDetailResponse,
   ViewingAppointmentListResponse,
   ViewingAppointmentsQueryParams,
@@ -21,6 +26,8 @@ import type {
 import {
   buildViewingAppointmentsParams,
   validateCreateViewingAppointment,
+  validateExternalViewingAppointment,
+  validateRescheduleViewingAppointment,
   validateViewingReason,
 } from '../utils/validation';
 
@@ -90,6 +97,63 @@ export const viewingAppointmentsApi = {
       return response.data;
     } catch (error) {
       throw mapContractApiError(error, VIEWING_ERROR_MESSAGES, 'Không thể tải chi tiết lịch hẹn.');
+    }
+  },
+
+  async createExternal(
+    payload: CreateExternalViewingAppointmentRequest,
+  ): Promise<CreateExternalViewingAppointmentResponse> {
+    const err = validateExternalViewingAppointment(payload);
+    if (err) throw new Error(err);
+    try {
+      const response = await apiClient.post<CreateExternalViewingAppointmentResponse>(
+        ENDPOINTS.VIEWING_APPOINTMENTS.CREATE_EXTERNAL,
+        {
+          roomId: payload.roomId.trim(),
+          guestName: payload.guestName.trim(),
+          contactPhone: payload.contactPhone.trim(),
+          slotStartAt: payload.slotStartAt,
+          ...(payload.note?.trim() ? { note: payload.note.trim() } : {}),
+        },
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(error, VIEWING_ERROR_MESSAGES, 'Không thể tạo lịch hẹn khách ngoài.');
+    }
+  },
+
+  async reschedule(
+    appointmentId: string,
+    payload: RescheduleViewingAppointmentRequest,
+  ): Promise<RescheduleViewingAppointmentResponse> {
+    const id = assertUuid(appointmentId, 'Mã lịch hẹn');
+    const err = validateRescheduleViewingAppointment(payload);
+    if (err) throw new Error(err);
+    try {
+      const response = await apiClient.patch<RescheduleViewingAppointmentResponse>(
+        ENDPOINTS.VIEWING_APPOINTMENTS.RESCHEDULE(id),
+        {
+          slotStartAt: payload.slotStartAt,
+          ...(payload.note !== undefined ? { note: payload.note ? payload.note.trim() : null } : {}),
+        },
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(error, VIEWING_ERROR_MESSAGES, 'Không thể dời lịch hẹn xem phòng.');
+    }
+  },
+
+  async complete(
+    appointmentId: string,
+  ): Promise<CompleteViewingAppointmentResponse> {
+    const id = assertUuid(appointmentId, 'Mã lịch hẹn');
+    try {
+      const response = await apiClient.patch<CompleteViewingAppointmentResponse>(
+        ENDPOINTS.VIEWING_APPOINTMENTS.COMPLETE(id),
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(error, VIEWING_ERROR_MESSAGES, 'Không thể hoàn tất lịch hẹn xem phòng.');
     }
   },
 

@@ -10,9 +10,11 @@ export function AppointmentsSegmentedToolbar({
   searchQuery,
   roomFilter,
   rooms,
+  roomOptions,
   propertyName,
   showAdvancedFilters,
   verifiedOnly,
+  verifiedFilterAvailable = true,
   sourceFilter,
   showClosedHistory,
   onTabChange,
@@ -132,11 +134,17 @@ export function AppointmentsSegmentedToolbar({
                   pr-8 pl-3 text-[13px] font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
               >
                 <option value="all">Tất cả phòng ({propertyName})</option>
-                {rooms.map((room) => (
-                  <option key={room} value={room}>
-                    Phòng {room} ({propertyName})
-                  </option>
-                ))}
+                {roomOptions && roomOptions.length > 0
+                  ? roomOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        Phòng {opt.label}
+                      </option>
+                    ))
+                  : rooms.map((room) => (
+                      <option key={room} value={room}>
+                        Phòng {room} ({propertyName})
+                      </option>
+                    ))}
               </select>
               <img
                 src={landlordAppointmentAssets.chevronDownIcon}
@@ -196,14 +204,24 @@ export function AppointmentsSegmentedToolbar({
             bg-canvas px-3.5 py-2.5 text-xs"
         >
           <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-text-primary">
+            <label
+              className={`inline-flex items-center gap-2 font-medium ${
+                verifiedFilterAvailable
+                  ? 'cursor-pointer text-text-primary'
+                  : 'cursor-not-allowed text-text-disabled'
+              }`}
+            >
               <input
                 type="checkbox"
-                checked={verifiedOnly}
+                checked={verifiedFilterAvailable ? verifiedOnly : false}
+                disabled={!verifiedFilterAvailable}
                 onChange={(event) => onVerifiedOnlyChange(event.target.checked)}
                 className="size-4 accent-brand-500"
               />
-              <span>Chỉ hiện khách đã xác thực CCCD / eKYC</span>
+              <span>
+                Chỉ hiện khách đã xác thực CCCD / eKYC
+                {!verifiedFilterAvailable && ' (API danh sách chưa trả trạng thái eKYC)'}
+              </span>
             </label>
 
             {activeTab === 'appointments' && (

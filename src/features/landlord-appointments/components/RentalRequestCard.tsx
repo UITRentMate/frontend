@@ -100,15 +100,19 @@ export function RentalRequestCard({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-[13px]/[18px] text-text-muted">
-                  <span className="inline-flex items-center gap-1">
-                    <img
-                      src={landlordAppointmentAssets.phoneIcon}
-                      alt=""
-                      className="h-[11.25px] w-[11.25px] shrink-0"
-                    />
-                    <span>{request.phone}</span>
-                  </span>
-                  <span aria-hidden="true">•</span>
+                  {request.phone && request.phone !== '—' && (
+                    <>
+                      <span className="inline-flex items-center gap-1">
+                        <img
+                          src={landlordAppointmentAssets.phoneIcon}
+                          alt=""
+                          className="h-[11.25px] w-[11.25px] shrink-0"
+                        />
+                        <span>{request.phone}</span>
+                      </span>
+                      <span aria-hidden="true">•</span>
+                    </>
+                  )}
                   <span className="inline-flex items-center gap-1">
                     <img
                       src={landlordAppointmentAssets.graduationCapIcon}
@@ -121,17 +125,19 @@ export function RentalRequestCard({
               </div>
             </div>
 
-            <div
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-brand-200
-                bg-surface-card px-2.5 py-1.5 text-[11px]/[14px] font-bold tracking-[0.3px] text-brand-500"
-            >
-              <img
-                src={landlordAppointmentAssets.starRatingIcon}
-                alt=""
-                className="h-[11px] w-[11.5px] shrink-0"
-              />
-              <span>Độ tin cậy: {request.reliabilityScore}%</span>
-            </div>
+            {request.reliabilityScore !== null && request.reliabilityScore !== undefined && (
+              <div
+                className="inline-flex items-center gap-1.5 rounded-[8px] border border-brand-200
+                  bg-surface-card px-2.5 py-1.5 text-[11px]/[14px] font-bold tracking-[0.3px] text-brand-500"
+              >
+                <img
+                  src={landlordAppointmentAssets.starRatingIcon}
+                  alt=""
+                  className="h-[11px] w-[11.5px] shrink-0"
+                />
+                <span>Độ tin cậy: {request.reliabilityScore}%</span>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-2.5 border-t border-border-subtle/60 pt-2.5 sm:grid-cols-3">
@@ -145,9 +151,11 @@ export function RentalRequestCard({
                   alt=""
                   className="h-[10.5px] w-[14.5px] shrink-0"
                 />
-                <span className="text-[12px]/[16px] font-semibold text-text-primary">
-                  {request.occupantsCount} người
-                </span>
+                {request.occupantsCount !== null && request.occupantsCount !== undefined && (
+                  <span className="text-[12px]/[16px] font-semibold text-text-primary">
+                    {request.occupantsCount} người
+                  </span>
+                )}
                 <span className="rounded-[4px] bg-success-soft px-1.5 py-0.5 text-[10px]/[14px] font-semibold text-secondary-500">
                   {request.occupantsNote}
                 </span>
@@ -259,31 +267,33 @@ export function RentalRequestCard({
         </div>
       </article>
 
-      <div
-        className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border
-          border-border-subtle bg-surface-card p-[15px] shadow-soft-xs"
-      >
-        <div className="flex items-center gap-2">
-          <img
-            src={landlordAppointmentAssets.lightbulbIcon}
-            alt=""
-            className="h-[16.5px] w-[12.5px] shrink-0"
-          />
-          <p className="text-[13px]/[18px] text-text-muted">
-            Khách thuê đã đính kèm {request.attachments.length} tài liệu xác minh hợp lệ.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onOpenAttachments(request)}
-          className="cursor-pointer rounded-[6px] px-1 py-0.5 text-[12px]/[16px] font-semibold
-            tracking-[0.18px] text-brand-500 hover:underline focus-visible:outline-2
-            focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+      {request.attachments.length > 0 && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border
+            border-border-subtle bg-surface-card p-[15px] shadow-soft-xs"
         >
-          Xem tài liệu đính kèm →
-        </button>
-      </div>
+          <div className="flex items-center gap-2">
+            <img
+              src={landlordAppointmentAssets.lightbulbIcon}
+              alt=""
+              className="h-[16.5px] w-[12.5px] shrink-0"
+            />
+            <p className="text-[13px]/[18px] text-text-muted">
+              Khách thuê đã đính kèm {request.attachments.length} tài liệu xác minh hợp lệ.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onOpenAttachments(request)}
+            className="cursor-pointer rounded-[6px] px-1 py-0.5 text-[12px]/[16px] font-semibold
+              tracking-[0.18px] text-brand-500 hover:underline focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          >
+            Xem tài liệu đính kèm →
+          </button>
+        </div>
+      )}
     </div>
   );
 }

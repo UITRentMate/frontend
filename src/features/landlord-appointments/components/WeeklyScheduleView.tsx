@@ -49,38 +49,50 @@ export function WeeklyScheduleView({
               </div>
 
               <div className="flex flex-col gap-2">
-                {dayItems.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onOpenReschedule(item)}
-                    className={`flex cursor-pointer flex-col gap-1 rounded-[10px] border p-2.5 text-left
-                      transition hover:shadow-soft-xs focus-visible:outline-2 focus-visible:outline-offset-2
-                      focus-visible:outline-brand-500 ${
-                        item.status === 'pending'
-                          ? 'border-warning-border bg-warning-soft/70'
-                          : item.status === 'completed'
-                            ? 'border-border-subtle bg-surface-card opacity-75'
-                            : item.status === 'cancelled'
-                              ? 'border-danger-border bg-danger-soft/60 opacity-75'
-                              : 'border-success-border bg-success-soft/70'
-                      }`}
-                  >
-                    <span className="text-[11px] font-bold text-text-primary">
-                      {item.roomCode} • {item.guestName}
-                    </span>
-                    <span className="text-[11px] text-text-muted">{item.scheduledTimeLabel}</span>
-                    <span className="text-[10px] font-semibold text-brand-500">
-                      {item.status === 'pending'
-                        ? 'Chờ chốt giờ'
-                        : item.status === 'confirmed'
-                          ? 'Đã xác nhận'
-                          : item.status === 'completed'
-                            ? 'Đã xong'
-                            : 'Đã hủy'}
-                    </span>
-                  </button>
-                ))}
+                {dayItems.map((item) => {
+                  const canReschedule =
+                    item.status === 'pending' || item.status === 'confirmed';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={!canReschedule}
+                      onClick={() => {
+                        if (canReschedule) onOpenReschedule(item);
+                      }}
+                      className={`flex flex-col gap-1 rounded-[10px] border p-2.5 text-left transition focus-visible:outline-2
+                        focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${
+                          canReschedule
+                            ? 'cursor-pointer hover:shadow-soft-xs'
+                            : 'cursor-default opacity-75'
+                        } ${
+                          item.status === 'pending'
+                            ? 'border-warning-border bg-warning-soft/70'
+                            : item.status === 'completed'
+                              ? 'border-border-subtle bg-surface-card'
+                              : item.status === 'cancelled' || item.status === 'rejected'
+                                ? 'border-danger-border bg-danger-soft/60'
+                                : 'border-success-border bg-success-soft/70'
+                        }`}
+                    >
+                      <span className="text-[11px] font-bold text-text-primary">
+                        {item.roomCode} • {item.guestName}
+                      </span>
+                      <span className="text-[11px] text-text-muted">{item.scheduledTimeLabel}</span>
+                      <span className="text-[10px] font-semibold text-brand-500">
+                        {item.status === 'pending'
+                          ? 'Chờ chốt giờ'
+                          : item.status === 'confirmed'
+                            ? 'Đã xác nhận'
+                            : item.status === 'completed'
+                              ? 'Đã xong'
+                              : item.status === 'rejected'
+                                ? 'Đã từ chối'
+                                : 'Đã hủy'}
+                      </span>
+                    </button>
+                  );
+                })}
 
                 {dayItems.length === 0 && (
                   <p className="py-6 text-center text-[11px] text-text-disabled">Trống lịch</p>

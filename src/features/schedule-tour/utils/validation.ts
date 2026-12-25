@@ -1,3 +1,5 @@
+import { buildStandardViewingSlots } from '@/features/viewing-appointments/utils/pr3a1Mappers';
+
 import type { DatePillOption } from '../types';
 
 export function parseDate(dateStr: string): Date | null {
@@ -87,12 +89,15 @@ export function generateDynamicDateOptions(): DatePillOption[] {
     const dateFormatted = `${shortName}, ${formatDateToDMY(cur)}`;
     const dateValue = formatDateToDMY(cur);
 
+    const dateIso = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
+    const availableSlotsCount = buildStandardViewingSlots(dateIso, baseDate).length;
+
     options.push({
       id: `date-opt-${i + 1}`,
       label: dayName,
       dateFormatted,
       dateValue,
-      availableSlotsCount: 4 - (i % 2),
+      availableSlotsCount,
     });
   }
 

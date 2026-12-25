@@ -6,7 +6,9 @@ import {
 } from '@/utils/contractValidators';
 
 import type {
+  CreateExternalViewingAppointmentRequest,
   CreateViewingAppointmentRequest,
+  RescheduleViewingAppointmentRequest,
   ViewingAppointmentsQueryParams,
 } from '../types';
 
@@ -53,6 +55,50 @@ export function validateCreateViewingAppointment(
     return `Ghi chú không được vượt quá ${MAX_NOTE_LENGTH} ký tự.`;
   }
 
+  return null;
+}
+
+export function validateExternalViewingAppointment(
+  payload: CreateExternalViewingAppointmentRequest,
+): string | null {
+  if (!isValidUuid(payload.roomId)) {
+    return 'Mã phòng không đúng định dạng UUID.';
+  }
+  const guestName = payload.guestName.trim();
+  if (guestName.length < 2 || guestName.length > 120) {
+    return 'Tên khách xem phòng phải từ 2 đến 120 ký tự.';
+  }
+  if (!isValidVnPhone(payload.contactPhone.trim())) {
+    return 'Số điện thoại liên hệ phải gồm 10 chữ số bắt đầu bằng 0.';
+  }
+  if (!isValidIsoDateTimeWithOffset(payload.slotStartAt)) {
+    return 'Thời gian hẹn phải theo định dạng ISO 8601 có múi giờ.';
+  }
+  if (Date.parse(payload.slotStartAt) <= Date.now()) {
+    return 'Thời gian hẹn xem phòng phải nằm trong tương lai.';
+  }
+  if (payload.note !== undefined && payload.note.length > MAX_NOTE_LENGTH) {
+    return `Ghi chú không được vượt quá ${MAX_NOTE_LENGTH} ký tự.`;
+  }
+  return null;
+}
+
+export function validateRescheduleViewingAppointment(
+  payload: RescheduleViewingAppointmentRequest,
+): string | null {
+  if (!isValidIsoDateTimeWithOffset(payload.slotStartAt)) {
+    return 'Thời gian hẹn mới phải theo định dạng ISO 8601 có múi giờ.';
+  }
+  if (Date.parse(payload.slotStartAt) <= Date.now()) {
+    return 'Thời gian hẹn mới phải nằm trong tương lai.';
+  }
+  if (
+    payload.note !== undefined &&
+    payload.note !== null &&
+    payload.note.length > MAX_NOTE_LENGTH
+  ) {
+    return `Ghi chú không được vượt quá ${MAX_NOTE_LENGTH} ký tự.`;
+  }
   return null;
 }
 

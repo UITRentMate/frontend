@@ -6,6 +6,7 @@ import axios, {
 
 import { ENDPOINTS } from '@/api/endpoints';
 import type { ApiError } from '@/types/api.types';
+import { parseRetryAfterSeconds } from '@/utils/contractValidators';
 import { tokenStorage } from '@/utils/tokenStorage';
 
 export const API_BASE_URL =
@@ -92,7 +93,8 @@ function shouldSkipRefresh(config?: AxiosRequestConfig): boolean {
   return AUTH_NO_REFRESH_PATHS.some((path) => url === path || url.endsWith(path));
 }
 
-function formatApiError(error: AxiosError<BackendErrorBody>): ApiError {
+function formatApiError(error: AxiosError<BackendErrorBody>): ApiError & { retryAfterSeconds?: number } {
+  const retryAfterSeconds = parseRetryAfterSeconds(error.response?.headers);
   return {
     statusCode: error.response?.status || 500,
     code: error.response?.data?.code,
@@ -100,6 +102,7 @@ function formatApiError(error: AxiosError<BackendErrorBody>): ApiError {
     traceId: error.response?.data?.traceId,
     errors: error.response?.data?.errors,
     timestamp: new Date().toISOString(),
+    ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
   };
 }
 

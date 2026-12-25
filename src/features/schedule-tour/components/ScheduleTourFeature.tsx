@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
+import { isValidUuid, isValidVnPhone } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
@@ -35,7 +36,8 @@ export const ScheduleTourFeature: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const roomId = id || 'room-1';
+  const roomId = id?.trim() ?? '';
+  const hasValidRoomId = isValidUuid(roomId);
   const { data: room, isLoading: isLoadingRoom, isError: isErrorRoom } = useScheduleTourRoom(roomId);
 
   const dynamicDateOptions = useMemo(() => generateDynamicDateOptions(), []);
@@ -45,6 +47,15 @@ export const ScheduleTourFeature: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(initialDate);
   const [customDate, setCustomDate] = useState(initialDate);
   const [selectedSlotIds, setSelectedSlotIds] = useState<string[]>([]);
+  const [contactPhone, setContactPhone] = useState(user?.phoneNumber ?? '');
+  const hasEditedPhoneRef = useRef(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!hasEditedPhoneRef.current && user?.phoneNumber) {
+      setContactPhone(user.phoneNumber);
+    }
+  }, [user?.phoneNumber]);
   const [landlordNote, setLandlordNote] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
@@ -105,25 +116,38 @@ export const ScheduleTourFeature: React.FC = () => {
   };
 
   const handleContactLandlord = () => {
-    setActionNotice('Đang mở kết nối nhắn tin trực tiếp với chủ trọ...');
+    const targetRoomId = room?.id || roomId;
+    if (hasValidRoomId || room?.id) {
+      navigate(`${ROUTES.MESSAGES}?roomId=${encodeURIComponent(targetRoomId)}`);
+      return;
+    }
+    setActionNotice('Không tìm thấy thông tin phòng để mở nhắn tin.');
   };
 
   const handleBack = () => {
-    const targetRoomId = room?.id || id;
+    const targetRoomId = room?.id || (hasValidRoomId ? roomId : '');
     navigate(targetRoomId ? `/rooms/${targetRoomId}` : ROUTES.ROOMS);
   };
 
   const handleSubmit = () => {
-    if (isBooking) return;
+    if (isBooking || !hasValidRoomId) return;
 
     const vDateErr = validateTourDate(selectedDate);
     const vSlotErr = validateSlotSelection(selectedSlotIds);
+    const trimmedPhone = contactPhone.trim();
+    const vPhoneErr =
+      trimmedPhone.length === 0
+        ? 'Vui lòng nhập số điện thoại liên hệ (10 số bắt đầu bằng 0).'
+        : !isValidVnPhone(trimmedPhone)
+          ? 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.'
+          : null;
 
     setDateError(vDateErr);
     setSlotError(vSlotErr);
+    setPhoneError(vPhoneErr);
 
-    if (vDateErr || vSlotErr) {
-      setFeedbackMessage(vDateErr || vSlotErr);
+    if (vDateErr || vSlotErr || vPhoneErr) {
+      setFeedbackMessage(vDateErr || vSlotErr || vPhoneErr);
       return;
     }
 
@@ -131,8 +155,8 @@ export const ScheduleTourFeature: React.FC = () => {
     bookTour(
       {
         roomId,
-        date: selectedDate,
-        slotIds: selectedSlotIds,
+        proposedSlots: selectedSlotIds,
+        contactPhone: trimmedPhone,
         note: landlordNote.trim() || undefined,
       },
       {
@@ -146,7 +170,7 @@ export const ScheduleTourFeature: React.FC = () => {
     );
   };
 
-  if (isLoadingRoom) {
+  if (hasValidRoomId && isLoadingRoom) {
     return (
       <div className="py-20 flex flex-col items-center justify-center">
         <Loading message="Đang tải thông tin phòng..." fullScreen />
@@ -154,7 +178,7 @@ export const ScheduleTourFeature: React.FC = () => {
     );
   }
 
-  if (isErrorRoom || !room) {
+  if (!hasValidRoomId || isErrorRoom || !room) {
     return (
       <div className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs">
         <div className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center font-bold text-xl">
@@ -269,26 +293,53 @@ export const ScheduleTourFeature: React.FC = () => {
                 />
               </div>
 
-              {/* Section 3: Note for Landlord */}
-              <div className="pt-2 border-t border-border-subtle flex flex-col gap-2">
-                <div className="flex items-center justify-between text-xs">
-                  <label htmlFor="tour-note" className="font-bold text-text-primary">
-                    3. Lời nhắn gửi chủ trọ{' '}
-                    <span className="font-normal text-text-muted">(Không bắt buộc)</span>
+              {/* Section 3: Contact Phone & Note for Landlord */}
+              <div className="pt-2 border-t border-border-subtle flex flex-col gap-3">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="tour-contact-phone" className="text-xs font-bold text-text-primary">
+                    3. Số điện thoại liên hệ *
                   </label>
-                  <span className="text-text-disabled font-mono text-[11px]">
-                    {landlordNote.length} / 250 ký tự
-                  </span>
+                  <input
+                    id="tour-contact-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={contactPhone}
+                    onChange={(e) => {
+                      hasEditedPhoneRef.current = true;
+                      setContactPhone(e.target.value);
+                      setPhoneError(null);
+                    }}
+                    placeholder="VD: 0912345678"
+                    className={`w-full sm:max-w-xs bg-canvas border rounded-md px-3 py-2 text-xs sm:text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-surface-card ${
+                      phoneError ? 'border-danger' : 'border-border-subtle'
+                    }`}
+                  />
+                  {phoneError && (
+                    <span className="text-[11px] text-danger">{phoneError}</span>
+                  )}
                 </div>
-                <textarea
-                  id="tour-note"
-                  rows={2}
-                  maxLength={250}
-                  value={landlordNote}
-                  onChange={(e) => setLandlordNote(e.target.value)}
-                  placeholder="Nhập lời nhắn nếu cần (tối đa 250 ký tự)..."
-                  className="w-full bg-canvas border border-border-subtle rounded-md p-3 text-xs sm:text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-surface-card resize-none transition-all"
-                />
+
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor="tour-note" className="font-bold text-text-primary">
+                      4. Lời nhắn gửi chủ trọ{' '}
+                      <span className="font-normal text-text-muted">(Không bắt buộc)</span>
+                    </label>
+                    <span className="text-text-disabled font-mono text-[11px]">
+                      {landlordNote.length} / 250 ký tự
+                    </span>
+                  </div>
+                  <textarea
+                    id="tour-note"
+                    rows={2}
+                    maxLength={250}
+                    value={landlordNote}
+                    onChange={(e) => setLandlordNote(e.target.value)}
+                    placeholder="Nhập lời nhắn nếu cần (tối đa 250 ký tự)..."
+                    className="w-full bg-canvas border border-border-subtle rounded-md p-3 text-xs sm:text-sm text-text-primary placeholder:text-text-disabled focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-surface-card resize-none transition-all"
+                  />
+                </div>
               </div>
 
               {/* Identity Protection Notice */}

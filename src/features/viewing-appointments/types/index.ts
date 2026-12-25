@@ -1,8 +1,11 @@
 export type ViewingAppointmentStatus =
   | 'PENDING'
   | 'CONFIRMED'
+  | 'COMPLETED'
   | 'REJECTED'
   | 'CANCELLED';
+
+export type ViewingAppointmentSource = 'INTERNAL' | 'EXTERNAL';
 
 export interface ViewingSlotDTO {
   id: string;
@@ -14,6 +17,40 @@ export interface CreateViewingAppointmentRequest {
   proposedSlots: string[];
   contactPhone?: string;
   note?: string;
+}
+
+export interface CreateExternalViewingAppointmentRequest {
+  roomId: string;
+  guestName: string;
+  contactPhone: string;
+  slotStartAt: string;
+  note?: string;
+}
+
+export interface CreateExternalViewingAppointmentResponse {
+  appointmentId: string;
+  status: 'CONFIRMED';
+  source: 'EXTERNAL';
+  guestName: string;
+  contactPhone: string;
+  selectedSlot: ViewingSlotDTO;
+}
+
+export interface RescheduleViewingAppointmentRequest {
+  slotStartAt: string;
+  note?: string | null;
+}
+
+export interface RescheduleViewingAppointmentResponse {
+  appointmentId: string;
+  status: 'CONFIRMED';
+  selectedSlot: ViewingSlotDTO;
+  note: string | null;
+}
+
+export interface CompleteViewingAppointmentResponse {
+  appointmentId: string;
+  status: 'COMPLETED';
 }
 
 export interface CreateViewingAppointmentResponse {
@@ -30,9 +67,27 @@ export interface ViewingAppointmentsQueryParams {
   pageSize?: number;
 }
 
+export interface ViewingAppointmentRoomDTO {
+  id: string;
+  roomCode: string;
+  property?: {
+    id: string;
+    name: string;
+    address?: string;
+  };
+}
+
+export interface ViewingAppointmentTenantDTO {
+  id: string;
+  fullName: string;
+}
+
 export interface ViewingAppointmentListItemDTO {
   appointmentId: string;
   roomId: string;
+  tenantId?: string | null;
+  source?: ViewingAppointmentSource;
+  guestName?: string | null;
   status: ViewingAppointmentStatus;
   contactPhone?: string | null;
   note?: string | null;
@@ -40,6 +95,8 @@ export interface ViewingAppointmentListItemDTO {
   cancellationReason?: string | null;
   proposedSlots: ViewingSlotDTO[];
   selectedSlot?: ViewingSlotDTO | null;
+  room?: ViewingAppointmentRoomDTO;
+  tenant?: ViewingAppointmentTenantDTO | null;
   createdAt: string;
 }
 
@@ -51,25 +108,12 @@ export interface ViewingAppointmentListResponse {
   totalPages: number;
 }
 
-export interface ViewingAppointmentRoomDTO {
-  id: string;
-  roomCode: string;
-  property: {
-    id: string;
-    name: string;
-    address: string;
-  };
-}
-
-export interface ViewingAppointmentTenantDTO {
-  id: string;
-  fullName: string;
-}
-
 export interface ViewingAppointmentDetailResponse {
   appointmentId: string;
   roomId: string;
-  tenantId: string;
+  tenantId: string | null;
+  source?: ViewingAppointmentSource;
+  guestName?: string | null;
   status: ViewingAppointmentStatus;
   contactPhone?: string | null;
   note?: string | null;
@@ -78,7 +122,7 @@ export interface ViewingAppointmentDetailResponse {
   proposedSlots: ViewingSlotDTO[];
   selectedSlot?: ViewingSlotDTO | null;
   room?: ViewingAppointmentRoomDTO;
-  tenant?: ViewingAppointmentTenantDTO;
+  tenant?: ViewingAppointmentTenantDTO | null;
   createdAt: string;
 }
 
