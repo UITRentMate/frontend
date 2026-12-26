@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { readdir, readFile } from 'node:fs/promises';
 import { register } from 'node:module';
+import path from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 register('./ts-loader.mjs', import.meta.url);
 
@@ -156,4 +159,37 @@ test('isValidHttpUrl and sanitizeTelHref reject unsafe values', () => {
   assert.equal(sanitizeTelHref('0909 123 456'), 'tel:0909123456');
   assert.equal(sanitizeTelHref('abc'), null);
   assert.equal(sanitizeTelHref(''), null);
+});
+
+async function walkFiles(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const results = [];
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...(await walkFiles(full)));
+    } else {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
+test('src/ contains zero mock files and zero VITE_*_MOCK flags', async () => {
+  const srcDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+  const files = await walkFiles(srcDir);
+  const mockFiles = files
+    .filter((file) => /mock/i.test(path.basename(file)) || /[\\/]mocks?[\\/]/.test(file))
+    .map((file) => path.relative(srcDir, file));
+  assert.deepEqual(mockFiles, []);
+
+  const mockFlagHits = [];
+  for (const file of files) {
+    if (!/\.(ts|tsx|js|jsx|css)$/.test(file)) continue;
+    const text = await readFile(file, 'utf8');
+    if (/VITE_[A-Z0-9_]*MOCK/.test(text) || /register[A-Za-z0-9_]*MockAdapter/.test(text)) {
+      mockFlagHits.push(path.relative(srcDir, file));
+    }
+  }
+  assert.deepEqual(mockFlagHits, []);
 });

@@ -11,13 +11,11 @@ const { CHAT_LIMITS, resolveRealtimeSocketConfig } = await import(
 );
 
 test('resolveRealtimeSocketConfig derives origin from API URL, respects explicit overrides, and normalizes path', () => {
-  // Default fallback derives origin (never /api/v1 namespace)
   assert.deepEqual(resolveRealtimeSocketConfig({}), {
     url: 'http://localhost:5000',
     path: CHAT_LIMITS.DEFAULT_SOCKET_PATH,
   });
 
-  // Derives origin from VITE_API_BASE_URL
   assert.deepEqual(
     resolveRealtimeSocketConfig({
       apiBaseUrl: 'https://api.rentmate.vn/api/v1/',
@@ -28,7 +26,6 @@ test('resolveRealtimeSocketConfig derives origin from API URL, respects explicit
     },
   );
 
-  // Explicit socketUrl strips trailing slashes and overrides apiBaseUrl
   assert.deepEqual(
     resolveRealtimeSocketConfig({
       apiBaseUrl: 'https://api.rentmate.vn/api/v1',
@@ -41,7 +38,6 @@ test('resolveRealtimeSocketConfig derives origin from API URL, respects explicit
     },
   );
 
-  // Relative apiBaseUrl uses originFallback
   assert.deepEqual(
     resolveRealtimeSocketConfig({
       apiBaseUrl: '/api/v1',
@@ -53,7 +49,6 @@ test('resolveRealtimeSocketConfig derives origin from API URL, respects explicit
     },
   );
 
-  // Invalid apiBaseUrl safely falls back to originFallback
   assert.deepEqual(
     resolveRealtimeSocketConfig({
       apiBaseUrl: 'not-a-valid-url',
@@ -66,10 +61,11 @@ test('resolveRealtimeSocketConfig derives origin from API URL, respects explicit
   );
 });
 
-test('PR 1 foundation keeps real API as default across main.tsx, authApi, profileApi, and .env.example', async () => {
-  const [envExample, mainSrc, authApiSrc, profileApiSrc, apiClientSrc, authContextSrc] =
+test('PR 8 foundation uses live backend API exclusively with zero mock fallbacks or flags', async () => {
+  const [envExample, viteEnv, mainSrc, authApiSrc, profileApiSrc, apiClientSrc, authContextSrc] =
     await Promise.all([
       readFile(new URL('../.env.example', import.meta.url), 'utf8'),
+      readFile(new URL('../src/vite-env.d.ts', import.meta.url), 'utf8'),
       readFile(new URL('../src/main.tsx', import.meta.url), 'utf8'),
       readFile(new URL('../src/features/auth/services/authApi.ts', import.meta.url), 'utf8'),
       readFile(new URL('../src/features/profile/services/profileApi.ts', import.meta.url), 'utf8'),
@@ -77,30 +73,22 @@ test('PR 1 foundation keeps real API as default across main.tsx, authApi, profil
       readFile(new URL('../src/context/AuthContext.tsx', import.meta.url), 'utf8'),
     ]);
 
-  // .env.example documents real backend defaults
   assert.match(envExample, /^VITE_API_BASE_URL=http:\/\/localhost:5000\/api\/v1$/m);
-  assert.match(envExample, /^VITE_USE_MOCK=false$/m);
   assert.match(envExample, /^VITE_SOCKET_PATH=\/socket\.io$/m);
+  assert.doesNotMatch(envExample, /VITE_[A-Z0-9_]*MOCK/);
+  assert.doesNotMatch(viteEnv, /VITE_[A-Z0-9_]*MOCK/);
 
-  // main.tsx registers mock handlers ONLY when DEV && VITE_USE_MOCK === 'true'
-  assert.match(
-    mainSrc,
-    /import\.meta\.env\.DEV\s*&&\s*import\.meta\.env\.VITE_USE_MOCK\s*===\s*'true'/,
-  );
-  assert.doesNotMatch(mainSrc, /VITE_USE_MOCK\s*!==\s*'false'/);
+  assert.doesNotMatch(mainSrc, /register[A-Za-z0-9_]*MockAdapter/);
+  assert.doesNotMatch(mainSrc, /VITE_[A-Z0-9_]*MOCK/);
 
-  // authApi and profileApi never silently fallback to mocks in DEV unless VITE_USE_MOCK === 'true'
-  const implicitAuthDev = authApiSrc.match(/import\.meta\.env\.DEV(?!\s*&&\s*import\.meta\.env\.VITE_USE_MOCK\s*===\s*'true')/g);
-  assert.equal(implicitAuthDev, null);
-  const implicitProfileDev = profileApiSrc.match(/import\.meta\.env\.DEV(?!\s*&&\s*import\.meta\.env\.VITE_USE_MOCK\s*===\s*'true')/g);
-  assert.equal(implicitProfileDev, null);
+  assert.doesNotMatch(authApiSrc, /mockAuthData|VITE_[A-Z0-9_]*MOCK/);
+  assert.doesNotMatch(profileApiSrc, /mockProfileData|VITE_[A-Z0-9_]*MOCK/);
+  assert.doesNotMatch(authContextSrc, /VITE_[A-Z0-9_]*MOCK/);
 
-  // apiClient exposes API_BASE_URL and setTokenRefreshedHandler and invokes it on refresh
   assert.match(apiClientSrc, /export const API_BASE_URL\b/);
   assert.match(apiClientSrc, /export function setTokenRefreshedHandler\b/);
   assert.match(apiClientSrc, /tokenRefreshedHandler\?\.\(newAccessToken\)/);
 
-  // AuthContext manages realtimeSocketManager connect/disconnect/token-refresh lifecycle
   assert.match(authContextSrc, /setTokenRefreshedHandler\(/);
   assert.match(authContextSrc, /realtimeSocketManager\.connect\(/);
   assert.match(authContextSrc, /realtimeSocketManager\.disconnect\(/);

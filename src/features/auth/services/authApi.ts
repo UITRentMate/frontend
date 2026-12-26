@@ -4,7 +4,7 @@ import apiClient from '@/lib/apiClient';
 import type { ApiError, User } from '@/types';
 import { tokenStorage } from '@/utils/tokenStorage';
 
-// 5. Types, mappers & mock nội bộ feature
+// 5. Types & mappers nội bộ feature
 import type {
   BackendCurrentUserResponse,
   BackendLoginResponse,
@@ -27,24 +27,6 @@ import {
   mapBackendRole,
   mapCurrentUserToUser,
 } from '../utils/authMappers';
-import {
-  authenticateMockUser,
-  delay,
-  forgotPasswordMock,
-  registerMockUser,
-  resetPasswordMock,
-} from './mockAuthData';
-
-function isNetworkOfflineError(apiErr: Partial<ApiError>): boolean {
-  const statusCode = apiErr?.statusCode;
-  return (
-    !statusCode ||
-    (statusCode === 500 &&
-      (!apiErr.message ||
-        apiErr.message.includes('Network Error') ||
-        apiErr.message.includes('An unexpected error')))
-  );
-}
 
 function createDetailedApiError(apiErr: Partial<ApiError>, fallback: string): Error & Partial<ApiError> {
   const detailed = new Error(apiErr.message || fallback) as Error & Partial<ApiError>;
@@ -105,19 +87,7 @@ export const authApi = {
       if (apiErr?.statusCode && apiErr.statusCode < 500) {
         throw createDetailedApiError(apiErr, 'Email hoặc mật khẩu không chính xác.');
       }
-      if (
-        apiErr?.statusCode === 500 &&
-        apiErr.message &&
-        !apiErr.message.includes('Network Error') &&
-        !apiErr.message.includes('An unexpected error')
-      ) {
-        throw new Error(apiErr.message);
-      }
-      if (!(import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true')) {
-        throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
-      }
-      await delay(500);
-      return authenticateMockUser(credentials);
+      throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
     }
   },
 
@@ -147,19 +117,7 @@ export const authApi = {
       if (apiErr?.statusCode && apiErr.statusCode < 500) {
         throw createDetailedApiError(apiErr, 'Đăng ký tài khoản không thành công.');
       }
-      if (
-        apiErr?.statusCode === 500 &&
-        apiErr.message &&
-        !apiErr.message.includes('Network Error') &&
-        !apiErr.message.includes('An unexpected error')
-      ) {
-        throw new Error(apiErr.message);
-      }
-      if (!(import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true')) {
-        throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
-      }
-      await delay(500);
-      return registerMockUser(credentials);
+      throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
     }
   },
 
@@ -200,14 +158,6 @@ export const authApi = {
         throw new Error(apiErr.message || 'Không thể gửi yêu cầu đặt lại mật khẩu.');
       }
 
-      if (
-        import.meta.env.DEV &&
-        import.meta.env.VITE_USE_MOCK === 'true' &&
-        isNetworkOfflineError(apiErr)
-      ) {
-        return forgotPasswordMock(payload);
-      }
-
       throw new Error('Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau.');
     }
   },
@@ -240,14 +190,6 @@ export const authApi = {
         throw new Error(
           apiErr.message || 'Thông tin đặt lại mật khẩu không hợp lệ. Vui lòng kiểm tra lại.',
         );
-      }
-
-      if (
-        import.meta.env.DEV &&
-        import.meta.env.VITE_USE_MOCK === 'true' &&
-        isNetworkOfflineError(apiErr)
-      ) {
-        return resetPasswordMock(payload);
       }
 
       throw new Error('Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau.');

@@ -16,22 +16,10 @@ import {
   buildChangePasswordRequest,
   buildUpdateProfileRequest,
 } from '../utils/profileMappers';
-import { changePasswordMock, updateProfileMock } from './mockProfileData';
 
 export interface PartialProfileUpdateError extends Error {
   savedUser?: User;
 }
-
-const isOfflineError = (apiErr: Partial<ApiError>): boolean => {
-  const statusCode = apiErr?.statusCode;
-  return (
-    !statusCode ||
-    (statusCode === 500 &&
-      (!apiErr.message ||
-        apiErr.message.includes('Network Error') ||
-        apiErr.message.includes('An unexpected error')))
-  );
-};
 
 export const profileApi = {
   /**
@@ -62,7 +50,7 @@ export const profileApi = {
    */
   updateProfile: async (
     payload: UpdateProfilePayload,
-    currentUser: User,
+    _currentUser?: User,
   ): Promise<UpdateProfileResponse> => {
     const trimmedName = payload.name.trim();
     if (trimmedName.length < 2 || trimmedName.length > 150) {
@@ -129,15 +117,6 @@ export const profileApi = {
         throw wrapError(apiErr.message || 'Thông tin cập nhật không hợp lệ. Vui lòng kiểm tra lại.');
       }
 
-      if (
-        !savedTextUser &&
-        import.meta.env.DEV &&
-        import.meta.env.VITE_USE_MOCK === 'true' &&
-        isOfflineError(apiErr)
-      ) {
-        return updateProfileMock(payload, currentUser);
-      }
-
       throw wrapError('Không thể cập nhật hồ sơ lúc này. Vui lòng thử lại sau.');
     }
   },
@@ -185,14 +164,6 @@ export const profileApi = {
       }
       if (statusCode && statusCode >= 400 && statusCode < 500) {
         throw new Error(apiErr.message || 'Không thể đổi mật khẩu. Vui lòng kiểm tra lại thông tin.');
-      }
-
-      if (
-        import.meta.env.DEV &&
-        import.meta.env.VITE_USE_MOCK === 'true' &&
-        isOfflineError(apiErr)
-      ) {
-        return changePasswordMock(payload);
       }
 
       throw new Error('Không thể đổi mật khẩu lúc này. Vui lòng thử lại sau.');
