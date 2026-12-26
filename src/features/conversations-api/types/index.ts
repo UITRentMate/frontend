@@ -1,6 +1,7 @@
 export type ConversationCategory = 'ROOM_TOUR' | 'ROOM_RENTAL' | 'ROOMMATE';
 
 export type ConversationRelatedType =
+  | 'ROOM_INQUIRY'
   | 'VIEWING_APPOINTMENT'
   | 'RENTAL_REQUEST'
   | 'CONTRACT'

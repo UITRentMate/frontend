@@ -30,6 +30,7 @@ const CATEGORY_TABS: ReadonlyArray<{
 ];
 
 const VALID_RELATED_TYPES: readonly string[] = [
+  'ROOM_INQUIRY',
   'VIEWING_APPOINTMENT',
   'RENTAL_REQUEST',
   'CONTRACT',
@@ -62,9 +63,13 @@ export function MessagesFeature() {
     openConversationRef.current = openConversation.mutateAsync;
   }, [openConversation.mutateAsync]);
 
-  // Support deep link /messages?relatedType=...&relatedId=...
-  const relatedTypeParam = searchParams.get('relatedType')?.trim() ?? '';
-  const relatedIdParam = searchParams.get('relatedId')?.trim() ?? '';
+  // Support deep links /messages?relatedType=...&relatedId=... and /messages?roomId=...
+  const rawRelatedTypeParam = searchParams.get('relatedType')?.trim() ?? '';
+  const rawRelatedIdParam = searchParams.get('relatedId')?.trim() ?? '';
+  const rawRoomIdParam = searchParams.get('roomId')?.trim() ?? '';
+  const useRoomInquiryFallback = !rawRelatedTypeParam && !rawRelatedIdParam && Boolean(rawRoomIdParam);
+  const relatedTypeParam = useRoomInquiryFallback ? 'ROOM_INQUIRY' : rawRelatedTypeParam;
+  const relatedIdParam = useRoomInquiryFallback ? rawRoomIdParam : rawRelatedIdParam;
 
   useEffect(() => {
     if (
