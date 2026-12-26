@@ -50,7 +50,7 @@ export function validateRecordMeterReadingPayload(payload: {
   billingMonth: string;
   meterType: MeterType;
   currentValue: string;
-  photo: { type: string; size: number } | null | undefined;
+  photo?: { type: string; size: number } | null;
 }): string | null {
   if (!isValidBillingMonth(payload.billingMonth)) {
     return 'Kỳ hóa đơn (billingMonth) phải đúng định dạng YYYY-MM.';
@@ -61,7 +61,10 @@ export function validateRecordMeterReadingPayload(payload: {
   if (!METER_READING_REGEX.test(payload.currentValue.trim())) {
     return 'Chỉ số đồng hồ phải là số không âm với tối đa 3 chữ số thập phân.';
   }
-  return validateImageUploadFile(payload.photo, 'Ảnh đồng hồ điện/nước');
+  if (payload.photo) {
+    return validateImageUploadFile(payload.photo, 'Ảnh đồng hồ điện/nước');
+  }
+  return null;
 }
 
 export function buildRoomMeterReadingsParams(

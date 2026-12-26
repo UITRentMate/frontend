@@ -72,6 +72,7 @@ const CoResidentsPage = lazy(() => import('@/pages/co-residents/CoResidentsPage'
 const CoResidentDetailPage = lazy(
   () => import('@/pages/co-resident-detail/CoResidentDetailPage'),
 );
+const ResidentInvitationsPage = lazy(() => import('@/pages/ResidentInvitationsPage'));
 const IncidentsPage = lazy(() => import('@/pages/incidents/IncidentsPage'));
 const IncidentReportPage = lazy(() => import('@/pages/incidents/IncidentReportPage'));
 const IncidentDetailPage = lazy(() => import('@/pages/incidents/IncidentDetailPage'));
@@ -515,6 +516,19 @@ export const router = createBrowserRouter([
                 <CoResidentDetailPage />
               </Suspense>
             ),
+          },
+          {
+            element: <ProtectedRoutes requiredRole="tenant" />,
+            children: [
+              {
+                path: 'resident-invitations',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <ResidentInvitationsPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
           {
             path: 'contracts',

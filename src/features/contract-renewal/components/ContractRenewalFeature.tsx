@@ -1,6 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { contractRenewalsApi } from '@/features/contract-renewals/api/contractRenewalsApi';
+import { contractRenewalKeys as sharedRenewalKeys } from '@/features/contract-renewals/hooks/contractRenewalKeys';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
@@ -14,6 +19,7 @@ import {
   useContractRenewalContext,
   useCreateContractRenewal,
 } from '../hooks';
+import { contractRenewalKeys } from '../hooks/contractRenewalKeys';
 import {
   addMonthsToDMYDate,
   calculateEstimatedRenewalDuration,
@@ -30,7 +36,9 @@ import type { RenewalPresetMonths } from '../types';
 export const ContractRenewalFeature: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
 
   const contractId = id?.trim() || '';
   const {
@@ -42,6 +50,32 @@ export const ContractRenewalFeature: React.FC = () => {
   } = useContractRenewalContext(contractId);
   const { mutate: createRenewal, isPending: isCreating } = useCreateContractRenewal(contractId);
   const { mutate: cancelRenewal, isPending: isCancelling } = useCancelContractRenewal(contractId);
+
+  const respondMutation = useMutation({
+    mutationFn: (vars: { renewalId: string; decision: 'ACCEPTED' | 'REJECTED' }) =>
+      contractRenewalsApi.respond(contractId, vars.renewalId, { decision: vars.decision }),
+    onSuccess: async (_res, vars) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: contractRenewalKeys.detail(contractId) }),
+        queryClient.invalidateQueries({ queryKey: sharedRenewalKeys.list(userId, contractId) }),
+        queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.detail(userId, contractId) }),
+        queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
+        queryClient.invalidateQueries({ queryKey: contractKeys.all }),
+      ]);
+      setErrorMessage(null);
+      setActionNotice(
+        vars.decision === 'ACCEPTED'
+          ? 'Bạn đã chấp thuận đề xuất gia hạn hợp đồng từ chủ trọ.'
+          : 'Bạn đã từ chối đề xuất gia hạn hợp đồng từ chủ trọ.',
+      );
+      scrollToTop();
+    },
+    onError: (err: Error) => {
+      setActionNotice(null);
+      setErrorMessage(err.message || 'Không thể phản hồi đề xuất gia hạn.');
+      scrollToTop();
+    },
+  });
 
   const submissionLocked = useRef(false);
   const cancelLocked = useRef(false);
@@ -341,7 +375,29 @@ export const ContractRenewalFeature: React.FC = () => {
           renewal={blockingRenewal}
           contract={data}
           isCancelling={isCancelling}
-          canCancel={data.viewerRole === 'PRIMARY_TENANT' && blockingRenewal.status === 'PENDING'}
+          canCancel={Boolean(
+            data.viewerRole === 'PRIMARY_TENANT' &&
+              blockingRenewal.status === 'PENDING' &&
+              user?.id &&
+              blockingRenewal.requestedById === user.id,
+          )}
+          proposedByOtherParty={Boolean(
+            blockingRenewal.status === 'PENDING' &&
+              user?.id &&
+              blockingRenewal.requestedById &&
+              blockingRenewal.requestedById !== user.id,
+          )}
+          canRespond={Boolean(
+            data.viewerRole === 'PRIMARY_TENANT' &&
+              blockingRenewal.status === 'PENDING' &&
+              user?.id &&
+              blockingRenewal.requestedById &&
+              blockingRenewal.requestedById !== user.id,
+          )}
+          isResponding={respondMutation.isPending}
+          onRespondRenewal={(decision) =>
+            respondMutation.mutate({ renewalId: blockingRenewal.id, decision })
+          }
           onReviewContract={() => setIsInspectingOriginal(true)}
           onCancelRenewal={handleCancelRenewal}
         />

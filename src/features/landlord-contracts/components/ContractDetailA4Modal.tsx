@@ -46,6 +46,9 @@ export interface ContractDetailA4ModalLiveProps {
   onUpdateDraft: (contractId: string, payload: UpdateContractDraftRequest) => void;
   onSendDraft: (contractId: string) => void;
   onOpenHandover: (contract: ContractDetailDTO) => void;
+  onOpenRenewal: (contract: ContractDetailDTO) => void;
+  onOpenSettlement: (contract: ContractDetailDTO) => void;
+  onOpenUnilateral: (contract: ContractDetailDTO) => void;
   onActivate: (contractId: string) => void;
   onCancelHold: (contractId: string, reason: string) => void;
   onConfirmReceipt: (receiptId: string, contractId: string) => void;
@@ -73,6 +76,9 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
   onUpdateDraft,
   onSendDraft,
   onOpenHandover,
+  onOpenRenewal,
+  onOpenSettlement,
+  onOpenUnilateral,
   onActivate,
   onCancelHold,
   onConfirmReceipt,
@@ -717,27 +723,42 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             )}
 
             {(contract.status === 'ACTIVE' ||
-              contract.status === 'RENEWED' ||
               contract.status === 'EXPIRED' ||
               contract.status === 'LIQUIDATING') && (
               <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-heading text-sm font-bold text-text-primary">
-                    Nghiệp vụ sau khi kích hoạt
-                  </h3>
-                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold text-brand-700">
-                    Mở ở đợt 3b
-                  </span>
-                </div>
+                <h3 className="font-heading text-sm font-bold text-text-primary">
+                  Nghiệp vụ sau khi kích hoạt
+                </h3>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" variant="outline" size="sm" disabled>
-                    Gia hạn hợp đồng (Mở ở đợt 3b)
+                  {contract.status === 'ACTIVE' && !contract.pendingMoveout && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => onOpenRenewal(contract)}
+                    >
+                      Gia hạn hợp đồng
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => onOpenSettlement(contract)}
+                  >
+                    Thanh lý / Tất toán cọc
                   </Button>
-                  <Button type="button" variant="outline" size="sm" disabled>
-                    Thanh lý / Tất toán cọc (Mở ở đợt 3b)
-                  </Button>
-                  <Button type="button" variant="outline" size="sm" disabled>
-                    Đơn phương chấm dứt (Mở ở đợt 3b)
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => onOpenUnilateral(contract)}
+                    className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                  >
+                    Đơn phương chấm dứt
                   </Button>
                 </div>
               </section>

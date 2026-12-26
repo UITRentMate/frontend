@@ -46,7 +46,7 @@ export const CoResidentCard: React.FC<CoResidentCardProps> = ({ contractId, memb
             <span>
               SĐT liên hệ:{' '}
               <strong className="font-medium text-text-secondary">
-                {maskContactPhone(member.phone)}
+                {member.phone ? maskContactPhone(member.phone) : 'Chưa công khai'}
               </strong>
             </span>
             <span aria-hidden="true" className="text-border-subtle">

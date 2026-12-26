@@ -1,23 +1,29 @@
 import React from 'react';
-import { CheckCircle2, FileText, Printer, X } from 'lucide-react';
+import { FileText, Printer, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { mapResidenceRowToCt01Preview } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import type { ResidenceReportItemDTO } from '@/features/residence-reports/types';
 
-import type { Ct01FormPreviewModalProps } from '../types';
-import { formatIsoToDisplayDate } from '../utils/helpers';
+export interface LiveCt01FormPreviewModalProps {
+  resident: ResidenceReportItemDTO | null;
+  propertyName: string;
+  propertyAddress: string;
+  onClose: () => void;
+}
 
-export const Ct01FormPreviewModal: React.FC<Ct01FormPreviewModalProps> = ({
+export const Ct01FormPreviewModal: React.FC<LiveCt01FormPreviewModalProps> = ({
   resident,
-  room,
   propertyName,
-  isPending,
+  propertyAddress,
   onClose,
-  onMarkSubmitted,
 }) => {
   if (!resident) {
     return null;
   }
+
+  const ct01 = mapResidenceRowToCt01Preview(resident);
 
   return (
     <Modal
@@ -25,7 +31,7 @@ export const Ct01FormPreviewModal: React.FC<Ct01FormPreviewModalProps> = ({
       onClose={onClose}
       size="xl"
       showCloseButton={false}
-      ariaLabel={`Mẫu CT01 - ${resident.fullName}`}
+      ariaLabel={`Mẫu CT01 - ${ct01.fullName}`}
       bodyClassName="p-0"
     >
       <div className="flex items-center justify-between border-b border-slate-100 bg-white px-6 py-4">
@@ -35,10 +41,10 @@ export const Ct01FormPreviewModal: React.FC<Ct01FormPreviewModalProps> = ({
           </div>
           <div>
             <h2 className="font-heading text-base font-bold text-text-primary">
-              Tờ Khai Thay Đổi Thông Tin Cư Trú (Mẫu CT01)
+              Bản xem trước tờ khai CT01
             </h2>
             <p className="text-xs text-text-muted">
-              Hồ sơ khai báo tạm trú nộp Công an khu vực • {resident.roomCode}
+              Phòng {ct01.roomCode} • Dữ liệu tổng hợp trực tiếp từ hồ sơ người thuê
             </p>
           </div>
         </div>
@@ -53,6 +59,12 @@ export const Ct01FormPreviewModal: React.FC<Ct01FormPreviewModalProps> = ({
       </div>
 
       <div className="space-y-4 overflow-y-auto px-6 py-5 text-xs">
+        {!ct01.isComplete && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 font-medium text-amber-900">
+            Hồ sơ còn thiếu: <strong>{ct01.missingLabels.join(', ')}</strong>. Vui lòng nhắc cư dân cập nhật trên trang hồ sơ cá nhân trước khi nộp.
+          </div>
+        )}
+
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft-sm space-y-4">
           <div className="text-center space-y-1">
             <div className="font-bold uppercase text-slate-900">
@@ -65,43 +77,47 @@ export const Ct01FormPreviewModal: React.FC<Ct01FormPreviewModalProps> = ({
               TỜ KHAI THAY ĐỔI THÔNG TIN CƯ TRÚ (MẪU CT01)
             </h3>
             <p className="text-[11px] text-text-muted">
-              Kính gửi: Công an Phường / Xã quản lý địa bàn {propertyName}
+              Khu trọ: {propertyName} ({propertyAddress})
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-4 sm:grid-cols-2">
             <div>
               <span className="text-text-muted">Họ và tên công dân:</span>
-              <div className="font-heading font-bold text-text-primary">{resident.fullName}</div>
+              <div className="font-heading font-bold text-text-primary">{ct01.fullName}</div>
             </div>
             <div>
-              <span className="text-text-muted">Ngày sinh / Giới tính:</span>
-              <div className="font-semibold text-text-primary">
-                {resident.birthDateDisplay} ({resident.gender})
-              </div>
+              <span className="text-text-muted">Vai trò cư trú:</span>
+              <div className="font-semibold text-text-primary">{ct01.roleLabel}</div>
             </div>
             <div>
-              <span className="text-text-muted">Số định danh cá nhân / CCCD:</span>
-              <div className="font-mono font-bold text-text-primary">
-                {resident.cccdFull || resident.cccdMasked || 'Chưa cập nhật'}
-              </div>
+              <span className="text-text-muted">Ngày sinh:</span>
+              <div className="font-semibold text-text-primary">{ct01.dateOfBirth}</div>
             </div>
             <div>
-              <span className="text-text-muted">Cơ quan cấp:</span>
-              <div className="font-semibold text-text-primary">
-                {resident.cccdIssuingAuthority}
-              </div>
+              <span className="text-text-muted">Số điện thoại:</span>
+              <div className="font-semibold text-text-primary">{ct01.phone}</div>
+            </div>
+            <div>
+              <span className="text-text-muted">Số CCCD:</span>
+              <div className="font-mono font-bold text-text-primary">{ct01.idCardNumber}</div>
+            </div>
+            <div>
+              <span className="text-text-muted">Ngày cấp CCCD:</span>
+              <div className="font-semibold text-text-primary">{ct01.idCardIssuedDate}</div>
+            </div>
+            <div className="sm:col-span-2">
+              <span className="text-text-muted">Nơi cấp CCCD:</span>
+              <div className="font-semibold text-text-primary">{ct01.idCardIssuedPlace}</div>
             </div>
             <div className="sm:col-span-2">
               <span className="text-text-muted">Nơi thường trú:</span>
-              <div className="font-semibold text-text-primary">{resident.permanentAddress}</div>
+              <div className="font-semibold text-text-primary">{ct01.address}</div>
             </div>
             <div className="sm:col-span-2">
               <span className="text-text-muted">Nơi đề nghị đăng ký tạm trú:</span>
               <div className="font-semibold text-brand-500">
-                Phòng {resident.roomCode} ({resident.floorLabel}), {propertyName} — Từ ngày{' '}
-                {formatIsoToDisplayDate(resident.moveInDateIso)}
-                {room ? ` (Chủ hợp đồng: ${room.holderName})` : ''}
+                Phòng {ct01.roomCode}, {propertyName} ({propertyAddress}) — Từ ngày {ct01.moveInDate}
               </div>
             </div>
           </div>
@@ -118,26 +134,9 @@ export const Ct01FormPreviewModal: React.FC<Ct01FormPreviewModalProps> = ({
           In tờ khai CT01
         </button>
 
-        <div className="flex items-center gap-2.5">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={isPending}>
-            Đóng
-          </Button>
-          {resident.residenceStatus !== 'registered' && (
-            <Button
-              type="button"
-              variant="primary"
-              isLoading={isPending}
-              onClick={() => {
-                onMarkSubmitted(resident.id);
-                onClose();
-              }}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white whitespace-nowrap"
-            >
-              <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Đánh dấu đã nộp Công an
-            </Button>
-          )}
-        </div>
+        <Button type="button" variant="primary" size="sm" onClick={onClose}>
+          Đóng
+        </Button>
       </div>
     </Modal>
   );

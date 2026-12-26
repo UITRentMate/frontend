@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { ROUTES } from '@/routes/paths';
 
@@ -141,7 +141,15 @@ export const ContractsFeature: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col gap-5">
-      <ContractsBreadcrumbHeader />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ContractsBreadcrumbHeader />
+        <Link
+          to={ROUTES.RESIDENT_INVITATIONS}
+          className="inline-flex h-9 items-center rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-brand-600 hover:bg-indigo-100 whitespace-nowrap"
+        >
+          Hộp thư lời mời ở cùng
+        </Link>
+      </div>
 
       {isError && (
         <div
