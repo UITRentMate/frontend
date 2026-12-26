@@ -8,10 +8,13 @@ import {
 import type {
   AdminAuditLogDTO,
   AdminAuditLogsListParams,
+  AdminRoomDetailDTO,
   AdminRoomModerationResponse,
+  AdminRoomsListParams,
   AdminUserDetailResponse,
   AdminUsersListParams,
   ListAdminAuditLogsResponse,
+  ListAdminRoomsResponse,
   ListAdminUsersResponse,
   LockAdminUserResponse,
   ReasonOptionalPayload,
@@ -22,6 +25,7 @@ import type {
 } from '../types';
 import {
   buildAdminAuditLogsParams,
+  buildAdminRoomsParams,
   buildAdminUsersParams,
   validateAdminOptionalReason,
   validateAdminRequiredReason,
@@ -133,6 +137,38 @@ export const adminOperationsApi = {
       return response.data;
     } catch (error) {
       throw mapContractApiError(error, ADMIN_OPS_ERROR_MESSAGES, 'Không thể gửi cảnh báo tới người dùng.');
+    }
+  },
+
+  async listRooms(
+    params?: AdminRoomsListParams,
+    signal?: AbortSignal,
+  ): Promise<ListAdminRoomsResponse> {
+    const query = buildAdminRoomsParams(params);
+    try {
+      const response = await apiClient.get<ListAdminRoomsResponse>(
+        ENDPOINTS.ADMIN_OPERATIONS.ROOMS,
+        { params: query, signal },
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(error, ADMIN_OPS_ERROR_MESSAGES, 'Không thể tải danh sách phòng kiểm duyệt.');
+    }
+  },
+
+  async getRoomDetail(
+    roomId: string,
+    signal?: AbortSignal,
+  ): Promise<AdminRoomDetailDTO> {
+    const id = assertUuid(roomId, 'Mã phòng');
+    try {
+      const response = await apiClient.get<AdminRoomDetailDTO>(
+        ENDPOINTS.ADMIN_OPERATIONS.ROOM_DETAIL(id),
+        { signal },
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(error, ADMIN_OPS_ERROR_MESSAGES, 'Không thể tải chi tiết phòng kiểm duyệt.');
     }
   },
 

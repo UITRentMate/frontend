@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { adminApiKeys } from '@/features/admin-api/hooks/adminApiKeys';
 import { useAuth } from '@/hooks/useAuth';
 
 import { landlordVerificationsApi } from '../api/landlordVerificationsApi';
@@ -40,6 +41,7 @@ export function useSubmitLandlordVerification() {
 
 export function useAdminLandlordVerifications(
   params?: AdminLandlordVerificationListParams,
+  enabled = true,
 ) {
   const { user } = useAuth();
   const userId = user?.id ?? 'anonymous';
@@ -47,7 +49,7 @@ export function useAdminLandlordVerifications(
   return useQuery({
     queryKey: landlordVerificationKeys.adminList(userId, params),
     queryFn: ({ signal }) => landlordVerificationsApi.listAdmin(params, signal),
-    enabled: user?.role === 'admin',
+    enabled: enabled && user?.role === 'admin',
     staleTime: 30_000,
   });
 }
@@ -81,6 +83,12 @@ export function useApproveLandlordVerification() {
       void queryClient.invalidateQueries({
         queryKey: landlordVerificationKeys.admin(userId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.dashboard(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.users(userId),
+      });
     },
   });
 }
@@ -105,6 +113,9 @@ export function useRejectLandlordVerification() {
       );
       void queryClient.invalidateQueries({
         queryKey: landlordVerificationKeys.admin(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.dashboard(userId),
       });
     },
   });
