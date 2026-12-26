@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
-import { FileSpreadsheet, Gauge, Info } from 'lucide-react';
+import { FileSpreadsheet, Gauge, Layers, PlusCircle } from 'lucide-react';
 
 import type { UtilitiesTab } from '../types';
+import { LiveAdjustmentsTab } from './LiveAdjustmentsTab';
+import { LiveBatchIssueTab } from './LiveBatchIssueTab';
+import { LiveInvoicesDashboardTab } from './LiveInvoicesDashboardTab';
 import { MeterReadingsBatchView } from './MeterReadingsBatchView';
 
 const TABS: ReadonlyArray<{ key: UtilitiesTab; label: string }> = [
   { key: 'meter-readings', label: 'Chốt chỉ số điện / nước' },
-  { key: 'dashboard', label: 'Danh sách hóa đơn (Đợt 4)' },
-  { key: 'batch-issue', label: 'Phát hành hàng loạt (Đợt 4)' },
-  { key: 'surcharges', label: 'Phụ phí & điều chỉnh (Đợt 4)' },
+  { key: 'dashboard', label: 'Danh sách & đối soát hóa đơn' },
+  { key: 'batch-issue', label: 'Phát hành hàng loạt' },
+  { key: 'surcharges', label: 'Phụ phí & điều chỉnh' },
 ];
 
 export const LandlordUtilitiesWorkspace: React.FC = () => {
@@ -21,7 +24,7 @@ export const LandlordUtilitiesWorkspace: React.FC = () => {
           Điện nước &amp; Hóa đơn
         </h1>
         <p className="text-xs text-text-muted">
-          Ghi nhận chỉ số điện/nước hàng tháng trực tiếp qua API thật. Phân hệ lập &amp; thanh toán hóa đơn sẽ mở ở đợt 4.
+          Chốt chỉ số điện nước, phát hành hóa đơn tháng, bổ sung phụ phí điều chỉnh và đối soát biên nhận thanh toán trực tiếp qua API.
         </p>
       </header>
 
@@ -45,33 +48,20 @@ export const LandlordUtilitiesWorkspace: React.FC = () => {
                   : 'bg-slate-50 text-text-secondary hover:bg-slate-100'
               }`}
             >
-              {tab.key === 'meter-readings' ? (
-                <Gauge className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
+              {tab.key === 'meter-readings' && <Gauge className="h-3.5 w-3.5" aria-hidden="true" />}
+              {tab.key === 'dashboard' && <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />}
+              {tab.key === 'batch-issue' && <Layers className="h-3.5 w-3.5" aria-hidden="true" />}
+              {tab.key === 'surcharges' && <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />}
               {tab.label}
             </button>
           );
         })}
       </div>
 
-      {activeTab === 'meter-readings' ? (
-        <MeterReadingsBatchView />
-      ) : (
-        <section
-          role="status"
-          className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-8 text-center space-y-3"
-        >
-          <Info className="mx-auto h-8 w-8 text-brand-500" aria-hidden="true" />
-          <h2 className="font-heading text-base font-bold text-text-primary">
-            Phân hệ hóa đơn &amp; thanh toán sẽ kết nối API thật ở đợt 4
-          </h2>
-          <p className="mx-auto max-w-lg text-xs text-text-secondary">
-            Để tránh trộn dữ liệu giả với dữ liệu thật, các tab danh sách hóa đơn, phát hành hàng loạt và phụ phí tạm khóa cho tới đợt 4. Hiện tại bạn có thể chốt chỉ số điện/nước hàng tháng trên tab đầu tiên.
-          </p>
-        </section>
-      )}
+      {activeTab === 'meter-readings' && <MeterReadingsBatchView />}
+      {activeTab === 'dashboard' && <LiveInvoicesDashboardTab />}
+      {activeTab === 'batch-issue' && <LiveBatchIssueTab />}
+      {activeTab === 'surcharges' && <LiveAdjustmentsTab />}
     </div>
   );
 };
