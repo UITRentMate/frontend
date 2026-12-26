@@ -1,210 +1,291 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Lock, MessageSquare, Search } from 'lucide-react';
 
+import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import {
+  useConversationMutations,
+  useConversationsListApi,
+} from '@/features/conversations-api/hooks/useConversations';
+import type {
+  ConversationCategory,
+  ConversationRelatedType,
+} from '@/features/conversations-api/types';
+import {
+  formatChatTime,
+  getConversationCategoryLabel,
+} from '@/features/roommate-matching-api/utils/liveFormatters';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
-import {
-  formatMessagePaginationRange,
-  normalizeMessageSearch,
-} from '@/utils/messageValidation';
+import { isValidUuid } from '@/utils/contractValidators';
 
-import Button from '@/components/ui/Button';
+const CATEGORY_TABS: ReadonlyArray<{
+  value: 'ALL' | ConversationCategory;
+  label: string;
+}> = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'ROOM_TOUR', label: 'Xem phòng' },
+  { value: 'ROOM_RENTAL', label: 'Thuê & Hợp đồng' },
+  { value: 'ROOMMATE', label: 'Ở ghép' },
+];
 
-import { MESSAGES_PAGE_SIZE, MESSAGE_CATEGORY_TABS } from '../constants';
-import { useMessages } from '../hooks';
-import { MessageConversationCard } from './MessageConversationCard';
-import { MessagesBreadcrumbHeader } from './MessagesBreadcrumbHeader';
-import { MessagesEmptyState } from './MessagesEmptyState';
-import { MessagesErrorState } from './MessagesErrorState';
-import { MessagesFilterBar } from './MessagesFilterBar';
-import { MessagesListSkeleton } from './MessagesListSkeleton';
-import { MessagesPagination } from './MessagesPagination';
-import type { MessageFilterCategory } from '../types';
+const VALID_RELATED_TYPES: readonly string[] = [
+  'VIEWING_APPOINTMENT',
+  'RENTAL_REQUEST',
+  'CONTRACT',
+  'REPAIR_TICKET',
+  'ROOMMATE_CONNECTION',
+  'ROOMMATE_GROUP',
+];
 
-/**
- * Customer messages list container with debounced search, category filtering, pagination, and state views.
- */
-export const MessagesFeature: React.FC = () => {
+export function MessagesFeature() {
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const { user, isLoading: isAuthLoading } = useAuth();
+  const [searchParams] = useSearchParams();
 
+  const [category, setCategory] = useState<'ALL' | ConversationCategory>('ALL');
   const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<MessageFilterCategory>('ALL');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [search, setSearch] = useState<string | undefined>(undefined);
+  const [page, setPage] = useState(1);
+  const [openError, setOpenError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const nextSearch = normalizeMessageSearch(searchInput);
-    if (nextSearch === debouncedSearch) return;
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(nextSearch);
-      setCurrentPage(1);
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [searchInput, debouncedSearch]);
-
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    isSummaryError,
-    isPlaceholderData,
-    refetch,
-  } = useMessages({
-    page: currentPage,
-    limit: MESSAGES_PAGE_SIZE,
-    category: categoryFilter,
-    search: debouncedSearch,
+  const listQuery = useConversationsListApi({
+    category: category === 'ALL' ? undefined : category,
+    search,
+    page,
+    limit: 20,
   });
+  const { openConversation } = useConversationMutations();
 
-  const safeLimit =
-    data && Number.isFinite(data.limit) && data.limit >= 1
-      ? Math.floor(data.limit)
-      : MESSAGES_PAGE_SIZE;
-  const paginationMeta = data
-    ? formatMessagePaginationRange(data.page, safeLimit, data.total)
-    : null;
+  // Support deep link /messages?relatedType=...&relatedId=...
+  const relatedTypeParam = searchParams.get('relatedType')?.trim() ?? '';
+  const relatedIdParam = searchParams.get('relatedId')?.trim() ?? '';
 
   useEffect(() => {
-    if (!data || isPlaceholderData || !paginationMeta) return;
-    if (data.total === 0 && currentPage !== 1) {
-      setCurrentPage(1);
-    } else if (data.total > 0 && currentPage > paginationMeta.totalPages) {
-      setCurrentPage(paginationMeta.totalPages);
-    }
-  }, [data, isPlaceholderData, paginationMeta, currentPage]);
-
-  const hasActiveFilters = Boolean(searchInput.trim()) || categoryFilter !== 'ALL';
-  const hasAppliedFilters = Boolean(debouncedSearch) || categoryFilter !== 'ALL';
-
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handleResetFilters = () => {
-    setSearchInput('');
-    setDebouncedSearch('');
-    setCategoryFilter('ALL');
-    setCurrentPage(1);
-  };
-
-  const handlePageChange = (nextPage: number) => {
-    if (!data || !paginationMeta) return;
-    if (nextPage < 1 || nextPage > paginationMeta.totalPages || nextPage === currentPage) {
+    if (
+      !relatedTypeParam ||
+      !relatedIdParam ||
+      !VALID_RELATED_TYPES.includes(relatedTypeParam) ||
+      !isValidUuid(relatedIdParam)
+    ) {
       return;
     }
-    setCurrentPage(nextPage);
-    scrollToTop();
+    let cancelled = false;
+    setOpenError(null);
+    void openConversation
+      .mutateAsync({
+        relatedType: relatedTypeParam as ConversationRelatedType,
+        relatedId: relatedIdParam,
+      })
+      .then((detail) => {
+        if (!cancelled) {
+          navigate(ROUTES.MESSAGE_DETAIL.replace(':id', encodeURIComponent(detail.id)), {
+            replace: true,
+          });
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setOpenError(
+            err instanceof Error ? err.message : 'Không thể mở cuộc trò chuyện cho ngữ cảnh này.',
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [relatedTypeParam, relatedIdParam]);
+
+  const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmed = searchInput.trim();
+    setSearch(trimmed.length > 0 ? trimmed : undefined);
+    setPage(1);
   };
 
-  if (isAuthLoading || (isLoading && !data)) {
-    return <MessagesListSkeleton />;
+  if (listQuery.isLoading && !listQuery.data) {
+    return <Loading message="Đang tải danh sách cuộc trò chuyện..." />;
   }
 
-  if (!user?.id) {
+  if (listQuery.isError && !listQuery.data) {
     return (
-      <MessagesErrorState
-        variant="session"
-        onNavigateLogin={() => navigate(ROUTES.LOGIN)}
-        onNavigateHome={() => navigate(ROUTES.HOME)}
-      />
-    );
-  }
-
-  if (!data || (isError && isPlaceholderData)) {
-    return (
-      <MessagesErrorState
-        variant="fetch"
-        isFetching={isFetching}
-        hasActiveFilters={hasAppliedFilters}
-        onRetry={() => {
-          void refetch();
+      <EmptyState
+        title="Không thể tải hộp thư tin nhắn"
+        description={
+          listQuery.error instanceof Error
+            ? listQuery.error.message
+            : 'Vui lòng thử lại sau.'
+        }
+        actionLabel="Thử lại"
+        onAction={() => {
+          void listQuery.refetch();
         }}
-        onResetFilters={handleResetFilters}
-        onNavigateLogin={() => navigate(ROUTES.LOGIN)}
-        onNavigateHome={() => navigate(ROUTES.HOME)}
       />
     );
   }
 
-  const hasConnectionIssue = isError || isSummaryError;
+  const data = listQuery.data;
+  const items = data?.items ?? [];
+  const totalUnread = data?.totalUnreadCount ?? 0;
+  const pagination = data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
 
   return (
-    <div className="w-full flex flex-col gap-5">
-      <MessagesBreadcrumbHeader isError={hasConnectionIssue} />
+    <section className="mx-auto max-w-4xl space-y-5 py-4 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-text-primary">
+            Tin nhắn nội bộ
+          </h1>
+          <p className="mt-1 text-sm text-text-muted">
+            {totalUnread > 0
+              ? `Bạn có ${totalUnread} tin nhắn chưa đọc trên toàn hệ thống.`
+              : 'Tất cả cuộc trò chuyện đã được cập nhật theo thời gian thực.'}
+          </p>
+        </div>
+      </div>
 
-      {hasConnectionIssue && (
+      {openError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
+          className="rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-xs font-semibold text-danger"
         >
-          <span>
-            Chưa thể làm mới danh sách tin nhắn mới nhất. Dữ liệu hiện có vẫn đang được hiển thị.
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            isLoading={isFetching}
-            disabled={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
-          >
-            Thử cập nhật lại
-          </Button>
+          {openError}
         </div>
       )}
 
-      <MessagesFilterBar
-        searchQuery={searchInput}
-        categoryFilter={categoryFilter}
-        categoryTabs={MESSAGE_CATEGORY_TABS}
-        categoryCounts={data.categoryCounts}
-        hasActiveFilters={hasActiveFilters}
-        onSearchChange={setSearchInput}
-        onCategoryChange={(nextCategory) => {
-          setCategoryFilter(nextCategory);
-          setCurrentPage(1);
-        }}
-        onResetFilters={handleResetFilters}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-white p-3 shadow-soft-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {CATEGORY_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => {
+                setCategory(tab.value);
+                setPage(1);
+              }}
+              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                category === tab.value
+                  ? 'bg-brand-500 text-white'
+                  : 'text-text-secondary hover:bg-canvas'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
 
-      {data.items.length === 0 ? (
-        <MessagesEmptyState
-          hasActiveFilters={hasAppliedFilters}
-          onResetFilters={handleResetFilters}
+        <form onSubmit={handleSearch} className="flex min-w-[200px] items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Tìm cuộc trò chuyện..."
+              className="h-9 w-full rounded-xl border border-border-subtle bg-white pl-9 pr-3 text-xs focus:border-brand-500 focus:outline-none"
+            />
+          </div>
+          <Button type="submit" variant="outline" size="sm">
+            Tìm
+          </Button>
+        </form>
+      </div>
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="Chưa có cuộc trò chuyện nào"
+          description="Bạn có thể bắt đầu trò chuyện từ trang chi tiết phòng, hợp đồng, sự cố hoặc kết nối ở ghép."
+          icon={<MessageSquare className="h-6 w-6" />}
         />
       ) : (
-        <section
-          aria-label="Danh sách cuộc trò chuyện"
-          aria-busy={isFetching}
-          className={`flex flex-col gap-3.5 transition-opacity ${
-            isFetching ? 'opacity-60' : ''
-          }`}
-        >
-          {data.items.map((conversation) => (
-            <MessageConversationCard
-              key={conversation.id}
-              conversation={conversation}
-            />
-          ))}
-        </section>
+        <div className="divide-y divide-border-subtle overflow-hidden rounded-xl border border-border-subtle bg-white shadow-soft-xs">
+          {items.map((conv) => {
+            const counterpart =
+              conv.participants.find((p) => p.userId !== user?.id) ?? conv.participants[0];
+            const displayName =
+              conv.title || counterpart?.fullName || conv.metadata.propertyName || 'Cuộc trò chuyện';
+
+            return (
+              <Link
+                key={conv.id}
+                to={ROUTES.MESSAGE_DETAIL.replace(':id', encodeURIComponent(conv.id))}
+                className="flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-canvas/50"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <UserAvatar name={displayName} sizeClassName="h-10 w-10 text-xs" />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-text-primary">
+                        {displayName}
+                      </p>
+                      <Badge variant="info">
+                        {getConversationCategoryLabel(conv.category)}
+                      </Badge>
+                      {conv.isLocked && (
+                        <Badge
+                          variant="warning"
+                          className="border-border-subtle bg-canvas text-text-secondary"
+                        >
+                          <Lock className="mr-1 h-3 w-3" />
+                          Chỉ đọc
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="mt-0.5 truncate text-xs text-text-muted">
+                      {conv.lastMessagePreview ||
+                        (conv.metadata.roomCode
+                          ? `Phòng ${conv.metadata.roomCode} • ${conv.metadata.propertyName ?? ''}`
+                          : 'Chưa có tin nhắn')}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="text-[11px] text-text-muted">
+                    {formatChatTime(conv.lastMessageAt ?? conv.updatedAt)}
+                  </span>
+                  {conv.unreadCount > 0 && (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-bold text-white">
+                      {conv.unreadCount}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       )}
 
-      {data.total > safeLimit && (
-        <MessagesPagination
-          page={data.page}
-          limit={safeLimit}
-          total={data.total}
-          onPageChange={handlePageChange}
-        />
+      {pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-text-secondary">
+          <span>
+            Trang {pagination.page}/{pagination.totalPages} ({pagination.total} hội thoại)
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Trước
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={page >= pagination.totalPages}
+              onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+            >
+              Sau
+            </Button>
+          </div>
+        </div>
       )}
-    </div>
+    </section>
   );
-};
+}
 
 export default MessagesFeature;
