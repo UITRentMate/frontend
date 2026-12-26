@@ -21,6 +21,8 @@ export function AiMatchExplanationCard({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const contextKey = `${userId ?? ''}:${candidateProfileId}`;
+  const activeUserIdRef = useRef<string | null>(userId);
+  activeUserIdRef.current = userId;
   const activeContextKeyRef = useRef(contextKey);
   activeContextKeyRef.current = contextKey;
 
@@ -29,7 +31,13 @@ export function AiMatchExplanationCard({
   useEffect(() => {
     setResult(null);
     setErrorMessage(null);
-  }, [userId, candidateProfileId]);
+    setCooldownSeconds(0);
+  }, [userId]);
+
+  useEffect(() => {
+    setResult(null);
+    setErrorMessage(null);
+  }, [candidateProfileId]);
 
   useEffect(() => {
     if (!isCoolingDown) return;
@@ -46,6 +54,7 @@ export function AiMatchExplanationCard({
   const handleAnalyze = async () => {
     if (explainMutation.isPending || isCoolingDown) return;
     setErrorMessage(null);
+    const requestUserId = userId;
     const requestContextKey = contextKey;
     try {
       const response = await explainMutation.mutateAsync({ candidateProfileId });
@@ -53,7 +62,7 @@ export function AiMatchExplanationCard({
       setResult(response);
     } catch (error) {
       const retryAfter = extractAiRetryAfterSeconds(error);
-      if (retryAfter !== null) {
+      if (retryAfter !== null && activeUserIdRef.current === requestUserId) {
         setCooldownSeconds(retryAfter);
       }
       if (activeContextKeyRef.current !== requestContextKey) return;

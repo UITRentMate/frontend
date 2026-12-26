@@ -8,6 +8,7 @@ export const REGIONS = ['Q. Bình Thạnh', 'TP. Thủ Đức', 'Q. Cầu Giấy
 export const POPULAR_REGIONS = REGIONS.slice(0, 5);
 export const AMENITY_FILTERS = ['Ban công', 'Máy lạnh', 'Máy giặt riêng', 'Bếp từ riêng', 'Thang máy'];
 export const MAX_PRICE_OPTIONS = [3, 4, 5, 6].map((m) => m * 1_000_000);
+export const MAX_ROOM_CAPACITY = 50;
 export const SUGGESTIONS = ['Gần trường đại học', 'Có ban công', 'Dưới 3 triệu/tháng'];
 export const LISTING_DESCRIPTION = 'Danh sách các phòng đã được xác minh thực tế và sẵn sàng vào ở ngay.';
 
@@ -46,10 +47,16 @@ export function parseRoomFiltersFromSearchParams(
 ): RoomFilters {
   const keyword = (searchParams.get('keyword') ?? '').trim();
   const district = (searchParams.get('district') ?? '').trim();
-  const minPrice = parsePositiveNumberParam(searchParams.get('minPrice'));
+  const parsedMinPrice = parsePositiveNumberParam(searchParams.get('minPrice'));
   const maxPrice = parsePositiveNumberParam(searchParams.get('maxPrice')) ?? 0;
+  const minPrice =
+    parsedMinPrice !== undefined && maxPrice > 0 && maxPrice < parsedMinPrice
+      ? undefined
+      : parsedMinPrice;
   const minArea = parsePositiveNumberParam(searchParams.get('minArea'));
-  const capacity = parsePositiveIntegerParam(searchParams.get('capacity'));
+  const rawCapacity = parsePositiveIntegerParam(searchParams.get('capacity'));
+  const capacity =
+    rawCapacity !== undefined ? Math.min(rawCapacity, MAX_ROOM_CAPACITY) : undefined;
 
   return {
     ...base,

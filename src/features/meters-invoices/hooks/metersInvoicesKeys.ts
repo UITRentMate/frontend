@@ -10,6 +10,10 @@ export const metersInvoicesKeys = {
     [...metersInvoicesKeys.user(userId), 'invoices'] as const,
   invoicesList: (userId: string, params?: InvoicesListQueryParams) =>
     [...metersInvoicesKeys.invoices(userId), 'list', params ?? {}] as const,
+  draftsAll: (userId: string) =>
+    [...metersInvoicesKeys.invoices(userId), 'drafts-all'] as const,
+  adjustableAll: (userId: string) =>
+    [...metersInvoicesKeys.invoices(userId), 'adjustable-all'] as const,
   invoiceDetail: (userId: string, invoiceId: string) =>
     [...metersInvoicesKeys.user(userId), 'invoice', invoiceId] as const,
   roomMeters: (

@@ -384,6 +384,7 @@ export const ENDPOINTS = {
       `/invoices/${encodeURIComponent(invoiceId)}/cancel`,
   },
   INVOICE_PAYMENTS_DEBTS: {
+    FLAT_PAYMENT_PROOFS: '/payment-proofs',
     PAYMENT_PROOFS: (invoiceId: string) =>
       `/invoices/${encodeURIComponent(invoiceId)}/payment-proofs`,
     CONFIRM_PROOF: (proofId: string) =>
@@ -393,6 +394,8 @@ export const ENDPOINTS = {
     DEBTS_LIST: '/debts',
     DEBT_DETAIL: (invoiceId: string) =>
       `/debts/${encodeURIComponent(invoiceId)}`,
+    REMIND_DEBT: (invoiceId: string) =>
+      `/debts/${encodeURIComponent(invoiceId)}/remind`,
   },
   REPAIR_TICKETS: {
     CREATE: '/repair-tickets',

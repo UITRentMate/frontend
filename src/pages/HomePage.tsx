@@ -116,7 +116,11 @@ export default function HomePage() {
           {showAiSearch && (
             <AiRoomSearchPanel
               onSelectLink={(path) => {
-                if (path.startsWith('/?')) {
+                if (
+                  path === ROUTES.ROOMS ||
+                  path.startsWith(`${ROUTES.ROOMS}?`) ||
+                  path.startsWith('/?')
+                ) {
                   results.current?.scrollIntoView({ block: 'start' });
                 }
               }}

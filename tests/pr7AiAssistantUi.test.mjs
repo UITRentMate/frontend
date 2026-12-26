@@ -30,6 +30,7 @@ test('PR 7 AI UI helpers handle Retry-After cooldown and safe internal paths', (
   assert.equal(isSafeInternalPath('/incidents'), true);
   assert.equal(isSafeInternalPath('/landlord/utilities-invoices'), true);
   assert.equal(isSafeInternalPath('/?district=Th%E1%BB%A7%20%C4%90%E1%BB%A9c&maxPrice=3500000'), true);
+  assert.equal(isSafeInternalPath('/rooms?minPrice=2000000&maxPrice=3500000'), true);
   assert.equal(isSafeInternalPath('//evil.com'), false);
   assert.equal(isSafeInternalPath('/\\evil.com'), false);
   assert.equal(isSafeInternalPath('/path\nwith-newline'), false);
@@ -87,6 +88,14 @@ test('PR 7 HomePage room filter search param helpers hydrate and preserve AI que
   assert.equal(parsedInvalid.maxPrice, 0);
   assert.equal(parsedInvalid.minArea, undefined);
   assert.equal(parsedInvalid.capacity, undefined);
+
+  const conflictAndCapParams = new URLSearchParams(
+    'minPrice=4000000&maxPrice=3000000&capacity=51',
+  );
+  const parsedConflict = parseRoomFiltersFromSearchParams(conflictAndCapParams);
+  assert.equal(parsedConflict.minPrice, undefined);
+  assert.equal(parsedConflict.maxPrice, 3000000);
+  assert.equal(parsedConflict.capacity, 50);
 
   const preserved = applyRoomFiltersToSearchParams(
     new URLSearchParams('utm=ai'),

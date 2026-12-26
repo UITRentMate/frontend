@@ -1,319 +1,293 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, Info, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Plus, Search } from 'lucide-react';
 
+import { repairTicketsApi } from '@/features/repair-tickets/api/repairTicketsApi';
+import { repairTicketKeys } from '@/features/repair-tickets/hooks/repairTicketKeys';
+import type {
+  RepairTicketPriority,
+  RepairTicketStatus,
+} from '@/features/repair-tickets/types';
+import {
+  filterRepairTicketsByKeyword,
+  formatIctDateTime,
+  getRepairPriorityLabelVi,
+  getRepairStatusLabelVi,
+} from '@/features/repair-tickets/utils/pr4bOpsMappers';
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
-import Button from '@/components/ui/Button';
+import { Button, EmptyState } from '@/components/ui';
 
-import { INCIDENTS_PAGE_SIZE, INCIDENT_STATUS_TABS } from '../constants';
-import { useIncidents } from '../hooks';
-import { canInspectIncident, normalizeIncidentSearch } from '../utils/validation';
-import { IncidentCard } from './IncidentCard';
-import { IncidentPendingBanner } from './IncidentPendingBanner';
-import { IncidentsBreadcrumbHeader } from './IncidentsBreadcrumbHeader';
-import { IncidentsEmptyState } from './IncidentsEmptyState';
-import { IncidentsFilterBar } from './IncidentsFilterBar';
-import { IncidentsListSkeleton } from './IncidentsListSkeleton';
-import { IncidentsPagination } from './IncidentsPagination';
-import { IncidentsSlaNotice } from './IncidentsSlaNotice';
-import type {
-  IncidentFilterStatus,
-  IncidentListItem,
-  IncidentsFeatureProps,
-} from '../types';
+const STATUS_TABS: ReadonlyArray<{ value: 'ALL' | RepairTicketStatus; label: string }> = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'OPEN', label: 'Chờ tiếp nhận' },
+  { value: 'IN_PROGRESS', label: 'Đang xử lý' },
+  { value: 'AWAITING_CONFIRMATION', label: 'Chờ nghiệm thu' },
+  { value: 'CLOSED', label: 'Đã đóng' },
+];
 
-export const IncidentsFeature: React.FC<IncidentsFeatureProps> = ({
-  onReportIncident,
-  onViewIncidentDetail,
-  onInspectIncident,
-}) => {
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const initialQuerySearch = normalizeIncidentSearch(searchParams.get('search') || '');
+const STATUS_BADGE_CLASSES: Readonly<Record<RepairTicketStatus, string>> = {
+  OPEN: 'border-warning-border bg-warning-soft text-warning-text',
+  IN_PROGRESS: 'border-brand-200 bg-brand-50 text-brand-700',
+  AWAITING_CONFIRMATION: 'border-indigo-200 bg-indigo-50 text-brand-700',
+  CLOSED: 'border-border-subtle bg-surface-muted text-text-secondary',
+};
 
-  const [searchInput, setSearchInput] = useState(initialQuerySearch);
-  const [debouncedSearch, setDebouncedSearch] = useState(initialQuerySearch);
-  const [statusFilter, setStatusFilter] = useState<IncidentFilterStatus>('ALL');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+const PRIORITY_BADGE_CLASSES: Readonly<Record<RepairTicketPriority, string>> = {
+  LOW: 'border-border-subtle bg-surface-muted text-text-secondary',
+  MEDIUM: 'border-brand-200 bg-brand-50 text-brand-700',
+  HIGH: 'border-warning-border bg-warning-soft text-warning-text',
+  URGENT: 'border-danger-border bg-danger-soft text-danger',
+};
 
-  useEffect(() => {
-    const paramSearch = normalizeIncidentSearch(searchParams.get('search') || '');
-    if (paramSearch && paramSearch !== debouncedSearch) {
-      setSearchInput(paramSearch);
-      setDebouncedSearch(paramSearch);
-      setCurrentPage(1);
-    }
-  }, [searchParams]);
+const PAGE_SIZE = 20;
 
-  useEffect(() => {
-    const nextSearch = normalizeIncidentSearch(searchInput);
-    if (nextSearch === debouncedSearch) return;
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(nextSearch);
-      setCurrentPage(1);
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [searchInput, debouncedSearch]);
+export const IncidentsFeature: React.FC = () => {
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useIncidents({
-    page: currentPage,
-    limit: INCIDENTS_PAGE_SIZE,
-    status: statusFilter,
-    search: debouncedSearch,
+  const [statusFilter, setStatusFilter] = useState<'ALL' | RepairTicketStatus>('ALL');
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | RepairTicketPriority>('ALL');
+  const [keyword, setKeyword] = useState('');
+  const [page, setPage] = useState(1);
+
+  const queryParams = useMemo(
+    () => ({
+      page,
+      limit: PAGE_SIZE,
+      ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+      ...(priorityFilter !== 'ALL' ? { priority: priorityFilter } : {}),
+    }),
+    [page, statusFilter, priorityFilter],
+  );
+
+  const listQuery = useQuery({
+    queryKey: repairTicketKeys.list(userId, queryParams),
+    queryFn: ({ signal }) => repairTicketsApi.list(queryParams, signal),
+    enabled: Boolean(user?.id),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
   });
 
-  const hasActiveFilters = Boolean(searchInput.trim()) || statusFilter !== 'ALL';
+  const data = listQuery.data;
+  const filteredItems = useMemo(
+    () => filterRepairTicketsByKeyword(data?.items ?? [], keyword),
+    [data?.items, keyword],
+  );
 
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
-  const handleResetFilters = () => {
-    setSearchInput('');
-    setDebouncedSearch('');
-    setStatusFilter('ALL');
-    setCurrentPage(1);
-    if (searchParams.has('search')) {
-      const nextParams = new URLSearchParams(searchParams);
-      nextParams.delete('search');
-      setSearchParams(nextParams, { replace: true });
-    }
-  };
-
-  const safeLimit = data && data.limit > 0 ? data.limit : INCIDENTS_PAGE_SIZE;
-
-  const handlePageChange = (nextPage: number) => {
-    if (!data) return;
-    const totalPages = Math.max(1, Math.ceil(data.total / safeLimit));
-    if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
-    setCurrentPage(nextPage);
-    scrollToTop();
-  };
-
-  const handleReportIncident = () => {
-    setErrorMessage(null);
-    if (onReportIncident) {
-      onReportIncident();
-      return;
-    }
-    navigate(ROUTES.INCIDENT_REPORT);
-    scrollToTop();
-  };
-
-  const handleViewDetail = (incident: IncidentListItem) => {
-    setErrorMessage(null);
-    if (onViewIncidentDetail) {
-      onViewIncidentDetail(incident);
-      return;
-    }
-    navigate(ROUTES.INCIDENT_DETAIL.replace(':id', encodeURIComponent(incident.id)));
-    scrollToTop();
-  };
-
-  const handleInspectIncident = (incident: IncidentListItem) => {
-    if (!canInspectIncident(incident)) {
-      setActionNotice(null);
-      setErrorMessage(
-        `Chỉ Chủ hợp đồng chính mới có quyền xác nhận nghiệm thu cho sự cố ${incident.incidentCode}.`
-      );
-      scrollToTop();
-      return;
-    }
-
-    setErrorMessage(null);
-    if (onInspectIncident) {
-      onInspectIncident(incident);
-      return;
-    }
-    handleViewDetail(incident);
-  };
-
-  if (isLoading && !data) {
-    return <IncidentsListSkeleton />;
-  }
-
-  if (!data) {
-    return (
-      <div className="w-full flex flex-col gap-5">
-        <IncidentsBreadcrumbHeader onReportIncident={handleReportIncident} />
-        <div
-          role="alert"
-          className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
-        >
-          <div
-            aria-hidden="true"
-            className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center"
-          >
-            <AlertCircle className="w-6 h-6" />
-          </div>
-          <h2 className="text-base sm:text-lg font-bold font-heading text-text-primary">
-            Không thể tải danh sách sự cố
-          </h2>
-          <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
-            Đã xảy ra sự cố kết nối khi tải thông tin sự cố tại phòng thuê của bạn. Vui lòng thử lại.
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              isLoading={isFetching}
-              disabled={isFetching}
-              onClick={() => {
-                void refetch();
-              }}
-              className="w-full sm:w-auto"
-            >
-              Thử tải lại
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => navigate(ROUTES.CONTRACTS)}
-              className="w-full sm:w-auto"
-            >
-              Xem hợp đồng của tôi
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const totalPages = Math.max(1, data?.totalPages || 1);
 
   return (
-    <div className="w-full flex flex-col gap-5">
-      <IncidentsBreadcrumbHeader onReportIncident={handleReportIncident} />
+    <div className="w-full space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-text-primary">
+            Sự cố &amp; Sửa chữa
+          </h1>
+          <p className="text-xs sm:text-sm text-text-muted">
+            Theo dõi tiến độ xử lý sự cố trong phòng hoặc khu vực chung, nghiệm thu và khiếu nại quá hạn 72 giờ.
+          </p>
+        </div>
+        <Link
+          to={ROUTES.INCIDENT_REPORT}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Báo sự cố mới
+        </Link>
+      </header>
 
-      {isError && (
+      <section className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.value);
+                  setPage(1);
+                }}
+                className={`rounded-pill border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? 'border-brand-600 bg-brand-600 text-white'
+                    : 'border-border-subtle bg-surface-card text-text-secondary hover:border-brand-300'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="relative sm:col-span-2">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Lọc trên trang theo tiêu đề, mã phòng, khu trọ..."
+              aria-label="Tìm kiếm sự cố"
+              className="w-full rounded-lg border border-border-subtle bg-surface-card pl-9 pr-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+          </div>
+          <select
+            value={priorityFilter}
+            onChange={(e) => {
+              setPriorityFilter(e.target.value as 'ALL' | RepairTicketPriority);
+              setPage(1);
+            }}
+            aria-label="Lọc theo mức độ ưu tiên"
+            className="rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+          >
+            <option value="ALL">Mọi mức độ ưu tiên</option>
+            <option value="URGENT">Khẩn cấp</option>
+            <option value="HIGH">Cao</option>
+            <option value="MEDIUM">Trung bình</option>
+            <option value="LOW">Thấp</option>
+          </select>
+        </div>
+      </section>
+
+      {listQuery.isError && data && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-soft p-3 text-xs font-medium text-text-primary"
         >
-          <span>
-            Chưa thể làm mới danh sách sự cố mới nhất. Dữ liệu hiện có vẫn đang được hiển thị.
+          <span>Chưa thể làm mới danh sách sự cố mới nhất. Đang hiển thị dữ liệu đã tải.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void listQuery.refetch()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
+
+      {listQuery.isLoading && !data ? (
+        <div className="space-y-3" role="status">
+          <div className="h-24 animate-pulse rounded-xl border border-border-subtle bg-surface-card" />
+          <div className="h-24 animate-pulse rounded-xl border border-border-subtle bg-surface-card" />
+        </div>
+      ) : listQuery.isError && !data ? (
+        <EmptyState
+          title="Không thể tải danh sách sự cố"
+          description={(listQuery.error as Error)?.message || 'Vui lòng kiểm tra kết nối và thử lại.'}
+          actionLabel="Thử lại"
+          onAction={() => void listQuery.refetch()}
+        />
+      ) : filteredItems.length === 0 ? (
+        <EmptyState
+          title="Chưa có phiếu sự cố nào"
+          description={
+            keyword.trim() || statusFilter !== 'ALL' || priorityFilter !== 'ALL'
+              ? 'Không có sự cố phù hợp bộ lọc hiện tại.'
+              : 'Khi gặp sự cố điện nước hoặc hư hỏng, hãy gửi báo cáo để chủ trọ xử lý.'
+          }
+          actionLabel={keyword.trim() || statusFilter !== 'ALL' || priorityFilter !== 'ALL' ? 'Xóa bộ lọc' : 'Báo sự cố mới'}
+          onAction={() => {
+            if (keyword.trim() || statusFilter !== 'ALL' || priorityFilter !== 'ALL') {
+              setKeyword('');
+              setStatusFilter('ALL');
+              setPriorityFilter('ALL');
+              setPage(1);
+            }
+          }}
+          actionElement={
+            !keyword.trim() && statusFilter === 'ALL' && priorityFilter === 'ALL' ? (
+              <Link
+                to={ROUTES.INCIDENT_REPORT}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700"
+              >
+                Báo sự cố mới
+              </Link>
+            ) : undefined
+          }
+        />
+      ) : (
+        <section
+          aria-label="Danh sách phiếu sự cố"
+          aria-busy={listQuery.isFetching}
+          className={`space-y-3 transition-opacity ${listQuery.isFetching ? 'opacity-60' : ''}`}
+        >
+          {filteredItems.map((ticket) => (
+            <article
+              key={ticket.id}
+              className="rounded-xl border border-border-subtle bg-surface-card p-5 shadow-soft-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to={ROUTES.INCIDENT_DETAIL.replace(':id', encodeURIComponent(ticket.id))}
+                    className="font-heading text-sm sm:text-base font-bold text-text-primary hover:text-brand-600 hover:underline"
+                  >
+                    {ticket.title}
+                  </Link>
+                  <span className={`rounded-pill border px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE_CLASSES[ticket.status]}`}>
+                    {getRepairStatusLabelVi(ticket.status)}
+                  </span>
+                  <span className={`rounded-pill border px-2 py-0.5 text-[11px] font-semibold ${PRIORITY_BADGE_CLASSES[ticket.priority]}`}>
+                    {getRepairPriorityLabelVi(ticket.priority)}
+                  </span>
+                  {ticket.canEscalateToComplaint && (
+                    <span className="rounded-pill border border-danger-border bg-danger-soft px-2 py-0.5 text-[11px] font-semibold text-danger">
+                      Quá hạn 72h · Có thể khiếu nại
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                  <span>
+                    {ticket.room ? `Phòng ${ticket.room.roomCode}` : 'Khu vực chung'} · {ticket.property.name}
+                  </span>
+                  <span>Tạo lúc: {formatIctDateTime(ticket.createdAt)}</span>
+                  {ticket.autoCloseAt && (
+                    <span className="text-brand-700 font-medium">
+                      Tự động đóng: {formatIctDateTime(ticket.autoCloseAt)}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <Link
+                to={ROUTES.INCIDENT_DETAIL.replace(':id', encodeURIComponent(ticket.id))}
+                className="shrink-0 inline-flex items-center justify-center rounded-lg border border-border-subtle px-3.5 py-2 text-xs font-semibold text-text-primary hover:border-brand-400 hover:text-brand-700"
+              >
+                Xem chi tiết
+              </Link>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {data && data.total > PAGE_SIZE && (
+        <div className="flex items-center justify-end gap-3 text-xs">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Trang trước
+          </Button>
+          <span className="text-text-muted">
+            Trang {page} / {totalPages}
           </span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            isLoading={isFetching}
-            disabled={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            Thử cập nhật lại
+            Trang sau
           </Button>
         </div>
       )}
-
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-settled-soft border border-settled-border rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Info className="w-4 h-4 text-brand-500 shrink-0" aria-hidden="true" />
-            <span>{actionNotice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-600 hover:opacity-80 p-1 rounded-xs shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div
-          role="alert"
-          className="p-3.5 bg-danger-soft border border-danger-border rounded-md text-xs sm:text-sm text-danger font-medium flex items-center justify-between gap-3"
-        >
-          <span>{errorMessage}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMessage(null)}
-            aria-label="Đóng thông báo lỗi"
-            className="text-danger hover:opacity-80 p-1 rounded-xs shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      {data.priorityPendingInspection && (
-        <IncidentPendingBanner
-          incident={data.priorityPendingInspection}
-          onInspectIncident={handleInspectIncident}
-          onViewDetail={handleViewDetail}
-        />
-      )}
-
-      <IncidentsFilterBar
-        searchQuery={searchInput}
-        statusFilter={statusFilter}
-        statusTabs={INCIDENT_STATUS_TABS}
-        statusCounts={data.statusCounts}
-        hasActiveFilters={hasActiveFilters}
-        onSearchChange={setSearchInput}
-        onStatusChange={(nextStatus) => {
-          setStatusFilter(nextStatus);
-          setCurrentPage(1);
-        }}
-        onResetFilters={handleResetFilters}
-      />
-
-      {data.items.length === 0 ? (
-        <IncidentsEmptyState
-          hasActiveFilters={hasActiveFilters}
-          onResetFilters={handleResetFilters}
-          onReportIncident={handleReportIncident}
-        />
-      ) : (
-        <section
-          aria-label="Danh sách sự cố của tôi"
-          aria-busy={isFetching}
-          className={`flex flex-col gap-3.5 transition-opacity ${
-            isFetching ? 'opacity-60' : ''
-          }`}
-        >
-          {data.items.map((incident) => (
-            <IncidentCard
-              key={incident.id}
-              incident={incident}
-              onViewDetail={handleViewDetail}
-              onInspectIncident={handleInspectIncident}
-            />
-          ))}
-        </section>
-      )}
-
-      {data.total > safeLimit && (
-        <IncidentsPagination
-          page={data.page}
-          limit={safeLimit}
-          total={data.total}
-          onPageChange={handlePageChange}
-        />
-      )}
-
-      <IncidentsSlaNotice />
     </div>
   );
 };

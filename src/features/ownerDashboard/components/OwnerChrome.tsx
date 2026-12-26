@@ -6,10 +6,10 @@ import { ROUTES } from '@/routes/paths';
 
 import { useAuth } from '@/hooks/useAuth';
 import { dispatchOpenAiChatbot } from '@/features/ai-assistant/utils/uiHelpers';
+import { NotificationBell } from '@/layouts/NotificationBell';
 import { useLandlordAppointmentsOverview } from '@/features/landlord-appointments/hooks/useLandlordAppointmentsOverview';
 import { countOpenLandlordFunnelItems } from '@/features/landlord-appointments/utils/helpers';
 
-import { dashboardSections } from '../constants';
 import { useOwnerDashboard } from '../hooks/useOwnerDashboard';
 import type { OwnerChromeProps } from '../types';
 
@@ -106,7 +106,7 @@ export function OwnerTopbar({ onMenuToggle }: OwnerChromeProps) {
         {search.trim() && <div className="owner-dropdown" aria-label="Kết quả tìm kiếm">{matchingRooms.length ? matchingRooms.map((room) => <Link key={room.code} onClick={() => setSearch('')} to={`${ROUTES.LANDLORD_DASHBOARD}?room=${encodeURIComponent(room.code)}`}>{room.code} · {room.detail}</Link>) : <p>Không tìm thấy phòng hoặc cư dân phù hợp trong cơ sở.</p>}</div>}
       </div>
       <details><summary className="owner-topbar-action owner-task-trigger" aria-label="Tạo tác vụ"><img src={icons.aiTask} alt="" /><span>Tạo tác vụ AI</span></summary><div className="owner-dropdown"><Link to={`${ROUTES.LANDLORD_DASHBOARD}?action=createAppointment`}>Thêm lịch hẹn</Link><Link to={`${ROUTES.LANDLORD_DASHBOARD}?action=utilities`}>Ghi điện nước</Link><Link to={`${ROUTES.LANDLORD_DASHBOARD}?action=createReceipt`}>Tạo phiếu thu</Link><p>Các thao tác hiện tại được thực hiện thủ công.</p></div></details>
-      <details><summary className="owner-topbar-action owner-notification" aria-label={`${receiptCount} biên lai chờ duyệt`}><img src={icons.notification} alt="" />{receiptCount > 0 && <span>{receiptCount}</span>}</summary><div className="owner-dropdown"><p>{receiptCount} biên lai đang chờ đối soát.</p><Link to={`${ROUTES.LANDLORD_DASHBOARD}#${dashboardSections.reconciliation}`}>Xem đối soát ngân hàng</Link></div></details>
+      <NotificationBell />
       <Link to={ROUTES.PROFILE} className="owner-profile" aria-label="Hồ sơ của tôi"><img src={icons.profile} alt="" /></Link>
     </header>
   );

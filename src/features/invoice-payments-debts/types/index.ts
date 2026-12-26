@@ -56,6 +56,9 @@ export interface DebtSummaryDTO {
   contractId: string;
   invoiceType: 'MONTHLY' | 'ADJUSTMENT' | 'LIQUIDATION';
   billingMonth: string | null;
+  roomCode?: string | null;
+  tenantName?: string | null;
+  tenantPhone?: string | null;
   status: DebtInvoiceStatus;
   totalAmount: number;
   paidAmount: number;
@@ -66,6 +69,35 @@ export interface DebtSummaryDTO {
   dueAt: string | null;
   issuedAt: string | null;
   paidAt: string | null;
+}
+
+export interface FlatPaymentProofItemDTO extends InvoicePaymentProofDTO {
+  roomCode: string | null;
+  billingMonth: string | null;
+  invoiceType: 'MONTHLY' | 'ADJUSTMENT' | 'LIQUIDATION';
+  invoiceStatus: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+}
+
+export interface FlatPaymentProofsQueryParams {
+  status?: PaymentProofStatus;
+  invoiceId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PaginatedPaymentProofsResponse {
+  items: FlatPaymentProofItemDTO[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalPages: number;
+}
+
+export interface RemindDebtResponse {
+  sent: true;
+  invoiceId: string;
+  recipientId: string;
+  nextAllowedAt: string;
 }
 
 export interface DebtsListQueryParams {
