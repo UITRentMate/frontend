@@ -1,109 +1,133 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Eye } from 'lucide-react';
 
-import { EmptyState, Loading } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import {
+  useAdminAuditLogs,
+  useAdminOperationsUserDetail,
+} from '@/features/admin-api/hooks/useAdminApi';
 import { ROUTES } from '@/routes/paths';
 
-import { useAdminAuditActorDetail } from '../hooks/useAdminComplaintsAudit';
-import type { AdminAuditLogDetailRecord } from '../types';
 import {
-  buildActorProfileCsv,
-  triggerCsvDownload,
-} from '../utils/complaintAuditHelpers';
-import { AdminAuditActorDetailView } from './AdminAuditActorDetailView';
-import { AdminAuditLogDetailModal } from './AdminAuditLogDetailModal';
+  formatAdminDateTime,
+  getAdminRoleLabel,
+} from '../utils/liveFormatters';
+import { AdminAuditDiffModal, AdminPaginationBar } from './AdminLiveShared';
 
 export function AdminAuditActorDetailWorkspace() {
   const { actorId = '' } = useParams<{ actorId: string }>();
   const navigate = useNavigate();
-  const detailQuery = useAdminAuditActorDetail(actorId);
-  const [selectedLog, setSelectedLog] = useState<AdminAuditLogDetailRecord | null>(null);
+  const [page, setPage] = useState(1);
+  const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
 
-  if (detailQuery.isLoading && !detailQuery.profile) {
-    return <Loading message="Đang tải hồ sơ hoạt động tài khoản..." />;
+  const userQuery = useAdminOperationsUserDetail(actorId);
+  const logsQuery = useAdminAuditLogs({ actorId, page, limit: 20 });
+
+  if (userQuery.isLoading && logsQuery.isLoading) {
+    return <Loading message="Đang tải nhật ký theo người thực hiện..." />;
   }
 
-  if (detailQuery.isError && !detailQuery.profile) {
+  if (userQuery.isError && logsQuery.isError) {
     return (
       <EmptyState
-        title="Không thể tải hồ sơ hoạt động"
-        description={
-          detailQuery.error instanceof Error
-            ? detailQuery.error.message
-            : 'Vui lòng kiểm tra kết nối và thử lại.'
-        }
-        actionLabel="Quay lại nhật ký hệ thống"
+        title="Không thể tải nhật ký hoạt động"
+        description="Mã người dùng không hợp lệ hoặc không có dữ liệu."
+        actionLabel="Quay lại nhật ký"
         onAction={() => navigate(ROUTES.ADMIN_AUDIT_LOGS)}
       />
     );
   }
 
-  const profile = detailQuery.profile;
-  if (!profile) {
-    return (
-      <EmptyState
-        title="Không tìm thấy hồ sơ tài khoản"
-        description="Mã tài khoản không tồn tại trong hệ thống nhật ký."
-        actionLabel="Quay lại nhật ký hệ thống"
-        onAction={() => navigate(ROUTES.ADMIN_AUDIT_LOGS)}
-      />
-    );
-  }
-
-  const handleOpenTarget = (log: AdminAuditLogDetailRecord) => {
-    if (!log.targetRouteId) return;
-    const encoded = encodeURIComponent(log.targetRouteId);
-    if (log.targetType === 'complaint') {
-      navigate(ROUTES.ADMIN_COMPLAINT_DETAIL.replace(':complaintId', encoded));
-    } else if (log.targetType === 'listing') {
-      navigate(ROUTES.ADMIN_LISTING_DETAIL.replace(':listingId', encoded));
-    } else if (log.targetType === 'user') {
-      navigate(ROUTES.ADMIN_USER_DETAIL.replace(':userId', encoded));
-    }
-  };
-
-  const handleExportProfileCsv = () => {
-    const csv = buildActorProfileCsv(profile, detailQuery.activities);
-    triggerCsvDownload(csv, `rentmate-activity-${profile.actorId}.csv`);
-  };
+  const actor = userQuery.data?.user;
+  const items = logsQuery.data?.items ?? [];
+  const pagination = logsQuery.data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
 
   return (
-    <>
-      <AdminAuditActorDetailView
-        key={profile.actorId}
-        profile={profile}
-        activities={detailQuery.activities}
-        isRefreshing={detailQuery.isFetching}
-        onBackToLogs={() => navigate(ROUTES.ADMIN_AUDIT_LOGS)}
-        onRefresh={() => {
-          void detailQuery.refetch();
-        }}
-        onExportProfileCsv={handleExportProfileCsv}
-        onOpenAuditLogDetail={setSelectedLog}
-        onOpenFullActorLogs={(actorCode) =>
-          navigate(`${ROUTES.ADMIN_AUDIT_LOGS}?actor=${encodeURIComponent(actorCode)}`)
-        }
-        onOpenComplaint={(complaintId) =>
-          navigate(
-            ROUTES.ADMIN_COMPLAINT_DETAIL.replace(
-              ':complaintId',
-              encodeURIComponent(complaintId),
-            ),
-          )
-        }
-        onOpenManagedUser={(userId) =>
-          navigate(
-            ROUTES.ADMIN_USER_DETAIL.replace(':userId', encodeURIComponent(userId)),
-          )
-        }
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <Link
+          to={ROUTES.ADMIN_AUDIT_LOGS}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Quay lại nhật ký hệ thống
+        </Link>
+
+        {actor && (
+          <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs">
+            <UserAvatar name={actor.fullName} sizeClassName="h-11 w-11 text-sm" />
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="font-heading text-xl font-bold text-text-primary">
+                  {actor.fullName}
+                </h1>
+                <Badge variant="info">{getAdminRoleLabel(actor.role)}</Badge>
+              </div>
+              <p className="text-xs text-text-muted">{actor.email}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {items.length === 0 ? (
+        <EmptyState
+          title="Chưa có thao tác nào được ghi nhận"
+          description="Người dùng này chưa phát sinh bản ghi nhật ký kiểm toán nào."
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-border-subtle bg-white shadow-soft-xs">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-border-subtle bg-canvas/60 text-text-muted">
+              <tr>
+                <th scope="col" className="px-4 py-3 font-semibold">Thời gian</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Hành động</th>
+                <th scope="col" className="px-4 py-3 font-semibold">Đối tượng</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">Chi tiết</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle/70">
+              {items.map((log) => (
+                <tr key={log.id} className="hover:bg-canvas/40">
+                  <td className="px-4 py-3 whitespace-nowrap text-text-secondary">
+                    {formatAdminDateTime(log.createdAt)}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <Badge variant="info">{log.action}</Badge>
+                  </td>
+                  <td className="px-4 py-3 font-mono text-[11px] text-text-secondary">
+                    {log.entityType} • {log.entityId.slice(0, 8).toUpperCase()}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setSelectedLogId(log.id)}
+                    >
+                      <Eye className="mr-1 h-3.5 w-3.5" />
+                      JSON Diff
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <AdminPaginationBar
+        page={pagination.page}
+        totalPages={pagination.totalPages}
+        total={pagination.total}
+        isFetching={logsQuery.isFetching}
+        onChangePage={setPage}
       />
 
-      <AdminAuditLogDetailModal
-        log={selectedLog}
-        onClose={() => setSelectedLog(null)}
-        onViewActor={() => setSelectedLog(null)}
-        onOpenTarget={handleOpenTarget}
+      <AdminAuditDiffModal
+        logId={selectedLogId}
+        onClose={() => setSelectedLogId(null)}
       />
-    </>
+    </div>
   );
 }

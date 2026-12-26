@@ -40,6 +40,7 @@ export function useSubmitLandlordVerification() {
 
 export function useAdminLandlordVerifications(
   params?: AdminLandlordVerificationListParams,
+  enabled = true,
 ) {
   const { user } = useAuth();
   const userId = user?.id ?? 'anonymous';
@@ -47,7 +48,7 @@ export function useAdminLandlordVerifications(
   return useQuery({
     queryKey: landlordVerificationKeys.adminList(userId, params),
     queryFn: ({ signal }) => landlordVerificationsApi.listAdmin(params, signal),
-    enabled: user?.role === 'admin',
+    enabled: enabled && user?.role === 'admin',
     staleTime: 30_000,
   });
 }

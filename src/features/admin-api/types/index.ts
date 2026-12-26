@@ -183,6 +183,7 @@ export interface ListAdminUsersResponse {
 export interface AdminUserDetailResponse {
   user: AdminUserDTO;
   stats: AdminUserOverviewStatsDTO;
+  latestLandlordApplicationId?: string | null;
 }
 
 export interface ReasonRequiredPayload {
@@ -239,6 +240,69 @@ export interface AdminRoomDTO {
 
 export interface AdminRoomModerationResponse {
   room: AdminRoomDTO;
+}
+
+export type AdminRoomOccupancyStatus =
+  | 'VACANT'
+  | 'HELD'
+  | 'RENTED'
+  | 'MAINTENANCE';
+
+export type AdminRoomVisibilityStatus = 'VISIBLE' | 'HIDDEN';
+
+export interface AdminRoomsListParams {
+  adminLocked?: 'true' | 'false';
+  visibilityStatus?: AdminRoomVisibilityStatus;
+  occupancyStatus?: AdminRoomOccupancyStatus;
+  keyword?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminRoomLandlordDTO {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  accountStatus: string;
+}
+
+export interface AdminRoomPropertyDTO {
+  id: string;
+  name: string;
+  address: string;
+  status: string;
+  landlordId: string;
+  landlord: AdminRoomLandlordDTO;
+}
+
+export interface AdminRoomImageDTO {
+  id: string;
+  imageUrl: string;
+  sortOrder: number;
+}
+
+export interface AdminRoomListItemDTO extends AdminRoomDTO {
+  floor: number | null;
+  areaM2: number;
+  maxOccupants: number;
+  monthlyRent: number;
+  depositRequired: number;
+  thumbnailUrl: string | null;
+  complaintsCount: number;
+  property: AdminRoomPropertyDTO;
+}
+
+export interface AdminRoomDetailDTO extends AdminRoomListItemDTO {
+  electricityRate: number;
+  waterRate: number;
+  images: AdminRoomImageDTO[];
+  activeComplaintsCount: number;
+}
+
+export interface ListAdminRoomsResponse {
+  items: AdminRoomListItemDTO[];
+  pagination: AdminOperationsPaginationDTO;
 }
 
 export interface AdminAuditActorDTO {

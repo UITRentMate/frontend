@@ -1,64 +1,167 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Maximize2, ShieldCheck } from 'lucide-react';
 
-import { EmptyState, Loading } from '@/components/ui';
+import { Badge, EmptyState, Loading } from '@/components/ui';
+import { useAdminOperationsUserDetail } from '@/features/admin-api/hooks/useAdminApi';
+import {
+  useAdminLandlordVerificationDetail,
+  useAdminLandlordVerifications,
+} from '@/features/landlord-verifications/hooks/useLandlordVerifications';
 import { ROUTES } from '@/routes/paths';
 
-import { useAdminUserDetail } from '../hooks/useAdminUsers';
-import type { AdminUserDocumentTab } from '../types';
-import { AdminUserDocumentsView } from './AdminUserDocumentsView';
+import {
+  DANGER_BADGE_CLASS,
+  formatAdminDateTime,
+  getAdminKycStatusLabel,
+  isSafeHttpUrl,
+} from '../utils/liveFormatters';
+import { AdminImageViewerModal } from './AdminLiveShared';
 
 export function AdminUserDocumentsWorkspace() {
   const { userId = '' } = useParams<{ userId: string }>();
   const navigate = useNavigate();
-  const detailQuery = useAdminUserDetail(userId);
 
-  const [activeTab, setActiveTab] = useState<AdminUserDocumentTab>('id-card');
+  const userQuery = useAdminOperationsUserDetail(userId);
+  const linkedAppId = userQuery.data?.latestLandlordApplicationId ?? '';
+  const shouldFallbackLookup =
+    (userQuery.isSuccess || userQuery.isError) && !linkedAppId;
+  const fallbackListQuery = useAdminLandlordVerifications(
+    {
+      applicantId: userId,
+      page: 1,
+      limit: 1,
+    },
+    shouldFallbackLookup,
+  );
 
-  if (detailQuery.isLoading && !detailQuery.userRecord) {
-    return <Loading message="Đang tải tài liệu gốc..." />;
+  const resolvedAppId =
+    linkedAppId || fallbackListQuery.data?.items[0]?.id || '';
+  const appDetailQuery = useAdminLandlordVerificationDetail(resolvedAppId);
+  const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
+
+  const isLoading =
+    (userQuery.isLoading && !userQuery.data) ||
+    (!linkedAppId && fallbackListQuery.isLoading && !fallbackListQuery.data) ||
+    (Boolean(resolvedAppId) && appDetailQuery.isLoading && !appDetailQuery.data);
+
+  if (isLoading) {
+    return <Loading message="Đang tải giấy tờ xác minh KYC..." />;
   }
 
-  if (detailQuery.isError && !detailQuery.userRecord) {
+  const userDetailUrl = ROUTES.ADMIN_USER_DETAIL.replace(
+    ':userId',
+    encodeURIComponent(userId),
+  );
+
+  if (!resolvedAppId || !appDetailQuery.data) {
     return (
-      <EmptyState
-        title="Không thể tải tài liệu gốc"
-        description={
-          detailQuery.error instanceof Error
-            ? detailQuery.error.message
-            : 'Vui lòng kiểm tra kết nối và thử lại.'
-        }
-        actionLabel="Quay lại danh sách"
-        onAction={() => navigate(ROUTES.ADMIN_USERS)}
-      />
+      <div className="space-y-4">
+        <Link
+          to={userDetailUrl}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Quay lại chi tiết người dùng
+        </Link>
+        <EmptyState
+          title="Chưa có hồ sơ giấy tờ KYC"
+          description="Người dùng này chưa nộp hồ sơ xác minh Chủ trọ nào trên hệ thống."
+          actionLabel="Quay lại"
+          onAction={() => navigate(userDetailUrl)}
+        />
+      </div>
     );
   }
 
-  const user = detailQuery.userRecord;
-  if (!user) {
-    return (
-      <EmptyState
-        title="Không tìm thấy tài khoản"
-        description="Tài khoản không tồn tại hoặc mã tài khoản không hợp lệ."
-        actionLabel="Quay lại danh sách"
-        onAction={() => navigate(ROUTES.ADMIN_USERS)}
-      />
-    );
-  }
-
-  const resolvedTab: AdminUserDocumentTab =
-    activeTab === 'business-license' && !user.landlordLegal?.businessLicense
-      ? 'id-card'
-      : activeTab;
+  const app = appDetailQuery.data;
+  const docs = [
+    { id: 'front', title: 'CCCD mặt trước', url: app.cccdFrontUrl },
+    { id: 'back', title: 'CCCD mặt sau', url: app.cccdBackUrl },
+    { id: 'proof', title: 'Giấy tờ sở hữu / cho thuê', url: app.ownershipProofUrl },
+  ];
 
   return (
-    <AdminUserDocumentsView
-      user={user}
-      activeTab={resolvedTab}
-      onChangeTab={setActiveTab}
-      onBackToDetail={() =>
-        navigate(ROUTES.ADMIN_USER_DETAIL.replace(':userId', encodeURIComponent(user.id)))
-      }
-    />
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-1">
+          <Link
+            to={userDetailUrl}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Quay lại {userQuery.data?.user.fullName || 'chi tiết người dùng'}
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-heading text-2xl font-bold text-text-primary">
+              Tài liệu xác minh KYC
+            </h1>
+            <Badge
+              variant={app.status === 'APPROVED' ? 'success' : 'warning'}
+              className={app.status === 'REJECTED' ? DANGER_BADGE_CLASS : ''}
+            >
+              {getAdminKycStatusLabel(app.status)}
+            </Badge>
+          </div>
+          <p className="text-xs text-text-muted">
+            Mã hồ sơ #{app.id.slice(0, 8).toUpperCase()} • Nộp lúc{' '}
+            {formatAdminDateTime(app.submittedAt)}
+          </p>
+        </div>
+
+        <Link
+          to={ROUTES.ADMIN_LANDLORD_KYC_DETAIL.replace(':kycId', encodeURIComponent(app.id))}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+        >
+          <ShieldCheck className="h-4 w-4" />
+          Mở trang thẩm định KYC
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {docs.map((doc) => {
+          const safeUrl = isSafeHttpUrl(doc.url) ? doc.url : null;
+          return (
+            <article
+              key={doc.id}
+              className="flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-white shadow-soft-xs"
+            >
+              <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
+                <h2 className="text-sm font-bold text-text-primary">{doc.title}</h2>
+                {safeUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                    aria-label={`Phóng to ${doc.title}`}
+                    className="rounded-lg p-1.5 text-text-muted hover:bg-canvas hover:text-brand-600"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-1 items-center justify-center bg-canvas/50 p-3">
+                {safeUrl ? (
+                  <img
+                    src={safeUrl}
+                    alt={doc.title}
+                    onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                    className="h-64 w-full cursor-zoom-in rounded-lg object-contain bg-white"
+                  />
+                ) : (
+                  <p className="py-16 text-xs text-text-muted">Không có ảnh hợp lệ</p>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <AdminImageViewerModal
+        isOpen={Boolean(zoomTarget)}
+        title={zoomTarget?.title ?? ''}
+        imageUrl={zoomTarget?.url ?? null}
+        onClose={() => setZoomTarget(null)}
+      />
+    </div>
   );
 }
