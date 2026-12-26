@@ -6,6 +6,7 @@ import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { BuildingCard } from '@/features/rooms/components/BuildingCard';
+import { AiRoomSearchPanel } from '@/features/ai-assistant/components/AiRoomSearchPanel';
 import { RoomGrid } from '@/features/rooms/components/RoomGrid';
 import { SearchBar } from '@/features/rooms/components/SearchBar';
 import {
@@ -42,6 +43,7 @@ export default function HomePage() {
   });
   const [view, setView] = useState<View | null>(null);
   const [roommateRegion, setRoommateRegion] = useState('');
+  const [showAiSearch, setShowAiSearch] = useState(false);
   const results = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -95,6 +97,17 @@ export default function HomePage() {
             người đi làm.
           </p>
           <SearchBar filters={filters} onApply={apply} />
+          <div className="mt-3">
+            <button
+              type="button"
+              aria-pressed={showAiSearch}
+              onClick={() => setShowAiSearch((prev) => !prev)}
+              className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              {showAiSearch ? 'Ẩn tìm phòng bằng AI' : 'Tìm phòng bằng ngôn ngữ tự nhiên (AI)'}
+            </button>
+          </div>
+          {showAiSearch && <AiRoomSearchPanel />}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 text-sm font-medium">
             <span className="text-white/75">Khu vực phổ biến:</span>
             {POPULAR_REGIONS.map((d) => {
