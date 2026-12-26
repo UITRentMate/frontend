@@ -54,7 +54,7 @@ export function AdminAuditActorDetailWorkspace() {
     return (
       <EmptyState
         title="Không thể tải nhật ký hoạt động"
-        description="Mã người dùng không đúng định dạng UUID."
+        description="Mã người dùng không hợp lệ."
         actionLabel="Quay lại nhật ký"
         onAction={() => navigate(ROUTES.ADMIN_AUDIT_LOGS)}
       />

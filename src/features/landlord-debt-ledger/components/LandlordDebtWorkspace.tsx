@@ -108,7 +108,7 @@ export const LandlordDebtWorkspace: React.FC = () => {
           Sổ nợ &amp; Nhắc thanh toán
         </h1>
         <p className="text-xs text-text-muted">
-          Theo dõi toàn bộ hóa đơn chưa tất toán, tiền phạt quá hạn 50.000đ/ngày, gửi nhắc nợ và đối soát biên nhận trực tiếp qua API.
+          Theo dõi hóa đơn chưa tất toán, tiền phạt quá hạn 50.000đ/ngày, gửi nhắc nợ và đối soát biên nhận.
         </p>
       </header>
 

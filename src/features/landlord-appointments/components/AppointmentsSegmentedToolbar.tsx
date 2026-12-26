@@ -219,8 +219,8 @@ export function AppointmentsSegmentedToolbar({
                 className="size-4 accent-brand-500"
               />
               <span>
-                Chỉ hiện khách đã xác thực CCCD / eKYC
-                {!verifiedFilterAvailable && ' (API danh sách chưa trả trạng thái eKYC)'}
+                Chỉ hiện khách đã xác thực CCCD
+                {!verifiedFilterAvailable && ' (chưa hỗ trợ lọc theo trạng thái xác minh)'}
               </span>
             </label>
 

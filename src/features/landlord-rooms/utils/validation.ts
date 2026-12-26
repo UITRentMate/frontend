@@ -94,7 +94,7 @@ export function validateOperationalStatusTransition(
   nextStatus: RoomOccupancyStatus,
 ): string | null {
   if (nextStatus !== 'VACANT' && nextStatus !== 'MAINTENANCE') {
-    return 'Chủ trọ chỉ được phép chuyển trạng thái giữa VACANT và MAINTENANCE.';
+    return 'Chủ trọ chỉ được phép chuyển trạng thái phòng giữa Đang trống và Bảo trì.';
   }
   return null;
 }

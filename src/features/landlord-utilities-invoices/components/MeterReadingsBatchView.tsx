@@ -417,14 +417,14 @@ export const MeterReadingsBatchView: React.FC = () => {
       )}
 
       {live.roomsQuery.isLoading || live.activeContractsQuery.isLoading ? (
-        <Loading message="Đang tải phòng có hợp đồng ACTIVE..." />
+        <Loading message="Đang tải phòng có hợp đồng đang hiệu lực..." />
       ) : live.roomsQuery.isError || live.activeContractsQuery.isError ? (
         <div role="alert" className="rounded-2xl border border-rose-200 bg-white p-6 text-xs text-rose-700">
           {live.roomsQuery.error?.message || live.activeContractsQuery.error?.message}
         </div>
       ) : filteredRows.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-text-muted">
-          Không có phòng nào đang có hợp đồng ACTIVE trong khu trọ này.
+          Không có phòng nào có hợp đồng đang hiệu lực trong khu trọ này.
         </div>
       ) : (
         <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm">

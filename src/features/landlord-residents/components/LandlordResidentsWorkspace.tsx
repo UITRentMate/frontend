@@ -88,7 +88,7 @@ export const LandlordResidentsWorkspace: React.FC = () => {
             Quản lý cư dân &amp; Khai báo tạm trú
           </h1>
           <p className="text-xs text-text-muted">
-            Dữ liệu đồng bộ trực tiếp từ hợp đồng ACTIVE/LIQUIDATING • Mời cư dân mới qua xác nhận 72 giờ.
+            Danh sách cư dân theo hợp đồng đang hiệu lực hoặc đang thanh lý • Mời người ở cùng xác nhận trong 72 giờ.
           </p>
         </div>
 

@@ -289,7 +289,7 @@ export const CoResidentsFeature: React.FC = () => {
 
           {raw.contractStatus !== 'ACTIVE' ? (
             <p className="text-xs text-amber-700">
-              Chỉ có thể gửi lời mời ở cùng khi hợp đồng đang ở trạng thái ACTIVE.
+              Chỉ có thể gửi lời mời ở cùng khi hợp đồng đang có hiệu lực.
             </p>
           ) : raw.remainingSlots <= 0 ? (
             <p className="text-xs text-amber-700">

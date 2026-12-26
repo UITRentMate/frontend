@@ -206,7 +206,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               : 'bg-slate-100 text-text-secondary hover:bg-slate-200'
           }`}
         >
-          Chỉnh sửa hóa đơn nháp (DRAFT)
+          Chỉnh sửa hóa đơn nháp
         </button>
         <button
           type="button"
@@ -257,7 +257,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               <option value="">
                 {draftsQuery.isLoading
                   ? 'Đang tải danh sách hóa đơn nháp...'
-                  : '-- Chọn hóa đơn DRAFT --'}
+                  : '-- Chọn hóa đơn nháp --'}
               </option>
               {draftInvoices.map((inv) => (
                 <option key={inv.id} value={inv.id}>
@@ -278,7 +278,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               </p>
             )}
             {!draftsQuery.isLoading && !draftsQuery.isError && draftInvoices.length === 0 && (
-              <p className="text-xs text-text-muted">Chưa có hóa đơn nháp (DRAFT) nào để chỉnh sửa.</p>
+              <p className="text-xs text-text-muted">Chưa có hóa đơn nháp nào để chỉnh sửa.</p>
             )}
           </div>
 
