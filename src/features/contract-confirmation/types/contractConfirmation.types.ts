@@ -54,8 +54,8 @@ export interface ContractConfirmationLeaseSummary {
 }
 
 export interface ContractConfirmationInitialMeters {
-  electricityInitialKwh: number;
-  waterInitialM3: number;
+  electricityInitialKwh: number | null;
+  waterInitialM3: number | null;
   electricityRatePerKwh: number;
   waterRatePerM3: number;
   meterBasisNote: string;

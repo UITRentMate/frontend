@@ -3,8 +3,8 @@ import type {
   ContractConfirmationViewerRole,
 } from '../types';
 
-export const REVISION_NOTE_MIN_LENGTH = 10;
-export const REVISION_NOTE_MAX_LENGTH = 500;
+export const REVISION_NOTE_MIN_LENGTH = 5;
+export const REVISION_NOTE_MAX_LENGTH = 1000;
 
 export function canActOnContractConfirmation(
   viewerRole: ContractConfirmationViewerRole,
@@ -40,7 +40,8 @@ export function formatOccupantCountLabel(count: number): string {
   return `${padded} người`;
 }
 
-export function formatConfirmationMeterReading(value: number): string {
+export function formatConfirmationMeterReading(value: number | null | undefined): string {
+  if (value === null || value === undefined) return 'Chưa ghi nhận';
   if (!Number.isFinite(value) || value < 0) return '0';
   return new Intl.NumberFormat('vi-VN').format(value);
 }

@@ -32,6 +32,7 @@ export interface ContractDTO {
   holdExpiresAt: string | null;
   depositDeadlineAt: string | null;
   cancellationReason: string | null;
+  acceptedAt?: string | null;
   serviceFees: ContractServiceFeeDTO[];
   room?: {
     id: string;

@@ -1,66 +1,46 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2, RefreshCw, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, RefreshCw, Search, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 
-import { CONTRACT_PAGE_SIZE } from '../constants';
-import { useLandlordContracts } from '../hooks/useLandlordContracts';
+import {
+  useLandlordContracts,
+  type LandlordContractStatusTab,
+} from '../hooks/useLandlordContracts';
 import { ContractDetailA4Modal } from './ContractDetailA4Modal';
-import { ContractRenewalModal } from './ContractRenewalModal';
 import { ContractsHeroBanner } from './ContractsHeroBanner';
-import { ContractsKpiStrip } from './ContractsKpiStrip';
 import { ContractsTable } from './ContractsTable';
-import { ContractsToolbar } from './ContractsToolbar';
-import { DepositSettlementModal } from './DepositSettlementModal';
 import { HandoverInspectionModal } from './HandoverInspectionModal';
-import { UnilateralTerminationModal } from './UnilateralTerminationModal';
+
+const STATUS_TABS: ReadonlyArray<{ key: LandlordContractStatusTab; label: string }> = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'DRAFT', label: 'Bản nháp' },
+  { key: 'PENDING_TENANT_CONFIRMATION', label: 'Chờ khách XN' },
+  { key: 'AWAITING_DEPOSIT', label: 'Chờ nộp cọc' },
+  { key: 'DEPOSIT_CONFIRMED', label: 'Đã xác nhận cọc' },
+  { key: 'ACTIVE', label: 'Đang hiệu lực' },
+  { key: 'RENEWED', label: 'Đã gia hạn' },
+  { key: 'LIQUIDATING', label: 'Đang thanh lý' },
+  { key: 'CANCELLED', label: 'Đã hủy' },
+  { key: 'EXPIRED', label: 'Hết hạn' },
+  { key: 'TERMINATED', label: 'Đã thanh lý' },
+];
 
 export const LandlordContractsWorkspace: React.FC = () => {
-  const {
-    query,
-    overview,
-    filteredContracts,
-    paginated,
-    tabCounts,
-    floors,
-    activeTab,
-    searchQuery,
-    durationFilter,
-    floorFilter,
-    activeModal,
-    activeModalContract,
-    notice,
-    modalError,
-    mutations,
-    setNotice,
-    handleTabChange,
-    handleSearchChange,
-    handleDurationFilterChange,
-    handleFloorFilterChange,
-    handleResetFilters,
-    setCurrentPage,
-    openModal,
-    closeModal,
-    handleExportCsv,
-    handlePrintContract,
-  } = useLandlordContracts();
+  const vm = useLandlordContracts();
+  const { query, detailQuery } = vm;
 
-  if (query.isLoading) {
+  if (query.isLoading && !query.data) {
     return (
       <div className="space-y-5 p-4 sm:p-6">
         <div className="h-12 w-72 animate-pulse rounded-2xl bg-slate-200" />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {[1, 2, 3, 4].map((skeleton) => (
-            <div key={skeleton} className="h-28 animate-pulse rounded-2xl bg-white shadow-soft-sm" />
-          ))}
-        </div>
         <div className="h-14 animate-pulse rounded-2xl bg-white shadow-soft-sm" />
         <div className="h-96 animate-pulse rounded-2xl bg-white shadow-soft-sm" />
       </div>
     );
   }
 
-  if (query.isError || !overview) {
+  if (query.isError && !query.data) {
     return (
       <div className="p-4 sm:p-6">
         <div
@@ -74,7 +54,7 @@ export const LandlordContractsWorkspace: React.FC = () => {
             Không thể tải danh sách hợp đồng thuê
           </h2>
           <p className="mt-1 text-xs text-text-muted">
-            {(query.error as Error | undefined)?.message ||
+            {query.error?.message ||
               'Hệ thống tạm thời gián đoạn kết nối. Vui lòng thử tải lại.'}
           </p>
           <div className="mt-5">
@@ -88,122 +68,153 @@ export const LandlordContractsWorkspace: React.FC = () => {
     );
   }
 
-  const isDetailOrCreateOpen =
-    activeModal?.kind === 'detail' || activeModal?.kind === 'create';
-
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <ContractsHeroBanner
-        onExportReport={handleExportCsv}
-        onOpenCreateContract={() => openModal('create')}
+        onExportReport={vm.handleExportCsv}
+        exportDisabled={vm.items.length === 0}
       />
 
-      {notice && (
+      {query.isError && (
         <div
-          role="status"
-          className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-4 py-3 text-xs font-semibold text-emerald-800"
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700"
+        >
+          <span>Không thể làm mới danh sách hợp đồng: {query.error?.message}</span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void query.refetch()}
+          >
+            Thử lại
+          </Button>
+        </div>
+      )}
+
+      {(vm.notice || vm.actionError) && (
+        <div
+          role={vm.actionError ? 'alert' : 'status'}
+          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
+            vm.actionError
+              ? 'border-rose-200 bg-rose-50 text-rose-800'
+              : 'border-emerald-200 bg-emerald-50/90 text-emerald-800'
+          }`}
         >
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-            <span>{notice}</span>
+            {vm.actionError ? (
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            )}
+            <span>{vm.actionError || vm.notice}</span>
           </div>
           <button
             type="button"
-            onClick={() => setNotice('')}
+            onClick={vm.clearMessages}
             aria-label="Ẩn thông báo"
-            className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+            className="rounded-lg p-1 hover:bg-black/5 cursor-pointer"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      <ContractsKpiStrip overview={overview} onSelectTab={handleTabChange} />
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-soft-sm space-y-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STATUS_TABS.map((tab) => {
+            const isActive = vm.activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => vm.handleTabChange(tab.key)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  isActive
+                    ? 'bg-brand-500 text-white shadow-soft-sm'
+                    : 'bg-slate-50 text-text-secondary hover:bg-slate-100'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-      <ContractsToolbar
-        activeTab={activeTab}
-        tabCounts={tabCounts}
-        searchQuery={searchQuery}
-        durationFilter={durationFilter}
-        floorFilter={floorFilter}
-        floors={floors}
-        onTabChange={handleTabChange}
-        onSearchChange={handleSearchChange}
-        onDurationFilterChange={handleDurationFilterChange}
-        onFloorFilterChange={handleFloorFilterChange}
-        onResetFilters={handleResetFilters}
-      />
+        <div className="relative max-w-md">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={vm.searchInput}
+            onChange={(event) => vm.setSearchInput(event.target.value)}
+            placeholder="Tìm mã phòng, tên khu trọ hoặc tên khách thuê..."
+            aria-label="Tìm kiếm hợp đồng"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-text-primary placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+      </section>
 
       <ContractsTable
-        contracts={paginated.items}
-        totalCount={filteredContracts.length}
-        currentPage={paginated.currentPage}
-        pageSize={CONTRACT_PAGE_SIZE}
-        pendingActionsByTarget={mutations.pendingActionsByTarget}
-        onPageChange={setCurrentPage}
-        onOpenModal={(kind, contractId) => openModal(kind, contractId)}
-        onPrintContract={handlePrintContract}
-        onResetFilters={handleResetFilters}
-      />
-
-      <UnilateralTerminationModal
-        contract={activeModal?.kind === 'unilateral' ? activeModalContract : null}
-        isPending={mutations.isAnyPending}
-        serverError={modalError}
-        onClose={closeModal}
-        onSubmit={(input) => mutations.unilateralTerminate(input)}
-      />
-
-      <DepositSettlementModal
-        contract={activeModal?.kind === 'settle' ? activeModalContract : null}
-        isPending={mutations.isAnyPending}
-        serverError={modalError}
-        onClose={closeModal}
-        onSaveDraft={(input) => mutations.saveSettlementDraft(input)}
-        onComplete={(input) => mutations.completeSettlement(input)}
-      />
-
-      <ContractRenewalModal
-        contract={activeModal?.kind === 'renew' ? activeModalContract : null}
-        isPending={mutations.isAnyPending}
-        serverError={modalError}
-        onClose={closeModal}
-        onViewContractDetail={(contractId) => openModal('detail', contractId)}
-        onSaveDraft={(input) => mutations.saveRenewalDraft(input)}
-        onSubmit={(input) => mutations.submitRenewal(input)}
-      />
-
-      <HandoverInspectionModal
-        contract={activeModal?.kind === 'handover' ? activeModalContract : null}
-        isPending={mutations.isAnyPending}
-        serverError={modalError}
-        onClose={closeModal}
-        onSaveDraft={(input) => mutations.saveHandoverDraft(input)}
-        onComplete={(input) => mutations.completeHandover(input)}
+        contracts={vm.items}
+        totalItems={vm.totalItems}
+        currentPage={vm.page}
+        pageSize={vm.pageSize}
+        totalPages={vm.totalPages}
+        isFetching={query.isFetching}
+        isActionPending={vm.mutations.isAnyPending}
+        onPageChange={vm.setCurrentPage}
+        onOpenDetail={vm.openDetailModal}
+        onOpenHandover={vm.openHandoverModal}
+        onActivateContract={(contractId) => vm.mutations.activate(contractId)}
+        onResetFilters={vm.handleResetFilters}
       />
 
       <ContractDetailA4Modal
-        isOpen={Boolean(isDetailOrCreateOpen)}
-        contract={activeModal?.kind === 'detail' ? activeModalContract : null}
-        propertyName={overview.propertyName}
-        landlordName={overview.landlordName}
-        landlordCccdMasked={overview.landlordCccdMasked}
-        isPending={mutations.isAnyPending}
-        serverError={modalError}
-        onClose={closeModal}
-        onSaveDraft={(input) =>
-          mutations.saveOrSignContract({
-            contractId: input.contractId,
-            input,
-            mode: 'draft',
-          })
+        isOpen={Boolean(vm.detailContractId)}
+        isLoading={detailQuery.isLoading}
+        loadError={detailQuery.isError ? detailQuery.error?.message : undefined}
+        contract={detailQuery.data ?? null}
+        isPending={vm.mutations.isAnyPending}
+        activeAction={vm.mutations.activeAction}
+        serverError={vm.modalError}
+        notice={vm.notice}
+        onClose={vm.closeDetailModal}
+        onRetryLoad={() => {
+          void detailQuery.refetch();
+        }}
+        onUpdateDraft={(contractId, payload) =>
+          vm.mutations.updateDraft({ contractId, payload })
         }
-        onSignAndSend={(input) =>
-          mutations.saveOrSignContract({
-            contractId: input.contractId,
-            input,
-            mode: 'sign',
-          })
+        onSendDraft={(contractId) => vm.mutations.sendDraft(contractId)}
+        onOpenHandover={(contract) => {
+          vm.closeDetailModal();
+          vm.openHandoverModal(contract);
+        }}
+        onActivate={(contractId) => vm.mutations.activate(contractId)}
+        onCancelHold={(contractId, reason) =>
+          vm.mutations.cancelHold({ contractId, reason })
+        }
+        onConfirmReceipt={(receiptId, contractId) =>
+          vm.mutations.confirmDepositReceipt({ receiptId, contractId })
+        }
+        onRejectReceipt={(receiptId, contractId, rejectionReason) =>
+          vm.mutations.rejectDepositReceipt({ receiptId, contractId, rejectionReason })
+        }
+        onSendReminder={(contractId) => vm.mutations.sendDepositReminder(contractId)}
+      />
+
+      <HandoverInspectionModal
+        key={vm.handoverContract?.id ?? 'none'}
+        contract={vm.handoverContract}
+        isPending={vm.mutations.isAnyPending}
+        serverError={vm.modalError}
+        onClose={vm.closeHandoverModal}
+        onSubmit={(contractId, payload) =>
+          vm.mutations.recordHandover({ contractId, payload })
         }
       />
     </div>

@@ -15,7 +15,7 @@ export const ContractConfirmationSuccessView: React.FC<ContractConfirmationSucce
   onReviewReadOnly,
 }) => {
   const isAccepted = result.kind === 'ACCEPTED';
-  const depositPaymentPath = ROUTES.ROOM_DEPOSIT_PAYMENT.replace(':id', contract.room.id);
+  const depositPaymentPath = `${ROUTES.ROOM_DEPOSIT_PAYMENT.replace(':id', encodeURIComponent(contract.room.id))}?contractId=${encodeURIComponent(contract.id)}`;
   const contractDetailPath = ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', contract.id);
 
   return (
@@ -56,13 +56,21 @@ export const ContractConfirmationSuccessView: React.FC<ContractConfirmationSucce
           <dd className="font-semibold text-text-primary text-right">{contract.room.title}</dd>
         </div>
         {isAccepted ? (
-          <div className="py-2 flex items-center justify-between gap-3">
-            <dt className="text-text-muted">Khoản tiền cọc cần hoàn tất</dt>
-            <dd className="font-bold text-brand-500">
-              {formatCurrency(contract.leaseSummary.depositAmount)} (Hạn{' '}
-              {result.data.depositDeadlineHours} giờ)
-            </dd>
-          </div>
+          result.data.nextStatus !== 'DEPOSIT_CONFIRMED' &&
+          contract.leaseSummary.depositAmount > 0 ? (
+            <div className="py-2 flex items-center justify-between gap-3">
+              <dt className="text-text-muted">Khoản tiền cọc cần hoàn tất</dt>
+              <dd className="font-bold text-brand-500">
+                {formatCurrency(contract.leaseSummary.depositAmount)} (Hạn{' '}
+                {result.data.depositDeadlineHours} giờ)
+              </dd>
+            </div>
+          ) : (
+            <div className="py-2 flex items-center justify-between gap-3">
+              <dt className="text-text-muted">Trạng thái đặt cọc</dt>
+              <dd className="font-semibold text-secondary-700">Không cần nộp thêm tiền cọc</dd>
+            </div>
+          )
         ) : (
           <div className="py-2 flex flex-col gap-1">
             <dt className="text-text-muted">Nội dung phản hồi đã gửi</dt>

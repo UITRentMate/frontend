@@ -1,785 +1,841 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  Camera,
-  Download,
-  Droplets,
-  FileSignature,
-  History,
-  Lock,
+  BellRing,
+  CheckCircle2,
+  ClipboardCheck,
+  PlayCircle,
+  Plus,
+  Printer,
   Save,
-  ShieldCheck,
+  Send,
+  Trash2,
   X,
-  Zap,
+  XCircle,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
+import Loading from '@/components/ui/Loading';
 import { Modal } from '@/components/ui/Modal';
-
-import type { ContractDetailA4ModalProps, CreateOrUpdateContractInput } from '../types';
+import type {
+  ContractDetailDTO,
+  UpdateContractDraftRequest,
+} from '@/features/contracts-deposits/types';
 import {
-  addMonthsIso,
-  readFileAsDataUrl,
-  validateContractDraftInput,
-  validateContractFormInput,
-} from '../utils/helpers';
-import { ContractA4LivePreview } from './ContractA4LivePreview';
+  formatContractCode,
+  getContractStatusLabelVi,
+  getDepositReceiptStatusLabelVi,
+} from '@/features/contracts-deposits/utils/pr3a2Mappers';
+import {
+  validateCancelHoldReason,
+  validateDraftUpdate,
+  validateRejectReceiptReason,
+} from '@/features/contracts-deposits/utils/validation';
+import { formatCurrency } from '@/utils';
 
-function buildInitialContractForm(
-  contract: ContractDetailA4ModalProps['contract'],
-): CreateOrUpdateContractInput {
-  if (contract) {
-    return {
-      contractId: contract.id,
-      roomCode: contract.roomCode,
-      tenantName: contract.tenant.name,
-      tenantPhone: contract.tenant.phone,
-      tenantEmail: contract.tenant.email,
-      tenantCccd: contract.tenant.cccdMasked,
-      durationMonths: contract.durationMonths,
-      startDateIso: contract.startDateIso,
-      endDateIso: contract.endDateIso,
-      monthlyRentVnd: contract.monthlyRentVnd,
-      depositVnd: contract.depositVnd,
-      electricityRateVnd: contract.electricityRateVnd,
-      waterRateVnd: contract.waterRateVnd,
-      paymentDueDayLabel: contract.paymentDueDayLabel,
-      initialElectricReading: contract.initialElectricReading,
-      initialWaterReading: contract.initialWaterReading,
-      electricMeterPhotoUrl: contract.electricMeterPhotoUrl || '/assets/5d031.png',
-      waterMeterPhotoUrl: contract.waterMeterPhotoUrl || '/assets/955a8.png',
-      includePropertyRules: contract.includePropertyRules,
-      extraAgreement: contract.extraAgreement,
-    };
-  }
-
-  return {
-    roomCode: 'P.304',
-    tenantName: 'Lê Hoài Phương',
-    tenantPhone: '0933***889',
-    tenantEmail: 'phuong.le@gmail.com',
-    tenantCccd: '079198******',
-    durationMonths: 12,
-    startDateIso: '2026-11-01',
-    endDateIso: '2027-10-31',
-    monthlyRentVnd: 3800000,
-    depositVnd: 3800000,
-    electricityRateVnd: 3500,
-    waterRateVnd: 20000,
-    paymentDueDayLabel: 'Ngày 05 hàng tháng',
-    initialElectricReading: 1450,
-    initialWaterReading: 48,
-    electricMeterPhotoUrl: '/assets/5d031.png',
-    waterMeterPhotoUrl: '/assets/955a8.png',
-    includePropertyRules: true,
-    extraAgreement:
-      'Bên B cam kết giữ vệ sinh ban công và sảnh hành lang chung; thông báo trước 30 ngày nếu có nguyện vọng gia hạn hợp đồng.',
-  };
+export interface ContractDetailA4ModalLiveProps {
+  isOpen: boolean;
+  isLoading: boolean;
+  loadError?: string;
+  contract: ContractDetailDTO | null;
+  isPending: boolean;
+  activeAction?: string | null;
+  serverError: string;
+  notice?: string;
+  onClose: () => void;
+  onRetryLoad: () => void;
+  onUpdateDraft: (contractId: string, payload: UpdateContractDraftRequest) => void;
+  onSendDraft: (contractId: string) => void;
+  onOpenHandover: (contract: ContractDetailDTO) => void;
+  onActivate: (contractId: string) => void;
+  onCancelHold: (contractId: string, reason: string) => void;
+  onConfirmReceipt: (receiptId: string, contractId: string) => void;
+  onRejectReceipt: (receiptId: string, contractId: string, rejectionReason: string) => void;
+  onSendReminder: (contractId: string) => void;
 }
 
-export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalProps> = ({
-  isOpen,
-  contract,
-  propertyName,
-  landlordName,
-  landlordCccdMasked,
-  isPending,
-  serverError,
-  onClose,
-  onSaveDraft,
-  onSignAndSend,
-}) => {
-  const isCreateMode = contract === null;
+interface EditableFeeRow {
+  uid: string;
+  feeName: string;
+  monthlyAmount: string;
+}
 
-  const [form, setForm] = useState<CreateOrUpdateContractInput>(() =>
-    buildInitialContractForm(contract),
-  );
-  const [showHistory, setShowHistory] = useState(false);
+export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = ({
+  isOpen,
+  isLoading,
+  loadError,
+  contract,
+  isPending,
+  activeAction = null,
+  serverError,
+  notice,
+  onClose,
+  onRetryLoad,
+  onUpdateDraft,
+  onSendDraft,
+  onOpenHandover,
+  onActivate,
+  onCancelHold,
+  onConfirmReceipt,
+  onRejectReceipt,
+  onSendReminder,
+}) => {
+  const feeUidRef = useRef(0);
+  const makeFeeRow = (feeName = '', monthlyAmount = ''): EditableFeeRow => {
+    feeUidRef.current += 1;
+    return { uid: `fee-row-${feeUidRef.current}`, feeName, monthlyAmount };
+  };
+
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [serviceFees, setServiceFees] = useState<EditableFeeRow[]>([]);
+
+  const [showCancelForm, setShowCancelForm] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+  const [rejectReceiptId, setRejectReceiptId] = useState<string | null>(null);
+  const [rejectReason, setRejectReason] = useState('');
   const [localError, setLocalError] = useState('');
 
+  const feeFingerprint = contract
+    ? contract.serviceFees.map((f) => `${f.feeName}:${f.monthlyAmount}`).join('|')
+    : '';
+  const pendingReceiptId =
+    contract?.depositReceipts.find((r) => r.status === 'PENDING')?.id ?? null;
+
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-    setForm(buildInitialContractForm(contract));
-    setShowHistory(false);
+    if (!contract) return;
+    setStartDate(contract.startDate);
+    setEndDate(contract.endDate);
+    setServiceFees(
+      contract.serviceFees.map((f) => makeFeeRow(f.feeName, String(f.monthlyAmount))),
+    );
+    setShowCancelForm(false);
+    setCancelReason('');
+    setRejectReceiptId(null);
+    setRejectReason('');
     setLocalError('');
-  }, [isOpen, contract]);
+    // Reset only when contract identity, status, or serialized fee values actually change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contract?.id, contract?.status, contract?.startDate, contract?.endDate, feeFingerprint]);
+
+  useEffect(() => {
+    if (!pendingReceiptId && rejectReceiptId) {
+      setRejectReceiptId(null);
+      setRejectReason('');
+    }
+  }, [pendingReceiptId, rejectReceiptId]);
 
   if (!isOpen) {
     return null;
   }
 
-  const displayCode = contract
-    ? contract.contractCode
-    : `#HD-202610-${form.roomCode.replace('.', '')}`;
-  const displayInitials =
-    form.tenantName
-      .trim()
-      .split(/\s+/)
-      .slice(-2)
-      .map((part) => part[0]?.toUpperCase() ?? '')
-      .join('') || 'LP';
-
-  const handleSelectDuration = (months: number) => {
-    setForm((prev) => ({
-      ...prev,
-      durationMonths: months,
-      endDateIso: addMonthsIso(prev.startDateIso, months),
-    }));
-  };
-
-  const handleMeterPhotoChange = async (
-    field: 'electricMeterPhotoUrl' | 'waterMeterPhotoUrl',
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      setForm((prev) => ({ ...prev, [field]: dataUrl }));
-    } catch (err) {
-      setLocalError(err instanceof Error ? err.message : 'Không thể đọc ảnh đã chọn.');
-    }
-  };
-
-  const handleSaveDraftClick = () => {
-    const error = isCreateMode
-      ? validateContractFormInput(form)
-      : validateContractDraftInput(form);
-    if (error) {
-      setLocalError(error);
-      return;
-    }
-    setLocalError('');
-    onSaveDraft(form);
-  };
-
-  const handleSignClick = () => {
-    const error = validateContractFormInput(form);
-    if (error) {
-      setLocalError(error);
-      return;
-    }
-    setLocalError('');
-    onSignAndSend(form);
-  };
-
   const displayError = localError || serverError;
+  const isDraft = contract?.status === 'DRAFT';
+  const areFeesEqual = (rows: EditableFeeRow[], original: ContractDetailDTO['serviceFees']) => {
+    if (rows.length !== original.length) return false;
+    return rows.every((row, idx) => {
+      const orig = original[idx];
+      if (!orig) return false;
+      const trimmedAmount = row.monthlyAmount.trim();
+      const numericAmount = trimmedAmount === '' ? Number.NaN : Number(trimmedAmount);
+      return (
+        row.feeName.trim() === orig.feeName.trim() &&
+        Number.isFinite(numericAmount) &&
+        numericAmount === Number(orig.monthlyAmount)
+      );
+    });
+  };
+  const isDirty = Boolean(
+    contract &&
+      isDraft &&
+      (startDate !== contract.startDate ||
+        endDate !== contract.endDate ||
+        !areFeesEqual(serviceFees, contract.serviceFees)),
+  );
+  const canCancelHold =
+    contract?.status === 'DRAFT' ||
+    contract?.status === 'PENDING_TENANT_CONFIRMATION' ||
+    contract?.status === 'AWAITING_DEPOSIT';
+  const pendingReceipt = contract?.depositReceipts.find((r) => r.status === 'PENDING') ?? null;
+
+  const requestClose = () => {
+    if (isPending) return;
+    if (
+      isDirty &&
+      !window.confirm('Bạn có thay đổi bản nháp chưa lưu. Bạn có chắc muốn đóng hộp thoại?')
+    ) {
+      return;
+    }
+    onClose();
+  };
+
+  const handleAddFee = () => {
+    setServiceFees((prev) => [...prev, makeFeeRow('', '')]);
+  };
+
+  const handleFeeChange = (
+    uid: string,
+    field: 'feeName' | 'monthlyAmount',
+    value: string,
+  ) => {
+    setServiceFees((prev) =>
+      prev.map((fee) => (fee.uid === uid ? { ...fee, [field]: value } : fee)),
+    );
+  };
+
+  const handleRemoveFee = (uid: string) => {
+    setServiceFees((prev) => prev.filter((fee) => fee.uid !== uid));
+  };
+
+  const handleSaveDraft = () => {
+    if (!contract || isPending) return;
+    const normalizedFees = serviceFees.map((fee) => ({
+      feeName: fee.feeName.trim(),
+      monthlyAmount: fee.monthlyAmount.trim() === '' ? Number.NaN : Number(fee.monthlyAmount),
+    }));
+    const payload: UpdateContractDraftRequest = {
+      startDate,
+      endDate,
+      serviceFees: normalizedFees,
+    };
+    const err = validateDraftUpdate(payload);
+    if (err) {
+      setLocalError(err);
+      return;
+    }
+    setLocalError('');
+    onUpdateDraft(contract.id, payload);
+  };
+
+  const handleSubmitCancelHold = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!contract || isPending) return;
+    const err = validateCancelHoldReason(cancelReason);
+    if (err) {
+      setLocalError(err);
+      return;
+    }
+    setLocalError('');
+    onCancelHold(contract.id, cancelReason.trim());
+  };
+
+  const handleSubmitRejectReceipt = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!contract || !rejectReceiptId || isPending) return;
+    const err = validateRejectReceiptReason(rejectReason);
+    if (err) {
+      setLocalError(err);
+      return;
+    }
+    setLocalError('');
+    onRejectReceipt(rejectReceiptId, contract.id, rejectReason.trim());
+  };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={requestClose}
       size="4xl"
       showCloseButton={false}
-      ariaLabel={`Hợp đồng thuê phòng ${form.roomCode}`}
+      ariaLabel="Chi tiết và xử lý hợp đồng thuê phòng"
       bodyClassName="p-0"
     >
-      {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-brand-500">
-            <FileSignature className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
-                {contract && !contract.isDraft
-                  ? 'Hợp đồng điện tử chính thức'
-                  : 'Bản thảo hợp đồng điện tử'}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-600">
+              {contract ? formatContractCode(contract.id) : 'Hợp đồng'}
+            </span>
+            {contract && (
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
+                {getContractStatusLabelVi(contract.status)}
               </span>
-              <span className="rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-0.5 text-[11px] font-bold text-brand-500">
-                {displayCode}
-              </span>
-            </div>
-            <h2 className="mt-1 font-heading text-lg font-bold text-text-primary">
-              {isCreateMode
-                ? `Lập Hợp Đồng Thuê Phòng — ${form.roomCode}`
-                : `Chi Tiết Hợp Đồng Thuê Phòng — ${form.roomCode}`}
-            </h2>
+            )}
           </div>
+          <h2 className="mt-1 font-heading text-lg font-bold text-text-primary">
+            {contract
+              ? `Phòng ${contract.room?.roomCode ?? contract.roomId.slice(0, 8)} — ${contract.room?.property?.name ?? 'Khu trọ RentMate'}`
+              : 'Chi tiết hợp đồng'}
+          </h2>
         </div>
 
         <div className="flex items-center gap-2">
+          {contract && (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-text-primary hover:bg-slate-50 cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              In / PDF
+            </button>
+          )}
           <button
             type="button"
-            onClick={() => setShowHistory((prev) => !prev)}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition cursor-pointer ${
-              showHistory
-                ? 'border-brand-500 bg-indigo-50 text-brand-500'
-                : 'border-slate-200 bg-white text-text-primary hover:bg-slate-50'
-            }`}
-          >
-            <History className="h-4 w-4" aria-hidden="true" />
-            Lịch sử thay đổi
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
+            onClick={requestClose}
+            disabled={isPending}
             aria-label="Đóng hộp thoại"
-            className="rounded-xl p-1.5 text-text-muted transition hover:bg-slate-100 hover:text-text-primary cursor-pointer"
+            className="rounded-xl p-1.5 text-text-muted hover:bg-slate-100 hover:text-text-primary cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Main 2-Column Workspace */}
-      <div className="grid max-h-[72vh] grid-cols-1 overflow-y-auto bg-slate-50/50 lg:grid-cols-12 lg:overflow-hidden">
-        {/* Left Form Column */}
-        <div className="space-y-4 border-b border-slate-200 bg-white p-5 lg:col-span-5 lg:max-h-[72vh] lg:overflow-y-auto lg:border-b-0 lg:border-r">
-          {/* Card 1: Representative */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="font-heading text-xs font-bold text-text-primary">
-              Bên thuê đại diện (Chủ hợp đồng)
-            </div>
+      <div className="max-h-[72vh] overflow-y-auto bg-slate-50/50 p-6 space-y-5">
+        {isLoading && !contract && (
+          <Loading message="Đang tải chi tiết hợp đồng từ máy chủ..." />
+        )}
 
-            {isCreateMode ? (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 text-xs">
-                <div>
-                  <label
-                    htmlFor="contract-room-code"
-                    className="block text-[11px] font-semibold text-text-muted mb-1"
-                  >
-                    Mã phòng
-                  </label>
-                  <input
-                    id="contract-room-code"
-                    type="text"
-                    value={form.roomCode}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, roomCode: event.target.value }))
-                    }
-                    className="h-8 w-full rounded-lg border border-slate-200 px-2.5 font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="contract-tenant-name"
-                    className="block text-[11px] font-semibold text-text-muted mb-1"
-                  >
-                    Họ tên người thuê
-                  </label>
-                  <input
-                    id="contract-tenant-name"
-                    type="text"
-                    value={form.tenantName}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, tenantName: event.target.value }))
-                    }
-                    className="h-8 w-full rounded-lg border border-slate-200 px-2.5 font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="contract-tenant-cccd"
-                    className="block text-[11px] font-semibold text-text-muted mb-1"
-                  >
-                    Số CCCD
-                  </label>
-                  <input
-                    id="contract-tenant-cccd"
-                    type="text"
-                    value={form.tenantCccd}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, tenantCccd: event.target.value }))
-                    }
-                    className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-text-primary focus:border-brand-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="contract-tenant-phone"
-                    className="block text-[11px] font-semibold text-text-muted mb-1"
-                  >
-                    Số điện thoại
-                  </label>
-                  <input
-                    id="contract-tenant-phone"
-                    type="text"
-                    value={form.tenantPhone}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, tenantPhone: event.target.value }))
-                    }
-                    className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-text-primary focus:border-brand-500 focus:outline-none"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="contract-tenant-email"
-                    className="block text-[11px] font-semibold text-text-muted mb-1"
-                  >
-                    Email nhận hợp đồng điện tử
-                  </label>
-                  <input
-                    id="contract-tenant-email"
-                    type="email"
-                    value={form.tenantEmail}
-                    onChange={(event) =>
-                      setForm((prev) => ({ ...prev, tenantEmail: event.target.value }))
-                    }
-                    className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-text-primary focus:border-brand-500 focus:outline-none"
-                  />
-                </div>
+        {loadError && !contract && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 space-y-3">
+            <p>{loadError}</p>
+            <Button type="button" variant="outline" size="sm" onClick={onRetryLoad}>
+              Thử lại
+            </Button>
+          </div>
+        )}
+
+        {contract && (
+          <>
+            {loadError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900"
+              >
+                <span>Không thể làm mới chi tiết hợp đồng: {loadError}</span>
+                <Button type="button" variant="outline" size="sm" onClick={onRetryLoad}>
+                  Thử lại
+                </Button>
               </div>
-            ) : (
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 font-heading text-xs font-bold text-brand-500">
-                  {displayInitials}
-                </div>
-                <div className="min-w-0 flex-1 text-xs space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-heading text-sm font-bold text-text-primary">
-                      {form.tenantName}
-                    </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-text-secondary">
-                      {contract?.tenant.gender}
-                    </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                      Đã đối soát chip CCCD
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-text-muted">
-                    <span>CCCD: {form.tenantCccd}</span>
-                    <span>SĐT: {form.tenantPhone}</span>
-                  </div>
-                  <div className="text-[11px] text-text-muted">{form.tenantEmail}</div>
-                </div>
+            )}
+            {notice && (
+              <div
+                role="status"
+                className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800"
+              >
+                {notice}
               </div>
             )}
 
-            <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-[11px]">
-              <span className="text-text-muted">
-                Số lượng người lưu trú:{' '}
-                <strong className="text-text-primary">
-                  {String(contract?.tenant.occupantsCount ?? 1).padStart(2, '0')} người
-                </strong>
-              </span>
-              <span className="font-semibold text-brand-500">Tự đứng tên hợp đồng</span>
-            </div>
-          </div>
+            {displayError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700"
+              >
+                {displayError}
+              </div>
+            )}
 
-          {/* Card 2: Term & Billing Cycle */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-heading font-bold text-text-primary">
-                Thời hạn hợp đồng &amp; Chu kỳ
-              </span>
-              <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-brand-500">
-                Tự động tính ngày
-              </span>
+            {contract.tenantNote && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <strong>Yêu cầu chỉnh sửa từ người thuê:</strong> {contract.tenantNote}
+              </div>
+            )}
+
+            {contract.cancellationReason && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+                <strong>Lý do hủy / đóng giữ chỗ:</strong> {contract.cancellationReason}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 text-xs">
+                <h3 className="font-heading text-sm font-bold text-text-primary">
+                  Thông tin người thuê &amp; đơn giá đóng băng
+                </h3>
+                <p>
+                  Người thuê:{' '}
+                  <strong className="text-text-primary">
+                    {contract.tenant?.fullName ?? 'Người thuê RentMate'}
+                  </strong>
+                </p>
+                <p>
+                  Giá thuê tháng:{' '}
+                  <strong className="tabular-nums text-text-primary">
+                    {formatCurrency(Number(contract.rentSnapshot))}
+                  </strong>
+                </p>
+                <p>
+                  Tiền đặt cọc:{' '}
+                  <strong className="tabular-nums text-brand-600">
+                    {formatCurrency(Number(contract.depositSnapshot))}
+                  </strong>
+                </p>
+                <p>
+                  Đơn giá điện: <strong>{formatCurrency(Number(contract.electricityRate))}/kWh</strong>{' '}
+                  • Nước: <strong>{formatCurrency(Number(contract.waterRate))}/m³</strong>
+                </p>
+                {contract.holdExpiresAt && (
+                  <p className="text-text-muted">
+                    Hạn giữ chỗ nháp: {new Date(contract.holdExpiresAt).toLocaleString('vi-VN')}
+                  </p>
+                )}
+                {contract.depositDeadlineAt && (
+                  <p className="text-amber-700 font-medium">
+                    Hạn nộp cọc: {new Date(contract.depositDeadlineAt).toLocaleString('vi-VN')}
+                  </p>
+                )}
+              </section>
+
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+                <h3 className="font-heading text-sm font-bold text-text-primary">
+                  Thời hạn hợp đồng &amp; Phí dịch vụ
+                </h3>
+
+                {isDraft ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label
+                          htmlFor="lc-draft-start"
+                          className="mb-1 block text-[11px] font-semibold text-text-muted"
+                        >
+                          Ngày bắt đầu
+                        </label>
+                        <input
+                          id="lc-draft-start"
+                          type="date"
+                          value={startDate}
+                          onChange={(event) => {
+                            setStartDate(event.target.value);
+                          }}
+                          className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-text-primary"
+                        />
+                      </div>
+                      <div>
+                        <label
+                          htmlFor="lc-draft-end"
+                          className="mb-1 block text-[11px] font-semibold text-text-muted"
+                        >
+                          Ngày kết thúc
+                        </label>
+                        <input
+                          id="lc-draft-end"
+                          type="date"
+                          value={endDate}
+                          onChange={(event) => {
+                            setEndDate(event.target.value);
+                          }}
+                          className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-text-primary"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold text-text-muted">
+                          Phí dịch vụ định kỳ
+                        </span>
+                        <button
+                          type="button"
+                          onClick={handleAddFee}
+                          className="inline-flex items-center gap-1 font-semibold text-brand-500 hover:underline cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          Thêm khoản phí
+                        </button>
+                      </div>
+                      {serviceFees.map((fee, idx) => (
+                        <div key={fee.uid} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            aria-label={`Tên phí dịch vụ ${idx + 1}`}
+                            placeholder="Ví dụ: Rác, Internet"
+                            value={fee.feeName}
+                            onChange={(event) =>
+                              handleFeeChange(fee.uid, 'feeName', event.target.value)
+                            }
+                            className="h-8 flex-1 rounded-lg border border-slate-200 px-2.5 text-xs"
+                          />
+                          <input
+                            type="number"
+                            min={0}
+                            aria-label={`Số tiền phí dịch vụ ${idx + 1}`}
+                            value={fee.monthlyAmount}
+                            onChange={(event) =>
+                              handleFeeChange(fee.uid, 'monthlyAmount', event.target.value)
+                            }
+                            className="h-8 w-28 rounded-lg border border-slate-200 px-2.5 text-right text-xs tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFee(fee.uid)}
+                            aria-label={`Xóa khoản phí ${idx + 1}`}
+                            className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p>
+                      Thời hạn:{' '}
+                      <strong className="text-text-primary">
+                        {contract.startDate} → {contract.endDate}
+                      </strong>
+                    </p>
+                    {contract.serviceFees.length === 0 ? (
+                      <p className="text-text-muted">Không có phụ phí dịch vụ cố định.</p>
+                    ) : (
+                      <ul className="space-y-1">
+                        {contract.serviceFees.map((fee, idx) => (
+                          <li key={`view-fee-${idx}`} className="flex justify-between">
+                            <span>{fee.feeName}</span>
+                            <strong className="tabular-nums">
+                              {formatCurrency(Number(fee.monthlyAmount))}/tháng
+                            </strong>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </section>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-xs">
-              {[6, 12].map((months) => {
-                const selected = form.durationMonths === months;
-                return (
-                  <button
-                    key={months}
+            {contract.handoverRecord && (
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+                <h3 className="font-heading text-sm font-bold text-text-primary">
+                  Biên bản bàn giao đầu kỳ (E0 / W0)
+                </h3>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <a
+                    href={contract.handoverRecord.electricPhotoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                  >
+                    <img
+                      src={contract.handoverRecord.electricPhotoUrl}
+                      alt="Ảnh công tơ điện E0"
+                      className="h-36 w-full object-cover"
+                    />
+                    <div className="px-3 py-2 font-semibold text-text-primary">
+                      Điện E0: {contract.handoverRecord.electricityE0} kWh
+                    </div>
+                  </a>
+                  <a
+                    href={contract.handoverRecord.waterPhotoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                  >
+                    <img
+                      src={contract.handoverRecord.waterPhotoUrl}
+                      alt="Ảnh đồng hồ nước W0"
+                      className="h-36 w-full object-cover"
+                    />
+                    <div className="px-3 py-2 font-semibold text-text-primary">
+                      Nước W0: {contract.handoverRecord.waterW0} m³
+                    </div>
+                  </a>
+                </div>
+              </section>
+            )}
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-heading text-sm font-bold text-text-primary">
+                  Lịch sử biên nhận tiền đặt cọc
+                </h3>
+                {contract.status === 'AWAITING_DEPOSIT' && (
+                  <Button
                     type="button"
-                    onClick={() => handleSelectDuration(months)}
-                    className={`h-8 rounded-xl border font-semibold transition cursor-pointer ${
-                      selected
-                        ? 'border-brand-500 bg-indigo-50 text-brand-500'
-                        : 'border-slate-200 bg-white text-text-secondary hover:bg-slate-50'
-                    }`}
+                    variant="outline"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => onSendReminder(contract.id)}
                   >
-                    {months} tháng
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() =>
-                  setForm((prev) => ({
-                    ...prev,
-                    durationMonths:
-                      prev.durationMonths === 6 || prev.durationMonths === 12
-                        ? 9
-                        : prev.durationMonths,
-                  }))
-                }
-                className={`h-8 rounded-xl border font-semibold transition cursor-pointer ${
-                  form.durationMonths !== 6 && form.durationMonths !== 12
-                    ? 'border-brand-500 bg-indigo-50 text-brand-500'
-                    : 'border-slate-200 bg-white text-text-secondary hover:bg-slate-50'
-                }`}
-              >
-                Tùy chỉnh
-              </button>
-            </div>
+                    <BellRing className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Gửi nhắc đóng cọc
+                  </Button>
+                )}
+              </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div>
-                <label
-                  htmlFor="contract-start-date"
-                  className="block text-[11px] text-text-muted mb-1"
+              {contract.depositReceipts.length === 0 ? (
+                <p className="text-text-muted">Chưa có biên nhận chuyển khoản nào.</p>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {contract.depositReceipts.map((receipt) => (
+                    <li
+                      key={receipt.id}
+                      className="py-2.5 flex flex-wrap items-start justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <p className="font-bold text-text-primary tabular-nums">
+                          {formatCurrency(Number(receipt.amount))}
+                        </p>
+                        <p className="text-[11px] text-text-muted">
+                          Gửi lúc: {new Date(receipt.submittedAt).toLocaleString('vi-VN')}
+                        </p>
+                        {receipt.rejectionReason && (
+                          <p className="text-[11px] font-medium text-rose-700">
+                            Lý do từ chối: {receipt.rejectionReason}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold">
+                          {getDepositReceiptStatusLabelVi(receipt.status)}
+                        </span>
+                        <a
+                          href={receipt.proofUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-brand-500 hover:underline"
+                        >
+                          Xem ảnh biên nhận
+                        </a>
+                        {contract.status === 'AWAITING_DEPOSIT' &&
+                          receipt.status === 'PENDING' && (
+                            <div className="flex items-center gap-2 pt-1">
+                              <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                disabled={isPending}
+                                onClick={() => onConfirmReceipt(receipt.id, contract.id)}
+                                className="bg-emerald-600 hover:bg-emerald-700"
+                              >
+                                <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                Xác nhận cọc
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={isPending}
+                                onClick={() => {
+                                  setRejectReceiptId(receipt.id);
+                                  setRejectReason('');
+                                  setLocalError('');
+                                }}
+                                className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                              >
+                                <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                                Từ chối
+                              </Button>
+                            </div>
+                          )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {rejectReceiptId && pendingReceipt && (
+                <form
+                  onSubmit={handleSubmitRejectReceipt}
+                  className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2"
+                  noValidate
                 >
-                  Bắt đầu tính tiền thuê
-                </label>
-                <input
-                  id="contract-start-date"
-                  type="date"
-                  value={form.startDateIso}
-                  onChange={(event) => {
-                    const start = event.target.value;
-                    setForm((prev) => ({
-                      ...prev,
-                      startDateIso: start,
-                      endDateIso: addMonthsIso(start, prev.durationMonths),
-                    }));
-                  }}
-                  className="h-9 w-full rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="contract-end-date"
-                  className="block text-[11px] text-text-muted mb-1"
-                >
-                  Kết thúc hợp đồng
-                </label>
-                <input
-                  id="contract-end-date"
-                  type="date"
-                  value={form.endDateIso}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, endDateIso: event.target.value }))
-                  }
-                  className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-2.5 text-xs font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <label htmlFor="contract-due-day" className="text-text-muted">
-                Kỳ thu tiền hàng tháng:
-              </label>
-              <input
-                id="contract-due-day"
-                type="text"
-                value={form.paymentDueDayLabel}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, paymentDueDayLabel: event.target.value }))
-                }
-                className="h-8 w-44 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-right text-xs font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Card 3: UC-08 Freeze */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-heading text-xs font-bold text-text-primary">
-                Đóng băng Đơn giá &amp; Tiền cọc
-              </span>
-              <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-brand-500">
-                UC-08 Freeze
-              </span>
-            </div>
-
-            <div className="flex items-start gap-2 rounded-xl border border-indigo-100 bg-indigo-50/50 p-2.5 text-[11px] leading-relaxed text-brand-500">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                Đơn giá dưới đây sẽ được <strong>đóng băng cố định</strong> vào bản thảo hợp đồng,
-                không bị tác động nếu giá niêm yết phòng thay đổi bên ngoài.
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-2.5">
-                <label
-                  htmlFor="contract-monthly-rent"
-                  className="block text-[10px] text-text-muted"
-                >
-                  Tiền thuê phòng tháng
-                </label>
-                <input
-                  id="contract-monthly-rent"
-                  type="number"
-                  min={0}
-                  step={100000}
-                  value={form.monthlyRentVnd}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, monthlyRentVnd: Number(event.target.value) }))
-                  }
-                  className="mt-1 w-full bg-transparent font-heading text-sm font-bold tabular-nums text-text-primary focus:outline-none"
-                />
-                <div className="text-[10px] text-text-muted">Định kỳ mỗi tháng</div>
-              </div>
-
-              <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-2.5">
-                <label htmlFor="contract-deposit" className="block text-[10px] text-text-muted">
-                  Tiền cọc bảo đảm (1 tháng)
-                </label>
-                <input
-                  id="contract-deposit"
-                  type="number"
-                  min={0}
-                  step={100000}
-                  value={form.depositVnd}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, depositVnd: Number(event.target.value) }))
-                  }
-                  className="mt-1 w-full bg-transparent font-heading text-sm font-bold tabular-nums text-text-primary focus:outline-none"
-                />
-                <div className="text-[10px] font-medium text-emerald-600">
-                  Hoàn trả khi thanh lý
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 px-2.5 py-2">
-                <label htmlFor="contract-electric-rate" className="text-text-muted">
-                  Điện (đ/kWh)
-                </label>
-                <input
-                  id="contract-electric-rate"
-                  type="number"
-                  min={0}
-                  value={form.electricityRateVnd}
-                  onChange={(event) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      electricityRateVnd: Number(event.target.value),
-                    }))
-                  }
-                  className="w-16 text-right font-heading font-bold tabular-nums text-text-primary focus:outline-none"
-                />
-              </div>
-              <div className="flex items-center justify-between rounded-xl border border-slate-200 px-2.5 py-2">
-                <label htmlFor="contract-water-rate" className="text-text-muted">
-                  Nước (đ/m³)
-                </label>
-                <input
-                  id="contract-water-rate"
-                  type="number"
-                  min={0}
-                  value={form.waterRateVnd}
-                  onChange={(event) =>
-                    setForm((prev) => ({ ...prev, waterRateVnd: Number(event.target.value) }))
-                  }
-                  className="w-16 text-right font-heading font-bold tabular-nums text-text-primary focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Card 4: Initial UC-14 Readings */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-heading text-xs font-bold text-text-primary">
-                Chỉ số Điện &amp; Nước bàn giao ban đầu
-              </span>
-              <span className="text-[10px] font-bold text-rose-600">* Bắt buộc UC-14</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-slate-200 p-2.5 text-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 font-semibold text-text-primary">
-                    <Zap className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
-                    Công tơ Điện
-                  </span>
-                  <span className="text-[10px] text-text-muted">DDSI101</span>
-                </div>
-                <div className="relative h-20 overflow-hidden rounded-lg border border-slate-200">
-                  <img
-                    src={form.electricMeterPhotoUrl || '/assets/5d031.png'}
-                    alt="Công tơ điện ban đầu"
-                    className="h-full w-full object-cover"
-                  />
-                  <label className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-text-primary shadow-sm cursor-pointer">
-                    <Camera className="h-3 w-3" aria-hidden="true" />
-                    Đổi ảnh
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(event) => void handleMeterPhotoChange('electricMeterPhotoUrl', event)}
-                    />
-                  </label>
-                </div>
-                <div className="flex items-center justify-between gap-2">
                   <label
-                    htmlFor="contract-init-electric"
-                    className="text-[11px] text-text-muted"
+                    htmlFor="lc-reject-receipt-reason"
+                    className="block font-semibold text-amber-900"
                   >
-                    Chốt (kWh):
+                    Lý do từ chối biên nhận (10–1000 ký tự)
                   </label>
-                  <input
-                    id="contract-init-electric"
-                    type="number"
-                    min={0}
-                    value={form.initialElectricReading}
-                    onChange={(event) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        initialElectricReading: Number(event.target.value),
-                      }))
-                    }
-                    className="h-7 w-20 rounded border border-slate-200 px-2 text-right font-heading text-xs font-bold tabular-nums text-brand-500 focus:border-brand-500 focus:outline-none"
+                  <textarea
+                    id="lc-reject-receipt-reason"
+                    rows={2}
+                    value={rejectReason}
+                    onChange={(event) => setRejectReason(event.target.value)}
+                    className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs"
                   />
-                </div>
-              </div>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setRejectReceiptId(null);
+                        setLocalError('');
+                      }}
+                    >
+                      Hủy
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      isLoading={activeAction === 'reject-receipt'}
+                      disabled={isPending}
+                    >
+                      Xác nhận từ chối
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </section>
 
-              <div className="rounded-xl border border-slate-200 p-2.5 text-xs space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1 font-semibold text-text-primary">
-                    <Droplets className="h-3.5 w-3.5 text-sky-500" aria-hidden="true" />
-                    Đồng hồ Nước
-                  </span>
-                  <span className="text-[10px] text-text-muted">SANWA</span>
-                </div>
-                <div className="relative h-20 overflow-hidden rounded-lg border border-slate-200">
-                  <img
-                    src={form.waterMeterPhotoUrl || '/assets/955a8.png'}
-                    alt="Đồng hồ nước ban đầu"
-                    className="h-full w-full object-cover"
-                  />
-                  <label className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-text-primary shadow-sm cursor-pointer">
-                    <Camera className="h-3 w-3" aria-hidden="true" />
-                    Đổi ảnh
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="sr-only"
-                      onChange={(event) => void handleMeterPhotoChange('waterMeterPhotoUrl', event)}
-                    />
-                  </label>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <label htmlFor="contract-init-water" className="text-[11px] text-text-muted">
-                    Chốt (m³):
-                  </label>
-                  <input
-                    id="contract-init-water"
-                    type="number"
-                    min={0}
-                    value={form.initialWaterReading}
-                    onChange={(event) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        initialWaterReading: Number(event.target.value),
-                      }))
-                    }
-                    className="h-7 w-20 rounded border border-slate-200 px-2 text-right font-heading text-xs font-bold tabular-nums text-brand-500 focus:border-brand-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 5: Rules & Additional Clauses */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5 text-xs">
-            <div className="font-heading font-bold text-text-primary">
-              Điều khoản &amp; Nội quy đính kèm
-            </div>
-            <label className="flex items-start gap-2 text-text-primary cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.includePropertyRules}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, includePropertyRules: event.target.checked }))
-                }
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-500 focus:ring-brand-500"
-              />
-              <span>
-                Tự động trích xuất toàn bộ <strong>Nội quy {propertyName}</strong> đã ban hành vào
-                Phụ lục Hợp đồng.
-              </span>
-            </label>
-            <div>
-              <label
-                htmlFor="contract-extra-agreement"
-                className="block text-[11px] text-text-muted mb-1"
+            {canCancelHold && showCancelForm && (
+              <form
+                onSubmit={handleSubmitCancelHold}
+                className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-2 text-xs"
+                noValidate
               >
-                Thỏa thuận riêng bổ sung:
-              </label>
-              <textarea
-                id="contract-extra-agreement"
-                rows={2}
-                value={form.extraAgreement}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, extraAgreement: event.target.value }))
-                }
-                className="w-full rounded-xl border border-slate-200 p-2.5 text-xs text-text-primary focus:border-brand-500 focus:outline-none"
-              />
-            </div>
-          </div>
-        </div>
+                <label
+                  htmlFor="lc-cancel-hold-reason"
+                  className="block font-semibold text-rose-800"
+                >
+                  Lý do hủy giữ chỗ (10–500 ký tự)
+                </label>
+                <textarea
+                  id="lc-cancel-hold-reason"
+                  rows={2}
+                  value={cancelReason}
+                  onChange={(event) => setCancelReason(event.target.value)}
+                  className="w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs"
+                />
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setShowCancelForm(false);
+                      setLocalError('');
+                    }}
+                  >
+                    Quay lại
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    isLoading={activeAction === 'cancel-hold'}
+                    disabled={isPending}
+                    className="bg-rose-600 hover:bg-rose-700"
+                  >
+                    Xác nhận hủy giữ chỗ
+                  </Button>
+                </div>
+              </form>
+            )}
 
-        <ContractA4LivePreview
-          showHistory={showHistory}
-          displayCode={displayCode}
-          contract={contract}
-          form={form}
-          propertyName={propertyName}
-          landlordName={landlordName}
-          landlordCccdMasked={landlordCccdMasked}
-        />
+            {(contract.status === 'ACTIVE' ||
+              contract.status === 'RENEWED' ||
+              contract.status === 'EXPIRED' ||
+              contract.status === 'LIQUIDATING') && (
+              <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
+                <div className="flex items-center gap-2">
+                  <h3 className="font-heading text-sm font-bold text-text-primary">
+                    Nghiệp vụ sau khi kích hoạt
+                  </h3>
+                  <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[10px] font-bold text-brand-700">
+                    Mở ở đợt 3b
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" disabled>
+                    Gia hạn hợp đồng (Mở ở đợt 3b)
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled>
+                    Thanh lý / Tất toán cọc (Mở ở đợt 3b)
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled>
+                    Đơn phương chấm dứt (Mở ở đợt 3b)
+                  </Button>
+                </div>
+              </section>
+            )}
+          </>
+        )}
       </div>
 
-      {displayError && (
-        <div
-          role="alert"
-          className="mx-6 my-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-medium text-rose-700"
-        >
-          {displayError}
-        </div>
-      )}
+      <div className="flex flex-col gap-2 border-t border-slate-200 bg-white px-6 py-4">
+        {contract && isDraft && isDirty && (
+          <p className="text-right text-[11px] font-medium text-amber-700">
+            Vui lòng lưu bản nháp trước khi gửi cho người thuê xác nhận.
+          </p>
+        )}
+        {contract && canCancelHold && pendingReceipt && (
+          <p className="text-left text-[11px] font-medium text-amber-700">
+            Cần duyệt hoặc từ chối biên nhận cọc đang chờ trước khi hủy giữ chỗ.
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            {contract && canCancelHold && !showCancelForm && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isPending || Boolean(pendingReceipt)}
+                onClick={() => {
+                  setShowCancelForm(true);
+                  setLocalError('');
+                }}
+                className="border-rose-200 text-rose-600 hover:bg-rose-50"
+              >
+                Hủy giữ chỗ
+              </Button>
+            )}
+          </div>
 
-      {/* Footer */}
-      <div className="flex flex-col gap-3 border-t border-slate-200 bg-white px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-text-primary hover:bg-slate-50 whitespace-nowrap cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            Tải bản PDF xem trước
-          </button>
-          <span className="text-[11px] text-emerald-600 font-medium">
-            ● Đồng bộ hóa bản xem trước A4 tức thời
-          </span>
-        </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Button type="button" variant="ghost" disabled={isPending} onClick={requestClose}>
+              Đóng
+            </Button>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5 shrink-0">
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={onClose}
-            disabled={isPending}
-            className="whitespace-nowrap"
-          >
-            Hủy bỏ
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleSaveDraftClick}
-            disabled={isPending}
-            className="whitespace-nowrap"
-          >
-            <Save className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-            Lưu bản nháp
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            isLoading={isPending}
-            onClick={handleSignClick}
-            className="bg-brand-500 hover:bg-brand-600 text-white whitespace-nowrap"
-          >
-            <FileSignature className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Ký số &amp; Gửi người thuê duyệt
-          </Button>
+            {contract && isDraft && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  isLoading={activeAction === 'update-draft'}
+                  disabled={isPending}
+                  onClick={handleSaveDraft}
+                >
+                  <Save className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Lưu bản nháp
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  isLoading={activeAction === 'send-draft'}
+                  disabled={isPending || isDirty}
+                  onClick={() => onSendDraft(contract.id)}
+                >
+                  <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Gửi khách xác nhận
+                </Button>
+              </>
+            )}
+
+            {contract &&
+              contract.status === 'DEPOSIT_CONFIRMED' &&
+              !contract.handoverRecord && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={isPending}
+                  onClick={() => onOpenHandover(contract)}
+                >
+                  <ClipboardCheck className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Lập biên bản bàn giao E0/W0
+                </Button>
+              )}
+
+            {contract &&
+              contract.status === 'DEPOSIT_CONFIRMED' &&
+              Boolean(contract.handoverRecord) && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  isLoading={activeAction === 'activate'}
+                  disabled={isPending}
+                  onClick={() => onActivate(contract.id)}
+                  className="bg-emerald-600 hover:bg-emerald-700"
+                >
+                  <PlayCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Kích hoạt hợp đồng
+                </Button>
+              )}
+          </div>
         </div>
       </div>
     </Modal>

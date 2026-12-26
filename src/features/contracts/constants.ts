@@ -10,11 +10,15 @@ export { CONTRACTS_PAGE_SIZE } from './utils/validation';
 
 export const CONTRACT_STATUS_FILTER_OPTIONS: ContractStatusFilterOption[] = [
   { value: 'ALL', label: 'Tất cả trạng thái' },
+  { value: 'DRAFT', label: 'Bản nháp' },
+  { value: 'PENDING_TENANT_CONFIRMATION', label: 'Chờ khách xác nhận' },
+  { value: 'AWAITING_DEPOSIT', label: 'Chờ nộp cọc' },
+  { value: 'DEPOSIT_CONFIRMED', label: 'Đã xác nhận cọc' },
   { value: 'ACTIVE', label: 'Đang hiệu lực' },
-  { value: 'DEPOSIT_CONFIRMED', label: 'Chờ ký bên ngoài' },
-  { value: 'PENDING_TENANT_CONFIRMATION', label: 'Nháp' },
-  { value: 'EXPIRED', label: 'Hết hạn' },
+  { value: 'RENEWED', label: 'Đã gia hạn' },
+  { value: 'LIQUIDATING', label: 'Đang thanh lý' },
   { value: 'TERMINATED', label: 'Đã thanh lý' },
+  { value: 'EXPIRED', label: 'Hết hạn giữ chỗ' },
   { value: 'CANCELLED', label: 'Đã hủy' },
 ];
 
@@ -25,27 +29,27 @@ export const CONTRACT_STATUS_META: Record<ContractStatus, ContractStatusVisualMe
     dotClassName: 'bg-secondary-600',
   },
   DEPOSIT_CONFIRMED: {
-    label: 'Chờ ký bên ngoài',
-    pillClassName: 'bg-warning-soft border border-warning-border text-warning-text',
-    dotClassName: 'bg-warning',
+    label: 'Đã xác nhận cọc',
+    pillClassName: 'bg-brand-50 border border-brand-200 text-brand-700',
+    dotClassName: 'bg-brand-500',
   },
   AWAITING_DEPOSIT: {
-    label: 'Chờ đặt cọc',
+    label: 'Chờ nộp cọc',
     pillClassName: 'bg-warning-soft border border-warning-border text-warning-text',
     dotClassName: 'bg-warning',
   },
   PENDING_TENANT_CONFIRMATION: {
-    label: 'Nháp',
-    pillClassName: 'bg-canvas border border-border-subtle text-text-secondary',
-    dotClassName: 'bg-text-disabled',
+    label: 'Chờ khách xác nhận',
+    pillClassName: 'bg-warning-soft border border-warning-border text-warning-text',
+    dotClassName: 'bg-warning',
   },
   DRAFT: {
-    label: 'Nháp',
+    label: 'Bản nháp',
     pillClassName: 'bg-canvas border border-border-subtle text-text-secondary',
     dotClassName: 'bg-text-disabled',
   },
   EXPIRED: {
-    label: 'Hết hạn',
+    label: 'Hết hạn giữ chỗ',
     pillClassName: 'bg-expired-soft border border-expired-border text-expired-text',
     dotClassName: 'bg-expired',
   },

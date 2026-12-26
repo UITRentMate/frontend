@@ -80,6 +80,7 @@ export const ContractCard: React.FC<ContractCardProps> = ({ contract, onSelectCo
           {depositMode === 'CO_RESIDENT_NOTE' && <span>Tiền cọc: Theo hồ sơ chủ hợp đồng</span>}
           {depositMode === 'SETTLED_NOTE' && <span>Tiền cọc: Đã hoàn tất đối soát</span>}
           {depositMode === 'REFUNDED_CANCELLED_NOTE' && <span>Tiền cọc: Đã xử lý hoàn hủy</span>}
+          {depositMode === 'CLOSED_NO_DEPOSIT' && <span>Tiền cọc: Chưa ghi nhận thu cọc</span>}
         </div>
       </div>
 
