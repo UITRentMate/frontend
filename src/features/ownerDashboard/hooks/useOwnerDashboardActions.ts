@@ -1,48 +1,65 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { ApiResponse } from '@/types';
+import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { invoicePaymentsDebtsApi } from '@/features/invoice-payments-debts/api/invoicePaymentsDebtsApi';
+import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
+import { viewingAppointmentsApi } from '@/features/viewing-appointments/api/viewingAppointmentsApi';
+import { viewingAppointmentKeys } from '@/features/viewing-appointments/hooks/viewingAppointmentKeys';
 
-import { ownerDashboardApi } from '../api/ownerDashboardApi';
-import type { OwnerDashboardData } from '../types';
+import type { ConfirmAppointmentInput, RescheduleDialogInput } from '../types';
 import { ownerDashboardKeys } from './ownerDashboardKeys';
 
-export function useOwnerDashboardActions() {
+export function useOwnerDashboardActions(userId: string) {
   const queryClient = useQueryClient();
-  const updateOverview = (response: ApiResponse<OwnerDashboardData>) => {
-    queryClient.setQueryData(ownerDashboardKeys.overview(), response.data);
+
+  const invalidateDashboard = () => {
+    void queryClient.invalidateQueries({ queryKey: ownerDashboardKeys.user(userId) });
   };
-  const cancelOverview = () => queryClient.cancelQueries({ queryKey: ownerDashboardKeys.overview() });
 
   const confirmAppointment = useMutation({
-    mutationFn: ownerDashboardApi.confirmAppointment,
-    onMutate: cancelOverview,
-    onSuccess: updateOverview,
-  });
-  const createAppointment = useMutation({
-    mutationFn: ownerDashboardApi.createAppointment,
-    onMutate: cancelOverview,
-    onSuccess: updateOverview,
-  });
-  const rescheduleAppointment = useMutation({
-    mutationFn: ownerDashboardApi.rescheduleAppointment,
-    onMutate: cancelOverview,
-    onSuccess: updateOverview,
-  });
-  const reconcileReceipt = useMutation({
-    mutationFn: ownerDashboardApi.reconcileReceipt,
-    onMutate: cancelOverview,
-    onSuccess: updateOverview,
-  });
-  const saveUtilities = useMutation({
-    mutationFn: ownerDashboardApi.saveUtilities,
-    onMutate: cancelOverview,
-    onSuccess: updateOverview,
-  });
-  const createReceipt = useMutation({
-    mutationFn: ownerDashboardApi.createReceipt,
-    onMutate: cancelOverview,
-    onSuccess: updateOverview,
+    mutationFn: (input: ConfirmAppointmentInput) =>
+      viewingAppointmentsApi.confirm(input.id, { selectedSlotId: input.selectedSlotId }),
+    onSuccess: () => {
+      invalidateDashboard();
+      void queryClient.invalidateQueries({ queryKey: viewingAppointmentKeys.user(userId) });
+    },
   });
 
-  return { confirmAppointment, createAppointment, rescheduleAppointment, reconcileReceipt, saveUtilities, createReceipt };
+  const rescheduleAppointment = useMutation({
+    mutationFn: (input: RescheduleDialogInput) =>
+      viewingAppointmentsApi.reschedule(input.id, {
+        slotStartAt: input.slotStartAt,
+        ...(input.note !== undefined ? { note: input.note } : {}),
+      }),
+    onSuccess: () => {
+      invalidateDashboard();
+      void queryClient.invalidateQueries({ queryKey: viewingAppointmentKeys.user(userId) });
+    },
+  });
+
+  const confirmDepositReceipt = useMutation({
+    mutationFn: (receiptId: string) => contractsDepositsApi.confirmDepositReceipt(receiptId),
+    onSuccess: () => {
+      invalidateDashboard();
+      void queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.user(userId) });
+    },
+  });
+
+  const confirmPaymentProof = useMutation({
+    mutationFn: (proofId: string) => invoicePaymentsDebtsApi.confirmPaymentProof(proofId),
+    onSuccess: () => {
+      invalidateDashboard();
+      void queryClient.invalidateQueries({ queryKey: invoicePaymentsDebtsKeys.user(userId) });
+      void queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.user(userId) });
+    },
+  });
+
+  return {
+    confirmAppointment,
+    rescheduleAppointment,
+    confirmDepositReceipt,
+    confirmPaymentProof,
+  };
 }

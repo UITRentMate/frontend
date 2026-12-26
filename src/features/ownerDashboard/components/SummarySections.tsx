@@ -1,60 +1,166 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import * as icons from '@/assets/owner-dashboard';
-import { ROUTES } from '@/routes/paths';
-
 import { Button } from '@/components/ui/Button';
 import EmptyState from '@/components/ui/EmptyState';
+import { ROUTES } from '@/routes/paths';
 
-import { dashboardSections, roomStatuses } from '../constants';
+import { dashboardSections } from '../constants';
 import { countFormatter } from '../formatters';
 import type { SummarySectionsProps } from '../types';
+import {
+  formatVietnamTime,
+  mapRoomStatusBadge,
+  mergePendingReceipts,
+  sanitizeTelHref,
+} from '../utils/dashboardMappers';
 
-const receiptImages = { vcb: icons.receiptVcb, mb: icons.receiptMb, techcom: icons.receiptTechcom };
-const displayTime = (time: string) => {
-  const [hours, minutes] = time.split(':');
-  const hour = Number(hours);
-  return { time: `${String(hour % 12 || 12).padStart(2, '0')}:${minutes}`, period: hour < 12 ? 'AM' : 'PM' };
+const appointmentStatusLabel: Record<string, { label: string; className: string }> = {
+  PENDING: {
+    label: 'Chờ xác nhận',
+    className: 'bg-warning-soft text-amber-700',
+  },
+  CONFIRMED: {
+    label: 'Đã xác nhận',
+    className: 'bg-success-soft text-secondary-700',
+  },
+  COMPLETED: {
+    label: 'Hoàn thành',
+    className: 'bg-brand-50 text-brand-700',
+  },
 };
 
-export function SummarySections({ appointments, receipts, property, isPending, onRescheduleAppointment, onReconcileReceipt, onSelectRoom, onCreateAppointment, onOpenAppointment, onCreateReceipt, onViewAppointments }: SummarySectionsProps) {
+export function SummarySections({
+  todayAppointments,
+  pendingReceipts,
+  propertyPreview,
+  isPending,
+  onConfirmAppointment,
+  onRescheduleAppointment,
+  onReconcileReceipt,
+  onSelectRoom,
+}: SummarySectionsProps) {
+  const navigate = useNavigate();
+  const receiptRows = mergePendingReceipts(pendingReceipts);
+  const isReceiptPreviewTruncated =
+    pendingReceipts.depositCount > pendingReceipts.deposits.length ||
+    pendingReceipts.paymentProofCount > pendingReceipts.paymentProofs.length;
+
   return (
     <section aria-labelledby="dashboard-summary-title" className="dashboard-section">
       <div className="dashboard-section-heading">
-        <div><img src={icons.operations} alt="" /><h2 id="dashboard-summary-title">Nghiệp vụ vận hành tại chỗ</h2><span className="dashboard-sync-badge">Đồng bộ trực tiếp</span></div>
-        <span className="dashboard-section-note">Dữ liệu của phiên hiện tại</span>
+        <div>
+          <img src={icons.operations} alt="" />
+          <h2 id="dashboard-summary-title">Nghiệp vụ vận hành tại chỗ</h2>
+          <span className="dashboard-sync-badge">Đồng bộ trực tiếp</span>
+        </div>
+        <span className="dashboard-section-note">Số liệu thời gian thực từ máy chủ</span>
       </div>
       <div className="dashboard-panels">
-        <section id={dashboardSections.appointments} tabIndex={-1} aria-labelledby="dashboard-appointments-title" className="dashboard-panel dashboard-surface">
+        <section
+          id={dashboardSections.appointments}
+          tabIndex={-1}
+          aria-labelledby="dashboard-appointments-title"
+          className="dashboard-panel dashboard-surface"
+        >
           <header className="dashboard-panel-heading">
             <img src={icons.calendar} alt="" />
-            <div><h3 id="dashboard-appointments-title">Lịch đón khách hôm nay</h3><p>Theo dõi thực tế tại cơ sở</p></div>
-            <Button type="button" size="sm" onClick={onCreateAppointment} disabled={isPending} className="dashboard-add-appointment"><img src={icons.plus} alt="" />Thêm lịch</Button>
+            <div>
+              <h3 id="dashboard-appointments-title">Lịch đón khách hôm nay</h3>
+              <p>{countFormatter.format(todayAppointments.length)} lịch hẹn cần theo dõi</p>
+            </div>
+            <Link
+              to={ROUTES.LANDLORD_APPOINTMENTS}
+              className="dashboard-add-appointment inline-flex items-center justify-center rounded-md bg-brand-500 font-semibold text-white transition-colors hover:bg-brand-600"
+            >
+              <img src={icons.plus} alt="" />
+              Thêm lịch
+            </Link>
           </header>
-          {appointments.length === 0 ? <EmptyState title="Chưa có lịch hẹn" /> : (
+          {todayAppointments.length === 0 ? (
+            <EmptyState title="Hôm nay chưa có lịch hẹn xem phòng" />
+          ) : (
             <ul className="dashboard-appointment-list">
-              {appointments.map((appointment) => {
-                const time = displayTime(appointment.time);
-                const completed = appointment.status === 'completed';
-                const maintenance = appointment.kind === 'maintenance';
-                const statusLabel = completed ? 'Hoàn thành' : maintenance ? 'Đã hẹn thợ' : 'Sắp tới';
+              {todayAppointments.map((appointment) => {
+                const time = formatVietnamTime(appointment.scheduledAt);
+                const statusMeta = appointmentStatusLabel[appointment.status] ?? {
+                  label: appointment.status,
+                  className: 'bg-canvas text-text-muted',
+                };
+                const isCompleted = appointment.status === 'COMPLETED';
+                const canConfirm =
+                  appointment.status === 'PENDING' && Boolean(appointment.scheduledSlotId);
+                const telHref = sanitizeTelHref(appointment.contactPhone);
+
                 return (
-                  <li key={appointment.id} className={`dashboard-appointment ${!completed && !maintenance ? 'dashboard-appointment-upcoming' : ''}`}>
+                  <li
+                    key={appointment.id}
+                    className={`dashboard-appointment ${!isCompleted ? 'dashboard-appointment-upcoming' : ''}`}
+                  >
                     <div className="dashboard-appointment-main">
-                      <button type="button" disabled={isPending || completed} onClick={() => onRescheduleAppointment(appointment.id)} className={`dashboard-time dashboard-time-${completed ? 'completed' : maintenance ? 'maintenance' : 'upcoming'}`} aria-label={`Đổi giờ lịch hẹn ${appointment.title}, ${appointment.time}`}>
-                        <time dateTime={appointment.time}>{time.time}<br />{time.period}</time>
-                      </button>
-                      <button type="button" className="dashboard-appointment-title" onClick={() => onOpenAppointment(appointment.id)} title={appointment.title}>{appointment.title}</button>
-                      <span className={`dashboard-appointment-status dashboard-appointment-status-${completed ? 'completed' : maintenance ? 'scheduled' : 'upcoming'}`}>{statusLabel}</span>
+                      <span
+                        className={`dashboard-time ${isCompleted ? 'dashboard-time-completed' : 'dashboard-time-upcoming'}`}
+                      >
+                        <time dateTime={appointment.scheduledAt}>
+                          {time.time}
+                          <br />
+                          {time.period}
+                        </time>
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-bold text-text-primary">
+                          {appointment.roomCode} · {appointment.contactName}
+                        </p>
+                        <span className="text-[10px] font-medium text-text-muted">
+                          {appointment.source === 'EXTERNAL' ? 'Khách ngoài' : 'RentMate'}
+                        </span>
+                      </div>
+                      <span
+                        className={`shrink-0 whitespace-nowrap rounded-sm px-2 py-0.5 text-[10px] font-semibold ${statusMeta.className}`}
+                      >
+                        {statusMeta.label}
+                      </span>
                     </div>
                     <div className="dashboard-appointment-footer">
-                      <p>{appointment.detail.split(':')[0]}: <strong>{appointment.detail.split(':').slice(1).join(':').trim()}</strong></p>
-                      {completed ? <span className="dashboard-appointment-note">{appointment.note}</span> : maintenance ? (
-                        <button type="button" onClick={() => onOpenAppointment(appointment.id)} className="dashboard-detail-link">Chi tiết sự cố<img src={icons.externalLink} alt="" /></button>
+                      {telHref ? (
+                        <a
+                          href={telHref}
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-600 hover:underline"
+                        >
+                          <img src={icons.phone} alt="" className="size-3.5" />
+                          {appointment.contactPhone}
+                        </a>
                       ) : (
+                        <span className="text-xs text-text-muted">Chưa có SĐT</span>
+                      )}
+                      {!isCompleted && (
                         <div className="dashboard-appointment-actions">
-                          <button type="button" className="dashboard-phone" onClick={() => onOpenAppointment(appointment.id)} aria-label={`Liên hệ khách · ${appointment.detail}`}><img src={icons.phone} alt="" /></button>
-                          <Button type="button" size="sm" onClick={() => onOpenAppointment(appointment.id)} disabled={isPending} className="dashboard-unlock"><img src={icons.unlock} alt="" />Mở khóa</Button>
+                          {canConfirm && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={isPending}
+                              onClick={() =>
+                                onConfirmAppointment({
+                                  id: appointment.id,
+                                  selectedSlotId: appointment.scheduledSlotId!,
+                                })
+                              }
+                              className="dashboard-unlock"
+                            >
+                              Xác nhận đón
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() => onRescheduleAppointment(appointment.id)}
+                            className="dashboard-unlock"
+                          >
+                            Đổi giờ
+                          </Button>
                         </div>
                       )}
                     </div>
@@ -63,58 +169,178 @@ export function SummarySections({ appointments, receipts, property, isPending, o
               })}
             </ul>
           )}
-          <button type="button" onClick={onViewAppointments} className="dashboard-panel-footer">Xem toàn bộ lịch hẹn →</button>
+          <Link to={ROUTES.LANDLORD_APPOINTMENTS} className="dashboard-panel-footer">
+            Xem toàn bộ lịch hẹn →
+          </Link>
         </section>
 
-        <section id={dashboardSections.reconciliation} tabIndex={-1} aria-labelledby="dashboard-reconciliation-title" className="dashboard-panel dashboard-surface">
+        <section
+          id={dashboardSections.reconciliation}
+          tabIndex={-1}
+          aria-labelledby="dashboard-reconciliation-title"
+          className="dashboard-panel dashboard-surface"
+        >
           <header className="dashboard-panel-heading">
             <img src={icons.bank} alt="" />
-            <div><h3 id="dashboard-reconciliation-title">Đối soát ngân hàng</h3><p>{countFormatter.format(receipts.length)} biên lai nộp cọc &amp; tiền phòng</p></div>
+            <div>
+              <h3 id="dashboard-reconciliation-title">Đối soát biên nhận</h3>
+              <p>
+                {countFormatter.format(pendingReceipts.totalCount)} chờ duyệt (
+                {countFormatter.format(pendingReceipts.depositCount)} cọc ·{' '}
+                {countFormatter.format(pendingReceipts.paymentProofCount)} hóa đơn)
+              </p>
+            </div>
           </header>
-          {receipts.length === 0 ? <EmptyState title="Chưa có biên lai cần đối soát" /> : (
+          {isReceiptPreviewTruncated && (
+            <p className="rounded-sm border border-border-subtle bg-canvas px-2.5 py-1.5 text-[11px] text-text-muted">
+              Hiển thị {pendingReceipts.deposits.length}/{pendingReceipts.depositCount} cọc ·{' '}
+              {pendingReceipts.paymentProofs.length}/{pendingReceipts.paymentProofCount} hóa đơn
+              gần nhất.
+            </p>
+          )}
+          {receiptRows.length === 0 ? (
+            <EmptyState title="Chưa có biên nhận cần đối soát" />
+          ) : (
             <ul className="dashboard-receipt-list">
-              {receipts.map((receipt) => (
-                <li key={receipt.id} className="dashboard-receipt">
-                  {receipt.thumbnail ? (
-                    <button type="button" className="dashboard-receipt-image" onClick={() => onReconcileReceipt(receipt.id)} aria-label={`Xem biên lai ${receipt.tenantName}`}><img src={receiptImages[receipt.thumbnail]} alt={`Biên lai ${receipt.tenantName}`} /></button>
-                  ) : <span className="dashboard-receipt-placeholder"><img src={icons.bank} alt="" /></span>}
+              {receiptRows.map((receipt) => (
+                <li key={`${receipt.kind}-${receipt.id}`} className="dashboard-receipt">
+                  {receipt.safeProofUrl ? (
+                    <button
+                      type="button"
+                      className="size-9 shrink-0 overflow-hidden rounded-sm border border-border-subtle bg-surface-card"
+                      onClick={() => onReconcileReceipt(receipt.kind, receipt.id)}
+                      aria-label={`Xem biên nhận ${receipt.tenantName}`}
+                    >
+                      <img
+                        src={receipt.safeProofUrl}
+                        alt={`Biên nhận ${receipt.tenantName}`}
+                        className="size-full object-cover"
+                      />
+                    </button>
+                  ) : (
+                    <span className="dashboard-receipt-placeholder">
+                      <img src={icons.bank} alt="" />
+                    </span>
+                  )}
                   <div className="dashboard-receipt-detail">
-                    <div><strong title={receipt.tenantName}>{receipt.tenantName}</strong><span className={`dashboard-receipt-room dashboard-receipt-room-${receipt.thumbnail ?? 'vcb'}`}>{receipt.roomCode}</span></div>
-                    <p title={receipt.detail}>{receipt.detail}</p>
+                    <div>
+                      <strong title={receipt.tenantName}>{receipt.tenantName}</strong>
+                      <span
+                        className={`dashboard-receipt-room ${
+                          receipt.kind === 'DEPOSIT'
+                            ? 'bg-warning-soft text-amber-800'
+                            : 'bg-info-soft text-info'
+                        }`}
+                      >
+                        {receipt.kind === 'DEPOSIT' ? 'Cọc' : 'Hóa đơn'}
+                      </span>
+                    </div>
+                    <p title={receipt.roomCode}>Phòng {receipt.roomCode}</p>
                   </div>
                   <div className="dashboard-receipt-action">
                     <strong>{countFormatter.format(receipt.amount)} đ</strong>
-                    <Button type="button" variant="eco" size="sm" disabled={isPending} onClick={() => onReconcileReceipt(receipt.id)} aria-label={`Duyệt biên lai ${receipt.tenantName}`} className="dashboard-approve"><img src={icons.check} alt="" />Duyệt</Button>
+                    <Button
+                      type="button"
+                      variant="eco"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => onReconcileReceipt(receipt.kind, receipt.id)}
+                      aria-label={`Duyệt biên nhận ${receipt.tenantName}`}
+                      className="dashboard-approve"
+                    >
+                      <img src={icons.check} alt="" />
+                      Duyệt
+                    </Button>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-          <button type="button" onClick={onCreateReceipt} className="dashboard-panel-footer">Vào Sổ quỹ &amp; Thu chi →</button>
+          <Link to={ROUTES.LANDLORD_DEBT_LEDGER} className="dashboard-panel-footer">
+            Vào Sổ công nợ →
+          </Link>
         </section>
 
-        <section id={dashboardSections.roomMap} tabIndex={-1} aria-labelledby="dashboard-rooms-title" className="dashboard-panel dashboard-surface">
+        <section
+          id={dashboardSections.roomMap}
+          tabIndex={-1}
+          aria-labelledby="dashboard-rooms-title"
+          className="dashboard-panel dashboard-surface"
+        >
           <header className="dashboard-panel-heading">
             <img src={icons.dashboard} alt="" />
-            <div><h3 id="dashboard-rooms-title">Sơ đồ nhanh cơ sở 1</h3><p>{property.name} ({property.roomCount} phòng)</p></div>
-            <Link to={ROUTES.LANDLORD_PROPERTIES} className="dashboard-detail-link">Chi tiết<img src={icons.chevronRight} alt="" /></Link>
+            <div>
+              <h3 id="dashboard-rooms-title">Sơ đồ nhanh khu trọ</h3>
+              <p>
+                {propertyPreview
+                  ? `${propertyPreview.name} (${propertyPreview.totalRooms} phòng)`
+                  : 'Chưa có khu trọ hoạt động'}
+              </p>
+            </div>
+            <Link to={ROUTES.LANDLORD_PROPERTIES} className="dashboard-detail-link">
+              Chi tiết
+              <img src={icons.chevronRight} alt="" />
+            </Link>
           </header>
-          {property.rooms.length === 0 ? <EmptyState title="Chưa có thông tin phòng" /> : (
-            <ul className="dashboard-room-grid">
-              {property.rooms.map((room) => (
-                <li key={room.code}>
-                  <button type="button" onClick={() => onSelectRoom(room.code)} aria-label={`Xem phòng ${room.code}, ${roomStatuses[room.status].label}`} className={`dashboard-room dashboard-room-${room.isCleaning ? 'cleaning' : room.status}`}>
-                    <span className="dashboard-room-heading"><strong>{room.code}</strong>
-                      {room.isCleaning ? <img src={icons.roomCleaning} alt="" /> : room.status === 'occupied' ? <span className="dashboard-room-dot" /> : room.status === 'maintenance' ? <img src={icons.roomMaintenance} alt="" /> : room.status === 'reserved' ? <img src={icons.roomViewing} alt="" /> : <span className="dashboard-vacant-badge">Trống</span>}
-                    </span>
-                    <span className="dashboard-room-detail">{room.detail}</span>
-                    <span className="dashboard-room-caption">{room.caption ?? roomStatuses[room.status].label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {!propertyPreview ? (
+            <EmptyState
+              title="Chưa có khu trọ nào"
+              description="Tạo khu trọ đầu tiên để theo dõi trạng thái phòng và doanh thu."
+              actionLabel="Tạo khu trọ đầu tiên"
+              onAction={() => navigate(ROUTES.LANDLORD_PROPERTIES)}
+            />
+          ) : propertyPreview.rooms.length === 0 ? (
+            <EmptyState
+              title="Khu trọ chưa có phòng"
+              actionLabel="Thêm phòng"
+              onAction={() => navigate(ROUTES.LANDLORD_PROPERTIES)}
+            />
+          ) : (
+            <>
+              {propertyPreview.totalRooms > propertyPreview.rooms.length && (
+                <p className="text-[11px] text-text-muted">
+                  Đang xem trước {propertyPreview.rooms.length}/{propertyPreview.totalRooms} phòng.
+                </p>
+              )}
+              <ul className="dashboard-room-grid">
+                {propertyPreview.rooms.map((room) => {
+                  const badge = mapRoomStatusBadge(room.occupancyStatus, room.adminLocked);
+                  return (
+                    <li key={room.id}>
+                      <button
+                        type="button"
+                        onClick={() => onSelectRoom(room.roomCode)}
+                        aria-label={`Xem phòng ${room.roomCode}, ${badge.label}`}
+                        className={`dashboard-room ${badge.tileClassName}`}
+                      >
+                        <span className="dashboard-room-heading">
+                          <strong>{room.roomCode}</strong>
+                          {room.adminLocked ? (
+                            <img src={icons.roomMaintenance} alt="" />
+                          ) : badge.key === 'RENTED' ? (
+                            <span className="dashboard-room-dot" />
+                          ) : badge.key === 'MAINTENANCE' ? (
+                            <img src={icons.roomMaintenance} alt="" />
+                          ) : badge.key === 'HELD' ? (
+                            <img src={icons.roomViewing} alt="" />
+                          ) : (
+                            <span className="dashboard-vacant-badge">Trống</span>
+                          )}
+                        </span>
+                        <span className="dashboard-room-detail">
+                          {countFormatter.format(room.monthlyRent)} đ
+                        </span>
+                        <span className="dashboard-room-caption">{badge.label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
-          <Link to={ROUTES.LANDLORD_PROPERTIES} className="dashboard-panel-footer">Mở sơ đồ phòng tầng 1 - 3 →</Link>
+          <Link to={ROUTES.LANDLORD_PROPERTIES} className="dashboard-panel-footer">
+            Quản lý toàn bộ khu trọ &amp; phòng →
+          </Link>
         </section>
       </div>
     </section>
