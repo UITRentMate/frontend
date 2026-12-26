@@ -5,6 +5,7 @@ import type { OwnerLayoutProps } from '@/types';
 
 import { XIcon } from '@/components/ui/icons';
 
+import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
 import { OwnerSidebar, OwnerTopbar } from '@/features/ownerDashboard/components/OwnerChrome';
 
 import '@/styles/ownerDashboard.css';
@@ -21,6 +22,7 @@ export function OwnerLayout({ children, className = '' }: OwnerLayoutProps) {
       </dialog>
       <div className="owner-main">
         <OwnerTopbar onMenuToggle={() => menuRef.current?.showModal()} />
+        <RealtimeNotificationHost />
         <main className="owner-content">{children ?? <Outlet />}</main>
       </div>
     </div>
