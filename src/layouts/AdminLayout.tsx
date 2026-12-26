@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { UserAvatar } from '@/components/ui';
+import { AiChatbotWidget } from '@/features/ai-assistant/components/AiChatbotWidget';
 import { useAdminPortalOverview } from '@/features/admin-portal/hooks/useAdminPortalOverview';
 import { getKycTabCounts } from '@/features/admin-portal/utils/helpers';
 import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
@@ -270,6 +271,7 @@ export function AdminLayout({ children, className = '' }: AdminLayoutProps) {
           {children ?? <Outlet />}
         </main>
       </div>
+      <AiChatbotWidget />
     </div>
   );
 }
