@@ -58,3 +58,5 @@ export interface MarkAllNotificationsReadResponse {
   updatedCount: number;
   unreadCount: 0;
 }
+
+export * from './pr4bLive.types';

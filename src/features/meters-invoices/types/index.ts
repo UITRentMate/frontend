@@ -203,6 +203,7 @@ export interface InvoicesListQueryParams {
   status?: InvoiceStatus;
   invoiceType?: InvoiceType;
   billingMonth?: string;
+  search?: string;
   page?: number;
   limit?: number;
 }

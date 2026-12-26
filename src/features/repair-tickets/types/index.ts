@@ -81,6 +81,7 @@ export interface RepairTicketDetailDTO {
   resolutionPlan: string | null;
   repairCost: number | null;
   costBearer: RepairCostBearer | null;
+  billedInvoiceId?: string | null;
   scheduledAt: string | null;
   completedAt: string | null;
   closedAt: string | null;

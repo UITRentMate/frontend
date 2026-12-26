@@ -24,11 +24,22 @@ import {
 export function AdminAuditActorDetailWorkspace() {
   const { actorId = '' } = useParams<{ actorId: string }>();
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
+  const [paginationState, setPaginationState] = useState<{ actorId: string; page: number }>({
+    actorId,
+    page: 1,
+  });
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
+  const page = paginationState.actorId === actorId ? paginationState.page : 1;
+
+  const setPage = (nextPage: number | ((prev: number) => number)) => {
+    setPaginationState((prev) => {
+      const currentPage = prev.actorId === actorId ? prev.page : 1;
+      const resolvedPage = typeof nextPage === 'function' ? nextPage(currentPage) : nextPage;
+      return { actorId, page: resolvedPage };
+    });
+  };
 
   useEffect(() => {
-    setPage(1);
     setSelectedLogId(null);
   }, [actorId]);
 
@@ -62,8 +73,11 @@ export function AdminAuditActorDetailWorkspace() {
           logsQuery.error,
           'Mã người dùng không hợp lệ hoặc không có dữ liệu.',
         )}
-        actionLabel="Quay lại nhật ký"
-        onAction={() => navigate(ROUTES.ADMIN_AUDIT_LOGS)}
+        actionLabel="Thử lại"
+        onAction={() => {
+          void userQuery.refetch();
+          void logsQuery.refetch();
+        }}
       />
     );
   }

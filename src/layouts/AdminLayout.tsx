@@ -15,6 +15,8 @@ import {
 
 import { UserAvatar } from '@/components/ui';
 import { useAdminDashboardOverview } from '@/features/admin-api/hooks/useAdminApi';
+import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
+import { NotificationBell } from './NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { AdminLayoutProps, AdminSidebarContentProps } from '@/types';
@@ -245,15 +247,22 @@ export function AdminLayout({ children, className = '' }: AdminLayoutProps) {
             </span>
             <span>RentMate Quản trị</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => menuRef.current?.showModal()}
-            aria-label="Mở menu điều hướng"
-            className="rounded-lg border border-border-subtle p-2 text-text-secondary hover:bg-canvas"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <button
+              type="button"
+              onClick={() => menuRef.current?.showModal()}
+              aria-label="Mở menu điều hướng"
+              className="rounded-lg border border-border-subtle p-2 text-text-secondary hover:bg-canvas"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+        <div className="hidden items-center justify-end border-b border-border-subtle bg-white px-6 py-2.5 lg:flex">
+          <NotificationBell />
+        </div>
+        <RealtimeNotificationHost />
 
         <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-7">
           {children ?? <Outlet />}

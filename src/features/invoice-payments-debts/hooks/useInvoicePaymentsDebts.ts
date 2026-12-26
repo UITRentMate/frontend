@@ -80,6 +80,9 @@ export function useSubmitPaymentProof() {
       void queryClient.invalidateQueries({
         queryKey: metersInvoicesKeys.invoiceDetail(userId, created.invoiceId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: invoicePaymentsDebtsKeys.flatProofsAll(userId),
+      });
     },
   });
 }
@@ -113,6 +116,9 @@ export function useConfirmPaymentProof() {
       });
       void queryClient.invalidateQueries({
         queryKey: metersInvoicesKeys.invoices(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: invoicePaymentsDebtsKeys.flatProofsAll(userId),
       });
       if (result.invoice.status === 'PAID') {
         void queryClient.invalidateQueries({
@@ -148,6 +154,9 @@ export function useRejectPaymentProof() {
       });
       void queryClient.invalidateQueries({
         queryKey: metersInvoicesKeys.invoiceDetail(userId, rejected.invoiceId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: invoicePaymentsDebtsKeys.flatProofsAll(userId),
       });
     },
   });
