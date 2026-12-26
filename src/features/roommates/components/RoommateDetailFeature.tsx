@@ -84,7 +84,11 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-6 shadow-soft-xs">
         <div className="flex items-center gap-4">
-          <UserAvatar name={candidate.displayName} sizeClassName="h-14 w-14 text-lg" />
+          <UserAvatar
+            name={candidate.displayName}
+            avatarUrl={candidate.avatarUrl ?? undefined}
+            sizeClassName="h-14 w-14 text-lg"
+          />
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-heading text-2xl font-bold text-text-primary">

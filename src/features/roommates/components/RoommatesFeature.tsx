@@ -18,7 +18,10 @@ import {
   useRoommateConnectionsApi,
 } from '@/features/roommate-matching-api/hooks/useRoommateMatching';
 import type {
+  LiveRoommateConnectionTab,
   LiveRoommateMainTab,
+  RoommateCandidatesQueryParams,
+  RoommateConnectionsQueryParams,
   RoommateGender,
   SleepSchedule,
 } from '@/features/roommate-matching-api/types';
@@ -29,22 +32,46 @@ import {
   getSleepLabel,
 } from '@/features/roommate-matching-api/utils/liveFormatters';
 import { ROUTES } from '@/routes/paths';
+import { isApiNotFoundError } from '@/utils/contractValidators';
+
+const CONNECTION_FILTER_TABS: ReadonlyArray<{
+  value: LiveRoommateConnectionTab;
+  label: string;
+}> = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'RECEIVED', label: 'Lời mời đến' },
+  { value: 'SENT', label: 'Đã gửi' },
+  { value: 'ACCEPTED', label: 'Đã kết nối' },
+];
+
+function buildConnectionsTabQuery(
+  tab: LiveRoommateConnectionTab,
+): RoommateConnectionsQueryParams {
+  switch (tab) {
+    case 'RECEIVED':
+      return { direction: 'RECEIVED', page: 1, pageSize: 50 };
+    case 'SENT':
+      return { direction: 'SENT', page: 1, pageSize: 50 };
+    case 'ACCEPTED':
+      return { direction: 'ALL', status: 'ACCEPTED', page: 1, pageSize: 50 };
+    default:
+      return { direction: 'ALL', page: 1, pageSize: 50 };
+  }
+}
 
 export function RoommatesFeature() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<LiveRoommateMainTab>('candidates');
+  const [connectionTab, setConnectionTab] = useState<LiveRoommateConnectionTab>('ALL');
   const [districtInput, setDistrictInput] = useState('');
   const [universityInput, setUniversityInput] = useState('');
+  const [minBudgetInput, setMinBudgetInput] = useState('');
   const [maxBudgetInput, setMaxBudgetInput] = useState('');
   const [preferredGender, setPreferredGender] = useState<'' | RoommateGender>('');
   const [sleepSchedule, setSleepSchedule] = useState<'' | SleepSchedule>('');
-  const [appliedFilters, setAppliedFilters] = useState<{
-    district?: string;
-    university?: string;
-    maxBudget?: number;
-    preferredGender?: RoommateGender;
-    sleepSchedule?: SleepSchedule;
-  }>({});
+  const [smokingFilter, setSmokingFilter] = useState<'' | 'true' | 'false'>('');
+  const [hasPetsFilter, setHasPetsFilter] = useState<'' | 'true' | 'false'>('');
+  const [appliedFilters, setAppliedFilters] = useState<RoommateCandidatesQueryParams>({});
   const [page, setPage] = useState(1);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
     null,
@@ -57,8 +84,21 @@ export function RoommatesFeature() {
     { ...appliedFilters, page, pageSize: 12 },
     hasProfile,
   );
-  const sentQuery = useRoommateConnectionsApi({ direction: 'SENT', page: 1, pageSize: 50 });
-  const allConnectionsQuery = useRoommateConnectionsApi({ direction: 'ALL', page: 1, pageSize: 50 });
+  const sentQuery = useRoommateConnectionsApi(
+    { direction: 'SENT', page: 1, pageSize: 50 },
+    hasProfile,
+  );
+  const allConnectionsQuery = useRoommateConnectionsApi(
+    { direction: 'ALL', page: 1, pageSize: 50 },
+    hasProfile,
+  );
+  const tabConnectionsQuery = useRoommateConnectionsApi(
+    buildConnectionsTabQuery(connectionTab),
+    hasProfile && activeTab === 'connections' && connectionTab !== 'ALL',
+  );
+
+  const activeConnectionsQuery =
+    connectionTab === 'ALL' ? allConnectionsQuery : tabConnectionsQuery;
 
   const { createConnection, acceptConnection, rejectConnection, cancelConnection } =
     useRoommateConnectionMutations();
@@ -72,15 +112,35 @@ export function RoommatesFeature() {
 
   const handleApplyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const budgetNum = Number(maxBudgetInput);
+    setFeedback(null);
+    const minNum = Number(minBudgetInput);
+    const maxNum = Number(maxBudgetInput);
+    const minBudget =
+      minBudgetInput.trim() && Number.isFinite(minNum) && minNum >= 0
+        ? minNum
+        : undefined;
+    const maxBudget =
+      maxBudgetInput.trim() && Number.isFinite(maxNum) && maxNum > 0
+        ? maxNum
+        : undefined;
+
+    if (minBudget !== undefined && maxBudget !== undefined && minBudget > maxBudget) {
+      setFeedback({
+        tone: 'error',
+        message: 'Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.',
+      });
+      return;
+    }
+
     setAppliedFilters({
       district: districtInput.trim() || undefined,
       university: universityInput.trim() || undefined,
-      maxBudget: maxBudgetInput.trim() && Number.isFinite(budgetNum) && budgetNum > 0
-        ? budgetNum
-        : undefined,
+      minBudget,
+      maxBudget,
       preferredGender: preferredGender || undefined,
       sleepSchedule: sleepSchedule || undefined,
+      smoking: smokingFilter === '' ? undefined : smokingFilter === 'true',
+      hasPets: hasPetsFilter === '' ? undefined : hasPetsFilter === 'true',
     });
     setPage(1);
   };
@@ -94,6 +154,41 @@ export function RoommatesFeature() {
       setFeedback({
         tone: 'error',
         message: error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
+      });
+    }
+  };
+
+  const handleConnectionAction = async (
+    action: 'accept' | 'reject' | 'cancel',
+    connectionId: string,
+    counterpartName: string,
+  ) => {
+    setFeedback(null);
+    try {
+      if (action === 'accept') {
+        await acceptConnection.mutateAsync(connectionId);
+        setFeedback({
+          tone: 'success',
+          message: `Đã chấp nhận lời mời kết nối từ ${counterpartName}.`,
+        });
+      } else if (action === 'reject') {
+        await rejectConnection.mutateAsync(connectionId);
+        setFeedback({
+          tone: 'success',
+          message: `Đã từ chối lời mời kết nối từ ${counterpartName}.`,
+        });
+      } else {
+        await cancelConnection.mutateAsync(connectionId);
+        setFeedback({
+          tone: 'success',
+          message: `Đã hủy lời mời kết nối tới ${counterpartName}.`,
+        });
+      }
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message:
+          error instanceof Error ? error.message : 'Không thể cập nhật lời mời kết nối.',
       });
     }
   };
@@ -116,6 +211,23 @@ export function RoommatesFeature() {
 
   if (profileQuery.isLoading) {
     return <Loading message="Đang tải hồ sơ ở ghép..." />;
+  }
+
+  if (profileQuery.isError && !isApiNotFoundError(profileQuery.error)) {
+    return (
+      <EmptyState
+        title="Không thể tải hồ sơ ở ghép"
+        description={
+          profileQuery.error instanceof Error
+            ? profileQuery.error.message
+            : 'Đã xảy ra lỗi khi tải thông tin. Vui lòng thử lại.'
+        }
+        actionLabel="Thử lại"
+        onAction={() => {
+          void profileQuery.refetch();
+        }}
+      />
+    );
   }
 
   return (
@@ -204,7 +316,7 @@ export function RoommatesFeature() {
         <div className="space-y-4">
           <form
             onSubmit={handleApplyFilters}
-            className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs sm:grid-cols-2 lg:grid-cols-6"
+            className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs sm:grid-cols-2 lg:grid-cols-4"
           >
             <input
               type="text"
@@ -218,6 +330,14 @@ export function RoommatesFeature() {
               value={universityInput}
               onChange={(event) => setUniversityInput(event.target.value)}
               placeholder="Trường đại học"
+              className="h-9 rounded-xl border border-border-subtle px-3 text-xs focus:border-brand-500 focus:outline-none"
+            />
+            <input
+              type="number"
+              min={0}
+              value={minBudgetInput}
+              onChange={(event) => setMinBudgetInput(event.target.value)}
+              placeholder="Ngân sách tối thiểu (VNĐ)"
               className="h-9 rounded-xl border border-border-subtle px-3 text-xs focus:border-brand-500 focus:outline-none"
             />
             <input
@@ -249,10 +369,32 @@ export function RoommatesFeature() {
               <option value="FLEXIBLE">Linh hoạt</option>
               <option value="LATE">Thức khuya</option>
             </select>
-            <Button type="submit" variant="primary" size="sm" className="h-9">
-              <Search className="mr-1.5 h-3.5 w-3.5" />
-              Lọc
-            </Button>
+            <select
+              aria-label="Lọc hút thuốc"
+              value={smokingFilter}
+              onChange={(event) => setSmokingFilter(event.target.value as '' | 'true' | 'false')}
+              className="h-9 rounded-xl border border-border-subtle bg-white px-3 text-xs"
+            >
+              <option value="">Hút thuốc: Bất kỳ</option>
+              <option value="false">Không hút thuốc</option>
+              <option value="true">Có hút thuốc</option>
+            </select>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Lọc thú cưng"
+                value={hasPetsFilter}
+                onChange={(event) => setHasPetsFilter(event.target.value as '' | 'true' | 'false')}
+                className="h-9 flex-1 rounded-xl border border-border-subtle bg-white px-3 text-xs"
+              >
+                <option value="">Thú cưng: Bất kỳ</option>
+                <option value="false">Không nuôi thú</option>
+                <option value="true">Có thú cưng</option>
+              </select>
+              <Button type="submit" variant="primary" size="sm" className="h-9 shrink-0">
+                <Search className="mr-1.5 h-3.5 w-3.5" />
+                Lọc
+              </Button>
+            </div>
           </form>
 
           {!hasProfile ? null : candidatesQuery.isLoading ? (
@@ -287,7 +429,11 @@ export function RoommatesFeature() {
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3">
-                          <UserAvatar name={candidate.displayName} sizeClassName="h-10 w-10 text-xs" />
+                          <UserAvatar
+                            name={candidate.displayName}
+                            avatarUrl={candidate.avatarUrl ?? undefined}
+                            sizeClassName="h-10 w-10 text-xs"
+                          />
                           <div className="min-w-0">
                             <Link
                               to={ROUTES.ROOMMATE_DETAIL.replace(
@@ -366,101 +512,158 @@ export function RoommatesFeature() {
             </div>
           )}
         </div>
-      ) : allConnectionsQuery.isLoading ? (
-        <Loading message="Đang tải hộp thư kết nối..." />
-      ) : (allConnectionsQuery.data?.items ?? []).length === 0 ? (
+      ) : !hasProfile ? (
         <EmptyState
-          title="Chưa có lời mời kết nối nào"
-          description="Khi bạn gửi hoặc nhận lời mời kết nối 1–1, danh sách sẽ hiển thị tại đây."
+          title="Cần tạo hồ sơ ở ghép trước"
+          description="Hãy hoàn thiện hồ sơ ở ghép để xem và quản lý các lời mời kết nối."
+          actionLabel="Tạo hồ sơ ở ghép"
+          onAction={() => navigate(ROUTES.ROOMMATE_PROFILE)}
         />
       ) : (
-        <div className="space-y-3">
-          {(allConnectionsQuery.data?.items ?? []).map((conn) => (
-            <article
-              key={conn.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs"
-            >
-              <div className="flex items-center gap-3">
-                <UserAvatar name={conn.counterpart.displayName} sizeClassName="h-10 w-10 text-xs" />
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-bold text-text-primary">
-                      {conn.counterpart.displayName}
-                    </p>
-                    <Badge variant={conn.status === 'ACCEPTED' ? 'success' : 'info'}>
-                      {getConnectionStatusLabel(conn.status)}
-                    </Badge>
-                    <span className="text-[11px] text-text-muted">
-                      {conn.direction === 'RECEIVED' ? 'Lời mời đến' : 'Đã gửi'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-text-muted">
-                    {conn.counterpart.districtKeyword} • {formatBudgetVnd(conn.counterpart.maxBudget)}
-                    {conn.counterpart.isPhoneUnlocked && conn.counterpart.phone
-                      ? ` • SĐT: ${conn.counterpart.phone}`
-                      : ''}
-                  </p>
-                </div>
-              </div>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border-subtle bg-white p-1.5 w-fit">
+            {CONNECTION_FILTER_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setConnectionTab(tab.value)}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  connectionTab === tab.value
+                    ? 'bg-brand-500 text-white'
+                    : 'text-text-secondary hover:bg-canvas'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {conn.status === 'PENDING' && conn.direction === 'RECEIVED' && (
-                  <>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      disabled={acceptConnection.isPending}
-                      onClick={() => {
-                        void acceptConnection.mutateAsync(conn.id);
-                      }}
-                    >
-                      <Check className="mr-1 h-3.5 w-3.5" />
-                      Chấp nhận
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={rejectConnection.isPending}
-                      onClick={() => {
-                        void rejectConnection.mutateAsync(conn.id);
-                      }}
-                    >
-                      Từ chối
-                    </Button>
-                  </>
-                )}
-                {conn.status === 'PENDING' && conn.direction === 'SENT' && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={cancelConnection.isPending}
-                    onClick={() => {
-                      void cancelConnection.mutateAsync(conn.id);
-                    }}
-                  >
-                    Hủy lời mời
-                  </Button>
-                )}
-                {conn.status === 'ACCEPTED' && (
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="sm"
-                    isLoading={openConversation.isPending}
-                    onClick={() => {
-                      void handleOpenChat(conn.id);
-                    }}
-                  >
-                    <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
-                    Nhắn tin
-                  </Button>
-                )}
-              </div>
-            </article>
-          ))}
+          {activeConnectionsQuery.isLoading ? (
+            <Loading message="Đang tải hộp thư kết nối..." />
+          ) : activeConnectionsQuery.isError ? (
+            <EmptyState
+              title="Không thể tải danh sách kết nối"
+              description={
+                activeConnectionsQuery.error instanceof Error
+                  ? activeConnectionsQuery.error.message
+                  : 'Vui lòng thử lại sau.'
+              }
+              actionLabel="Thử lại"
+              onAction={() => {
+                void activeConnectionsQuery.refetch();
+              }}
+            />
+          ) : (activeConnectionsQuery.data?.items ?? []).length === 0 ? (
+            <EmptyState
+              title="Chưa có lời mời kết nối nào"
+              description="Khi bạn gửi hoặc nhận lời mời kết nối 1–1, danh sách sẽ hiển thị tại đây."
+            />
+          ) : (
+            <div className="space-y-3">
+              {(activeConnectionsQuery.data?.items ?? []).map((conn) => (
+                <article
+                  key={conn.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs"
+                >
+                  <div className="flex items-center gap-3">
+                    <UserAvatar
+                      name={conn.counterpart.displayName}
+                      avatarUrl={conn.counterpart.avatarUrl ?? undefined}
+                      sizeClassName="h-10 w-10 text-xs"
+                    />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-bold text-text-primary">
+                          {conn.counterpart.displayName}
+                        </p>
+                        <Badge variant={conn.status === 'ACCEPTED' ? 'success' : 'info'}>
+                          {getConnectionStatusLabel(conn.status)}
+                        </Badge>
+                        <span className="text-[11px] text-text-muted">
+                          {conn.direction === 'RECEIVED' ? 'Lời mời đến' : 'Đã gửi'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-text-muted">
+                        {conn.counterpart.districtKeyword} • {formatBudgetVnd(conn.counterpart.maxBudget)}
+                        {conn.counterpart.isPhoneUnlocked && conn.counterpart.phone
+                          ? ` • SĐT: ${conn.counterpart.phone}`
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {conn.status === 'PENDING' && conn.direction === 'RECEIVED' && (
+                      <>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          disabled={acceptConnection.isPending || rejectConnection.isPending}
+                          onClick={() => {
+                            void handleConnectionAction(
+                              'accept',
+                              conn.id,
+                              conn.counterpart.displayName,
+                            );
+                          }}
+                        >
+                          <Check className="mr-1 h-3.5 w-3.5" />
+                          Chấp nhận
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={acceptConnection.isPending || rejectConnection.isPending}
+                          onClick={() => {
+                            void handleConnectionAction(
+                              'reject',
+                              conn.id,
+                              conn.counterpart.displayName,
+                            );
+                          }}
+                        >
+                          Từ chối
+                        </Button>
+                      </>
+                    )}
+                    {conn.status === 'PENDING' && conn.direction === 'SENT' && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={cancelConnection.isPending}
+                        onClick={() => {
+                          void handleConnectionAction(
+                            'cancel',
+                            conn.id,
+                            conn.counterpart.displayName,
+                          );
+                        }}
+                      >
+                        Hủy lời mời
+                      </Button>
+                    )}
+                    {conn.status === 'ACCEPTED' && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        isLoading={openConversation.isPending}
+                        onClick={() => {
+                          void handleOpenChat(conn.id);
+                        }}
+                      >
+                        <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
+                        Nhắn tin
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

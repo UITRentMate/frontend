@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 
-import { Button, Loading } from '@/components/ui';
+import { Button, EmptyState, Loading } from '@/components/ui';
 import {
   useMyRoommateProfileApi,
   useRoommateProfileMutations,
@@ -16,6 +16,7 @@ import type {
   SleepSchedule,
 } from '@/features/roommate-matching-api/types';
 import { ROUTES } from '@/routes/paths';
+import { isApiNotFoundError } from '@/utils/contractValidators';
 
 export function RoommateProfileFeature() {
   const profileQuery = useMyRoommateProfileApi();
@@ -117,6 +118,23 @@ export function RoommateProfileFeature() {
 
   if (profileQuery.isLoading) {
     return <Loading message="Đang tải hồ sơ ở ghép của bạn..." />;
+  }
+
+  if (profileQuery.isError && !isApiNotFoundError(profileQuery.error)) {
+    return (
+      <EmptyState
+        title="Không thể tải hồ sơ ở ghép"
+        description={
+          profileQuery.error instanceof Error
+            ? profileQuery.error.message
+            : 'Đã xảy ra lỗi khi tải hồ sơ. Vui lòng thử lại để tránh ghi đè dữ liệu hiện có.'
+        }
+        actionLabel="Thử lại"
+        onAction={() => {
+          void profileQuery.refetch();
+        }}
+      />
+    );
   }
 
   return (
@@ -303,7 +321,7 @@ export function RoommateProfileFeature() {
           <span className="font-semibold text-text-primary">Giới thiệu thêm</span>
           <textarea
             rows={4}
-            maxLength={500}
+            maxLength={2000}
             value={bio}
             onChange={(event) => setBio(event.target.value)}
             placeholder="Chia sẻ thêm về thói quen sinh hoạt hoặc mong muốn..."

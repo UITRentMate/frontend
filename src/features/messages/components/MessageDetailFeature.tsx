@@ -16,13 +16,16 @@ import {
   useConversationMutations,
 } from '@/features/conversations-api/hooks/useConversations';
 import { useRealtimeChat } from '@/features/conversations-api/hooks/useRealtimeChat';
-import type { ConversationMessage } from '@/features/conversations-api/types';
-import { realtimeSocketManager } from '@/features/realtime-socket';
-import type { LiveMessageDetailProps } from '@/features/roommate-matching-api/types';
+import type {
+  ConversationMessage,
+  LiveMessageDetailProps,
+} from '@/features/conversations-api/types';
 import {
   formatChatTime,
   getSafeImageUrl,
-} from '@/features/roommate-matching-api/utils/liveFormatters';
+  mergeAndSortConversationMessages,
+} from '@/features/conversations-api/utils/chatFormatters';
+import { realtimeSocketManager } from '@/features/realtime-socket';
 import { validateImageUploadFile } from '@/utils/contractValidators';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
@@ -43,21 +46,30 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [typingUserIds, setTypingUserIds] = useState<string[]>([]);
+  const [isSending, setIsSending] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewRef = useRef<string | null>(null);
   const typingTimerRef = useRef<number | null>(null);
   const joinedRef = useRef(false);
+  const isSendingRef = useRef(false);
+  const hasSeededCursorRef = useRef(false);
+  const markReadRef = useRef(markRead.mutateAsync);
 
-  // Sync realtime cache updates for this active conversation
+  useEffect(() => {
+    markReadRef.current = markRead.mutateAsync;
+  }, [markRead.mutateAsync]);
+
+  // RootLayout already mounts useRealtimeChat() for cache syncing; only run local side effects here.
   useRealtimeChat({
     activeConversationId: id,
+    syncCache: false,
     onMessageNew: (event) => {
       if (
         event.conversationId === id &&
         event.message.senderId !== user?.id
       ) {
-        void markRead.mutateAsync(id).catch(() => {});
+        void markReadRef.current(id).catch(() => {});
       }
     },
     onConversationDeleted: (event) => {
@@ -70,7 +82,7 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
     },
   });
 
-  // Join Socket.IO conversation room & handle typing indicator
+  // Join Socket.IO conversation room (including on async connect/reconnect) & handle typing indicator
   useEffect(() => {
     let active = true;
     joinedRef.current = false;
@@ -83,6 +95,11 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
     };
     void join();
 
+    const offConnect = realtimeSocketManager.onConnect(() => {
+      joinedRef.current = false;
+      void join();
+    });
+
     const offTyping = realtimeSocketManager.onTyping((event) => {
       if (event.conversationId !== id || event.userId === user?.id) return;
       setTypingUserIds((prev) =>
@@ -94,6 +111,7 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
 
     return () => {
       active = false;
+      offConnect();
       offTyping();
       if (joinedRef.current) {
         void realtimeSocketManager.leaveConversation(id);
@@ -105,19 +123,20 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
     };
   }, [id, user?.id]);
 
-  // Mark read on initial open if unread > 0
+  // Mark read on initial open / new unread count
+  const detailUnreadCount = detailQuery.data?.unreadCount ?? 0;
   useEffect(() => {
-    if (detailQuery.data && detailQuery.data.unreadCount > 0) {
-      void markRead.mutateAsync(id).catch(() => {});
+    if (detailUnreadCount > 0) {
+      void markReadRef.current(id).catch(() => {});
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detailQuery.data?.id, detailQuery.data?.unreadCount]);
+  }, [id, detailUnreadCount]);
 
-  // Seed pagination cursors
+  // Seed pagination cursors once from initial detail fetch
   useEffect(() => {
-    if (!detailQuery.data) return;
-    setNextBefore((prev) => prev ?? detailQuery.data!.nextBefore);
-    setHasMoreOlder((prev) => prev || detailQuery.data!.hasMore);
+    if (!detailQuery.data || hasSeededCursorRef.current) return;
+    hasSeededCursorRef.current = true;
+    setNextBefore(detailQuery.data.nextBefore);
+    setHasMoreOlder(detailQuery.data.hasMore);
   }, [detailQuery.data]);
 
   // Cleanup preview URL
@@ -149,7 +168,7 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
         before: nextBefore,
         limit: 20,
       });
-      setOlderMessages((prev) => [...page.items, ...prev]);
+      setOlderMessages((prev) => mergeAndSortConversationMessages(page.items, prev));
       setNextBefore(page.nextBefore);
       setHasMoreOlder(page.hasMore);
     } catch (error) {
@@ -180,8 +199,10 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
   const handleSend = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const content = draftText.trim();
-    if (!content && !imageFile) return;
+    if ((!content && !imageFile) || isSendingRef.current) return;
 
+    isSendingRef.current = true;
+    setIsSending(true);
     setSendError(null);
     try {
       // Text-only uses Socket.IO first, falling back to REST on DISCONNECTED/ACK_TIMEOUT
@@ -208,6 +229,9 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
       setSendError(
         error instanceof Error ? error.message : 'Không thể gửi tin nhắn lúc này.',
       );
+    } finally {
+      isSendingRef.current = false;
+      setIsSending(false);
     }
   };
 
@@ -248,14 +272,17 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
     conv.participants.find((p) => p.userId !== user?.id) ?? conv.participants[0];
   const title = conv.title || counterpart?.fullName || 'Cuộc trò chuyện';
 
-  const seenIds = new Set<string>();
-  const combinedMessages = [...olderMessages, ...conv.messages].filter((msg) => {
-    if (seenIds.has(msg.id)) return false;
-    seenIds.add(msg.id);
-    return true;
-  });
+  const combinedMessages = mergeAndSortConversationMessages(
+    olderMessages,
+    conv.messages,
+  );
+  const subtitleParts = [
+    conv.metadata.roomCode ? `Phòng ${conv.metadata.roomCode}` : null,
+    conv.metadata.propertyName,
+  ].filter(Boolean);
 
   const canSend = conv.canSend && !conv.isLocked;
+  const sendingDisabled = isSending || sendMessage.isPending;
 
   return (
     <section className="mx-auto flex max-w-4xl flex-col overflow-hidden rounded-2xl border border-border-subtle bg-white shadow-soft-sm my-4">
@@ -284,9 +311,9 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
                 </Badge>
               )}
             </div>
-            {conv.metadata.roomCode && (
+            {subtitleParts.length > 0 && (
               <p className="truncate text-xs text-text-muted">
-                Phòng {conv.metadata.roomCode} • {conv.metadata.propertyName}
+                {subtitleParts.join(' • ')}
               </p>
             )}
           </div>
@@ -451,7 +478,7 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
               id="chat-image-upload"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              disabled={!canSend || sendMessage.isPending}
+              disabled={!canSend || sendingDisabled}
               className="sr-only"
               onChange={(event) => {
                 const picked = event.target.files?.[0] ?? null;
@@ -478,7 +505,7 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
           <input
             type="text"
             value={draftText}
-            disabled={!canSend || sendMessage.isPending}
+            disabled={!canSend || sendingDisabled}
             maxLength={2000}
             onChange={(event) => handleDraftChange(event.target.value)}
             placeholder={
@@ -491,8 +518,8 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
             type="submit"
             variant="primary"
             size="sm"
-            isLoading={sendMessage.isPending}
-            disabled={!canSend || (!draftText.trim() && !imageFile)}
+            isLoading={sendingDisabled}
+            disabled={!canSend || sendingDisabled || (!draftText.trim() && !imageFile)}
             className="h-10"
           >
             <Send className="h-4 w-4" />

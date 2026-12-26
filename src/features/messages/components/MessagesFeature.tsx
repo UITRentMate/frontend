@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Lock, MessageSquare, Search } from 'lucide-react';
 
@@ -14,7 +14,7 @@ import type {
 import {
   formatChatTime,
   getConversationCategoryLabel,
-} from '@/features/roommate-matching-api/utils/liveFormatters';
+} from '@/features/conversations-api/utils/chatFormatters';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import { isValidUuid } from '@/utils/contractValidators';
@@ -56,6 +56,11 @@ export function MessagesFeature() {
     limit: 20,
   });
   const { openConversation } = useConversationMutations();
+  const openConversationRef = useRef(openConversation.mutateAsync);
+
+  useEffect(() => {
+    openConversationRef.current = openConversation.mutateAsync;
+  }, [openConversation.mutateAsync]);
 
   // Support deep link /messages?relatedType=...&relatedId=...
   const relatedTypeParam = searchParams.get('relatedType')?.trim() ?? '';
@@ -72,8 +77,8 @@ export function MessagesFeature() {
     }
     let cancelled = false;
     setOpenError(null);
-    void openConversation
-      .mutateAsync({
+    void openConversationRef
+      .current({
         relatedType: relatedTypeParam as ConversationRelatedType,
         relatedId: relatedIdParam,
       })
@@ -94,8 +99,7 @@ export function MessagesFeature() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [relatedTypeParam, relatedIdParam]);
+  }, [relatedTypeParam, relatedIdParam, navigate]);
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -206,6 +210,13 @@ export function MessagesFeature() {
             const displayName =
               conv.title || counterpart?.fullName || conv.metadata.propertyName || 'Cuộc trò chuyện';
 
+            const fallbackPreview = [
+              conv.metadata.roomCode ? `Phòng ${conv.metadata.roomCode}` : null,
+              conv.metadata.propertyName,
+            ]
+              .filter(Boolean)
+              .join(' • ');
+
             return (
               <Link
                 key={conv.id}
@@ -213,7 +224,11 @@ export function MessagesFeature() {
                 className="flex items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-canvas/50"
               >
                 <div className="flex min-w-0 items-center gap-3">
-                  <UserAvatar name={displayName} sizeClassName="h-10 w-10 text-xs" />
+                  <UserAvatar
+                    name={displayName}
+                    avatarUrl={counterpart?.avatarUrl ?? undefined}
+                    sizeClassName="h-10 w-10 text-xs"
+                  />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="truncate text-sm font-semibold text-text-primary">
@@ -233,10 +248,7 @@ export function MessagesFeature() {
                       )}
                     </div>
                     <p className="mt-0.5 truncate text-xs text-text-muted">
-                      {conv.lastMessagePreview ||
-                        (conv.metadata.roomCode
-                          ? `Phòng ${conv.metadata.roomCode} • ${conv.metadata.propertyName ?? ''}`
-                          : 'Chưa có tin nhắn')}
+                      {conv.lastMessagePreview || fallbackPreview || 'Chưa có tin nhắn'}
                     </p>
                   </div>
                 </div>

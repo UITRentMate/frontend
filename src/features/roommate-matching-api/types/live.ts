@@ -2,11 +2,9 @@ export interface LiveRoommateDetailProps {
   candidateId: string;
 }
 
-export interface LiveMessageDetailProps {
-  id: string;
-}
-
 export type LiveRoommateMainTab = 'candidates' | 'connections';
+
+export type LiveRoommateConnectionTab = 'ALL' | 'RECEIVED' | 'SENT' | 'ACCEPTED';
 
 export type LiveGroupConfirmAction =
   | { kind: 'leave' }

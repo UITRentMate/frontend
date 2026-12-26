@@ -9,6 +9,7 @@ import {
   Plus,
   Trash2,
   UserMinus,
+  UserPlus,
   Users,
 } from 'lucide-react';
 
@@ -16,6 +17,7 @@ import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui'
 import {
   useMyRoommateGroupApi,
   useMyRoommateProfileApi,
+  useRoommateConnectionsApi,
   useRoommateGroupInvitationsApi,
   useRoommateGroupMutations,
 } from '@/features/roommate-matching-api/hooks/useRoommateMatching';
@@ -25,21 +27,55 @@ import {
   getGroupStatusLabel,
 } from '@/features/roommate-matching-api/utils/liveFormatters';
 import { ROUTES } from '@/routes/paths';
+import { isApiNotFoundError } from '@/utils/contractValidators';
+
+function getGroupConfirmText(action: LiveGroupConfirmAction): string {
+  switch (action.kind) {
+    case 'leave':
+      return 'Xác nhận rời khỏi nhóm ở ghép này?';
+    case 'dissolve':
+      return 'Xác nhận giải tán nhóm ở ghép? Tất cả thành viên sẽ rời nhóm.';
+    case 'remove':
+      return `Xác nhận gỡ ${action.memberName} khỏi nhóm?`;
+    case 'transfer':
+      return `Xác nhận chuyển quyền trưởng nhóm cho ${action.memberName}?`;
+  }
+}
 
 export function RoommateGroupsFeature() {
   const navigate = useNavigate();
   const profileQuery = useMyRoommateProfileApi();
-  const groupQuery = useMyRoommateGroupApi();
-  const invitationsQuery = useRoommateGroupInvitationsApi({
-    direction: 'RECEIVED',
-    status: 'PENDING',
-    page: 1,
-    pageSize: 20,
-  });
+  const hasProfile = Boolean(profileQuery.data);
+
+  const groupQuery = useMyRoommateGroupApi(hasProfile);
+  const myProfile = profileQuery.data;
+  const group =
+    groupQuery.error && isApiNotFoundError(groupQuery.error)
+      ? null
+      : (groupQuery.data ?? null);
+  const isLeader = Boolean(group && myProfile && group.leaderProfileId === myProfile.id);
+  const isLocked = group?.status === 'LOCKED_IN_RENTAL';
+  const canInviteMembers = Boolean(
+    group && isLeader && !isLocked && group.activeMemberCount < group.maxMembers,
+  );
+
+  const receivedInvitationsQuery = useRoommateGroupInvitationsApi(
+    { direction: 'RECEIVED', status: 'PENDING', page: 1, pageSize: 20 },
+    hasProfile,
+  );
+  const sentInvitationsQuery = useRoommateGroupInvitationsApi(
+    { direction: 'SENT', status: 'PENDING', page: 1, pageSize: 20 },
+    hasProfile,
+  );
+  const acceptedConnectionsQuery = useRoommateConnectionsApi(
+    { status: 'ACCEPTED', direction: 'ALL', page: 1, pageSize: 50 },
+    hasProfile && canInviteMembers,
+  );
 
   const {
     createGroup,
     joinByCode,
+    createInvitation,
     respondInvitation,
     transferLeader,
     leaveGroup,
@@ -53,20 +89,59 @@ export function RoommateGroupsFeature() {
   const [maxMembers, setMaxMembers] = useState('2');
   const [description, setDescription] = useState('');
   const [joinCode, setJoinCode] = useState('');
+  const [inviteMessage, setInviteMessage] = useState('');
   const [confirmAction, setConfirmAction] = useState<LiveGroupConfirmAction | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
     null,
   );
 
-  if (profileQuery.isLoading || groupQuery.isLoading) {
+  if (profileQuery.isLoading || (hasProfile && groupQuery.isLoading)) {
     return <Loading message="Đang tải thông tin nhóm ở ghép..." />;
   }
 
-  const myProfile = profileQuery.data;
-  const group = groupQuery.data;
-  const pendingInvitations = invitationsQuery.data?.items ?? [];
-  const isLeader = Boolean(group && myProfile && group.leaderProfileId === myProfile.id);
-  const isLocked = group?.status === 'LOCKED_IN_RENTAL';
+  if (profileQuery.isError && !isApiNotFoundError(profileQuery.error)) {
+    return (
+      <EmptyState
+        title="Không thể tải hồ sơ ở ghép"
+        description={
+          profileQuery.error instanceof Error
+            ? profileQuery.error.message
+            : 'Vui lòng thử lại sau.'
+        }
+        actionLabel="Thử lại"
+        onAction={() => {
+          void profileQuery.refetch();
+        }}
+      />
+    );
+  }
+
+  if (hasProfile && groupQuery.isError && !isApiNotFoundError(groupQuery.error)) {
+    return (
+      <EmptyState
+        title="Không thể tải thông tin nhóm ở ghép"
+        description={
+          groupQuery.error instanceof Error
+            ? groupQuery.error.message
+            : 'Vui lòng thử lại sau.'
+        }
+        actionLabel="Thử lại"
+        onAction={() => {
+          void groupQuery.refetch();
+        }}
+      />
+    );
+  }
+
+  const pendingReceived = receivedInvitationsQuery.data?.items ?? [];
+  const pendingSent = sentInvitationsQuery.data?.items ?? [];
+  const memberProfileIds = new Set((group?.members ?? []).map((m) => m.profileId));
+  const pendingInvitedProfileIds = new Set(pendingSent.map((inv) => inv.invitedProfileId));
+  const invitableConnections = (acceptedConnectionsQuery.data?.items ?? []).filter(
+    (conn) =>
+      !memberProfileIds.has(conn.counterpart.profileId) &&
+      !pendingInvitedProfileIds.has(conn.counterpart.profileId),
+  );
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -111,6 +186,57 @@ export function RoommateGroupsFeature() {
       setFeedback({
         tone: 'error',
         message: error instanceof Error ? error.message : 'Không thể tham gia nhóm bằng mã này.',
+      });
+    }
+  };
+
+  const handleInviteConnection = async (invitedProfileId: string, fullName: string) => {
+    if (!group) return;
+    setFeedback(null);
+    try {
+      await createInvitation.mutateAsync({
+        groupId: group.id,
+        payload: {
+          invitedProfileId,
+          message: inviteMessage.trim() || null,
+        },
+      });
+      setInviteMessage('');
+      setFeedback({
+        tone: 'success',
+        message: `Đã gửi lời mời vào nhóm tới ${fullName}.`,
+      });
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message: error instanceof Error ? error.message : 'Không thể gửi lời mời vào nhóm.',
+      });
+    }
+  };
+
+  const handleRespondInvitation = async (
+    invitationId: string,
+    status: 'ACCEPTED' | 'REJECTED' | 'CANCELLED',
+    label: string,
+  ) => {
+    setFeedback(null);
+    try {
+      await respondInvitation.mutateAsync({
+        invitationId,
+        payload: { status },
+      });
+      const message =
+        status === 'ACCEPTED'
+          ? `Đã chấp nhận lời mời tham gia nhóm ${label}.`
+          : status === 'REJECTED'
+            ? `Đã từ chối lời mời tham gia nhóm ${label}.`
+            : `Đã hủy lời mời gửi tới ${label}.`;
+      setFeedback({ tone: 'success', message });
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message:
+          error instanceof Error ? error.message : 'Không thể xử lý lời mời tham gia nhóm.',
       });
     }
   };
@@ -238,7 +364,11 @@ export function RoommateGroupsFeature() {
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
                   >
                     <div className="flex items-center gap-3">
-                      <UserAvatar name={member.fullName} sizeClassName="h-9 w-9 text-xs" />
+                      <UserAvatar
+                        name={member.fullName}
+                        avatarUrl={member.avatarUrl ?? undefined}
+                        sizeClassName="h-9 w-9 text-xs"
+                      />
                       <div>
                         <p className="font-semibold text-text-primary">
                           {member.fullName}{' '}
@@ -299,7 +429,7 @@ export function RoommateGroupsFeature() {
               <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                 {confirmAction ? (
                   <div className="flex flex-wrap items-center gap-2 rounded-xl border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger">
-                    <span>Xác nhận thực hiện thao tác này?</span>
+                    <span>{getGroupConfirmText(confirmAction)}</span>
                     <Button
                       type="button"
                       variant="outline"
@@ -348,6 +478,97 @@ export function RoommateGroupsFeature() {
               </div>
             )}
           </section>
+
+          {canInviteMembers && (
+            <section className="space-y-3 rounded-2xl border border-border-subtle bg-white p-5 shadow-soft-xs text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-text-primary">
+                  <UserPlus className="h-4 w-4 text-brand-500" />
+                  Mời bạn đã kết nối vào nhóm
+                </h2>
+                <span className="text-[11px] text-text-muted">
+                  Còn {group.maxMembers - group.activeMemberCount} vị trí trống
+                </span>
+              </div>
+
+              <input
+                type="text"
+                maxLength={500}
+                value={inviteMessage}
+                onChange={(event) => setInviteMessage(event.target.value)}
+                placeholder="Lời nhắn mời vào nhóm (tùy chọn)"
+                className="h-9 w-full rounded-xl border border-border-subtle px-3"
+              />
+
+              {acceptedConnectionsQuery.isLoading ? (
+                <p className="text-text-muted">Đang tải danh sách kết nối đã chấp nhận...</p>
+              ) : acceptedConnectionsQuery.isError ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-soft px-3 py-2 text-danger">
+                  <span>
+                    {acceptedConnectionsQuery.error instanceof Error
+                      ? acceptedConnectionsQuery.error.message
+                      : 'Không thể tải danh sách kết nối để mời.'}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      void acceptedConnectionsQuery.refetch();
+                    }}
+                  >
+                    Thử lại
+                  </Button>
+                </div>
+              ) : invitableConnections.length === 0 ? (
+                <p className="text-text-muted">
+                  Chưa có kết nối 1–1 phù hợp để mời thêm. Bạn có thể chia sẻ mã nhóm{' '}
+                  <strong className="font-mono text-text-primary">{group.groupCode}</strong> cho bạn bè.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {invitableConnections.map((conn) => (
+                    <div
+                      key={conn.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-canvas/40 p-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <UserAvatar
+                          name={conn.counterpart.displayName}
+                          avatarUrl={conn.counterpart.avatarUrl ?? undefined}
+                          sizeClassName="h-8 w-8 text-xs"
+                        />
+                        <div>
+                          <p className="font-semibold text-text-primary">
+                            {conn.counterpart.displayName}
+                          </p>
+                          <p className="text-[11px] text-text-muted">
+                            {conn.counterpart.districtKeyword} •{' '}
+                            {formatBudgetVnd(conn.counterpart.maxBudget)}
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={createInvitation.isPending}
+                        onClick={() => {
+                          void handleInviteConnection(
+                            conn.counterpart.profileId,
+                            conn.counterpart.displayName,
+                          );
+                        }}
+                      >
+                        <UserPlus className="mr-1 h-3.5 w-3.5" />
+                        Mời vào nhóm
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -435,13 +656,36 @@ export function RoommateGroupsFeature() {
         </div>
       )}
 
-      {pendingInvitations.length > 0 && (
+      {hasProfile && receivedInvitationsQuery.isError && !isApiNotFoundError(receivedInvitationsQuery.error) && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-xs text-danger"
+        >
+          <span>
+            {receivedInvitationsQuery.error instanceof Error
+              ? receivedInvitationsQuery.error.message
+              : 'Không thể tải danh sách lời mời vào nhóm.'}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void receivedInvitationsQuery.refetch();
+            }}
+          >
+            Thử lại
+          </Button>
+        </div>
+      )}
+
+      {pendingReceived.length > 0 && (
         <section className="space-y-3 rounded-2xl border border-border-subtle bg-white p-5 shadow-soft-xs">
           <h2 className="text-sm font-bold text-text-primary">
-            Lời mời tham gia nhóm đang chờ ({pendingInvitations.length})
+            Lời mời tham gia nhóm đang chờ ({pendingReceived.length})
           </h2>
           <div className="space-y-2.5 text-xs">
-            {pendingInvitations.map((inv) => (
+            {pendingReceived.map((inv) => (
               <div
                 key={inv.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-canvas/40 p-3"
@@ -461,10 +705,7 @@ export function RoommateGroupsFeature() {
                     size="sm"
                     disabled={respondInvitation.isPending}
                     onClick={() => {
-                      void respondInvitation.mutateAsync({
-                        invitationId: inv.id,
-                        payload: { status: 'ACCEPTED' },
-                      });
+                      void handleRespondInvitation(inv.id, 'ACCEPTED', inv.groupName);
                     }}
                   >
                     Chấp nhận
@@ -475,15 +716,82 @@ export function RoommateGroupsFeature() {
                     size="sm"
                     disabled={respondInvitation.isPending}
                     onClick={() => {
-                      void respondInvitation.mutateAsync({
-                        invitationId: inv.id,
-                        payload: { status: 'REJECTED' },
-                      });
+                      void handleRespondInvitation(inv.id, 'REJECTED', inv.groupName);
                     }}
                   >
                     Từ chối
                   </Button>
                 </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {hasProfile && sentInvitationsQuery.isError && !isApiNotFoundError(sentInvitationsQuery.error) && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-xs text-danger"
+        >
+          <span>
+            {sentInvitationsQuery.error instanceof Error
+              ? sentInvitationsQuery.error.message
+              : 'Không thể tải danh sách lời mời đã gửi.'}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void sentInvitationsQuery.refetch();
+            }}
+          >
+            Thử lại
+          </Button>
+        </div>
+      )}
+
+      {pendingSent.length > 0 && (
+        <section className="space-y-3 rounded-2xl border border-border-subtle bg-white p-5 shadow-soft-xs">
+          <h2 className="text-sm font-bold text-text-primary">
+            Lời mời vào nhóm đã gửi ({pendingSent.length})
+          </h2>
+          <div className="space-y-2.5 text-xs">
+            {pendingSent.map((inv) => (
+              <div
+                key={inv.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-canvas/40 p-3"
+              >
+                <div className="flex items-center gap-3">
+                  <UserAvatar
+                    name={inv.invitedUser.fullName}
+                    avatarUrl={inv.invitedUser.avatarUrl ?? undefined}
+                    sizeClassName="h-8 w-8 text-xs"
+                  />
+                  <div>
+                    <p className="font-semibold text-text-primary">
+                      {inv.invitedUser.fullName} — {inv.groupName}
+                    </p>
+                    <p className="text-[11px] text-text-muted">
+                      {inv.message || 'Đang chờ phản hồi'}
+                    </p>
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={respondInvitation.isPending}
+                  onClick={() => {
+                    void handleRespondInvitation(
+                      inv.id,
+                      'CANCELLED',
+                      inv.invitedUser.fullName,
+                    );
+                  }}
+                >
+                  Hủy lời mời
+                </Button>
               </div>
             ))}
           </div>
