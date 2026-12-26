@@ -41,6 +41,10 @@ export const Navbar: React.FC = () => {
   const isRoommatesActive =
     location.pathname === ROUTES.ROOMMATES ||
     location.pathname.startsWith(`${ROUTES.ROOMMATES}/`);
+  const isMyRequestsActive =
+    location.pathname === ROUTES.MY_REQUESTS ||
+    location.pathname.startsWith(`${ROUTES.VIEWING_APPOINTMENTS}`) ||
+    location.pathname.startsWith(`${ROUTES.RENTAL_REQUESTS}`);
   const isLandlordActive =
     location.pathname.startsWith('/landlord') || location.hash === '#chu-tro';
 
@@ -131,6 +135,15 @@ export const Navbar: React.FC = () => {
             <Users className="size-4 shrink-0" aria-hidden="true" />
             <span>Ghép người ở ghép</span>
           </Link>
+          {isAuthenticated && user?.role === 'tenant' && (
+            <Link
+              to={ROUTES.MY_REQUESTS}
+              aria-current={isMyRequestsActive ? 'page' : undefined}
+              className={desktopNavClass(isMyRequestsActive)}
+            >
+              Hoạt động thuê
+            </Link>
+          )}
           <Link
             to={landlordTarget}
             aria-current={isLandlordActive ? 'page' : undefined}
@@ -321,6 +334,15 @@ export const Navbar: React.FC = () => {
               >
                 Hồ sơ cá nhân
               </Link>
+              {user.role === 'tenant' && (
+                <Link
+                  to={ROUTES.MY_REQUESTS}
+                  onClick={closeMobileMenu}
+                  className={mobileNavLinkClass(ROUTES.MY_REQUESTS)}
+                >
+                  Hoạt động thuê trọ
+                </Link>
+              )}
               <Link
                 to={ROUTES.CONTRACTS}
                 onClick={closeMobileMenu}

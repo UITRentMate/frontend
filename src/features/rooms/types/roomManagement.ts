@@ -20,6 +20,7 @@ export interface ManagedRoom {
   id: string;
   propertyId: string;
   code: string;
+  description?: string | null;
   floor: number;
   floorRaw?: number | null;
   status: RoomStatus;
@@ -51,6 +52,7 @@ export interface ManagedRoom {
 
 export interface RoomFormValues {
   code: string;
+  description?: string;
   floor: string;
   area: string;
   capacity: string;
@@ -71,6 +73,7 @@ export interface CreateManagedRoomInput {
 }
 
 export interface RoomPricingFormValues {
+  description?: string;
   monthlyRent: string;
   depositAmount: string;
   electricityRate: string;

@@ -208,6 +208,7 @@ export function usePropertyManagement() {
         }));
       return landlordRoomsApi.create(input.propertyId, {
         roomCode: input.values.code.trim(),
+        description: input.values.description?.trim() || null,
         floor: floorText === '' ? null : Number(floorText),
         areaM2: Number(input.values.area),
         maxOccupants: Number(input.values.capacity),
@@ -246,6 +247,9 @@ export function usePropertyManagement() {
 
       await landlordRoomsApi.update(input.room.id, {
         roomCode: detail.roomCode,
+        ...(input.values.description !== undefined
+          ? { description: input.values.description.trim() || null }
+          : {}),
         floor: detail.floor ?? null,
         areaM2: Number(detail.areaM2),
         maxOccupants: detail.maxOccupants,

@@ -138,6 +138,8 @@ export function mapRoomItemToManagedRoom(
     id: dto.id,
     propertyId: dto.propertyId,
     code: detail?.roomCode ?? dto.roomCode,
+    description:
+      detail?.description !== undefined ? detail.description : (dto.description ?? null),
     floor: rawFloor ?? 0,
     floorRaw: rawFloor,
     status: mapOccupancyToUiStatus(occupancyStatus),
@@ -284,6 +286,7 @@ export function validateLivePropertyForm(values: {
 
 export interface LiveRoomFormErrors {
   code?: string;
+  description?: string;
   floor?: string;
   area?: string;
   capacity?: string;
@@ -296,6 +299,7 @@ export interface LiveRoomFormErrors {
 export function validateLiveRoomForm(
   values: {
     code: string;
+    description?: string;
     floor: string;
     area: string;
     capacity: string;
@@ -308,6 +312,9 @@ export function validateLiveRoomForm(
   propertyId: string,
 ): LiveRoomFormErrors {
   const errors: LiveRoomFormErrors = {};
+  if ((values.description ?? '').trim().length > 2000) {
+    errors.description = 'Mô tả phòng không được vượt quá 2000 ký tự.';
+  }
   const normalizedCode = values.code.trim().toLocaleLowerCase('vi-VN');
   if (!normalizedCode) {
     errors.code = 'Vui lòng nhập mã phòng.';
@@ -373,6 +380,7 @@ export function validateLiveRoomForm(
 }
 
 export interface LiveRoomPricingFormErrors {
+  description?: string;
   monthlyRent?: string;
   depositAmount?: string;
   electricityRate?: string;
@@ -381,6 +389,7 @@ export interface LiveRoomPricingFormErrors {
 }
 
 export function validateLiveRoomPricingForm(values: {
+  description?: string;
   monthlyRent: string;
   depositAmount: string;
   electricityRate: string;
@@ -388,6 +397,9 @@ export function validateLiveRoomPricingForm(values: {
   serviceFees: Array<{ name: string; amount: number; enabled: boolean }>;
 }): LiveRoomPricingFormErrors {
   const errors: LiveRoomPricingFormErrors = {};
+  if ((values.description ?? '').trim().length > 2000) {
+    errors.description = 'Mô tả phòng không được vượt quá 2000 ký tự.';
+  }
   const rent = Number(values.monthlyRent);
   const deposit = Number(values.depositAmount);
   const electricity = Number(values.electricityRate);

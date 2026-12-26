@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Building2,
+  CalendarClock,
   ChevronDown,
   FileText,
   LogOut,
@@ -137,6 +138,9 @@ export const UserMenuDropdown: React.FC<UserMenuDropdownProps> = ({
   const isTriggerActive =
     isOpen ||
     isRouteActive(ROUTES.PROFILE) ||
+    isRouteActive(ROUTES.MY_REQUESTS) ||
+    isRouteActive(ROUTES.VIEWING_APPOINTMENTS) ||
+    isRouteActive(ROUTES.RENTAL_REQUESTS) ||
     isRouteActive(ROUTES.CONTRACTS) ||
     isRouteActive(ROUTES.INVOICES) ||
     isRouteActive(ROUTES.INCIDENTS) ||
@@ -220,6 +224,17 @@ export const UserMenuDropdown: React.FC<UserMenuDropdownProps> = ({
           </div>
 
           <div role="group" aria-label="Quản lý thuê phòng" className="p-1.5 space-y-0.5">
+            {user.role === 'tenant' && (
+              <Link
+                to={ROUTES.MY_REQUESTS}
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className={menuItemClass(ROUTES.MY_REQUESTS)}
+              >
+                <CalendarClock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Hoạt động thuê trọ</span>
+              </Link>
+            )}
             <Link
               to={ROUTES.CONTRACTS}
               role="menuitem"

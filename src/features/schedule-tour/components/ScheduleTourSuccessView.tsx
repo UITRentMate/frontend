@@ -1,7 +1,9 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 
 import Button from '@/components/ui/Button';
 import { CheckCircle2Icon } from '@/components/ui/icons';
+import { ROUTES } from '@/routes/paths';
 
 import type { ScheduleTourSuccessViewProps } from '../types';
 
@@ -30,14 +32,20 @@ export const ScheduleTourSuccessView: React.FC<ScheduleTourSuccessViewProps> = (
       </p>
 
       <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <Link
+          to={`${ROUTES.MY_REQUESTS}?tab=viewings`}
+          className="inline-flex h-10 w-full items-center justify-center rounded-md bg-brand-500 px-4 text-sm font-semibold text-white transition hover:bg-brand-600 sm:w-auto"
+        >
+          Xem lịch sử đặt lịch
+        </Link>
         <Button
           type="button"
-          variant="primary"
+          variant="outline"
           size="md"
           onClick={onEditBooking}
           className="w-full sm:w-auto"
         >
-          Chỉnh sửa lịch hẹn
+          Đặt thêm lịch khác
         </Button>
         <Button
           type="button"
@@ -46,7 +54,7 @@ export const ScheduleTourSuccessView: React.FC<ScheduleTourSuccessViewProps> = (
           onClick={onBackToDetail}
           className="w-full sm:w-auto"
         >
-          Quay lại chi tiết phòng
+          Quay lại phòng
         </Button>
       </div>
     </div>

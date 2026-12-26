@@ -58,3 +58,15 @@ export interface FeaturedRoomsSectionProps {
   state: FeaturedRoomsState;
   onRetry: () => void;
 }
+
+export type TenantTabId = 'invoices' | 'meters' | 'incidents' | 'contract';
+
+export interface TenantTabItem {
+  id: TenantTabId;
+  label: string;
+  summary: string;
+}
+
+export interface TenantPreviewProps {
+  activeTab: TenantTabId;
+}

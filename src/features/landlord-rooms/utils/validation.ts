@@ -7,6 +7,7 @@ import type {
 } from '../types';
 
 const MAX_ROOM_CODE_LENGTH = 50;
+const MAX_ROOM_DESCRIPTION_LENGTH = 2000;
 const MAX_FLOOR = 200;
 const MAX_AREA_M2 = 1000;
 const MAX_OCCUPANTS = 50;
@@ -16,6 +17,14 @@ export function validateRoomPayload(payload: CreateRoomRequest): string | null {
   const roomCode = payload.roomCode.trim();
   if (roomCode.length === 0 || roomCode.length > MAX_ROOM_CODE_LENGTH) {
     return `Mã phòng phải từ 1 đến ${MAX_ROOM_CODE_LENGTH} ký tự.`;
+  }
+
+  if (
+    payload.description !== undefined &&
+    payload.description !== null &&
+    payload.description.trim().length > MAX_ROOM_DESCRIPTION_LENGTH
+  ) {
+    return `Mô tả phòng không được vượt quá ${MAX_ROOM_DESCRIPTION_LENGTH} ký tự.`;
   }
 
   if (

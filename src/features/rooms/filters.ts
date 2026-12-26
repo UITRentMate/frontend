@@ -41,6 +41,26 @@ function parsePositiveIntegerParam(value: string | null): number | undefined {
   return parsed;
 }
 
+export const DEFAULT_DISCOVERY_PAGE_SIZE = 12;
+
+export function parsePageFromSearchParams(searchParams: URLSearchParams): number {
+  const parsed = parsePositiveIntegerParam(searchParams.get('page'));
+  return parsed ?? 1;
+}
+
+export function applyPageToSearchParams(
+  current: URLSearchParams,
+  page: number,
+): URLSearchParams {
+  const params = new URLSearchParams(current);
+  if (Number.isInteger(page) && page > 1) {
+    params.set('page', String(page));
+  } else {
+    params.delete('page');
+  }
+  return params;
+}
+
 export function parseRoomFiltersFromSearchParams(
   searchParams: URLSearchParams,
   base: RoomFilters = EMPTY_FILTERS,

@@ -32,6 +32,7 @@ export function RoomPricingModal({
       : '';
 
   const [values, setValues] = useState<RoomPricingFormValues>({
+    description: room.description ?? '',
     monthlyRent: initialRent,
     depositAmount: initialDeposit,
     electricityRate:
@@ -321,6 +322,38 @@ export function RoomPricingModal({
                 )}
               </div>
             </div>
+          </section>
+
+          <section>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <label
+                htmlFor="pricing-room-description"
+                className="flex items-center gap-2 font-heading text-sm font-bold text-text-primary before:h-4 before:w-1 before:rounded-pill before:bg-brand-500 before:content-['']"
+              >
+                Mô tả phòng hiển thị công khai
+              </label>
+              <span className="text-[11px] text-text-muted tabular-nums">
+                {(values.description ?? '').length}/2000
+              </span>
+            </div>
+            <textarea
+              id="pricing-room-description"
+              name="description"
+              rows={3}
+              maxLength={2000}
+              placeholder="Mô tả ánh sáng, hướng ban công, nội thất sẵn có, khoảng cách tới trường/chợ..."
+              value={values.description ?? ''}
+              aria-invalid={Boolean(errors.description)}
+              onChange={(e) =>
+                setValues((previous) => ({ ...previous, description: e.target.value }))
+              }
+              className={`w-full rounded-lg border bg-canvas/50 px-3 py-2 text-xs text-text-primary placeholder:text-text-disabled focus:border-brand-500 focus:bg-white focus:outline-none ${
+                errors.description ? 'border-danger' : 'border-border-subtle'
+              }`}
+            />
+            {errors.description && (
+              <span className="mt-1 block text-[11px] text-danger">{errors.description}</span>
+            )}
           </section>
 
           <RoomServiceFeesSection

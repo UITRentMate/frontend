@@ -13,7 +13,7 @@ import {
   landlordFeatures,
   roommateFeatures,
   steps,
-  tenantFeatures,
+  tenantTabs,
 } from './data';
 import { LandlordPreview, ProfilePreview, TenantPreview } from './LandingPreviews';
 import type {
@@ -22,6 +22,7 @@ import type {
   HeroSectionProps,
   LandingFeatureListProps,
   LandingHeadingProps,
+  TenantTabId,
 } from './types';
 
 const section = 'border-b border-line py-14 lg:py-20';
@@ -37,11 +38,9 @@ function Heading({ label, title, description, className = '' }: LandingHeadingPr
   return (
     <div className={className}>
       {label && (
-        <p className="mb-1.5 text-xs font-semibold tracking-[.6px] text-brand uppercase">
-          {label}
-        </p>
+        <p className="mb-1.5 text-xs font-medium text-brand">{label}</p>
       )}
-      <h2 className="section-title">{title}</h2>
+      <h2 className="section-title tracking-tight text-ink">{title}</h2>
       <p className="mt-2 text-[15px] leading-[24.38px] text-muted">{description}</p>
     </div>
   );
@@ -206,7 +205,6 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
       <div className={layout}>
         <div className="mb-10 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
           <Heading
-            label="DANH SÁCH CHỌN LỌC"
             title="Khám phá phòng trọ phù hợp"
             description="Xem nhanh mức giá, khu vực và tiện ích xác thực trước khi tìm hiểu chi tiết."
           />
@@ -306,17 +304,16 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
 
 export function RoommateSection() {
   return (
-    <section id="o-ghep" className={section}>
-      <div className={`${layout} ${split} lg:min-h-[552px]`}>
+    <section id="o-ghep" className="border-b border-zinc-200 bg-white py-14 lg:py-20">
+      <div className={`${layout} grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
         <div>
           <Heading
-            label="GHÉP PHÒNG THÔNG MINH"
-            title="Tìm người ở ghép, hợp từ nếp sống đến ngân sách"
-            description="Khám phá người ở ghép dựa trên các tiêu chí minh bạch và tính xác thực cá nhân, loại bỏ sự trừu tượng hay cam kết suông."
+            title="Tìm người ở ghép hợp nếp sống và ngân sách"
+            description="Đối chiếu tiêu chí giờ giấc, ngân sách và xác minh cá nhân trước khi ghép phòng."
           />
           <FeatureList items={roommateFeatures} />
-          <Link to={ROUTES.ROOMMATES} className={`${primary} mt-6`}>
-            Khám phá tính năng ghép người ở ghép <Icon file="260c4.svg" />
+          <Link to={ROUTES.ROOMMATES} className={`${primary} mt-6 rounded-lg shadow-none`}>
+            Khám phá người ở ghép <Icon file="260c4.svg" />
           </Link>
         </div>
         <ProfilePreview />
@@ -326,18 +323,96 @@ export function RoommateSection() {
 }
 
 export function TenantSection() {
+  const [activeTab, setActiveTab] = useState<TenantTabId>('invoices');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const handleTabKeyDown = (index: number, key: string) => {
+    const count = tenantTabs.length;
+    let nextIndex: number | null = null;
+    if (key === 'ArrowDown' || key === 'ArrowRight') {
+      nextIndex = (index + 1) % count;
+    } else if (key === 'ArrowUp' || key === 'ArrowLeft') {
+      nextIndex = (index - 1 + count) % count;
+    } else if (key === 'Home') {
+      nextIndex = 0;
+    } else if (key === 'End') {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    setActiveTab(tenantTabs[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   return (
-    <section id="sinh-hoat" className={`${section} bg-wash`}>
-      <div className={`${layout} ${split} lg:min-h-[537px]`}>
-        <div>
+    <section id="sinh-hoat" className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20">
+      <div className={layout}>
+        <div className="mb-8 max-w-2xl">
           <Heading
-            label="MINH BẠCH SINH HOẠT"
             title="Thông tin thuê trọ rõ ràng, dễ theo dõi"
-            description="Mọi dữ liệu từ hợp đồng, hóa đơn đến thông số dịch vụ đều được lưu trữ trực quan, loại bỏ phiền hà và bất đồng phát sinh giữa người thuê và chủ nhà."
+            description="Chọn từng mục bên dưới để xem sổ sinh hoạt phòng trọ được đối chiếu thế nào mỗi tháng."
           />
-          <FeatureList items={tenantFeatures} />
         </div>
-        <TenantPreview />
+
+        <div className="grid items-start gap-6 lg:grid-cols-[5fr_7fr] lg:gap-10">
+          <div
+            role="tablist"
+            aria-label="Tính năng dành cho người thuê"
+            aria-orientation="vertical"
+            className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white"
+          >
+            {tenantTabs.map((tab, index) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  id={`tenant-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="tenant-preview-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => {
+                    if (
+                      ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                        e.key,
+                      )
+                    ) {
+                      e.preventDefault();
+                      handleTabKeyDown(index, e.key);
+                    }
+                  }}
+                  className={`relative block w-full px-5 py-4 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand ${
+                    selected
+                      ? 'bg-[#FAFAFA] text-ink before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-brand'
+                      : 'bg-white text-muted hover:bg-[#FAFAFA]/70 hover:text-ink'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span
+                      className={`text-sm ${
+                        selected ? 'font-semibold text-ink' : 'font-medium text-ink'
+                      }`}
+                    >
+                      {tab.label}
+                    </span>
+                    <span className="font-mono-medium text-[11px] text-soft tabular-nums">
+                      0{index + 1}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-[13px] leading-5 text-muted">
+                    {tab.summary}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <TenantPreview activeTab={activeTab} />
+        </div>
       </div>
     </section>
   );
@@ -349,17 +424,16 @@ export function LandlordSection() {
     user?.role === 'landlord' ? ROUTES.LANDLORD_DASHBOARD : ROUTES.REGISTER;
 
   return (
-    <section id="chu-tro" className={section}>
-      <div className={`${layout} ${split} lg:min-h-[421px] lg:grid-cols-[7fr_5fr]`}>
+    <section id="chu-tro" className="border-b border-zinc-200 bg-white py-14 lg:py-20">
+      <div className={`${layout} grid items-start gap-10 lg:grid-cols-[7fr_5fr] lg:gap-14`}>
         <div>
           <Heading
-            label="DÀNH CHO CHỦ NHÀ & NGƯỜI QUẢN LÝ"
             title="Quản lý phòng trọ gọn gàng hơn mỗi ngày"
-            description="Tập trung danh sách phòng, người thuê và tác vụ vận hành trên cùng một nền tảng. Thay thế hoàn toàn sổ sách ghi tay và nhầm lẫn khi chốt điện nước định kỳ."
+            description="Tập trung danh sách phòng, người thuê và tác vụ vận hành trên cùng một bảng theo dõi, hạn chế nhầm lẫn khi chốt điện nước định kỳ."
           />
           <FeatureList items={landlordFeatures} grid />
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link to={landlordDestination} className={primary}>
+            <Link to={landlordDestination} className={`${primary} rounded-lg shadow-none`}>
               Khám phá dành cho chủ trọ <Icon file="1f863.svg" />
             </Link>
           </div>
@@ -375,7 +449,6 @@ export function StepsSection() {
     <section id="cach-hoat-dong" className={`${section} bg-wash`}>
       <div className={layout}>
         <Heading
-          label="QUY TRÌNH VẬN HÀNH"
           title="Bắt đầu với RentMate thật đơn giản"
           description="Ba bước rõ ràng giúp bạn làm chủ toàn bộ kế hoạch tìm và quản lý chỗ ở minh bạch."
           className="mx-auto max-w-[672px] text-center"

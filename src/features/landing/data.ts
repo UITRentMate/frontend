@@ -1,4 +1,4 @@
-import type { LandingFeature, LandingStep } from './types';
+import type { LandingFeature, LandingStep, TenantTabItem } from './types';
 
 export const roommateFeatures: LandingFeature[] = [
   {
@@ -20,33 +20,6 @@ export const roommateFeatures: LandingFeature[] = [
     icon: '9ae2b.svg',
     title: 'Thói quen sinh hoạt & Vệ sinh',
     description: 'Phân chia dọn dẹp hàng tuần, không hút thuốc, quy định dẫn bạn bè về phòng.',
-  },
-];
-
-export const tenantFeatures: LandingFeature[] = [
-  {
-    icon: '4cc8a.svg',
-    title: 'Thông tin hợp đồng thuê',
-    description:
-      'Lưu trữ số tiền đặt cọc, thời hạn thuê, ngày đối soát và chứng từ hợp đồng số hóa an toàn.',
-  },
-  {
-    icon: 'b079d.svg',
-    title: 'Hóa đơn và khoản phải trả',
-    description:
-      'Bảng kê chi tiết tiền phòng, định mức dịch vụ mỗi tháng kèm trạng thái thanh toán minh bạch.',
-  },
-  {
-    icon: 'c8cdd.svg',
-    title: 'Chỉ số điện và nước',
-    description:
-      'Nhập và đối chiếu số đồng hồ mỗi chu kỳ, tự động tính theo đơn giá niêm yết rõ ràng.',
-  },
-  {
-    icon: '56dc5.svg',
-    title: 'Báo sự cố phòng trọ',
-    description:
-      'Gửi phiếu yêu cầu sửa chữa kèm hình ảnh trực tiếp đến ban quản lý và cập nhật tiến độ xử lý.',
   },
 ];
 
@@ -108,15 +81,38 @@ export const habits = [
   ['15445.svg', 'Nấu ăn tối tại phòng'],
 ] as const;
 
+export const tenantTabs: TenantTabItem[] = [
+  {
+    id: 'invoices',
+    label: 'Hóa đơn & thanh toán',
+    summary: 'Bảng kê tiền phòng, điện nước, dịch vụ và trạng thái thanh toán theo từng kỳ.',
+  },
+  {
+    id: 'meters',
+    label: 'Chỉ số điện nước',
+    summary: 'Đối chiếu số cũ – số mới kèm ảnh đồng hồ, tự động tính theo đơn giá niêm yết.',
+  },
+  {
+    id: 'incidents',
+    label: 'Sự cố & bảo trì',
+    summary: 'Gửi yêu cầu sửa chữa kèm hình ảnh và theo dõi tiến độ xử lý của chủ nhà.',
+  },
+  {
+    id: 'contract',
+    label: 'Hợp đồng số',
+    summary: 'Lưu trữ thời hạn thuê, tiền đặt cọc, chu kỳ thanh toán và biên bản bàn giao.',
+  },
+];
+
 export const billItems = [
-  ['Tiền phòng cố định:', '5.800.000 ₫'],
-  ['Điện (110 kWh × 3.500₫):', '385.000 ₫'],
-  ['Nước sinh hoạt (2 người):', '55.000 ₫'],
-  ['Tiền cọc lưu giữ:', '5.800.000 ₫ (Đã giữ)'],
+  ['Tiền phòng cố định', '5.800.000 đ'],
+  ['Điện (110 kWh × 3.500 đ)', '385.000 đ'],
+  ['Nước (3 m³ × 18.000 đ)', '54.000 đ'],
+  ['Tiền cọc đang giữ', '5.800.000 đ'],
 ] as const;
 
 export const meterRows = [
-  ['Phòng 102 (Studio tầng 1)', 'Đã nhập (184 kWh)'],
-  ['Phòng 201 (Ban công)', 'Chờ nhập (5 m³)'],
-  ['Phòng 204 (Gác lửng)', 'Đã nhập (110 kWh)'],
+  ['Phòng 102 (Studio tầng 1)', 'Đã nhập · 184 kWh'],
+  ['Phòng 201 (Ban công)', 'Chờ nhập · 5 m³'],
+  ['Phòng 204 (Gác lửng)', 'Đã nhập · 110 kWh'],
 ] as const;

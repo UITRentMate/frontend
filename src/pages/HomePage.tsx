@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { Dialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
-import { BuildingCard } from '@/features/rooms/components/BuildingCard';
 import { AiRoomSearchPanel } from '@/features/ai-assistant/components/AiRoomSearchPanel';
+import { BuildingCard } from '@/features/rooms/components/BuildingCard';
 import { RoomGrid } from '@/features/rooms/components/RoomGrid';
 import { SearchBar } from '@/features/rooms/components/SearchBar';
 import {
+  applyPageToSearchParams,
   applyRoomFiltersToSearchParams,
   EMPTY_FILTERS,
   LISTING_DESCRIPTION,
+  parsePageFromSearchParams,
   parseRoomFiltersFromSearchParams,
-  POPULAR_REGIONS,
   REGIONS,
 } from '@/features/rooms/filters';
 import {
@@ -22,18 +24,17 @@ import {
   useBuildingsQuery,
   usePublicPropertyDetailQuery,
 } from '@/features/rooms/hooks/useDiscoveryRooms';
+import type { HomeDialogView } from '@/features/rooms/types';
 import { mapPublicPropertyDetailToBuilding } from '@/features/rooms/utils/discoveryMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
-import type { Building, RoomFilters } from '@/types/room';
+import type { RoomFilters } from '@/types/room';
 
 const primary =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14229c]';
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#14229c]';
 const textAction =
-  'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline';
-const field = 'min-h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm text-ink';
-
-type View = { type: 'building'; building: Building } | { type: 'roommate' };
+  'inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-brand hover:underline';
+const field = 'min-h-11 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-ink';
 
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
@@ -41,7 +42,8 @@ export default function HomePage() {
   const [filters, setFilters] = useState<RoomFilters>(() =>
     parseRoomFiltersFromSearchParams(searchParams),
   );
-  const [view, setView] = useState<View | null>(null);
+  const [page, setPage] = useState<number>(() => parsePageFromSearchParams(searchParams));
+  const [view, setView] = useState<HomeDialogView | null>(null);
   const [roommateRegion, setRoommateRegion] = useState('');
   const [showAiSearch, setShowAiSearch] = useState(false);
   const results = useRef<HTMLElement>(null);
@@ -61,25 +63,55 @@ export default function HomePage() {
       }
       return next;
     });
+    setPage(parsePageFromSearchParams(searchParams));
   }, [searchParams]);
 
-  const roomsQuery = useAvailableRoomsQuery(filters);
-  const buildingsQuery = useBuildingsQuery();
+  const roomsQuery = useAvailableRoomsQuery(filters, page);
+  const catalogQuery = useBuildingsQuery();
   const selectedBuildingId = view?.type === 'building' ? view.building.id : null;
   const buildingDetailQuery = usePublicPropertyDetailQuery(selectedBuildingId);
   const isFiltered = Object.values(filters).some((value) =>
     Array.isArray(value) ? value.length > 0 : Boolean(value),
   );
 
+  const scrollToResults = () => {
+    results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   const apply = (next: RoomFilters) => {
     setFilters(next);
-    setSearchParams(applyRoomFiltersToSearchParams(searchParams, next), { replace: true });
-    results.current?.scrollIntoView({ block: 'start' });
+    setPage(1);
+    const updated = applyPageToSearchParams(
+      applyRoomFiltersToSearchParams(searchParams, next),
+      1,
+    );
+    setSearchParams(updated, { replace: true });
+    scrollToResults();
+  };
+
+  const goToPage = (nextPage: number) => {
+    const safeTotal = roomsQuery.data?.totalPages ?? 1;
+    const clamped = Math.max(1, Math.min(safeTotal, nextPage));
+    setPage(clamped);
+    setSearchParams(applyPageToSearchParams(searchParams, clamped), { replace: true });
+    scrollToResults();
   };
 
   const rooms = roomsQuery.data?.rooms ?? [];
   const totalItems = roomsQuery.data?.totalItems ?? rooms.length;
-  const buildings = buildingsQuery.data ?? [];
+  const totalPages = roomsQuery.data?.totalPages ?? 1;
+
+  useEffect(() => {
+    if (roomsQuery.isSuccess && totalPages > 0 && page > totalPages) {
+      setPage(totalPages);
+      setSearchParams(applyPageToSearchParams(searchParams, totalPages), { replace: true });
+    }
+  }, [roomsQuery.isSuccess, totalPages, page, searchParams, setSearchParams]);
+  const buildings = catalogQuery.data?.buildings ?? [];
+  const districtCounts = catalogQuery.data?.districtCounts ?? [];
+  const totalCatalogRooms = catalogQuery.data?.totalRooms ?? totalItems;
+  const regionDropdownOptions =
+    districtCounts.length > 0 ? districtCounts.map((item) => item.district) : REGIONS;
   const activeBuildingDetail = buildingDetailQuery.data;
   const dialogBuilding =
     view?.type === 'building'
@@ -88,21 +120,69 @@ export default function HomePage() {
         : view.building
       : null;
 
+  const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
+
   return (
     <>
-      <section aria-labelledby="hero-title" className="bg-ink text-white">
-        <div className="shell flex flex-col items-center py-14 text-center lg:pt-20 lg:pb-16">
+      <section
+        aria-labelledby="hero-title"
+        className="relative overflow-hidden bg-[#0a1338] text-white"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-45"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)',
+            backgroundSize: '48px 48px',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 right-[-8%] h-[360px] w-[460px] rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(75,107,250,0.34) 0%, rgba(75,107,250,0) 70%)',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-32 left-[-6%] h-[320px] w-[420px] rounded-full"
+          style={{
+            background:
+              'radial-gradient(circle, rgba(14,165,233,0.20) 0%, rgba(14,165,233,0) 72%)',
+          }}
+        />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 1200 320"
+          fill="none"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <path d="M920 -20L1220 280" stroke="#93C5FD" strokeWidth="1" />
+          <path d="M980 -20L1280 280" stroke="#93C5FD" strokeWidth="0.75" />
+          <circle cx="150" cy="70" r="88" stroke="#A5B4FC" strokeWidth="0.8" />
+          <circle cx="150" cy="70" r="124" stroke="#818CF8" strokeWidth="0.5" strokeDasharray="4 6" />
+        </svg>
+
+        <div className="shell relative z-10 flex flex-col items-center py-12 text-center lg:pt-16 lg:pb-14">
           <h1
             id="hero-title"
-            className="max-w-3xl text-[clamp(2rem,5vw,3rem)] leading-[1.15] font-bold tracking-[-1.2px]"
+            className="max-w-3xl text-[clamp(1.9rem,4.6vw,2.85rem)] leading-[1.15] font-bold tracking-tight"
           >
             Tìm phòng trọ minh bạch, an tâm <span className="lg:block">sinh sống</span>
           </h1>
-          <p className="mt-4 max-w-[672px] text-lg leading-7 text-white/90">
-            Khám phá phòng trọ và khu trọ xác thực tại TP.HCM &amp; Hà Nội dành cho sinh viên và
-            người đi làm.
+          <p className="mt-3 max-w-[640px] text-base leading-7 text-white/85 sm:text-lg">
+            Khám phá phòng trọ và khu trọ xác thực tại TP.HCM dành cho sinh viên và người đi làm.
           </p>
-          <SearchBar filters={filters} onApply={apply} />
+
+          <SearchBar
+            filters={filters}
+            districtOptions={districtCounts}
+            onApply={apply}
+          />
+
           <div className="mt-3">
             <button
               type="button"
@@ -121,72 +201,111 @@ export default function HomePage() {
                   path.startsWith(`${ROUTES.ROOMS}?`) ||
                   path.startsWith('/?')
                 ) {
-                  results.current?.scrollIntoView({ block: 'start' });
+                  scrollToResults();
                 }
               }}
             />
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 text-sm font-medium">
-            <span className="text-white/75">Khu vực phổ biến:</span>
-            {POPULAR_REGIONS.map((d) => {
-              const active = filters.district === d;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={active}
-                  className="inline-flex min-h-10 items-center rounded-full"
-                  onClick={() => apply({ ...EMPTY_FILTERS, district: active ? '' : d })}
-                >
-                  <span
-                    className={`rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-semibold transition ${
-                      active ? 'bg-white text-ink' : 'bg-white/10 hover:bg-white/20'
-                    }`}
-                  >
-                    {d}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
         </div>
       </section>
 
-      <div className="shell flex flex-col gap-12 py-12 lg:gap-16 lg:py-16">
+      <div className="shell flex flex-col gap-12 py-10 lg:gap-16 lg:py-12">
         <section
           id="phong-tro"
           ref={results}
           aria-labelledby="rooms-title"
           className="scroll-mt-40 lg:scroll-mt-24"
         >
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-4">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <div>
-              <h2 id="rooms-title" className="section-title">
+              <h2 id="rooms-title" className="section-title tracking-tight">
                 Phòng trọ đang còn trống
               </h2>
-              <p className="mt-1 text-muted">{LISTING_DESCRIPTION}</p>
+              <p className="mt-1 text-sm text-muted">
+                {LISTING_DESCRIPTION}{' '}
+                {roomsQuery.isSuccess && (
+                  <span className="font-medium text-ink tabular-nums">
+                    ({totalItems} phòng{totalPages > 1 ? ` · Trang ${page}/${totalPages}` : ''})
+                  </span>
+                )}
+              </p>
             </div>
             <button
               type="button"
               onClick={() => apply(EMPTY_FILTERS)}
-              className={`${textAction} -mb-1`}
+              className={textAction}
             >
               Xem tất cả phòng đang trống <Icon file="3f9e9.svg" />
             </button>
           </div>
 
+          {districtCounts.length > 0 && (
+            <div
+              role="region"
+              aria-label="Lọc nhanh theo khu vực"
+              className="mb-5 flex gap-2 overflow-x-auto pb-1"
+            >
+              <button
+                type="button"
+                aria-pressed={filters.district === ''}
+                onClick={() => apply({ ...filters, district: '' })}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                  filters.district === ''
+                    ? 'border-brand bg-brand text-white'
+                    : 'border-zinc-200 bg-white text-ink hover:border-brand/40'
+                }`}
+              >
+                <span>Tất cả</span>
+                <span
+                  className={`tabular-nums ${
+                    filters.district === '' ? 'text-white/85' : 'text-soft'
+                  }`}
+                >
+                  {totalCatalogRooms}
+                </span>
+              </button>
+              {districtCounts.map((item) => {
+                const active = filters.district === item.district;
+                return (
+                  <button
+                    key={item.district}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      apply({ ...filters, district: active ? '' : item.district })
+                    }
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? 'border-brand bg-brand text-white'
+                        : 'border-zinc-200 bg-white text-ink hover:border-brand/40'
+                    }`}
+                  >
+                    <span>{item.district}</span>
+                    <span
+                      className={`tabular-nums ${
+                        active ? 'text-white/85' : 'text-soft'
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {isFiltered && roomsQuery.isSuccess && (
             <p
               role="status"
-              className="mb-4 rounded-xl border border-line-strong bg-chip px-4 py-3 text-sm text-muted"
+              className="mb-4 rounded-lg border border-zinc-200 bg-[#FAFAFA] px-4 py-2.5 text-sm text-muted"
             >
-              Tìm thấy <strong className="text-brand">{totalItems} phòng</strong>
+              Tìm thấy <strong className="text-brand tabular-nums">{totalItems} phòng</strong>
               {filters.district && ` tại ${filters.district}`}
               {filters.keyword && ` cho “${filters.keyword}”`}
-              {filters.minPrice ? ` • từ ${filters.minPrice.toLocaleString('vi-VN')} đ` : ''}
-              {filters.maxPrice > 0 ? ` • dưới ${filters.maxPrice.toLocaleString('vi-VN')} đ` : ''}
-              {filters.minArea ? ` • từ ${filters.minArea} m²` : ''}
-              {filters.capacity ? ` • ${filters.capacity}+ người` : ''}.
+              {filters.minPrice ? ` · từ ${filters.minPrice.toLocaleString('vi-VN')} đ` : ''}
+              {filters.maxPrice > 0 ? ` · dưới ${filters.maxPrice.toLocaleString('vi-VN')} đ` : ''}
+              {filters.minArea ? ` · từ ${filters.minArea} m²` : ''}
+              {filters.capacity ? ` · ${filters.capacity}+ người` : ''}.
             </p>
           )}
 
@@ -208,7 +327,59 @@ export default function HomePage() {
                 onAction={() => apply(EMPTY_FILTERS)}
               />
             ) : (
-              <RoomGrid rooms={rooms} />
+              <>
+                <RoomGrid rooms={rooms} />
+
+                {totalPages > 1 && (
+                  <nav
+                    aria-label="Phân trang danh sách phòng"
+                    className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-5"
+                  >
+                    <p className="text-xs text-muted tabular-nums">
+                      Trang <strong className="text-ink">{page}</strong> / {totalPages} ·{' '}
+                      {totalItems} phòng
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={page <= 1}
+                        onClick={() => goToPage(page - 1)}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-md border border-zinc-200 bg-white px-3 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        <ChevronLeft className="size-3.5" aria-hidden="true" />
+                        Trước
+                      </button>
+                      {pageNumbers.map((num) => {
+                        const active = num === page;
+                        return (
+                          <button
+                            key={num}
+                            type="button"
+                            aria-current={active ? 'page' : undefined}
+                            onClick={() => goToPage(num)}
+                            className={`inline-flex size-9 items-center justify-center rounded-md border text-xs font-semibold tabular-nums transition ${
+                              active
+                                ? 'border-brand bg-brand text-white'
+                                : 'border-zinc-200 bg-white text-ink hover:border-brand/40'
+                            }`}
+                          >
+                            {num}
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        disabled={page >= totalPages}
+                        onClick={() => goToPage(page + 1)}
+                        className="inline-flex min-h-9 items-center gap-1 rounded-md border border-zinc-200 bg-white px-3 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-45"
+                      >
+                        Sau
+                        <ChevronRight className="size-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </nav>
+                )}
+              </>
             ))}
         </section>
 
@@ -217,27 +388,31 @@ export default function HomePage() {
           aria-labelledby="buildings-title"
           className="scroll-mt-40 lg:scroll-mt-24"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-chip px-3 py-1 text-xs font-bold tracking-[.6px] text-brand uppercase">
-            <Icon file="aeb86.svg" />
-            Tổ hợp tòa nhà cho thuê
-          </span>
-          <h2 id="buildings-title" className="section-title mt-2">
-            Khám phá khu trọ
-          </h2>
-          <p className="mt-1 mb-6 text-muted">
-            Xem tổng quan toàn bộ tòa nhà, địa chỉ chính xác và số lượng phòng còn trống trong từng
-            khu.
-          </p>
-          {buildingsQuery.isPending && <LoadingState />}
-          {buildingsQuery.isError && (
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 id="buildings-title" className="section-title tracking-tight">
+                Khám phá khu trọ
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Xem tổng quan tòa nhà, địa chỉ chính xác và số phòng còn trống trong từng khu.
+              </p>
+            </div>
+            {buildings.length > 0 && (
+              <span className="text-xs font-medium text-muted tabular-nums">
+                {buildings.length} khu trọ đang hoạt động
+              </span>
+            )}
+          </div>
+          {catalogQuery.isPending && <LoadingState />}
+          {catalogQuery.isError && (
             <ErrorState
               message="Không tải được danh sách khu trọ."
               onAction={() => {
-                void buildingsQuery.refetch();
+                void catalogQuery.refetch();
               }}
             />
           )}
-          {buildingsQuery.isSuccess && (
+          {catalogQuery.isSuccess && (
             <div className="listing-grid">
               {buildings.map((b) => (
                 <BuildingCard
@@ -253,19 +428,18 @@ export default function HomePage() {
         <section
           id="o-ghep"
           aria-labelledby="roommate-title"
-          className="flex scroll-mt-40 flex-wrap items-center justify-between gap-6 rounded-2xl border border-line-strong bg-tint p-6 shadow-xs lg:scroll-mt-24 lg:p-[41px]"
+          className="flex scroll-mt-40 flex-wrap items-center justify-between gap-6 rounded-lg border border-zinc-200 bg-[#FAFAFA] p-6 lg:scroll-mt-24 lg:p-10"
         >
           <div className="flex items-center gap-4 sm:gap-6">
-            <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-line-strong bg-white shadow-xs">
+            <span className="grid size-14 shrink-0 place-items-center rounded-lg border border-zinc-200 bg-white">
               <Icon file="2aa6e.svg" />
             </span>
             <div>
-              <h2 id="roommate-title" className="text-2xl leading-8 font-bold">
+              <h2 id="roommate-title" className="text-2xl leading-8 font-bold tracking-tight">
                 Tìm người ở ghép phù hợp
               </h2>
-              <p className="mt-1.5 max-w-[340px] text-muted">
-                Kết nối với bạn cùng phòng có cùng lối sống, ngân sách và khu vực mong muốn. Tiết
-                kiệm chi phí, an tâm sinh hoạt.
+              <p className="mt-1 max-w-[420px] text-sm text-muted">
+                Kết nối bạn cùng phòng theo lối sống, ngân sách và khu vực mong muốn.
               </p>
             </div>
           </div>
@@ -289,7 +463,7 @@ export default function HomePage() {
       {view?.type === 'building' && dialogBuilding && (
         <Dialog title={dialogBuilding.name} onClose={() => setView(null)}>
           <div className="space-y-4">
-            <div className="aspect-[1.619] overflow-hidden rounded-xl">
+            <div className="aspect-[1.619] overflow-hidden rounded-lg">
               <SafeImage
                 src={dialogBuilding.image}
                 alt={dialogBuilding.name}
@@ -300,7 +474,7 @@ export default function HomePage() {
               <Icon file="3f1e7.svg" className="mt-1" />
               {dialogBuilding.address}
             </p>
-            <p className="font-semibold text-brand">
+            <p className="font-semibold text-brand tabular-nums">
               {dialogBuilding.availableRooms} phòng còn trống trong khu trọ
             </p>
             {buildingDetailQuery.isPending && (
@@ -316,7 +490,7 @@ export default function HomePage() {
                 {activeBuildingDetail.amenities.map((amenity) => (
                   <span
                     key={amenity.id}
-                    className="rounded-full border border-line-strong bg-chip px-2.5 py-1 text-xs font-medium text-ink"
+                    className="rounded-md border border-zinc-200 bg-[#FAFAFA] px-2.5 py-1 text-xs font-medium text-ink"
                   >
                     {amenity.name}
                   </span>
@@ -324,7 +498,7 @@ export default function HomePage() {
               </div>
             )}
             {activeBuildingDetail?.houseRules && (
-              <div className="rounded-xl border border-line-strong bg-page p-3 text-xs leading-5 whitespace-pre-line text-muted">
+              <div className="rounded-lg border border-zinc-200 bg-[#FAFAFA] p-3 text-xs leading-5 whitespace-pre-line text-muted">
                 <strong className="mb-1 block text-ink">Nội quy khu trọ</strong>
                 {activeBuildingDetail.houseRules}
               </div>
@@ -359,8 +533,10 @@ export default function HomePage() {
                 onChange={(e) => setRoommateRegion(e.target.value)}
               >
                 <option value="">Tất cả khu vực</option>
-                {REGIONS.map((r) => (
-                  <option key={r}>{r}</option>
+                {regionDropdownOptions.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
                 ))}
               </select>
             </label>
@@ -378,7 +554,7 @@ export default function HomePage() {
               <Link
                 to={ROUTES.ROOMMATES}
                 onClick={() => setView(null)}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-line-strong bg-white px-5 py-3 text-sm font-semibold text-brand hover:bg-wash"
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-zinc-200 bg-white px-5 py-3 text-sm font-semibold text-brand hover:bg-[#FAFAFA]"
               >
                 Mở trang Ở ghép
               </Link>

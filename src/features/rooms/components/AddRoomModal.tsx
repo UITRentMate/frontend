@@ -214,6 +214,35 @@ export function AddRoomModal({
               required
             />
           </div>
+          <div className="mt-3">
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <label
+                htmlFor="room-description"
+                className="text-xs font-medium text-text-secondary"
+              >
+                Mô tả phòng (không bắt buộc)
+              </label>
+              <span className="text-[11px] text-text-muted tabular-nums">
+                {(values.description ?? '').length}/2000
+              </span>
+            </div>
+            <textarea
+              id="room-description"
+              name="description"
+              rows={3}
+              maxLength={2000}
+              placeholder="Mô tả ánh sáng, hướng ban công, nội thất sẵn có, khoảng cách tới trường/chợ..."
+              value={values.description ?? ''}
+              onChange={(e) => update('description', e.target.value)}
+              aria-invalid={Boolean(errors.description)}
+              className={`w-full rounded-lg border bg-white px-3 py-2 text-xs text-text-primary placeholder:text-text-disabled focus:border-brand-500 focus:outline-none ${
+                errors.description ? 'border-danger' : 'border-border-subtle'
+              }`}
+            />
+            {errors.description && (
+              <span className="mt-1 block text-[11px] text-danger">{errors.description}</span>
+            )}
+          </div>
         </section>
 
         <section>

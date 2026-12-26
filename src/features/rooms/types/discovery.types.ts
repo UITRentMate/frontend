@@ -10,8 +10,18 @@ import type {
   RoomStatus,
 } from '@/types/room';
 
+export interface DistrictCountItem {
+  district: string;
+  count: number;
+}
+
+export type HomeDialogView =
+  | { type: 'building'; building: Building }
+  | { type: 'roommate' };
+
 export interface SearchBarProps {
   filters: RoomFilters;
+  districtOptions?: DistrictCountItem[];
   onApply: (next: RoomFilters) => void;
 }
 
