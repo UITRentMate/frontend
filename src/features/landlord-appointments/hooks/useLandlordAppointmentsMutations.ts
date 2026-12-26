@@ -1,24 +1,28 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { ownerDashboardKeys } from '@/features/ownerDashboard/hooks/ownerDashboardKeys';
+import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { landlordRoomKeys } from '@/features/landlord-rooms/hooks/landlordRoomKeys';
+import { rentalRequestsApi } from '@/features/rental-requests/api/rentalRequestsApi';
+import { rentalRequestKeys } from '@/features/rental-requests/hooks/rentalRequestKeys';
+import { viewingAppointmentsApi } from '@/features/viewing-appointments/api/viewingAppointmentsApi';
+import { viewingAppointmentKeys } from '@/features/viewing-appointments/hooks/viewingAppointmentKeys';
 import type { ApiError } from '@/types/api.types';
 import { tokenStorage } from '@/utils/tokenStorage';
 
-import { landlordAppointmentsApi } from '../api/landlordAppointmentsApi';
 import type {
-  ConfirmAppointmentInput,
   CreateExternalAppointmentInput,
-  LandlordAppointmentsOverview,
   LandlordMutationAction,
-  RejectActionInput,
   RejectModalTarget,
-  RescheduleAppointmentInput,
 } from '../types';
+import { buildReschedulePayload } from '../utils/helpers';
 import { landlordAppointmentsKeys } from './landlordAppointmentsKeys';
 
 interface UseLandlordAppointmentsMutationsOptions {
   userId: string;
+  roomIdByLabel: Record<string, string>;
+  pendingReceiptIdByContract: Record<string, string>;
   logout: () => void;
   onInlineSuccess: (message?: string) => void;
   onInlineError: (message: string) => void;
@@ -29,17 +33,22 @@ interface UseLandlordAppointmentsMutationsOptions {
 }
 
 function extractMutationErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
+  if (error instanceof Error && error.message) return error.message;
   if (typeof error === 'object' && error !== null && 'message' in error) {
     return String((error as { message: unknown }).message);
   }
   return 'Không thể thực hiện thao tác. Vui lòng thử lại.';
 }
 
+function toIctIso(dateIso: string, time24: string): string {
+  const safeTime = /^\d{2}:\d{2}$/.test(time24) ? time24 : '09:00';
+  return `${dateIso}T${safeTime}:00+07:00`;
+}
+
 export function useLandlordAppointmentsMutations({
   userId,
+  roomIdByLabel,
+  pendingReceiptIdByContract,
   logout,
   onInlineSuccess,
   onInlineError,
@@ -66,10 +75,14 @@ export function useLandlordAppointmentsMutations({
     });
   };
 
-  const applySuccess = (data: LandlordAppointmentsOverview, message?: string) => {
-    queryClient.setQueryData(landlordAppointmentsKeys.overview(userId), data);
-    void queryClient.invalidateQueries({ queryKey: ownerDashboardKeys.all });
-    onInlineSuccess(message);
+  const invalidateAll = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: landlordAppointmentsKeys.overview(userId) }),
+      queryClient.invalidateQueries({ queryKey: viewingAppointmentKeys.lists(userId) }),
+      queryClient.invalidateQueries({ queryKey: rentalRequestKeys.lists(userId) }),
+      queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
+      queryClient.invalidateQueries({ queryKey: landlordRoomKeys.user(userId) }),
+    ]);
   };
 
   const handleFailure = (error: unknown, target: 'inline' | 'modal') => {
@@ -87,128 +100,201 @@ export function useLandlordAppointmentsMutations({
   };
 
   const approveRequestMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.approveRequest(),
-    mutationFn: (requestId: string) => landlordAppointmentsApi.approveRentalRequest(requestId),
+    mutationFn: (requestId: string) => rentalRequestsApi.approve(requestId),
     onMutate: (requestId) => markTargetPending(requestId, 'approve-request'),
-    onSuccess: (response) => applySuccess(response.data, response.message),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã duyệt yêu cầu thuê và tạo hợp đồng nháp giữ chỗ.');
+    },
     onError: (error) => handleFailure(error, 'inline'),
-    onSettled: (_data, _error, requestId) => clearTargetPending(requestId),
+    onSettled: (_d, _e, requestId) => clearTargetPending(requestId),
   });
 
   const rejectRequestMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.rejectRequest(),
-    mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.rejectRentalRequest(input),
-    onMutate: (input) => markTargetPending(input.targetId, 'reject-request'),
-    onSuccess: (response) => {
-      applySuccess(response.data, response.message);
+    mutationFn: ({ targetId, reason }: { targetId: string; reason: string }) =>
+      rentalRequestsApi.reject(targetId, { reason }),
+    onMutate: ({ targetId }) => markTargetPending(targetId, 'reject-request'),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã từ chối yêu cầu thuê phòng.');
       onCloseReject();
     },
     onError: (error) => handleFailure(error, 'modal'),
-    onSettled: (_data, _error, input) => clearTargetPending(input.targetId),
+    onSettled: (_d, _e, { targetId }) => clearTargetPending(targetId),
   });
 
   const sendDepositReminderMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.sendDepositReminder(),
-    mutationFn: (holdId: string) => landlordAppointmentsApi.sendDepositReminder(holdId),
+    mutationFn: (holdId: string) => contractsDepositsApi.sendDepositReminder(holdId),
     onMutate: (holdId) => markTargetPending(holdId, 'send-deposit-reminder'),
-    onSuccess: (response) => applySuccess(response.data, response.message),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã gửi thông báo nhắc đóng cọc tới người thuê.');
+    },
     onError: (error) => handleFailure(error, 'inline'),
-    onSettled: (_data, _error, holdId) => clearTargetPending(holdId),
+    onSettled: (_d, _e, holdId) => clearTargetPending(holdId),
   });
 
   const confirmDepositPaymentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.confirmDepositPayment(),
-    mutationFn: (holdId: string) => landlordAppointmentsApi.confirmDepositPayment(holdId),
+    mutationFn: async (holdId: string) => {
+      const receiptId = pendingReceiptIdByContract[holdId];
+      if (!receiptId) {
+        throw new Error('Người thuê chưa nộp biên nhận đặt cọc nào đang chờ duyệt.');
+      }
+      return contractsDepositsApi.confirmDepositReceipt(receiptId);
+    },
     onMutate: (holdId) => markTargetPending(holdId, 'confirm-deposit-payment'),
-    onSuccess: (response) => applySuccess(response.data, response.message),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã xác nhận biên nhận tiền đặt cọc.');
+    },
     onError: (error) => handleFailure(error, 'inline'),
-    onSettled: (_data, _error, holdId) => clearTargetPending(holdId),
+    onSettled: (_d, _e, holdId) => clearTargetPending(holdId),
   });
 
-  const cancelDepositHoldMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.cancelDepositHold(),
-    mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.cancelDepositHold(input),
-    onMutate: (input) => markTargetPending(input.targetId, 'cancel-deposit-hold'),
-    onSuccess: (response) => {
-      applySuccess(response.data, response.message);
+  const rejectDepositReceiptMutation = useMutation({
+    mutationFn: ({ targetId, reason }: { targetId: string; reason: string }) =>
+      contractsDepositsApi.rejectDepositReceipt(targetId, { rejectionReason: reason }),
+    onMutate: ({ targetId }) => markTargetPending(targetId, 'reject-deposit-receipt'),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã từ chối biên nhận tiền đặt cọc. Người thuê có thể nộp lại trong thời hạn giữ chỗ.');
       onCloseReject();
     },
     onError: (error) => handleFailure(error, 'modal'),
-    onSettled: (_data, _error, input) => clearTargetPending(input.targetId),
+    onSettled: (_d, _e, { targetId }) => clearTargetPending(targetId),
+  });
+
+  const cancelDepositHoldMutation = useMutation({
+    mutationFn: ({ targetId, reason }: { targetId: string; reason: string }) =>
+      contractsDepositsApi.cancelHold(targetId, { reason }),
+    onMutate: ({ targetId }) => markTargetPending(targetId, 'cancel-deposit-hold'),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã hủy giữ chỗ hợp đồng.');
+      onCloseReject();
+    },
+    onError: (error) => handleFailure(error, 'modal'),
+    onSettled: (_d, _e, { targetId }) => clearTargetPending(targetId),
   });
 
   const activateContractMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.activateContract(),
-    mutationFn: (holdId: string) => landlordAppointmentsApi.activateContract(holdId),
+    mutationFn: (holdId: string) => contractsDepositsApi.activate(holdId),
     onMutate: (holdId) => markTargetPending(holdId, 'activate-contract'),
-    onSuccess: (response) => applySuccess(response.data, response.message),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã kích hoạt hợp đồng thuê phòng.');
+    },
     onError: (error) => handleFailure(error, 'inline'),
-    onSettled: (_data, _error, holdId) => clearTargetPending(holdId),
+    onSettled: (_d, _e, holdId) => clearTargetPending(holdId),
   });
 
   const createExternalMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.createExternalAppointment(),
-    mutationFn: (input: CreateExternalAppointmentInput) =>
-      landlordAppointmentsApi.createExternalAppointment(input),
-    onSuccess: (response) => {
-      applySuccess(response.data, response.message);
+    mutationFn: (input: CreateExternalAppointmentInput) => {
+      const roomId = input.roomId?.trim() || roomIdByLabel[input.roomCode];
+      if (!roomId) {
+        throw new Error('Không tìm thấy mã phòng đã chọn.');
+      }
+      return viewingAppointmentsApi.createExternal({
+        roomId,
+        guestName: input.guestName,
+        contactPhone: input.phone,
+        slotStartAt: toIctIso(input.scheduledDateIso, input.scheduledTime24),
+        note: input.note || undefined,
+      });
+    },
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã tạo lịch hẹn khách vãng lai (CONFIRMED).');
       onCreateExternalSuccess();
     },
     onError: (error) => handleFailure(error, 'modal'),
   });
 
   const confirmAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.confirmAppointment(),
-    mutationFn: (input: ConfirmAppointmentInput) =>
-      landlordAppointmentsApi.confirmAppointment(input),
-    onMutate: (input) => markTargetPending(input.appointmentId, 'confirm-appointment'),
-    onSuccess: (response) => applySuccess(response.data, response.message),
+    mutationFn: ({ appointmentId, slotId }: { appointmentId: string; slotId?: string }) => {
+      if (!slotId) {
+        throw new Error('Vui lòng chọn khung giờ trước khi xác nhận.');
+      }
+      return viewingAppointmentsApi.confirm(appointmentId, { selectedSlotId: slotId });
+    },
+    onMutate: ({ appointmentId }) => markTargetPending(appointmentId, 'confirm-appointment'),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã xác nhận lịch hẹn xem phòng.');
+    },
     onError: (error) => handleFailure(error, 'inline'),
-    onSettled: (_data, _error, input) => clearTargetPending(input.appointmentId),
+    onSettled: (_d, _e, { appointmentId }) => clearTargetPending(appointmentId),
   });
 
   const rescheduleAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.rescheduleAppointment(),
-    mutationFn: (input: RescheduleAppointmentInput) =>
-      landlordAppointmentsApi.rescheduleAppointment(input),
-    onMutate: (input) => markTargetPending(input.appointmentId, 'reschedule-appointment'),
-    onSuccess: (response) => {
-      applySuccess(response.data, response.message);
+    mutationFn: (input: {
+      appointmentId: string;
+      scheduledDateIso: string;
+      scheduledTime24: string;
+      note: string;
+    }) =>
+      viewingAppointmentsApi.reschedule(
+        input.appointmentId,
+        buildReschedulePayload(
+          toIctIso(input.scheduledDateIso, input.scheduledTime24),
+          input.note,
+        ),
+      ),
+    onMutate: ({ appointmentId }) => markTargetPending(appointmentId, 'reschedule-appointment'),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã dời khung giờ lịch hẹn xem phòng.');
       onCloseReschedule();
     },
     onError: (error) => handleFailure(error, 'modal'),
-    onSettled: (_data, _error, input) => clearTargetPending(input.appointmentId),
+    onSettled: (_d, _e, { appointmentId }) => clearTargetPending(appointmentId),
   });
 
   const completeAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.completeAppointment(),
-    mutationFn: (appointmentId: string) =>
-      landlordAppointmentsApi.completeAppointment(appointmentId),
+    mutationFn: (appointmentId: string) => viewingAppointmentsApi.complete(appointmentId),
     onMutate: (appointmentId) => markTargetPending(appointmentId, 'complete-appointment'),
-    onSuccess: (response) => applySuccess(response.data, response.message),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã đánh dấu hoàn tất buổi xem phòng.');
+    },
     onError: (error) => handleFailure(error, 'inline'),
-    onSettled: (_data, _error, appointmentId) => clearTargetPending(appointmentId),
+    onSettled: (_d, _e, appointmentId) => clearTargetPending(appointmentId),
   });
 
-  const cancelAppointmentMutation = useMutation({
-    mutationKey: landlordAppointmentsKeys.mutations.cancelAppointment(),
-    mutationFn: (input: RejectActionInput) => landlordAppointmentsApi.cancelAppointment(input),
-    onMutate: (input) => markTargetPending(input.targetId, 'cancel-appointment'),
-    onSuccess: (response) => {
-      applySuccess(response.data, response.message);
+  const rejectAppointmentMutation = useMutation({
+    mutationFn: ({ targetId, reason }: { targetId: string; reason: string }) =>
+      viewingAppointmentsApi.reject(targetId, { reason }),
+    onMutate: ({ targetId }) => markTargetPending(targetId, 'cancel-appointment'),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã từ chối lịch hẹn xem phòng.');
       onCloseReject();
     },
     onError: (error) => handleFailure(error, 'modal'),
-    onSettled: (_data, _error, input) => clearTargetPending(input.targetId),
+    onSettled: (_d, _e, { targetId }) => clearTargetPending(targetId),
+  });
+
+  const cancelAppointmentMutation = useMutation({
+    mutationFn: ({ targetId, reason }: { targetId: string; reason: string }) =>
+      viewingAppointmentsApi.cancel(targetId, { reason }),
+    onMutate: ({ targetId }) => markTargetPending(targetId, 'cancel-appointment'),
+    onSuccess: async () => {
+      await invalidateAll();
+      onInlineSuccess('Đã hủy lịch hẹn xem phòng.');
+      onCloseReject();
+    },
+    onError: (error) => handleFailure(error, 'modal'),
+    onSettled: (_d, _e, { targetId }) => clearTargetPending(targetId),
   });
 
   const isTargetBusy = (targetId: string) => Boolean(pendingActionsByTarget[targetId]);
-
   const isCreateExternalPending = createExternalMutation.isPending;
   const isReschedulePending = rescheduleAppointmentMutation.isPending;
   const isRejectModalPending =
     rejectRequestMutation.isPending ||
+    rejectDepositReceiptMutation.isPending ||
     cancelDepositHoldMutation.isPending ||
+    rejectAppointmentMutation.isPending ||
     cancelAppointmentMutation.isPending;
 
   return {
@@ -217,29 +303,19 @@ export function useLandlordAppointmentsMutations({
     isReschedulePending,
     isRejectModalPending,
     approveRequest: (requestId: string) => {
-      if (!isTargetBusy(requestId)) {
-        approveRequestMutation.mutate(requestId);
-      }
+      if (!isTargetBusy(requestId)) approveRequestMutation.mutate(requestId);
     },
     sendDepositReminder: (holdId: string) => {
-      if (!isTargetBusy(holdId)) {
-        sendDepositReminderMutation.mutate(holdId);
-      }
+      if (!isTargetBusy(holdId)) sendDepositReminderMutation.mutate(holdId);
     },
     confirmDepositPayment: (holdId: string) => {
-      if (!isTargetBusy(holdId)) {
-        confirmDepositPaymentMutation.mutate(holdId);
-      }
+      if (!isTargetBusy(holdId)) confirmDepositPaymentMutation.mutate(holdId);
     },
     activateContract: (holdId: string) => {
-      if (!isTargetBusy(holdId)) {
-        activateContractMutation.mutate(holdId);
-      }
+      if (!isTargetBusy(holdId)) activateContractMutation.mutate(holdId);
     },
     createExternalAppointment: (values: CreateExternalAppointmentInput) => {
-      if (!isCreateExternalPending) {
-        createExternalMutation.mutate(values);
-      }
+      if (!isCreateExternalPending) createExternalMutation.mutate(values);
     },
     confirmAppointment: (appointmentId: string, slotId?: string) => {
       if (!isTargetBusy(appointmentId)) {
@@ -262,9 +338,7 @@ export function useLandlordAppointmentsMutations({
       }
     },
     completeAppointment: (appointmentId: string) => {
-      if (!isTargetBusy(appointmentId)) {
-        completeAppointmentMutation.mutate(appointmentId);
-      }
+      if (!isTargetBusy(appointmentId)) completeAppointmentMutation.mutate(appointmentId);
     },
     submitRejectModal: (target: RejectModalTarget, reason: string) => {
       if (isRejectModalPending || isTargetBusy(target.id)) return;
@@ -272,8 +346,16 @@ export function useLandlordAppointmentsMutations({
         rejectRequestMutation.mutate({ targetId: target.id, reason });
         return;
       }
+      if (target.kind === 'receipt') {
+        rejectDepositReceiptMutation.mutate({ targetId: target.id, reason });
+        return;
+      }
       if (target.kind === 'deposit') {
         cancelDepositHoldMutation.mutate({ targetId: target.id, reason });
+        return;
+      }
+      if (target.status === 'pending') {
+        rejectAppointmentMutation.mutate({ targetId: target.id, reason });
         return;
       }
       cancelAppointmentMutation.mutate({ targetId: target.id, reason });

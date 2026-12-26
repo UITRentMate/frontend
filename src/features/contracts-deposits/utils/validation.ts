@@ -26,6 +26,7 @@ export function buildContractsListParams(
 
   const query: ContractsListQueryParams = {};
   if (params.status) query.status = params.status;
+  if (params.search?.trim()) query.search = params.search.trim().slice(0, 100);
   if (params.page !== undefined) query.page = params.page;
   if (params.pageSize !== undefined) query.pageSize = params.pageSize;
   return query;

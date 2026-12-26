@@ -238,3 +238,10 @@ export function useRejectDepositReceipt() {
       invalidateContract(queryClient, userId, variables.contractId),
   });
 }
+
+export function useSendDepositReminder() {
+  return useMutation({
+    mutationFn: (contractId: string) =>
+      contractsDepositsApi.sendDepositReminder(contractId),
+  });
+}

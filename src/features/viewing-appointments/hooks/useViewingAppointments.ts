@@ -7,8 +7,10 @@ import { viewingAppointmentsApi } from '../api/viewingAppointmentsApi';
 import type {
   CancelViewingAppointmentRequest,
   ConfirmViewingAppointmentRequest,
+  CreateExternalViewingAppointmentRequest,
   CreateViewingAppointmentRequest,
   RejectViewingAppointmentRequest,
+  RescheduleViewingAppointmentRequest,
   ViewingAppointmentsQueryParams,
 } from '../types';
 import { viewingAppointmentKeys } from './viewingAppointmentKeys';
@@ -49,6 +51,65 @@ export function useCreateViewingAppointment() {
     mutationFn: (payload: CreateViewingAppointmentRequest) =>
       viewingAppointmentsApi.create(payload),
     onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.lists(userId),
+      });
+    },
+  });
+}
+
+export function useCreateExternalViewingAppointment() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useMutation({
+    mutationFn: (payload: CreateExternalViewingAppointmentRequest) =>
+      viewingAppointmentsApi.createExternal(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.lists(userId),
+      });
+    },
+  });
+}
+
+export function useRescheduleViewingAppointment() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useMutation({
+    mutationFn: ({
+      appointmentId,
+      payload,
+    }: {
+      appointmentId: string;
+      payload: RescheduleViewingAppointmentRequest;
+    }) => viewingAppointmentsApi.reschedule(appointmentId, payload),
+    onSuccess: (_, variables) => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.detail(userId, variables.appointmentId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.lists(userId),
+      });
+    },
+  });
+}
+
+export function useCompleteViewingAppointment() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useMutation({
+    mutationFn: (appointmentId: string) =>
+      viewingAppointmentsApi.complete(appointmentId),
+    onSuccess: (_, appointmentId) => {
+      void queryClient.invalidateQueries({
+        queryKey: viewingAppointmentKeys.detail(userId, appointmentId),
+      });
       void queryClient.invalidateQueries({
         queryKey: viewingAppointmentKeys.lists(userId),
       });

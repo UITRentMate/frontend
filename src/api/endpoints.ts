@@ -435,10 +435,15 @@ export const ENDPOINTS = {
   VIEWING_APPOINTMENTS: {
     LIST: '/viewing-appointments',
     CREATE: '/viewing-appointments',
+    CREATE_EXTERNAL: '/landlord/viewing-appointments/external',
     DETAIL: (appointmentId: string) =>
       `/viewing-appointments/${encodeURIComponent(appointmentId)}`,
     CONFIRM: (appointmentId: string) =>
       `/viewing-appointments/${encodeURIComponent(appointmentId)}/confirm`,
+    RESCHEDULE: (appointmentId: string) =>
+      `/viewing-appointments/${encodeURIComponent(appointmentId)}/reschedule`,
+    COMPLETE: (appointmentId: string) =>
+      `/viewing-appointments/${encodeURIComponent(appointmentId)}/complete`,
     REJECT: (appointmentId: string) =>
       `/viewing-appointments/${encodeURIComponent(appointmentId)}/reject`,
     CANCEL: (appointmentId: string) =>
@@ -474,6 +479,8 @@ export const ENDPOINTS = {
       `/contracts/${encodeURIComponent(contractId)}/cancel-hold`,
     DEPOSIT_RECEIPTS: (contractId: string) =>
       `/contracts/${encodeURIComponent(contractId)}/deposit-receipts`,
+    DEPOSIT_REMINDER: (contractId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/deposit-reminder`,
     CONFIRM_RECEIPT: (receiptId: string) =>
       `/deposit-receipts/${encodeURIComponent(receiptId)}/confirm`,
     REJECT_RECEIPT: (receiptId: string) =>

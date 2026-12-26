@@ -16,6 +16,7 @@ export function RentalRequestsTab({
   onOpenAttachments,
   onSendDepositReminder,
   onConfirmDepositPayment,
+  onOpenRejectReceipt,
   onOpenCancelDeposit,
   onActivateContract,
   onClearFilters,
@@ -72,7 +73,7 @@ export function RentalRequestsTab({
         <header className="flex flex-wrap items-center gap-2 px-1">
           <span className="size-2.5 rounded-pill bg-warning" aria-hidden="true" />
           <h2 className="font-heading text-[18px]/[26px] font-semibold tracking-[-0.45px] text-text-primary">
-            Tiến trình giữ chỗ &amp; Cọc 24h
+            Tiến trình giữ chỗ &amp; Nộp cọc
           </h2>
           <span className="rounded-pill bg-warning-soft px-2.5 py-0.5 text-[11px]/[14px] font-bold tracking-[0.44px] text-warning">
             {padTwoDigits(activeHoldCount)} đang giữ chỗ
@@ -93,6 +94,7 @@ export function RentalRequestsTab({
                   isReminding={targetAction === 'send-deposit-reminder'}
                   onSendReminder={onSendDepositReminder}
                   onConfirmPayment={onConfirmDepositPayment}
+                  onOpenRejectReceipt={onOpenRejectReceipt}
                   onOpenCancelHold={onOpenCancelDeposit}
                   onActivateContract={onActivateContract}
                 />
@@ -102,7 +104,7 @@ export function RentalRequestsTab({
         ) : (
           <EmptyState
             title="Không có phòng nào đang giữ chỗ"
-            description="Khi bạn phê duyệt yêu cầu thuê, đồng hồ giữ chỗ cọc 24h sẽ tự động xuất hiện tại đây."
+            description="Khi bạn phê duyệt yêu cầu thuê, tiến trình giữ chỗ 48h và nộp cọc 72h sẽ tự động xuất hiện tại đây."
             actionLabel="Xóa bộ lọc"
             onAction={onClearFilters}
           />

@@ -33,6 +33,19 @@ export interface ContractDTO {
   depositDeadlineAt: string | null;
   cancellationReason: string | null;
   serviceFees: ContractServiceFeeDTO[];
+  room?: {
+    id: string;
+    roomCode: string;
+    property: {
+      id: string;
+      name: string;
+    };
+  };
+  tenant?: {
+    id: string;
+    fullName: string;
+    avatarUrl: string | null;
+  };
 }
 
 export interface HandoverRecordDTO {
@@ -87,8 +100,15 @@ export interface ContractDetailDTO extends ContractDTO {
 
 export interface ContractsListQueryParams {
   status?: ContractLifecycleStatus;
+  search?: string;
   page?: number;
   pageSize?: number;
+}
+
+export interface DepositReminderResponse {
+  contractId: string;
+  sentAt: string;
+  nextAllowedAt: string;
 }
 
 export interface PaginatedContractsResponse {

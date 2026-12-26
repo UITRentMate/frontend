@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { APPOINTMENT_MESSAGES } from '../constants';
+import { ROUTES } from '@/routes/paths';
 import type {
   AppointmentFilterStatus,
   AppointmentSource,
@@ -23,6 +23,7 @@ import { useLandlordAppointmentsMutations } from './useLandlordAppointmentsMutat
 import { useLandlordAppointmentsOverview } from './useLandlordAppointmentsOverview';
 
 export function useLandlordAppointments() {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialTab: AppointmentsTab =
@@ -59,6 +60,8 @@ export function useLandlordAppointments() {
 
   const mutations = useLandlordAppointmentsMutations({
     userId,
+    roomIdByLabel: query.data?.roomIdByLabel ?? {},
+    pendingReceiptIdByContract: query.data?.pendingReceiptIdByContract ?? {},
     logout,
     onInlineSuccess: (message) => {
       setErrorNotice('');
@@ -68,6 +71,7 @@ export function useLandlordAppointments() {
       }
     },
     onInlineError: (message) => {
+      setNotice('');
       setErrorNotice(message);
     },
     onModalError: (message) => {
@@ -95,8 +99,10 @@ export function useLandlordAppointments() {
   const appointments = overview?.appointments ?? [];
 
   const pendingRequestsCount = rentalRequests.filter((item) => item.status === 'pending').length;
-  const awaitingDepositCount = depositHolds.filter(
-    (item) => item.paymentStatus === 'awaiting_payment',
+  const awaitingDepositCount = depositHolds.filter((item) =>
+    item.contractStatus
+      ? item.contractStatus === 'AWAITING_DEPOSIT'
+      : item.paymentStatus === 'awaiting_payment',
   ).length;
   const activeDepositCount = depositHolds.filter(
     (item) => item.paymentStatus === 'awaiting_payment' || item.paymentStatus === 'paid',
@@ -109,7 +115,7 @@ export function useLandlordAppointments() {
     (item) => item.status === 'completed',
   ).length;
   const cancelledAppointmentsCount = appointments.filter(
-    (item) => item.status === 'cancelled',
+    (item) => item.status === 'cancelled' || item.status === 'rejected',
   ).length;
 
   const filteredRequests = filterRentalRequests(
@@ -150,7 +156,20 @@ export function useLandlordAppointments() {
       kind: 'request',
       id: request.id,
       title: `Từ chối yêu cầu thuê ${request.roomCode}`,
-      subtitle: `Khách thuê: ${request.applicantName} (${request.phone})`,
+      subtitle: request.phone
+        ? `Khách thuê: ${request.applicantName} (${request.phone})`
+        : `Khách thuê: ${request.applicantName}`,
+    });
+  };
+
+  const openRejectReceiptModal = (hold: DepositHoldItem) => {
+    if (!hold.pendingReceiptId) return;
+    setModalError('');
+    setRejectTarget({
+      kind: 'receipt',
+      id: hold.pendingReceiptId,
+      title: `Từ chối biên nhận cọc ${hold.roomCode}`,
+      subtitle: `Khách giữ chỗ: ${hold.tenantName} • Biên nhận ${(hold.pendingReceiptAmount ?? hold.depositAmount).toLocaleString('vi-VN')} đ`,
     });
   };
 
@@ -166,15 +185,24 @@ export function useLandlordAppointments() {
 
   const openCancelAppointmentModal = (appointment: ViewingAppointmentItem) => {
     setModalError('');
+    const isPending = appointment.status === 'pending';
     setRejectTarget({
       kind: 'appointment',
       id: appointment.id,
-      title: `Hủy lịch hẹn xem ${appointment.roomCode}`,
+      status: appointment.status,
+      title: `${isPending ? 'Từ chối' : 'Hủy'} lịch hẹn xem ${appointment.roomCode}`,
       subtitle: `Khách hẹn: ${appointment.guestName} (${appointment.scheduledTimeLabel})`,
     });
   };
 
   const openRescheduleModal = (appointment: ViewingAppointmentItem) => {
+    if (
+      appointment.status === 'completed' ||
+      appointment.status === 'cancelled' ||
+      appointment.status === 'rejected'
+    ) {
+      return;
+    }
     setModalError('');
     const selectedSlot = appointment.proposedSlots?.find(
       (slot) => slot.id === (selectedSlots[appointment.id] ?? appointment.selectedSlotId),
@@ -184,7 +212,7 @@ export function useLandlordAppointments() {
       guestName: appointment.guestName,
       roomCode: appointment.roomCode,
       currentDateIso: appointment.scheduledDateIso || defaultDateIso,
-      currentTime24: selectedSlot?.time24 ?? '16:00',
+      currentTime24: selectedSlot?.time24 ?? appointment.proposedSlots?.[0]?.time24 ?? '16:00',
     });
   };
 
@@ -198,9 +226,9 @@ export function useLandlordAppointments() {
     setModalError('');
   };
 
-  const messageApplicantOrGuest = (name: string) => {
+  const messageApplicantOrGuest = (_name: string) => {
     setErrorNotice('');
-    setNotice(APPOINTMENT_MESSAGES.CHAT_UNAVAILABLE_NOTICE(name));
+    navigate(ROUTES.MESSAGES);
   };
 
   return {
@@ -269,6 +297,7 @@ export function useLandlordAppointments() {
     openRejectRequestModal,
     sendDepositReminder: mutations.sendDepositReminder,
     confirmDepositPayment: mutations.confirmDepositPayment,
+    openRejectReceiptModal,
     openCancelDepositModal,
     activateContract: mutations.activateContract,
     createExternalAppointment: mutations.createExternalAppointment,

@@ -1,11 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
-import { rentalRequestApi } from '../api/rentalRequestApi';
-import { rentalRequestKeys } from './rentalRequestKeys';
+import { useAuth } from '@/hooks/useAuth';
+
+import type { TenantProfile } from '../types';
 
 export function useTenantProfile() {
-  return useQuery({
-    queryKey: rentalRequestKeys.tenantProfile(),
-    queryFn: () => rentalRequestApi.getTenantProfile(),
-    staleTime: 1000 * 60 * 10,
-  });
+  const { user, isLoading } = useAuth();
+  const data: TenantProfile | undefined = user
+    ? {
+        fullName: user.name || 'Thành viên RentMate',
+        phone: user.phoneNumber || 'Chưa cập nhật',
+        email: user.email || '',
+      }
+    : undefined;
+
+  return {
+    data,
+    isLoading,
+  };
 }

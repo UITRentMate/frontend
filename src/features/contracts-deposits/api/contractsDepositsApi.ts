@@ -12,6 +12,7 @@ import type {
   ContractsListQueryParams,
   DepositReceiptDTO,
   DepositReceiptListResponse,
+  DepositReminderResponse,
   DepositReviewResponse,
   HandoverRecordDTO,
   PaginatedContractsResponse,
@@ -280,6 +281,25 @@ export const contractsDepositsApi = {
       return response.data;
     } catch (error) {
       throw mapContractApiError(error, CONTRACT_ERROR_MESSAGES, 'Không thể từ chối biên nhận tiền cọc.');
+    }
+  },
+
+  async sendDepositReminder(
+    contractId: string,
+  ): Promise<DepositReminderResponse> {
+    const id = assertUuid(contractId, 'Mã hợp đồng');
+    try {
+      const response = await apiClient.post<DepositReminderResponse>(
+        ENDPOINTS.CONTRACTS_DEPOSITS.DEPOSIT_REMINDER(id),
+      );
+      return response.data;
+    } catch (error) {
+      const retryErr = error as { code?: string; message?: string; retryAfterSeconds?: number };
+      const fallback =
+        retryErr?.code === 'RATE_LIMITED' && typeof retryErr.retryAfterSeconds === 'number'
+          ? `Bạn vừa gửi nhắc cọc gần đây. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryErr.retryAfterSeconds / 60))} phút.`
+          : 'Không thể gửi nhắc đóng cọc.';
+      throw mapContractApiError(error, CONTRACT_ERROR_MESSAGES, fallback);
     }
   },
 };

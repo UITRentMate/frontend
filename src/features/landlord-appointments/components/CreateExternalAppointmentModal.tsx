@@ -11,15 +11,20 @@ import { getTodayDateIso, validateExternalAppointment } from '../utils/helpers';
 export function CreateExternalAppointmentModal({
   isOpen,
   rooms,
+  roomOptions,
   defaultDateIso,
   isPending,
   serverError,
   onClose,
   onSubmit,
 }: CreateExternalAppointmentModalProps) {
+  const hasRoomOptions = Boolean(roomOptions && roomOptions.length > 0);
+  const availableCount = hasRoomOptions ? roomOptions!.length : rooms.length;
   const [guestName, setGuestName] = useState('');
   const [phone, setPhone] = useState('');
-  const [roomCode, setRoomCode] = useState(rooms[0] ?? 'P.201');
+  const [selectedRoomValue, setSelectedRoomValue] = useState(
+    hasRoomOptions ? (roomOptions![0]?.id ?? '') : (rooms[0] ?? ''),
+  );
   const [scheduledDateIso, setScheduledDateIso] = useState(defaultDateIso || getTodayDateIso());
   const [scheduledTime24, setScheduledTime24] = useState('16:30');
   const [note, setNote] = useState('');
@@ -27,11 +32,13 @@ export function CreateExternalAppointmentModal({
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isPending) return;
+    if (isPending || availableCount === 0) return;
+    const matchedOption = roomOptions?.find((opt) => opt.id === selectedRoomValue);
     const payload = {
       guestName,
       phone,
-      roomCode,
+      roomCode: matchedOption ? matchedOption.label : selectedRoomValue,
+      roomId: matchedOption ? matchedOption.id : undefined,
       scheduledDateIso,
       scheduledTime24,
       note,
@@ -88,18 +95,34 @@ export function CreateExternalAppointmentModal({
             </label>
             <select
               id="external-room"
-              value={roomCode}
+              value={selectedRoomValue}
+              disabled={availableCount === 0}
               aria-invalid={errors.roomCode ? true : undefined}
               aria-describedby={errors.roomCode ? 'external-room-error' : undefined}
-              onChange={(event) => setRoomCode(event.target.value)}
-              className="h-[38px] rounded-sm border border-border-subtle bg-white px-3 text-sm text-text-primary focus:border-brand-500 focus:outline-none"
+              onChange={(event) => setSelectedRoomValue(event.target.value)}
+              className="h-[38px] rounded-sm border border-border-subtle bg-white px-3 text-sm text-text-primary focus:border-brand-500 focus:outline-none disabled:bg-canvas disabled:text-text-disabled"
             >
-              {rooms.map((room) => (
-                <option key={room} value={room}>
-                  {room}
-                </option>
-              ))}
+              {availableCount === 0 ? (
+                <option value="">Chưa có phòng nào</option>
+              ) : hasRoomOptions ? (
+                roomOptions!.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))
+              ) : (
+                rooms.map((room) => (
+                  <option key={room} value={room}>
+                    {room}
+                  </option>
+                ))
+              )}
             </select>
+            {availableCount === 0 && (
+              <span className="text-xs font-medium text-warning">
+                Bạn cần tạo ít nhất một khu trọ và phòng trước khi tạo lịch hẹn.
+              </span>
+            )}
             {errors.roomCode && (
               <span id="external-room-error" className="text-xs font-medium text-danger">
                 {errors.roomCode}
@@ -145,7 +168,12 @@ export function CreateExternalAppointmentModal({
           <Button type="button" variant="outline" disabled={isPending} onClick={onClose}>
             Hủy bỏ
           </Button>
-          <Button type="submit" variant="primary" isLoading={isPending}>
+          <Button
+            type="submit"
+            variant="primary"
+            isLoading={isPending}
+            disabled={isPending || availableCount === 0}
+          >
             Lưu lịch hẹn
           </Button>
         </div>
