@@ -1,5 +1,6 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
+import { AiChatbotWidget } from '@/features/ai-assistant/components/AiChatbotWidget';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
@@ -13,6 +14,7 @@ export const MainLayout: React.FC = () => {
         <Outlet />
       </main>
       <Footer />
+      <AiChatbotWidget />
     </div>
   );
 };

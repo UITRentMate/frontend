@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 
+import { AiChatbotWidget } from '@/features/ai-assistant/components/AiChatbotWidget';
 import type { OwnerLayoutProps } from '@/types';
 
 import { XIcon } from '@/components/ui/icons';
@@ -25,6 +26,7 @@ export function OwnerLayout({ children, className = '' }: OwnerLayoutProps) {
         <RealtimeNotificationHost />
         <main className="owner-content">{children ?? <Outlet />}</main>
       </div>
+      <AiChatbotWidget />
     </div>
   );
 }

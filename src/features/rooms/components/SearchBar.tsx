@@ -30,6 +30,21 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
   const set = <K extends keyof RoomFilters>(key: K, value: RoomFilters[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
 
+  const applyMaxPriceChange = (current: RoomFilters, nextMaxPrice: number): RoomFilters => {
+    const clearMinPrice =
+      nextMaxPrice > 0 && current.minPrice !== undefined && nextMaxPrice < current.minPrice;
+    return {
+      ...current,
+      maxPrice: nextMaxPrice,
+      ...(clearMinPrice ? { minPrice: undefined } : {}),
+    };
+  };
+
+  const priceOptions =
+    draft.maxPrice > 0 && !MAX_PRICE_OPTIONS.includes(draft.maxPrice)
+      ? [...MAX_PRICE_OPTIONS, draft.maxPrice].sort((a, b) => a - b)
+      : MAX_PRICE_OPTIONS;
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onApply({ ...draft, keyword: draft.keyword.trim() });
@@ -108,10 +123,10 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
             <select
               className={field}
               value={draft.maxPrice}
-              onChange={(e) => set('maxPrice', Number(e.target.value))}
+              onChange={(e) => setDraft((d) => applyMaxPriceChange(d, Number(e.target.value)))}
             >
               <option value={0}>Không giới hạn</option>
-              {MAX_PRICE_OPTIONS.map((p) => (
+              {priceOptions.map((p) => (
                 <option key={p} value={p}>
                   {formatNumber(p / 1_000_000)} triệu ₫/tháng
                 </option>
@@ -174,8 +189,12 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
             className="inline-flex items-center rounded-full text-xs font-semibold text-brand"
             onClick={() => {
               const nextMaxPrice = quickPriceActive ? 0 : 3_000_000;
-              set('maxPrice', nextMaxPrice);
-              onApply({ ...draft, keyword: draft.keyword.trim(), maxPrice: nextMaxPrice });
+              const nextDraft = applyMaxPriceChange(
+                { ...draft, keyword: draft.keyword.trim() },
+                nextMaxPrice,
+              );
+              setDraft(nextDraft);
+              onApply(nextDraft);
             }}
           >
             <span

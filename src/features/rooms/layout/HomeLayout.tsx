@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 
+import { AiChatbotWidget } from '@/features/ai-assistant/components/AiChatbotWidget';
 import Navbar from '@/layouts/Navbar';
 
 import { HomeFooter } from './HomeFooter';
@@ -13,6 +14,7 @@ export function HomeLayout() {
         <Outlet />
       </main>
       <HomeFooter />
+      <AiChatbotWidget />
     </div>
   );
 }

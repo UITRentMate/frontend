@@ -15,6 +15,7 @@ import {
 
 import { UserAvatar } from '@/components/ui';
 import { useAdminDashboardOverview } from '@/features/admin-api/hooks/useAdminApi';
+import { AiChatbotWidget } from '@/features/ai-assistant/components/AiChatbotWidget';
 import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
 import { NotificationBell } from './NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
@@ -268,6 +269,7 @@ export function AdminLayout({ children, className = '' }: AdminLayoutProps) {
           {children ?? <Outlet />}
         </main>
       </div>
+      <AiChatbotWidget />
     </div>
   );
 }

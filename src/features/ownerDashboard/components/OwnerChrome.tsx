@@ -5,13 +5,13 @@ import * as icons from '@/assets/owner-dashboard';
 import { ROUTES } from '@/routes/paths';
 
 import { useAuth } from '@/hooks/useAuth';
+import { dispatchOpenAiChatbot } from '@/features/ai-assistant/utils/uiHelpers';
 import { NotificationBell } from '@/layouts/NotificationBell';
 import { useLandlordAppointmentsOverview } from '@/features/landlord-appointments/hooks/useLandlordAppointmentsOverview';
 import { countOpenLandlordFunnelItems } from '@/features/landlord-appointments/utils/helpers';
 
 import { useOwnerDashboard } from '../hooks/useOwnerDashboard';
 import type { OwnerChromeProps } from '../types';
-import { DashboardDialogShell } from './DashboardDialogs';
 
 const navigationGroups = [
   { label: 'Bất động sản', links: [{ label: 'Khu trọ & Phòng trọ', icon: icons.properties, to: ROUTES.LANDLORD_PROPERTIES }] },
@@ -31,7 +31,6 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
   const { user, logout } = useAuth();
   const { data } = useOwnerDashboard();
   const { query: appointmentsQuery } = useLandlordAppointmentsOverview();
-  const [unavailableModule, setUnavailableModule] = useState('');
   const appointmentCount = appointmentsQuery.data
     ? countOpenLandlordFunnelItems(appointmentsQuery.data)
     : (data?.summary.appointments.length ?? 0);
@@ -39,7 +38,18 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
   return (
     <>
       <div className="owner-brand"><Link to={ROUTES.HOME}><span className="owner-logo"><img src={icons.logo} alt="" /></span>RentMate</Link><span className="owner-brand-badge">Cổng Chủ trọ</span></div>
-      <button type="button" className="owner-assistant" onClick={() => setUnavailableModule('Trợ lý AI RentMate')}><img src={icons.assistant} alt="" /><span>Trợ lý AI RentMate</span><i className="owner-status-dot" /></button>
+      <button
+        type="button"
+        className="owner-assistant"
+        onClick={() => {
+          onNavigate?.();
+          dispatchOpenAiChatbot();
+        }}
+      >
+        <img src={icons.assistant} alt="" />
+        <span>Trợ lý AI RentMate</span>
+        <i className="owner-status-dot" />
+      </button>
       <nav className="owner-nav" aria-label="Điều hướng chủ trọ">
         <NavLink to={ROUTES.LANDLORD_DASHBOARD} end className="owner-nav-link" onClick={onNavigate}><img src={icons.dashboard} alt="" /><span>Tổng quan</span></NavLink>
         {navigationGroups.map((group) => (
@@ -59,7 +69,6 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
         <div className="owner-user-copy"><p><span title={user?.name}>{user?.name ?? 'Chủ trọ'}</span><img src={icons.verified} alt="" /></p><small>Cổng quản lý Chủ trọ</small></div>
         <button type="button" onClick={logout} aria-label="Đăng xuất"><img src={icons.logout} alt="" /></button>
       </div>
-      {unavailableModule && <DashboardDialogShell title={unavailableModule} isPending={false} onClose={() => setUnavailableModule('')}><p className="text-sm text-text-secondary">Tính năng này đang được chuẩn bị. Bạn có thể tiếp tục quản lý lịch hẹn, điện nước và phiếu thu trên trang Tổng quan.</p></DashboardDialogShell>}
     </>
   );
 }

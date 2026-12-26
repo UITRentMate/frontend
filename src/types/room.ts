@@ -120,8 +120,14 @@ export interface RoomFilters {
   keyword: string;
   /** '' = tất cả khu vực */
   district: string;
+  /** Giá tối thiểu (VND/tháng), tùy chọn */
+  minPrice?: number;
   /** 0 = không giới hạn (VND/tháng) */
   maxPrice: number;
+  /** Diện tích tối thiểu (m²), tùy chọn */
+  minArea?: number;
+  /** Sức chứa tối thiểu (số người), tùy chọn */
+  capacity?: number;
   /** '' = tất cả tiện nghi (UUID v4 khi chọn từ GET /api/v1/amenities?scope=ROOM) */
   amenity: string;
   /** Tùy chọn: danh sách nhiều UUID v4 tiện ích */
