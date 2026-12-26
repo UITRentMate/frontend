@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
 import type { ApiError } from '@/types';
-import { isValidUuid } from '@/utils/contractValidators';
+import { isApiNotFoundError, isValidUuid } from '@/utils/contractValidators';
 
 import { roommateMatchingApi } from '../api/roommateMatchingApi';
 import type {
@@ -13,11 +13,13 @@ import type {
   RespondGroupInvitationRequest,
   RoommateCandidatesQueryParams,
   RoommateConnectionsQueryParams,
+  RoommateGroupDTO,
   RoommateGroupInvitationsQueryParams,
   TransferGroupLeaderRequest,
   UpdateRoommateVisibilityRequest,
   UpsertRoommateProfileRequest,
 } from '../types';
+import { clearLeftOrDissolvedGroupCache } from '../utils/groupCache';
 import { roommateMatchingKeys } from './roommateMatchingKeys';
 
 function shouldRetryTenantQuery(failureCount: number, error: Error): boolean {
@@ -73,32 +75,45 @@ export function useRoommateCompatibilityApi(profileId: string) {
   });
 }
 
-export function useRoommateConnectionsApi(params?: RoommateConnectionsQueryParams) {
+export function useRoommateConnectionsApi(
+  params?: RoommateConnectionsQueryParams,
+  enabled = true,
+) {
   const { userId, isTenant } = useTenantScope();
   return useQuery({
     queryKey: roommateMatchingKeys.connections(userId, params),
     queryFn: ({ signal }) => roommateMatchingApi.listConnections(params, signal),
-    enabled: isTenant,
+    enabled: isTenant && enabled,
     retry: shouldRetryTenantQuery,
   });
 }
 
-export function useMyRoommateGroupApi() {
+export function useMyRoommateGroupApi(enabled = true) {
   const { userId, isTenant } = useTenantScope();
   return useQuery({
     queryKey: roommateMatchingKeys.myGroup(userId),
-    queryFn: ({ signal }) => roommateMatchingApi.getMyGroup(signal),
-    enabled: isTenant,
+    queryFn: async ({ signal }): Promise<RoommateGroupDTO | null> => {
+      try {
+        return await roommateMatchingApi.getMyGroup(signal);
+      } catch (error) {
+        if (isApiNotFoundError(error)) return null;
+        throw error;
+      }
+    },
+    enabled: isTenant && enabled,
     retry: shouldRetryTenantQuery,
   });
 }
 
-export function useRoommateGroupInvitationsApi(params?: RoommateGroupInvitationsQueryParams) {
+export function useRoommateGroupInvitationsApi(
+  params?: RoommateGroupInvitationsQueryParams,
+  enabled = true,
+) {
   const { userId, isTenant } = useTenantScope();
   return useQuery({
     queryKey: roommateMatchingKeys.invitations(userId, params),
     queryFn: ({ signal }) => roommateMatchingApi.listGroupInvitations(params, signal),
-    enabled: isTenant,
+    enabled: isTenant && enabled,
     retry: shouldRetryTenantQuery,
   });
 }
@@ -179,12 +194,18 @@ export function useRoommateGroupMutations() {
     createGroup: useMutation({
       mutationFn: (payload: CreateRoommateGroupRequest) =>
         roommateMatchingApi.createGroup(payload),
-      onSuccess: invalidateGroupScope,
+      onSuccess: (created) => {
+        queryClient.setQueryData(roommateMatchingKeys.myGroup(userId), created);
+        invalidateGroupScope();
+      },
     }),
     joinByCode: useMutation({
       mutationFn: (payload: JoinGroupByCodeRequest) =>
         roommateMatchingApi.joinGroupByCode(payload),
-      onSuccess: invalidateGroupScope,
+      onSuccess: (joined) => {
+        queryClient.setQueryData(roommateMatchingKeys.myGroup(userId), joined);
+        invalidateGroupScope();
+      },
     }),
     createInvitation: useMutation({
       mutationFn: (vars: { groupId: string; payload: CreateGroupInvitationRequest }) =>
@@ -203,7 +224,9 @@ export function useRoommateGroupMutations() {
     }),
     leaveGroup: useMutation({
       mutationFn: (groupId: string) => roommateMatchingApi.leaveGroup(groupId),
-      onSuccess: invalidateGroupScope,
+      onSuccess: () => {
+        clearLeftOrDissolvedGroupCache(queryClient, userId);
+      },
     }),
     removeMember: useMutation({
       mutationFn: (vars: { groupId: string; memberId: string }) =>
@@ -212,7 +235,9 @@ export function useRoommateGroupMutations() {
     }),
     dissolveGroup: useMutation({
       mutationFn: (groupId: string) => roommateMatchingApi.dissolveGroup(groupId),
-      onSuccess: invalidateGroupScope,
+      onSuccess: () => {
+        clearLeftOrDissolvedGroupCache(queryClient, userId);
+      },
     }),
   };
 }

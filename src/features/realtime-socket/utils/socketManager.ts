@@ -333,6 +333,10 @@ export function createRealtimeSocketManager(options: RealtimeSocketManagerOption
       return registerListener(SOCKET_EVENTS.NOTIFICATION_NEW, listener);
     },
 
+    onConnect(listener: RealtimeEventListener<void>): SocketUnsubscribe {
+      return registerListener('connect', listener);
+    },
+
     onConnectError(listener: RealtimeEventListener<Error>): SocketUnsubscribe {
       return registerListener('connect_error', listener);
     },

@@ -143,3 +143,7 @@ export interface DeleteConversationData {
   conversationId: string;
   deleted: true;
 }
+
+export interface LiveMessageDetailProps {
+  id: string;
+}

@@ -1,440 +1,673 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { generatePath, useNavigate } from 'react-router-dom';
-
-import { useAuth } from '@/hooks/useAuth';
-import { ROUTES } from '@/routes/paths';
-import type { ApiError } from '@/types/api.types';
-
-import { roommatesApi } from '../api/roommatesApi';
-import { DEFAULT_ROOMMATE_FILTERS, ROOMMATES_PAGE_SIZE } from '../constants';
-import { useRoommates, useSendRoommateConnection } from '../hooks';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
-  areRoommateFiltersEqual,
-  formatRoommatePaginationRange,
-  normalizeRoommateSearch,
-  resolveRoommateViewState,
-} from '../utils/validation';
-import { RoommateCandidateCard } from './RoommateCandidateCard';
-import { NoticeBanner, RefreshWarningBanner } from './RoommatesBanners';
-import { RoommatesBreadcrumbHeader } from './RoommatesBreadcrumbHeader';
-import { RoommatesDevScenarioBar } from './RoommatesDevScenarioBar';
-import { RoommatesEmptyState } from './RoommatesEmptyState';
-import { RoommatesErrorState } from './RoommatesErrorState';
-import { RoommatesFilterPanel } from './RoommatesFilterPanel';
-import { RoommatesPagination } from './RoommatesPagination';
-import { RoommatesResultsHeader } from './RoommatesResultsHeader';
-import { RoommatesSearchBar } from './RoommatesSearchBar';
-import { RoommatesSkeleton } from './RoommatesSkeleton';
+  Check,
+  MessageSquare,
+  Search,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+
+import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { useConversationMutations } from '@/features/conversations-api/hooks/useConversations';
+import {
+  useMyRoommateProfileApi,
+  useRoommateCandidatesApi,
+  useRoommateConnectionMutations,
+  useRoommateConnectionsApi,
+} from '@/features/roommate-matching-api/hooks/useRoommateMatching';
 import type {
-  RoommateCandidate,
-  RoommateDemoScenario,
-  RoommateFilterValues,
+  LiveRoommateConnectionTab,
+  LiveRoommateMainTab,
+  RoommateCandidatesQueryParams,
+  RoommateConnectionsQueryParams,
   RoommateGender,
-  RoommateLifestyleTag,
-  RoommateNoticeState,
-  RoommateSortOption,
-  RoommatesContentProps,
-  RoommatesFeatureProps,
-} from '../types';
+  SleepSchedule,
+} from '@/features/roommate-matching-api/types';
+import {
+  formatBudgetVnd,
+  getConnectionStatusLabel,
+  getGenderLabel,
+  getSleepLabel,
+} from '@/features/roommate-matching-api/utils/liveFormatters';
+import { ROUTES } from '@/routes/paths';
+import { isApiNotFoundError } from '@/utils/contractValidators';
 
-const SHOW_DEV_SCENARIO_BAR = import.meta.env.DEV && roommatesApi.isMock;
+const CONNECTION_FILTER_TABS: ReadonlyArray<{
+  value: LiveRoommateConnectionTab;
+  label: string;
+}> = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'RECEIVED', label: 'Lời mời đến' },
+  { value: 'SENT', label: 'Đã gửi' },
+  { value: 'ACCEPTED', label: 'Đã kết nối' },
+];
 
-const RoommatesContent: React.FC<RoommatesContentProps> = (props) => {
-  const filtersDisabled =
-    props.viewState === 'NO_PROFILE' || props.viewState === 'MATCHING_DISABLED';
-
-  return (
-    <div className="w-full flex flex-col gap-5">
-      <RoommatesBreadcrumbHeader
-        myProfile={props.myProfile}
-        scenarioBar={props.scenarioBar}
-        onOpenMyProfile={props.onOpenMyProfile}
-      />
-
-      {props.isError && (
-        <RefreshWarningBanner isFetching={props.isFetching} onRetry={props.onRetry} />
-      )}
-
-      {props.notice && (
-        <NoticeBanner
-          tone={props.notice.tone}
-          message={props.notice.message}
-          onDismiss={props.onDismissNotice}
-        />
-      )}
-
-      <RoommatesSearchBar value={props.searchInput} onChange={props.onSearchChange} />
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-3">
-          <RoommatesFilterPanel
-            draftFilters={props.draftFilters}
-            hasCustomDraft={props.hasCustomDraft}
-            disabled={filtersDisabled}
-            onGenderChange={props.onGenderChange}
-            onBudgetChange={props.onBudgetChange}
-            onAreaChange={props.onAreaChange}
-            onToggleLifestyle={props.onToggleLifestyle}
-            onApplyFilters={props.onApplyFilters}
-            onResetFilters={props.onResetFilters}
-          />
-        </div>
-
-        <div className="lg:col-span-9 flex flex-col gap-4 min-w-0">
-          <RoommatesResultsHeader
-            total={props.total}
-            sortBy={props.sortBy}
-            onSortChange={props.onSortChange}
-          />
-
-          {props.viewState === 'HAS_CANDIDATES' ? (
-            <section
-              aria-label="Danh sách ứng viên tìm bạn ở ghép"
-              aria-busy={props.isFetching}
-              className={`flex flex-col gap-3.5 transition-opacity ${
-                props.isFetching ? 'opacity-60' : ''
-              }`}
-            >
-              {props.candidates.map((candidate) => (
-                <RoommateCandidateCard
-                  key={candidate.id}
-                  candidate={candidate}
-                  isSendingConnection={props.sendingCandidateId === candidate.id}
-                  onViewProfile={props.onViewProfile}
-                  onSendConnection={props.onSendConnection}
-                />
-              ))}
-            </section>
-          ) : (
-            <RoommatesEmptyState
-              variant={props.viewState}
-              onOpenMyProfile={props.onOpenMyProfile}
-              onResetFilters={props.onResetFilters}
-            />
-          )}
-
-          {props.total > props.safeLimit && (
-            <RoommatesPagination
-              page={props.page}
-              limit={props.safeLimit}
-              total={props.total}
-              onPageChange={props.onPageChange}
-            />
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-function useRoommatesState() {
-  const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [draftFilters, setDraftFilters] = useState<RoommateFilterValues>(
-    DEFAULT_ROOMMATE_FILTERS
-  );
-  const [appliedFilters, setAppliedFilters] = useState<RoommateFilterValues>(
-    DEFAULT_ROOMMATE_FILTERS
-  );
-  const [sortBy, setSortBy] = useState<RoommateSortOption>('MATCH_DESC');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [scenario, setScenario] = useState<RoommateDemoScenario>('DEFAULT');
-  const [hasInitializedProfileFilters, setHasInitializedProfileFilters] = useState(false);
-
-  useEffect(() => {
-    const next = normalizeRoommateSearch(searchInput);
-    if (next === debouncedSearch) return;
-    const timer = window.setTimeout(() => {
-      setDebouncedSearch(next);
-      setCurrentPage(1);
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [searchInput, debouncedSearch]);
-
-  return {
-    searchInput,
-    setSearchInput,
-    debouncedSearch,
-    setDebouncedSearch,
-    draftFilters,
-    setDraftFilters,
-    appliedFilters,
-    setAppliedFilters,
-    sortBy,
-    setSortBy,
-    currentPage,
-    setCurrentPage,
-    scenario,
-    setScenario,
-    hasInitializedProfileFilters,
-    setHasInitializedProfileFilters,
-  };
+function buildConnectionsTabQuery(
+  tab: LiveRoommateConnectionTab,
+): RoommateConnectionsQueryParams {
+  switch (tab) {
+    case 'RECEIVED':
+      return { direction: 'RECEIVED', page: 1, pageSize: 50 };
+    case 'SENT':
+      return { direction: 'SENT', page: 1, pageSize: 50 };
+    case 'ACCEPTED':
+      return { direction: 'ALL', status: 'ACCEPTED', page: 1, pageSize: 50 };
+    default:
+      return { direction: 'ALL', page: 1, pageSize: 50 };
+  }
 }
 
-/**
- * Customer roommate finder container managing draft vs applied filters, search, sorting, and connections.
- */
-export const RoommatesFeature: React.FC<RoommatesFeatureProps> = ({
-  onViewCandidateProfile,
-  onOpenMyRoommateProfile,
-}) => {
+export function RoommatesFeature() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const state = useRoommatesState();
-  const {
-    searchInput,
-    setSearchInput,
-    debouncedSearch,
-    setDebouncedSearch,
-    draftFilters,
-    setDraftFilters,
-    appliedFilters,
-    setAppliedFilters,
-    sortBy,
-    setSortBy,
-    currentPage,
-    setCurrentPage,
-    scenario,
-    setScenario,
-    hasInitializedProfileFilters,
-    setHasInitializedProfileFilters,
-  } = state;
-
-  const [notice, setNotice] = useState<RoommateNoticeState | null>(null);
-
-  const query = useRoommates({
-    page: currentPage,
-    limit: ROOMMATES_PAGE_SIZE,
-    search: debouncedSearch,
-    gender: appliedFilters.gender,
-    maxBudget: appliedFilters.maxBudget,
-    area: appliedFilters.area,
-    lifestyles: appliedFilters.lifestyles,
-    sort: sortBy,
-    scenario: SHOW_DEV_SCENARIO_BAR ? scenario : 'DEFAULT',
-  });
-  const connectionMutation = useSendRoommateConnection();
-
-  useEffect(() => {
-    const profileDefaults = query.data?.myProfile?.defaultFilters;
-    if (
-      !profileDefaults
-      || query.isFetching
-      || query.isPlaceholderData
-      || hasInitializedProfileFilters
-    ) {
-      return;
-    }
-    setDraftFilters(profileDefaults);
-    setAppliedFilters(profileDefaults);
-    setHasInitializedProfileFilters(true);
-  }, [
-    query.data?.myProfile?.defaultFilters,
-    query.isFetching,
-    query.isPlaceholderData,
-    hasInitializedProfileFilters,
-    setDraftFilters,
-    setAppliedFilters,
-    setHasInitializedProfileFilters,
-  ]);
-
-  const safeLimit =
-    query.data && Number.isFinite(query.data.limit) && query.data.limit >= 1
-      ? Math.floor(query.data.limit)
-      : ROOMMATES_PAGE_SIZE;
-
-  useEffect(() => {
-    if (!query.data || query.isPlaceholderData) return;
-    const meta = formatRoommatePaginationRange(query.data.page, safeLimit, query.data.total);
-    if (query.data.total === 0 && currentPage !== 1) {
-      setCurrentPage(1);
-    } else if (query.data.total > 0 && currentPage > meta.totalPages) {
-      setCurrentPage(meta.totalPages);
-    }
-  }, [query.data, query.isPlaceholderData, safeLimit, currentPage, setCurrentPage]);
-
-  const handleToggleLifestyle = useCallback(
-    (tag: RoommateLifestyleTag) => {
-      setDraftFilters((prev) => {
-        const exists = prev.lifestyles.includes(tag);
-        return {
-          ...prev,
-          lifestyles: exists
-            ? prev.lifestyles.filter((entry) => entry !== tag)
-            : [...prev.lifestyles, tag],
-        };
-      });
-    },
-    [setDraftFilters]
+  const [activeTab, setActiveTab] = useState<LiveRoommateMainTab>('candidates');
+  const [connectionTab, setConnectionTab] = useState<LiveRoommateConnectionTab>('ALL');
+  const [districtInput, setDistrictInput] = useState('');
+  const [universityInput, setUniversityInput] = useState('');
+  const [minBudgetInput, setMinBudgetInput] = useState('');
+  const [maxBudgetInput, setMaxBudgetInput] = useState('');
+  const [preferredGender, setPreferredGender] = useState<'' | RoommateGender>('');
+  const [sleepSchedule, setSleepSchedule] = useState<'' | SleepSchedule>('');
+  const [smokingFilter, setSmokingFilter] = useState<'' | 'true' | 'false'>('');
+  const [hasPetsFilter, setHasPetsFilter] = useState<'' | 'true' | 'false'>('');
+  const [appliedFilters, setAppliedFilters] = useState<RoommateCandidatesQueryParams>({});
+  const [page, setPage] = useState(1);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
+    null,
   );
 
-  const profileDefaults = query.data?.myProfile?.defaultFilters;
-  const handleResetFilters = useCallback(() => {
-    const defaults = profileDefaults ?? DEFAULT_ROOMMATE_FILTERS;
-    setSearchInput('');
-    setDebouncedSearch('');
-    setDraftFilters(defaults);
-    setAppliedFilters(defaults);
-    setSortBy('MATCH_DESC');
-    setCurrentPage(1);
-    setScenario('DEFAULT');
-  }, [
-    profileDefaults,
-    setSearchInput,
-    setDebouncedSearch,
-    setDraftFilters,
-    setAppliedFilters,
-    setSortBy,
-    setCurrentPage,
-    setScenario,
-  ]);
+  const profileQuery = useMyRoommateProfileApi();
+  const hasProfile = Boolean(profileQuery.data);
 
-  const handleOpenMyProfile = useCallback(() => {
-    if (onOpenMyRoommateProfile) {
-      onOpenMyRoommateProfile();
+  const candidatesQuery = useRoommateCandidatesApi(
+    { ...appliedFilters, page, pageSize: 12 },
+    hasProfile,
+  );
+  const sentQuery = useRoommateConnectionsApi(
+    { direction: 'SENT', page: 1, pageSize: 50 },
+    hasProfile,
+  );
+  const allConnectionsQuery = useRoommateConnectionsApi(
+    { direction: 'ALL', page: 1, pageSize: 50 },
+    hasProfile,
+  );
+  const tabConnectionsQuery = useRoommateConnectionsApi(
+    buildConnectionsTabQuery(connectionTab),
+    hasProfile && activeTab === 'connections' && connectionTab !== 'ALL',
+  );
+
+  const activeConnectionsQuery =
+    connectionTab === 'ALL' ? allConnectionsQuery : tabConnectionsQuery;
+
+  const { createConnection, acceptConnection, rejectConnection, cancelConnection } =
+    useRoommateConnectionMutations();
+  const { openConversation } = useConversationMutations();
+
+  const sentProfileIds = new Set(
+    (sentQuery.data?.items ?? [])
+      .filter((c) => c.status === 'PENDING' || c.status === 'ACCEPTED')
+      .map((c) => c.receiverProfileId),
+  );
+
+  const handleApplyFilters = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setFeedback(null);
+    const minNum = Number(minBudgetInput);
+    const maxNum = Number(maxBudgetInput);
+    const minBudget =
+      minBudgetInput.trim() && Number.isFinite(minNum) && minNum >= 0
+        ? minNum
+        : undefined;
+    const maxBudget =
+      maxBudgetInput.trim() && Number.isFinite(maxNum) && maxNum > 0
+        ? maxNum
+        : undefined;
+
+    if (minBudget !== undefined && maxBudget !== undefined && minBudget > maxBudget) {
+      setFeedback({
+        tone: 'error',
+        message: 'Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.',
+      });
       return;
     }
-    navigate(ROUTES.ROOMMATE_PROFILE);
-  }, [navigate, onOpenMyRoommateProfile]);
 
-  const handleViewProfile = useCallback(
-    (candidate: RoommateCandidate) => {
-      if (onViewCandidateProfile) {
-        onViewCandidateProfile(candidate);
-        return;
+    setAppliedFilters({
+      district: districtInput.trim() || undefined,
+      university: universityInput.trim() || undefined,
+      minBudget,
+      maxBudget,
+      preferredGender: preferredGender || undefined,
+      sleepSchedule: sleepSchedule || undefined,
+      smoking: smokingFilter === '' ? undefined : smokingFilter === 'true',
+      hasPets: hasPetsFilter === '' ? undefined : hasPetsFilter === 'true',
+    });
+    setPage(1);
+  };
+
+  const handleConnect = async (receiverProfileId: string, name: string) => {
+    setFeedback(null);
+    try {
+      await createConnection.mutateAsync({ receiverProfileId });
+      setFeedback({ tone: 'success', message: `Đã gửi lời mời kết nối tới ${name}.` });
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message: error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
+      });
+    }
+  };
+
+  const handleConnectionAction = async (
+    action: 'accept' | 'reject' | 'cancel',
+    connectionId: string,
+    counterpartName: string,
+  ) => {
+    setFeedback(null);
+    try {
+      if (action === 'accept') {
+        await acceptConnection.mutateAsync(connectionId);
+        setFeedback({
+          tone: 'success',
+          message: `Đã chấp nhận lời mời kết nối từ ${counterpartName}.`,
+        });
+      } else if (action === 'reject') {
+        await rejectConnection.mutateAsync(connectionId);
+        setFeedback({
+          tone: 'success',
+          message: `Đã từ chối lời mời kết nối từ ${counterpartName}.`,
+        });
+      } else {
+        await cancelConnection.mutateAsync(connectionId);
+        setFeedback({
+          tone: 'success',
+          message: `Đã hủy lời mời kết nối tới ${counterpartName}.`,
+        });
       }
-      navigate(generatePath(ROUTES.ROOMMATE_DETAIL, { candidateId: candidate.id }));
-    },
-    [navigate, onViewCandidateProfile]
-  );
-
-  const handleSendConnection = useCallback(
-    (candidate: RoommateCandidate) => {
-      setNotice(null);
-      connectionMutation.mutate(candidate.id, {
-        onSuccess: () => {
-          setNotice({
-            tone: 'success',
-            message: `Đã gửi lời mời kết nối đến ${candidate.displayName} thành công.`,
-          });
-        },
-        onError: (error) => {
-          const serverMessage =
-            error instanceof Error && error.message.trim() ? error.message.trim() : '';
-          setNotice({
-            tone: 'error',
-            message:
-              serverMessage ||
-              `Không thể gửi lời mời kết nối đến ${candidate.displayName}. Vui lòng thử lại.`,
-          });
-        },
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message:
+          error instanceof Error ? error.message : 'Không thể cập nhật lời mời kết nối.',
       });
-    },
-    [connectionMutation]
-  );
+    }
+  };
 
-  const errorStatusCode = query.isError
-    ? (query.error as Partial<ApiError> | null)?.statusCode
-    : undefined;
+  const handleOpenChat = async (connectionId: string) => {
+    setFeedback(null);
+    try {
+      const conv = await openConversation.mutateAsync({
+        relatedType: 'ROOMMATE_CONNECTION',
+        relatedId: connectionId,
+      });
+      navigate(ROUTES.MESSAGE_DETAIL.replace(':id', encodeURIComponent(conv.id)));
+    } catch (error) {
+      setFeedback({
+        tone: 'error',
+        message: error instanceof Error ? error.message : 'Không thể mở cuộc trò chuyện.',
+      });
+    }
+  };
 
-  if (isAuthLoading || (query.isLoading && !query.data)) {
-    return <RoommatesSkeleton />;
+  if (profileQuery.isLoading) {
+    return <Loading message="Đang tải hồ sơ ở ghép..." />;
   }
 
-  if (!isAuthenticated || !user?.id || errorStatusCode === 401) {
+  if (profileQuery.isError && !isApiNotFoundError(profileQuery.error)) {
     return (
-      <RoommatesErrorState
-        variant="session"
-        onNavigateLogin={() => navigate(ROUTES.LOGIN)}
-        onNavigateHome={() => navigate(ROUTES.HOME)}
+      <EmptyState
+        title="Không thể tải hồ sơ ở ghép"
+        description={
+          profileQuery.error instanceof Error
+            ? profileQuery.error.message
+            : 'Đã xảy ra lỗi khi tải thông tin. Vui lòng thử lại.'
+        }
+        actionLabel="Thử lại"
+        onAction={() => {
+          void profileQuery.refetch();
+        }}
       />
     );
   }
-
-  if (!query.data || (query.isError && query.isPlaceholderData)) {
-    return (
-      <RoommatesErrorState
-        variant="fetch"
-        isFetching={query.isFetching}
-        onRetry={() => void query.refetch()}
-        onNavigateLogin={() => navigate(ROUTES.LOGIN)}
-        onNavigateHome={() => navigate(ROUTES.HOME)}
-      />
-    );
-  }
-
-  const currentDefaults = query.data.myProfile.defaultFilters;
-  const hasCustomDraft =
-    !areRoommateFiltersEqual(draftFilters, currentDefaults) ||
-    !areRoommateFiltersEqual(appliedFilters, currentDefaults) ||
-    Boolean(searchInput.trim());
 
   return (
-    <RoommatesContent
-        myProfile={query.data.myProfile}
-        candidates={query.data.items}
-        total={query.data.total}
-        page={query.data.page}
-        safeLimit={safeLimit}
-        viewState={resolveRoommateViewState(query.data)}
-        draftFilters={draftFilters}
-        hasCustomDraft={hasCustomDraft}
-        searchInput={searchInput}
-        sortBy={sortBy}
-        isFetching={query.isFetching}
-        isError={query.isError}
-        sendingCandidateId={
-          connectionMutation.isPending ? (connectionMutation.variables ?? null) : null
-        }
-        notice={notice}
-        scenarioBar={
-          SHOW_DEV_SCENARIO_BAR ? (
-            <RoommatesDevScenarioBar
-              activeScenario={scenario}
-              totalCandidates={query.data.total}
-              onScenarioChange={(nextScenario) => {
-                setScenario(nextScenario);
-                setCurrentPage(1);
+    <section className="mx-auto max-w-6xl space-y-5 py-4 sm:py-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-text-primary">
+            Tìm bạn ở ghép
+          </h1>
+          <p className="mt-1 text-sm text-text-muted">
+            Khám phá ứng viên phù hợp thói quen sinh hoạt và quản lý kết nối 1–1.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={ROUTES.ROOMMATE_GROUPS}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-white px-3.5 py-2 text-xs font-semibold text-text-primary hover:bg-canvas"
+          >
+            <Users className="h-4 w-4 text-brand-500" />
+            Nhóm ở ghép
+          </Link>
+          <Link
+            to={ROUTES.ROOMMATE_PROFILE}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+          >
+            Hồ sơ ở ghép của tôi
+          </Link>
+        </div>
+      </div>
+
+      {!hasProfile && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs font-medium text-warning-text"
+        >
+          <span>Bạn chưa tạo hồ sơ ở ghép. Hãy hoàn thiện hồ sơ để xem độ tương thích và kết nối.</span>
+          <Link to={ROUTES.ROOMMATE_PROFILE} className="font-bold underline">
+            Tạo hồ sơ ngay →
+          </Link>
+        </div>
+      )}
+
+      {feedback && (
+        <div
+          role={feedback.tone === 'error' ? 'alert' : 'status'}
+          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-semibold ${
+            feedback.tone === 'error'
+              ? 'border-danger-border bg-danger-soft text-danger'
+              : 'border-success-border bg-success-soft text-secondary-700'
+          }`}
+        >
+          <span>{feedback.message}</span>
+          <button type="button" onClick={() => setFeedback(null)} aria-label="Đóng thông báo">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      <div className="flex w-fit items-center gap-1.5 rounded-xl border border-border-subtle bg-white p-1.5">
+        <button
+          type="button"
+          onClick={() => setActiveTab('candidates')}
+          className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            activeTab === 'candidates'
+              ? 'bg-brand-500 text-white'
+              : 'text-text-secondary hover:bg-canvas'
+          }`}
+        >
+          Khám phá ứng viên
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('connections')}
+          className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            activeTab === 'connections'
+              ? 'bg-brand-500 text-white'
+              : 'text-text-secondary hover:bg-canvas'
+          }`}
+        >
+          Hộp thư kết nối ({allConnectionsQuery.data?.totalItems ?? 0})
+        </button>
+      </div>
+
+      {activeTab === 'candidates' ? (
+        <div className="space-y-4">
+          <form
+            onSubmit={handleApplyFilters}
+            className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <input
+              type="text"
+              value={districtInput}
+              onChange={(event) => setDistrictInput(event.target.value)}
+              placeholder="Khu vực (vd: Thủ Đức)"
+              className="h-9 rounded-xl border border-border-subtle px-3 text-xs focus:border-brand-500 focus:outline-none"
+            />
+            <input
+              type="text"
+              value={universityInput}
+              onChange={(event) => setUniversityInput(event.target.value)}
+              placeholder="Trường đại học"
+              className="h-9 rounded-xl border border-border-subtle px-3 text-xs focus:border-brand-500 focus:outline-none"
+            />
+            <input
+              type="number"
+              min={0}
+              value={minBudgetInput}
+              onChange={(event) => setMinBudgetInput(event.target.value)}
+              placeholder="Ngân sách tối thiểu (VNĐ)"
+              className="h-9 rounded-xl border border-border-subtle px-3 text-xs focus:border-brand-500 focus:outline-none"
+            />
+            <input
+              type="number"
+              min={0}
+              value={maxBudgetInput}
+              onChange={(event) => setMaxBudgetInput(event.target.value)}
+              placeholder="Ngân sách tối đa (VNĐ)"
+              className="h-9 rounded-xl border border-border-subtle px-3 text-xs focus:border-brand-500 focus:outline-none"
+            />
+            <select
+              aria-label="Lọc giới tính"
+              value={preferredGender}
+              onChange={(event) => setPreferredGender(event.target.value as '' | RoommateGender)}
+              className="h-9 rounded-xl border border-border-subtle bg-white px-3 text-xs"
+            >
+              <option value="">Mọi giới tính</option>
+              <option value="MALE">Nam</option>
+              <option value="FEMALE">Nữ</option>
+            </select>
+            <select
+              aria-label="Lọc giờ ngủ"
+              value={sleepSchedule}
+              onChange={(event) => setSleepSchedule(event.target.value as '' | SleepSchedule)}
+              className="h-9 rounded-xl border border-border-subtle bg-white px-3 text-xs"
+            >
+              <option value="">Mọi giờ ngủ</option>
+              <option value="EARLY">Ngủ sớm</option>
+              <option value="FLEXIBLE">Linh hoạt</option>
+              <option value="LATE">Thức khuya</option>
+            </select>
+            <select
+              aria-label="Lọc hút thuốc"
+              value={smokingFilter}
+              onChange={(event) => setSmokingFilter(event.target.value as '' | 'true' | 'false')}
+              className="h-9 rounded-xl border border-border-subtle bg-white px-3 text-xs"
+            >
+              <option value="">Hút thuốc: Bất kỳ</option>
+              <option value="false">Không hút thuốc</option>
+              <option value="true">Có hút thuốc</option>
+            </select>
+            <div className="flex items-center gap-2">
+              <select
+                aria-label="Lọc thú cưng"
+                value={hasPetsFilter}
+                onChange={(event) => setHasPetsFilter(event.target.value as '' | 'true' | 'false')}
+                className="h-9 flex-1 rounded-xl border border-border-subtle bg-white px-3 text-xs"
+              >
+                <option value="">Thú cưng: Bất kỳ</option>
+                <option value="false">Không nuôi thú</option>
+                <option value="true">Có thú cưng</option>
+              </select>
+              <Button type="submit" variant="primary" size="sm" className="h-9 shrink-0">
+                <Search className="mr-1.5 h-3.5 w-3.5" />
+                Lọc
+              </Button>
+            </div>
+          </form>
+
+          {!hasProfile ? null : candidatesQuery.isLoading ? (
+            <Loading message="Đang tìm kiếm ứng viên phù hợp..." />
+          ) : candidatesQuery.isError ? (
+            <EmptyState
+              title="Không thể tải danh sách ứng viên"
+              description={
+                candidatesQuery.error instanceof Error
+                  ? candidatesQuery.error.message
+                  : 'Vui lòng thử lại sau.'
+              }
+              actionLabel="Thử lại"
+              onAction={() => {
+                void candidatesQuery.refetch();
               }}
             />
-          ) : null
-        }
-        onOpenMyProfile={handleOpenMyProfile}
-        onSearchChange={setSearchInput}
-        onGenderChange={(gender: RoommateGender) =>
-          setDraftFilters((prev) => ({ ...prev, gender }))
-        }
-        onBudgetChange={(maxBudget: number) =>
-          setDraftFilters((prev) => ({ ...prev, maxBudget }))
-        }
-        onAreaChange={(area: string) =>
-          setDraftFilters((prev) => ({ ...prev, area }))
-        }
-        onToggleLifestyle={handleToggleLifestyle}
-        onApplyFilters={() => {
-          setAppliedFilters(draftFilters);
-          setCurrentPage(1);
-        }}
-        onResetFilters={handleResetFilters}
-        onSortChange={(nextSort) => {
-          setSortBy(nextSort);
-          setCurrentPage(1);
-        }}
-        onPageChange={(nextPage) => {
-          const meta = formatRoommatePaginationRange(
-            query.data.page,
-            safeLimit,
-            query.data.total
-          );
-          if (nextPage < 1 || nextPage > meta.totalPages || nextPage === currentPage) return;
-          setCurrentPage(nextPage);
-        }}
-        onViewProfile={handleViewProfile}
-        onSendConnection={handleSendConnection}
-        onRetry={() => void query.refetch()}
-        onDismissNotice={() => setNotice(null)}
-      />
+          ) : (candidatesQuery.data?.items ?? []).length === 0 ? (
+            <EmptyState
+              title="Chưa tìm thấy ứng viên phù hợp"
+              description="Thử mở rộng khu vực hoặc ngân sách tìm kiếm."
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {(candidatesQuery.data?.items ?? []).map((candidate) => {
+                const alreadySent = sentProfileIds.has(candidate.id);
+                return (
+                  <article
+                    key={candidate.id}
+                    className="flex flex-col justify-between gap-4 rounded-xl border border-border-subtle bg-white p-5 shadow-soft-xs"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3">
+                          <UserAvatar
+                            name={candidate.displayName}
+                            avatarUrl={candidate.avatarUrl ?? undefined}
+                            sizeClassName="h-10 w-10 text-xs"
+                          />
+                          <div className="min-w-0">
+                            <Link
+                              to={ROUTES.ROOMMATE_DETAIL.replace(
+                                ':candidateId',
+                                encodeURIComponent(candidate.id),
+                              )}
+                              className="truncate font-heading text-sm font-bold text-text-primary hover:text-brand-600"
+                            >
+                              {candidate.displayName}
+                            </Link>
+                            <p className="truncate text-[11px] text-text-muted">
+                              {candidate.university || 'Sinh viên'} • {getGenderLabel(candidate.gender)}
+                            </p>
+                          </div>
+                        </div>
+                        <Badge variant="success">{candidate.matchScore}% hợp</Badge>
+                      </div>
+
+                      <div className="space-y-1 text-xs text-text-secondary">
+                        <p>Khu vực: <strong className="text-text-primary">{candidate.districtKeyword}</strong></p>
+                        <p>Ngân sách: <strong className="text-text-primary">{formatBudgetVnd(candidate.maxBudget)}</strong></p>
+                        <p>Thói quen: {getSleepLabel(candidate.sleepSchedule)} • {candidate.smoking ? 'Có hút thuốc' : 'Không hút thuốc'}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2">
+                      <Link
+                        to={ROUTES.ROOMMATE_DETAIL.replace(
+                          ':candidateId',
+                          encodeURIComponent(candidate.id),
+                        )}
+                        className="flex-1 rounded-xl border border-border-subtle px-3 py-2 text-center text-xs font-semibold text-text-primary hover:bg-canvas"
+                      >
+                        Chi tiết
+                      </Link>
+                      <Button
+                        type="button"
+                        variant={alreadySent ? 'outline' : 'primary'}
+                        size="sm"
+                        disabled={alreadySent || createConnection.isPending}
+                        onClick={() => {
+                          void handleConnect(candidate.id, candidate.displayName);
+                        }}
+                      >
+                        <UserPlus className="mr-1 h-3.5 w-3.5" />
+                        {alreadySent ? 'Đã gửi' : 'Kết nối'}
+                      </Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {(candidatesQuery.data?.totalPages ?? 1) > 1 && (
+            <div className="flex items-center justify-end gap-2 text-xs">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Trước
+              </Button>
+              <span>Trang {page}/{candidatesQuery.data?.totalPages}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= (candidatesQuery.data?.totalPages ?? 1)}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Sau
+              </Button>
+            </div>
+          )}
+        </div>
+      ) : !hasProfile ? (
+        <EmptyState
+          title="Cần tạo hồ sơ ở ghép trước"
+          description="Hãy hoàn thiện hồ sơ ở ghép để xem và quản lý các lời mời kết nối."
+          actionLabel="Tạo hồ sơ ở ghép"
+          onAction={() => navigate(ROUTES.ROOMMATE_PROFILE)}
+        />
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border-subtle bg-white p-1.5 w-fit">
+            {CONNECTION_FILTER_TABS.map((tab) => (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setConnectionTab(tab.value)}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  connectionTab === tab.value
+                    ? 'bg-brand-500 text-white'
+                    : 'text-text-secondary hover:bg-canvas'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {activeConnectionsQuery.isLoading ? (
+            <Loading message="Đang tải hộp thư kết nối..." />
+          ) : activeConnectionsQuery.isError ? (
+            <EmptyState
+              title="Không thể tải danh sách kết nối"
+              description={
+                activeConnectionsQuery.error instanceof Error
+                  ? activeConnectionsQuery.error.message
+                  : 'Vui lòng thử lại sau.'
+              }
+              actionLabel="Thử lại"
+              onAction={() => {
+                void activeConnectionsQuery.refetch();
+              }}
+            />
+          ) : (activeConnectionsQuery.data?.items ?? []).length === 0 ? (
+            <EmptyState
+              title="Chưa có lời mời kết nối nào"
+              description="Khi bạn gửi hoặc nhận lời mời kết nối 1–1, danh sách sẽ hiển thị tại đây."
+            />
+          ) : (
+            <div className="space-y-3">
+              {(activeConnectionsQuery.data?.items ?? []).map((conn) => (
+                <article
+                  key={conn.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs"
+                >
+                  <div className="flex items-center gap-3">
+                    <UserAvatar
+                      name={conn.counterpart.displayName}
+                      avatarUrl={conn.counterpart.avatarUrl ?? undefined}
+                      sizeClassName="h-10 w-10 text-xs"
+                    />
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-bold text-text-primary">
+                          {conn.counterpart.displayName}
+                        </p>
+                        <Badge variant={conn.status === 'ACCEPTED' ? 'success' : 'info'}>
+                          {getConnectionStatusLabel(conn.status)}
+                        </Badge>
+                        <span className="text-[11px] text-text-muted">
+                          {conn.direction === 'RECEIVED' ? 'Lời mời đến' : 'Đã gửi'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-text-muted">
+                        {conn.counterpart.districtKeyword} • {formatBudgetVnd(conn.counterpart.maxBudget)}
+                        {conn.counterpart.isPhoneUnlocked && conn.counterpart.phone
+                          ? ` • SĐT: ${conn.counterpart.phone}`
+                          : ''}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {conn.status === 'PENDING' && conn.direction === 'RECEIVED' && (
+                      <>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          disabled={acceptConnection.isPending || rejectConnection.isPending}
+                          onClick={() => {
+                            void handleConnectionAction(
+                              'accept',
+                              conn.id,
+                              conn.counterpart.displayName,
+                            );
+                          }}
+                        >
+                          <Check className="mr-1 h-3.5 w-3.5" />
+                          Chấp nhận
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={acceptConnection.isPending || rejectConnection.isPending}
+                          onClick={() => {
+                            void handleConnectionAction(
+                              'reject',
+                              conn.id,
+                              conn.counterpart.displayName,
+                            );
+                          }}
+                        >
+                          Từ chối
+                        </Button>
+                      </>
+                    )}
+                    {conn.status === 'PENDING' && conn.direction === 'SENT' && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={cancelConnection.isPending}
+                        onClick={() => {
+                          void handleConnectionAction(
+                            'cancel',
+                            conn.id,
+                            conn.counterpart.displayName,
+                          );
+                        }}
+                      >
+                        Hủy lời mời
+                      </Button>
+                    )}
+                    {conn.status === 'ACCEPTED' && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        isLoading={openConversation.isPending}
+                        onClick={() => {
+                          void handleOpenChat(conn.id);
+                        }}
+                      >
+                        <MessageSquare className="mr-1.5 h-3.5 w-3.5" />
+                        Nhắn tin
+                      </Button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
   );
-};
+}
 
 export default RoommatesFeature;

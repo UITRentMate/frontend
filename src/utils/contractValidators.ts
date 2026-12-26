@@ -224,6 +224,15 @@ export function parseRetryAfterSeconds(headers: unknown): number | undefined {
   return Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
 }
 
+export function isApiNotFoundError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const maybeErr = error as {
+    statusCode?: unknown;
+    response?: { status?: unknown };
+  };
+  return maybeErr.statusCode === 404 || maybeErr.response?.status === 404;
+}
+
 export function mapContractApiError(
   error: unknown,
   codeMessages: Readonly<Record<string, string>>,
