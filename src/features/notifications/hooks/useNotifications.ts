@@ -1,16 +1,24 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { notificationKeys } from '@/api/notificationKeys';
-import { notificationsApi } from '@/api/notificationsApi';
+import { inAppNotificationsApi } from '@/features/in-app-notifications/api/inAppNotificationsApi';
+import { inAppNotificationKeys } from '@/features/in-app-notifications/hooks/inAppNotificationKeys';
 import { useAuth } from '@/hooks/useAuth';
-import type { NotificationItem, NotificationListParams, NotificationUnreadCount } from '@/types/notification.types';
+import type {
+  NotificationItem,
+  NotificationListParams,
+  NotificationUnreadCount,
+} from '@/types/notification.types';
 import { getErrorStatusCode, shouldRetryNotificationsQuery } from '@/utils/notificationValidation';
 import { tokenStorage } from '@/utils/tokenStorage';
 
 import { NOTIFICATIONS_SEARCH_LIMIT, NOTIFICATION_STYLES } from '../constants';
-import { getNotificationContext, getNotificationKind, normalizeNotificationSearch } from '../utils/notificationDisplay';
 import type { NotificationReadAction } from '../types';
+import {
+  getNotificationContext,
+  getNotificationKind,
+  normalizeNotificationSearch,
+} from '../utils/notificationDisplay';
 
 const MAX_NOTIFICATION_SEARCH_PAGES = 50;
 
@@ -25,10 +33,14 @@ function useNotificationAuthLogout(isError: boolean, error: unknown) {
   }, [isError, error, logout]);
 }
 
-export function useNotificationsPage(userId: string, params: NotificationListParams, enabled = true) {
+export function useNotificationsPage(
+  userId: string,
+  params: NotificationListParams,
+  enabled = true,
+) {
   const query = useQuery({
-    queryKey: notificationKeys.list(userId, params),
-    queryFn: ({ signal }) => notificationsApi.list(userId, params, signal),
+    queryKey: inAppNotificationKeys.list(userId, params),
+    queryFn: ({ signal }) => inAppNotificationsApi.list(params, signal),
     enabled: Boolean(userId) && enabled,
     staleTime: 30_000,
     retry: shouldRetryNotificationsQuery,
@@ -39,23 +51,34 @@ export function useNotificationsPage(userId: string, params: NotificationListPar
   return query;
 }
 
-export function useNotificationsSearch(userId: string, search: string, unreadOnly: boolean) {
+export function useNotificationsSearch(
+  userId: string,
+  search: string,
+  unreadOnly: boolean,
+) {
   const normalized = normalizeNotificationSearch(search);
 
   const query = useQuery({
-    queryKey: notificationKeys.search(userId, normalized, unreadOnly),
+    queryKey: inAppNotificationKeys.search(userId, normalized, unreadOnly),
     queryFn: async ({ signal }) => {
       const matched = new Map<string, NotificationItem>();
       let totalPages = 1;
       for (let page = 1; page <= totalPages; page += 1) {
-        const result = await notificationsApi.list(userId, {
-          page, limit: NOTIFICATIONS_SEARCH_LIMIT, isRead: unreadOnly ? false : undefined,
-        }, signal);
+        const result = await inAppNotificationsApi.list(
+          {
+            page,
+            limit: NOTIFICATIONS_SEARCH_LIMIT,
+            isRead: unreadOnly ? false : undefined,
+          },
+          signal,
+        );
         if (result.items.length === 0) break;
         for (const item of result.items) {
           const category = NOTIFICATION_STYLES[getNotificationKind(item)].label;
           const text = [item.title, item.content, getNotificationContext(item), category].join(' ');
-          if (normalizeNotificationSearch(text).includes(normalized)) matched.set(item.id, item);
+          if (normalizeNotificationSearch(text).includes(normalized)) {
+            matched.set(item.id, item);
+          }
         }
         totalPages = Math.min(result.totalPages, MAX_NOTIFICATION_SEARCH_PAGES);
       }
@@ -73,16 +96,17 @@ export function useNotificationsSearch(userId: string, search: string, unreadOnl
 
 export function useReadNotification(userId: string) {
   const client = useQueryClient();
-  const unreadKey = notificationKeys.unread(userId);
+  const unreadKey = inAppNotificationKeys.unreadCount(userId);
   const mutation = useMutation({
     scope: { id: `notifications-read-${userId}` },
-    mutationFn: async (action: NotificationReadAction): Promise<NotificationUnreadCount> => 'all' in action
-      ? notificationsApi.markAllRead(userId)
-      : notificationsApi.markRead(userId, action.id),
+    mutationFn: async (action: NotificationReadAction): Promise<NotificationUnreadCount> =>
+      'all' in action
+        ? inAppNotificationsApi.markAllAsRead()
+        : inAppNotificationsApi.markAsRead(action.id),
     onSuccess: async ({ unreadCount }) => {
       await client.cancelQueries({ queryKey: unreadKey, exact: true });
       client.setQueryData(unreadKey, { unreadCount });
-      void client.invalidateQueries({ queryKey: notificationKeys.lists(userId) });
+      void client.invalidateQueries({ queryKey: inAppNotificationKeys.lists(userId) });
     },
   });
 

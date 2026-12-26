@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { notificationKeys } from '@/api/notificationKeys';
 import {
   getNotificationDestination,
   getNotificationKind,
@@ -88,8 +87,6 @@ export function useRealtimeNotifications() {
     }
 
     const unsubscribe = realtimeSocketManager.onNotificationNew((event) => {
-      void queryClient.invalidateQueries({ queryKey: notificationKeys.unread(userId) });
-      void queryClient.invalidateQueries({ queryKey: notificationKeys.lists(userId) });
       void queryClient.invalidateQueries({ queryKey: inAppNotificationKeys.user(userId) });
       showToastRef.current(event);
     });
