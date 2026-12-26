@@ -259,18 +259,6 @@ export function RoommatesFeature() {
         </div>
       </div>
 
-      {!hasProfile && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs font-medium text-warning-text"
-        >
-          <span>Bạn chưa tạo hồ sơ ở ghép. Hãy hoàn thiện hồ sơ để xem độ tương thích và kết nối.</span>
-          <Link to={ROUTES.ROOMMATE_PROFILE} className="font-bold underline">
-            Tạo hồ sơ ngay →
-          </Link>
-        </div>
-      )}
-
       {feedback && (
         <div
           role={feedback.tone === 'error' ? 'alert' : 'status'}
@@ -313,6 +301,24 @@ export function RoommatesFeature() {
       </div>
 
       {activeTab === 'candidates' ? (
+        !hasProfile ? (
+          <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center">
+            <Users className="mx-auto mb-3 size-8 text-brand" aria-hidden="true" />
+            <h2 className="text-base font-bold text-ink">
+              Tạo hồ sơ ở ghép để bắt đầu lọc ứng viên
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">
+              Hệ thống so khớp hai chiều theo ngân sách, khu vực và thói quen nên cần hồ sơ cá
+              nhân trước khi hiển thị ứng viên phù hợp.
+            </p>
+            <Link
+              to={ROUTES.ROOMMATE_PROFILE}
+              className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-5 text-sm font-semibold text-white transition hover:bg-[#14229c]"
+            >
+              Tạo hồ sơ ở ghép →
+            </Link>
+          </div>
+        ) : (
         <div className="space-y-4">
           <form
             onSubmit={handleApplyFilters}
@@ -397,7 +403,7 @@ export function RoommatesFeature() {
             </div>
           </form>
 
-          {!hasProfile ? null : candidatesQuery.isLoading ? (
+          {candidatesQuery.isLoading ? (
             <Loading message="Đang tìm kiếm ứng viên phù hợp..." />
           ) : candidatesQuery.isError ? (
             <EmptyState
@@ -512,6 +518,7 @@ export function RoommatesFeature() {
             </div>
           )}
         </div>
+        )
       ) : !hasProfile ? (
         <EmptyState
           title="Cần tạo hồ sơ ở ghép trước"

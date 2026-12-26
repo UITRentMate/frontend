@@ -12,7 +12,7 @@ const GUARANTEES = [
   'Hỗ trợ chuyển vào ngay trong ngày',
 ];
 
-export function RoomPricingCard({ room }: RoomPricingCardProps) {
+export function RoomPricingCard({ room, onOpenChat }: RoomPricingCardProps) {
   const canRequest = room.status === 'available';
   const schedulePath = ROUTES.ROOM_SCHEDULE_TOUR.replace(':id', room.id);
   const rentalRequestPath = ROUTES.ROOM_RENTAL_REQUEST.replace(':id', room.id);
@@ -106,13 +106,24 @@ export function RoomPricingCard({ room }: RoomPricingCardProps) {
           </>
         )}
 
-        <Link
-          to={messagePath}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-wash px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-chip"
-        >
-          <MessageSquare className="size-4 text-brand" aria-hidden="true" />
-          Nhắn tin hỏi chủ trọ
-        </Link>
+        {onOpenChat ? (
+          <button
+            type="button"
+            onClick={onOpenChat}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-wash px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-chip"
+          >
+            <MessageSquare className="size-4 text-brand" aria-hidden="true" />
+            Nhắn tin hỏi chủ trọ
+          </button>
+        ) : (
+          <Link
+            to={messagePath}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-line bg-wash px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-chip"
+          >
+            <MessageSquare className="size-4 text-brand" aria-hidden="true" />
+            Nhắn tin hỏi chủ trọ
+          </Link>
+        )}
       </div>
 
       <ul className="mt-5 space-y-2 border-t border-line pt-4 text-xs text-muted">

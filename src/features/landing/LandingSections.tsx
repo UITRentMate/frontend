@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Check } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
@@ -10,8 +11,8 @@ import { ROUTES } from '@/routes/paths';
 
 import {
   heroStats,
-  landlordFeatures,
-  roommateFeatures,
+  landlordHighlights,
+  roommateHighlights,
   steps,
   tenantTabs,
 } from './data';
@@ -20,7 +21,6 @@ import type {
   FeaturedRoomCardProps,
   FeaturedRoomsSectionProps,
   HeroSectionProps,
-  LandingFeatureListProps,
   LandingHeadingProps,
   TenantTabId,
 } from './types';
@@ -46,18 +46,13 @@ function Heading({ label, title, description, className = '' }: LandingHeadingPr
   );
 }
 
-function FeatureList({ items, grid = false }: LandingFeatureListProps) {
+function CompactHighlights({ items }: { items: readonly string[] }) {
   return (
-    <ul className={`mt-6 grid ${grid ? 'gap-x-6 gap-y-4 sm:grid-cols-2' : 'gap-5'}`}>
-      {items.map((f) => (
-        <li key={f.title} className="flex items-start gap-3">
-          <span className="grid min-h-5 w-[18px] shrink-0 place-items-center">
-            <Icon file={f.icon} />
-          </span>
-          <div>
-            <h3 className="text-sm font-semibold">{f.title}</h3>
-            <p className="mt-0.5 text-[13px] leading-[19.5px] text-muted">{f.description}</p>
-          </div>
+    <ul className="mt-5 space-y-2.5">
+      {items.map((text) => (
+        <li key={text} className="flex items-center gap-2.5 text-sm text-ink">
+          <Check className="size-4 shrink-0 text-brand" aria-hidden="true" />
+          <span>{text}</span>
         </li>
       ))}
     </ul>
@@ -72,9 +67,8 @@ export function HeroSection({ room }: HeroSectionProps) {
           <h1 className="text-[clamp(2rem,4.2vw,2.75rem)] leading-[1.2] font-bold tracking-[-1.1px]">
             Tìm chỗ ở phù hợp. An tâm trong từng bước thuê trọ.
           </h1>
-          <p className="mt-6 text-base leading-[26px] text-muted">
-            Khám phá phòng trọ, tìm người ở ghép phù hợp và quản lý thông tin thuê trọ trên cùng một
-            nền tảng chuẩn mực và minh bạch.
+          <p className="mt-4 text-base leading-6 text-muted">
+            Tìm phòng, ghép người ở cùng và quản lý tiền trọ trên một nền tảng gọn gàng.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link className={`${primary} sm:px-7`} to={ROUTES.ROOMS}>
@@ -305,15 +299,15 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
 export function RoommateSection() {
   return (
     <section id="o-ghep" className="border-b border-zinc-200 bg-white py-14 lg:py-20">
-      <div className={`${layout} grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
+      <div className={`${layout} grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
         <div>
           <Heading
-            title="Tìm người ở ghép hợp nếp sống và ngân sách"
-            description="Đối chiếu tiêu chí giờ giấc, ngân sách và xác minh cá nhân trước khi ghép phòng."
+            title="Tìm người ở ghép hợp nếp sống"
+            description="Lọc ứng viên tương thích trước khi gửi kết nối."
           />
-          <FeatureList items={roommateFeatures} />
+          <CompactHighlights items={roommateHighlights} />
           <Link to={ROUTES.ROOMMATES} className={`${primary} mt-6 rounded-lg shadow-none`}>
-            Khám phá người ở ghép <Icon file="260c4.svg" />
+            Khám phá ở ghép <Icon file="260c4.svg" />
           </Link>
         </div>
         <ProfilePreview />
@@ -346,10 +340,10 @@ export function TenantSection() {
   return (
     <section id="sinh-hoat" className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20">
       <div className={layout}>
-        <div className="mb-8 max-w-2xl">
+        <div className="mb-8 max-w-xl">
           <Heading
-            title="Thông tin thuê trọ rõ ràng, dễ theo dõi"
-            description="Chọn từng mục bên dưới để xem sổ sinh hoạt phòng trọ được đối chiếu thế nào mỗi tháng."
+            title="Thông tin thuê trọ rõ ràng"
+            description="Chọn mục bên dưới để xem sổ sinh hoạt phòng."
           />
         </div>
 
@@ -425,16 +419,16 @@ export function LandlordSection() {
 
   return (
     <section id="chu-tro" className="border-b border-zinc-200 bg-white py-14 lg:py-20">
-      <div className={`${layout} grid items-start gap-10 lg:grid-cols-[7fr_5fr] lg:gap-14`}>
+      <div className={`${layout} grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
         <div>
           <Heading
-            title="Quản lý phòng trọ gọn gàng hơn mỗi ngày"
-            description="Tập trung danh sách phòng, người thuê và tác vụ vận hành trên cùng một bảng theo dõi, hạn chế nhầm lẫn khi chốt điện nước định kỳ."
+            title="Quản lý phòng trọ gọn hơn"
+            description="Theo dõi phòng, hợp đồng và điện nước tại một nơi."
           />
-          <FeatureList items={landlordFeatures} grid />
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <CompactHighlights items={landlordHighlights} />
+          <div className="mt-6">
             <Link to={landlordDestination} className={`${primary} rounded-lg shadow-none`}>
-              Khám phá dành cho chủ trọ <Icon file="1f863.svg" />
+              Mở cổng chủ trọ <Icon file="1f863.svg" />
             </Link>
           </div>
         </div>
@@ -446,22 +440,24 @@ export function LandlordSection() {
 
 export function StepsSection() {
   return (
-    <section id="cach-hoat-dong" className={`${section} bg-wash`}>
+    <section id="cach-hoat-dong" className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20">
       <div className={layout}>
         <Heading
-          title="Bắt đầu với RentMate thật đơn giản"
-          description="Ba bước rõ ràng giúp bạn làm chủ toàn bộ kế hoạch tìm và quản lý chỗ ở minh bạch."
-          className="mx-auto max-w-[672px] text-center"
+          title="3 bước đơn giản"
+          description="Từ tìm phòng đến quản lý chi phí hàng tháng."
+          className="mx-auto max-w-lg text-center"
         />
-        <ol className="mt-12 grid gap-8 md:grid-cols-3 lg:gap-12">
+        <ol className="mt-10 grid gap-8 md:grid-cols-3 lg:gap-10">
           {steps.map((s, i) => (
             <li
               key={s.title}
-              className="grid content-start gap-[11px] border-t-2 border-brand pt-[22px]"
+              className="grid content-start gap-2 border-t-2 border-brand pt-5"
             >
-              <span className="font-mono-bold text-[28px] leading-none text-brand">0{i + 1}</span>
-              <h3 className="text-[17px] font-bold">{s.title}</h3>
-              <p className="text-sm leading-[22.75px] text-muted">{s.text}</p>
+              <span className="font-mono-bold text-2xl leading-none text-brand tabular-nums">
+                0{i + 1}
+              </span>
+              <h3 className="text-base font-bold text-ink">{s.title}</h3>
+              <p className="text-sm text-muted">{s.text}</p>
             </li>
           ))}
         </ol>
@@ -472,25 +468,24 @@ export function StepsSection() {
 
 export function CtaSection() {
   return (
-    <section className={`${layout} py-14 lg:py-20`}>
-      <div className="mx-auto grid max-w-[832px] justify-items-center gap-6 rounded-2xl border border-line-strong bg-wash p-6 text-center shadow-xs sm:p-[49px]">
-        <Heading
-          title="Bắt đầu tìm nơi ở phù hợp với bạn"
-          description="Khám phá phòng trọ và sử dụng các công cụ hỗ trợ thuê trọ cùng RentMate ngay hôm nay."
-          className="max-w-xl"
-        />
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link className={`${primary} sm:px-7`} to={ROUTES.ROOMS}>
-            Tìm phòng trọ <Icon file="c2412.svg" />
+    <section className={`${layout} py-14 lg:py-16`}>
+      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-6 rounded-lg border border-zinc-200 bg-[#FAFAFA] p-6 sm:px-8 sm:py-7">
+        <div>
+          <h2 className="text-xl font-bold tracking-tight text-ink">
+            Sẵn sàng tìm phòng phù hợp?
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Khám phá phòng trống hoặc tạo tài khoản miễn phí.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <Link className={`${primary} rounded-lg shadow-none`} to={ROUTES.ROOMS}>
+            Tìm phòng <Icon file="c2412.svg" />
           </Link>
-          <Link className={secondary} to={ROUTES.REGISTER}>
-            Đăng ký tài khoản
+          <Link className={`${secondary} rounded-lg`} to={ROUTES.REGISTER}>
+            Đăng ký
           </Link>
         </div>
-        <p className="flex items-center gap-2 text-[13px] text-soft">
-          <Icon file="ab930.svg" />
-          Bảo vệ quyền lợi đôi bên • Minh bạch tiền phòng &amp; số điện nước
-        </p>
       </div>
     </section>
   );

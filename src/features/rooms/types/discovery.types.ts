@@ -58,6 +58,7 @@ export interface RoomInfoSectionProps {
 
 export interface RoomPricingCardProps {
   room: Room;
+  onOpenChat?: () => void;
 }
 
 export interface AmenityListProps {
@@ -88,6 +89,16 @@ export interface RoomBuildingSectionProps {
 export interface RoomLandlordSectionProps {
   landlord: RoomLandlordSummary;
   roomId: string;
+  onOpenChat?: () => void;
+}
+
+export interface LandlordChatDrawerProps {
+  roomId: string;
+  roomCode: string;
+  propertyName: string;
+  landlordId: string;
+  landlordName: string;
+  onClose: () => void;
 }
 
 export interface TextListSectionProps {
