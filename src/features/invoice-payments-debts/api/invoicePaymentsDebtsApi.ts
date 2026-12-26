@@ -10,10 +10,13 @@ import type {
   ConfirmPaymentProofResponse,
   DebtsListQueryParams,
   DebtSummaryDTO,
+  FlatPaymentProofsQueryParams,
   InvoicePaymentProofDTO,
   ListPaymentProofsResponse,
   PaginatedDebtsResponse,
+  PaginatedPaymentProofsResponse,
   RejectPaymentProofPayload,
+  RemindDebtResponse,
   SubmitPaymentProofPayload,
 } from '../types';
 import {
@@ -144,6 +147,62 @@ export const invoicePaymentsDebtsApi = {
         error,
         PAYMENT_ERROR_MESSAGES,
         'Không thể tải danh sách công nợ.',
+      );
+    }
+  },
+
+  async listAllPaymentProofs(
+    params?: FlatPaymentProofsQueryParams,
+    signal?: AbortSignal,
+  ): Promise<PaginatedPaymentProofsResponse> {
+    const query: FlatPaymentProofsQueryParams = {};
+    if (params?.status) query.status = params.status;
+    if (params?.invoiceId) query.invoiceId = assertUuid(params.invoiceId, 'Mã hóa đơn');
+    if (params?.page !== undefined) query.page = params.page;
+    if (params?.pageSize !== undefined) query.pageSize = Math.min(50, Math.max(1, params.pageSize));
+    try {
+      const response = await apiClient.get<PaginatedPaymentProofsResponse>(
+        ENDPOINTS.INVOICE_PAYMENTS_DEBTS.FLAT_PAYMENT_PROOFS,
+        { params: query, signal },
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(
+        error,
+        PAYMENT_ERROR_MESSAGES,
+        'Không thể tải lịch sử chứng từ thanh toán.',
+      );
+    }
+  },
+
+  async remindDebt(invoiceId: string): Promise<RemindDebtResponse> {
+    const id = assertUuid(invoiceId, 'Mã hóa đơn');
+    try {
+      const response = await apiClient.post<RemindDebtResponse>(
+        ENDPOINTS.INVOICE_PAYMENTS_DEBTS.REMIND_DEBT(id),
+      );
+      return response.data;
+    } catch (error) {
+      const retryErr = error as {
+        code?: string;
+        retryAfterSeconds?: number;
+      };
+      if (
+        retryErr?.code === 'RATE_LIMITED' &&
+        typeof retryErr.retryAfterSeconds === 'number'
+      ) {
+        const minutes = Math.max(1, Math.ceil(retryErr.retryAfterSeconds / 60));
+        const dynamicMessage = `Bạn vừa gửi nhắc thanh toán gần đây. Vui lòng thử lại sau ${minutes} phút.`;
+        throw mapContractApiError(
+          error,
+          { ...PAYMENT_ERROR_MESSAGES, RATE_LIMITED: dynamicMessage },
+          dynamicMessage,
+        );
+      }
+      throw mapContractApiError(
+        error,
+        PAYMENT_ERROR_MESSAGES,
+        'Không thể gửi nhắc thanh toán hóa đơn.',
       );
     }
   },

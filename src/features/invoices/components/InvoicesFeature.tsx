@@ -1,160 +1,123 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import type {
+  InvoiceStatus,
+  InvoiceSummaryDTO,
+} from '@/features/meters-invoices/types';
+import {
+  formatBillingMonthVi,
+  formatVnDate,
+  formatVnd,
+  getInvoiceStatusLabelVi,
+  getInvoiceTypeLabelVi,
+  resolveInvoiceViewerRole,
+} from '@/features/meters-invoices/utils/pr4aBillingMappers';
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
-import { formatBillingMonthLabel } from '@/utils';
+import { useQuery } from '@tanstack/react-query';
 
 import Button from '@/components/ui/Button';
 import { AlertCircleIcon } from '@/components/ui/icons';
 
-import { INVOICES_PAGE_SIZE, INVOICE_STATUS_FILTER_OPTIONS } from '../constants';
 import { useInvoices } from '../hooks';
-import {
-  canPayInvoice,
-  normalizeInvoiceSearch,
-} from '../utils/validation';
-import { InvoiceCard } from './InvoiceCard';
 import { InvoicesBreadcrumbHeader } from './InvoicesBreadcrumbHeader';
 import { InvoicesBusinessNotice } from './InvoicesBusinessNotice';
 import { InvoicesEmptyState } from './InvoicesEmptyState';
-import { InvoicesFilterBar } from './InvoicesFilterBar';
 import { InvoicesListSkeleton } from './InvoicesListSkeleton';
 import { InvoicesPagination } from './InvoicesPagination';
-import type {
-  InvoiceFilterOption,
-  InvoiceFilterStatus,
-  InvoiceListItem,
-} from '../types';
+
+const TENANT_STATUS_TABS: ReadonlyArray<{ value: 'ALL' | InvoiceStatus; label: string }> = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'ISSUED', label: 'Chờ thanh toán' },
+  { value: 'PARTIALLY_PAID', label: 'Đã trả một phần' },
+  { value: 'OVERDUE', label: 'Quá hạn' },
+  { value: 'PAID', label: 'Đã thanh toán' },
+  { value: 'CANCELLED', label: 'Đã hủy' },
+];
+
+const STATUS_BADGE_CLASSES: Readonly<Record<InvoiceStatus, string>> = {
+  DRAFT: 'bg-surface-muted text-text-muted border-border-subtle',
+  ISSUED: 'bg-brand-50 text-brand-700 border-brand-200',
+  PARTIALLY_PAID: 'bg-warning-soft text-warning-text border-warning-border',
+  OVERDUE: 'bg-danger-soft text-danger border-danger-border',
+  PAID: 'bg-success-soft text-success-text border-success-border',
+  CANCELLED: 'bg-surface-muted text-text-muted border-border-subtle',
+};
+
+const PAYABLE_STATUSES: ReadonlySet<InvoiceStatus> = new Set([
+  'ISSUED',
+  'PARTIALLY_PAID',
+  'OVERDUE',
+]);
 
 export const InvoicesFeature: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [contractFilter, setContractFilter] = useState('ALL');
-  const [billingMonthFilter, setBillingMonthFilter] = useState('ALL');
-  const [statusFilter, setStatusFilter] = useState<InvoiceFilterStatus>('ALL');
+  const [billingMonthInput, setBillingMonthInput] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | InvoiceStatus>('ALL');
   const [currentPage, setCurrentPage] = useState(1);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    const nextSearch = normalizeInvoiceSearch(searchInput);
-    if (nextSearch === debouncedSearch) return;
+    const trimmed = searchInput.trim();
+    if (trimmed === debouncedSearch) return;
     const timer = window.setTimeout(() => {
-      setDebouncedSearch(nextSearch);
+      setDebouncedSearch(trimmed);
       setCurrentPage(1);
     }, 250);
     return () => window.clearTimeout(timer);
   }, [searchInput, debouncedSearch]);
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useInvoices({
-    page: currentPage,
-    limit: INVOICES_PAGE_SIZE,
-    contractId: contractFilter,
-    billingMonth: billingMonthFilter,
-    status: statusFilter,
-    search: debouncedSearch,
+  const queryParams = useMemo(
+    () => ({
+      page: currentPage,
+      limit: 20,
+      ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+      ...(billingMonthInput ? { billingMonth: billingMonthInput } : {}),
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    }),
+    [currentPage, statusFilter, billingMonthInput, debouncedSearch],
+  );
+
+  const { data, isLoading, isFetching, isError, refetch } = useInvoices(queryParams);
+
+  const contractsQuery = useQuery({
+    queryKey: contractsDepositsKeys.list(userId, { page: 1, pageSize: 50 }),
+    queryFn: ({ signal }) => contractsDepositsApi.list({ page: 1, pageSize: 50 }, signal),
+    enabled: Boolean(user?.id),
+    staleTime: 60_000,
   });
 
-  const contractOptions = useMemo<readonly InvoiceFilterOption[]>(() => {
-    const base: InvoiceFilterOption[] = [{ value: 'ALL', label: 'Tất cả phòng thuê' }];
-    if (!data?.availableContracts?.length) {
-      const seen = new Set<string>();
-      for (const item of data?.items || []) {
-        if (!seen.has(item.contractId)) {
-          seen.add(item.contractId);
-          base.push({
-            value: item.contractId,
-            label: `${item.roomShortLabel || item.roomTitle} (${item.contractCode})`,
-          });
-        }
-      }
-    } else {
-      for (const c of data.availableContracts) {
-        base.push({ value: c.contractId, label: c.roomLabel });
-      }
+  const viewerRoleByContract = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof resolveInvoiceViewerRole>>();
+    for (const c of contractsQuery.data?.items ?? []) {
+      map.set(c.id, resolveInvoiceViewerRole(user, c));
     }
-    if (contractFilter !== 'ALL' && !base.some((opt) => opt.value === contractFilter)) {
-      base.push({ value: contractFilter, label: contractFilter });
-    }
-    return base;
-  }, [data?.availableContracts, data?.items, contractFilter]);
-
-  const billingMonthOptions = useMemo<readonly InvoiceFilterOption[]>(() => {
-    const base: InvoiceFilterOption[] = [{ value: 'ALL', label: 'Tất cả các kỳ' }];
-    const months =
-      data?.availableBillingMonths && data.availableBillingMonths.length > 0
-        ? data.availableBillingMonths
-        : Array.from(new Set((data?.items || []).map((item) => item.billingMonth))).sort((a, b) =>
-            b.localeCompare(a)
-          );
-    for (const month of months) {
-      base.push({ value: month, label: formatBillingMonthLabel(month) });
-    }
-    if (billingMonthFilter !== 'ALL' && !base.some((opt) => opt.value === billingMonthFilter)) {
-      base.push({
-        value: billingMonthFilter,
-        label: formatBillingMonthLabel(billingMonthFilter),
-      });
-    }
-    return base;
-  }, [data?.availableBillingMonths, data?.items, billingMonthFilter]);
+    return map;
+  }, [contractsQuery.data?.items, user]);
 
   const hasActiveFilters =
-    Boolean(searchInput.trim()) ||
-    contractFilter !== 'ALL' ||
-    billingMonthFilter !== 'ALL' ||
-    statusFilter !== 'ALL';
-
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
+    Boolean(searchInput.trim()) || Boolean(billingMonthInput) || statusFilter !== 'ALL';
 
   const handleResetFilters = () => {
     setSearchInput('');
     setDebouncedSearch('');
-    setContractFilter('ALL');
-    setBillingMonthFilter('ALL');
+    setBillingMonthInput('');
     setStatusFilter('ALL');
     setCurrentPage(1);
   };
 
-  const handlePageChange = (nextPage: number) => {
-    if (!data) return;
-    const totalPages = Math.max(1, Math.ceil(data.total / data.limit));
-    if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
-    setCurrentPage(nextPage);
-    scrollToTop();
-  };
-
-  const handleOpenPaymentHistory = () => {
-    setErrorMessage(null);
-    navigate(ROUTES.PAYMENT_HISTORY);
-  };
-
-  const handleViewDetail = (invoice: InvoiceListItem) => {
-    setErrorMessage(null);
+  const handleOpenDetail = (invoice: InvoiceSummaryDTO) => {
     navigate(ROUTES.INVOICE_DETAIL_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
-  const handlePayInvoice = (invoice: InvoiceListItem) => {
-    if (!canPayInvoice(invoice)) {
-      setErrorMessage(
-        'Chỉ Chủ hợp đồng mới có quyền nộp chứng từ thanh toán cho các hóa đơn còn dư nợ.'
-      );
-      scrollToTop();
-      return;
-    }
-
-    setErrorMessage(null);
+  const handleOpenPayment = (invoice: InvoiceSummaryDTO) => {
     navigate(ROUTES.INVOICE_PAYMENT_BY_ID.replace(':id', encodeURIComponent(invoice.id)));
   };
 
@@ -188,7 +151,6 @@ export const InvoicesFeature: React.FC = () => {
             onClick={() => {
               void refetch();
             }}
-            className="w-full sm:w-auto"
           >
             Thử tải lại
           </Button>
@@ -197,7 +159,6 @@ export const InvoicesFeature: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => navigate(ROUTES.CONTRACTS)}
-            className="w-full sm:w-auto"
           >
             Xem hợp đồng của tôi
           </Button>
@@ -206,9 +167,13 @@ export const InvoicesFeature: React.FC = () => {
     );
   }
 
+  const visibleItems = data.items.filter((item) => item.status !== 'DRAFT');
+
   return (
     <div className="w-full flex flex-col gap-6">
-      <InvoicesBreadcrumbHeader onOpenPaymentHistory={handleOpenPaymentHistory} />
+      <InvoicesBreadcrumbHeader
+        onOpenPaymentHistory={() => navigate(ROUTES.PAYMENT_HISTORY)}
+      />
 
       {isError && (
         <div
@@ -233,49 +198,64 @@ export const InvoicesFeature: React.FC = () => {
         </div>
       )}
 
-      {errorMessage && (
-        <div
-          role="alert"
-          className="p-3.5 bg-danger-soft border border-danger-border rounded-md text-xs sm:text-sm text-danger font-medium flex items-center justify-between gap-3"
-        >
-          <span>{errorMessage}</span>
-          <button
-            type="button"
-            onClick={() => setErrorMessage(null)}
-            aria-label="Đóng thông báo lỗi"
-            className="text-danger hover:opacity-80 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
+      <section
+        aria-label="Bộ lọc hóa đơn"
+        className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs flex flex-col gap-4"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {TENANT_STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.value);
+                  setCurrentPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-pill text-xs font-semibold border transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-surface-card text-text-secondary border-border-subtle hover:border-brand-300'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
-      )}
 
-      <InvoicesFilterBar
-        searchQuery={searchInput}
-        contractFilter={contractFilter}
-        billingMonthFilter={billingMonthFilter}
-        statusFilter={statusFilter}
-        contractOptions={contractOptions}
-        billingMonthOptions={billingMonthOptions}
-        statusOptions={INVOICE_STATUS_FILTER_OPTIONS}
-        hasActiveFilters={hasActiveFilters}
-        onSearchChange={setSearchInput}
-        onContractChange={(nextContractId) => {
-          setContractFilter(nextContractId);
-          setCurrentPage(1);
-        }}
-        onBillingMonthChange={(nextMonth) => {
-          setBillingMonthFilter(nextMonth);
-          setCurrentPage(1);
-        }}
-        onStatusChange={(nextStatus) => {
-          setStatusFilter(nextStatus);
-          setCurrentPage(1);
-        }}
-        onResetFilters={handleResetFilters}
-      />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Tìm theo mã phòng, tên người thuê hoặc mã HĐ..."
+            aria-label="Tìm kiếm hóa đơn"
+            maxLength={100}
+            className="sm:col-span-2 rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+          <div className="flex items-center gap-2">
+            <input
+              type="month"
+              value={billingMonthInput}
+              onChange={(e) => {
+                setBillingMonthInput(e.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Lọc theo kỳ hóa đơn"
+              className="flex-1 rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            {hasActiveFilters && (
+              <Button type="button" variant="outline" size="sm" onClick={handleResetFilters}>
+                Xóa lọc
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
 
-      {data.items.length === 0 ? (
+      {visibleItems.length === 0 ? (
         <InvoicesEmptyState
           hasActiveFilters={hasActiveFilters}
           onResetFilters={handleResetFilters}
@@ -284,27 +264,96 @@ export const InvoicesFeature: React.FC = () => {
         <section
           aria-label="Danh sách hóa đơn của tôi"
           aria-busy={isFetching}
-          className={`flex flex-col gap-4 py-0.5 transition-opacity ${
-            isFetching ? 'opacity-60' : ''
-          }`}
+          className={`flex flex-col gap-4 transition-opacity ${isFetching ? 'opacity-60' : ''}`}
         >
-          {data.items.map((invoice) => (
-            <InvoiceCard
-              key={invoice.id}
-              invoice={invoice}
-              onViewDetail={handleViewDetail}
-              onPayInvoice={handlePayInvoice}
-            />
-          ))}
+          {visibleItems.map((invoice) => {
+            const role = viewerRoleByContract.get(invoice.contractId) ?? 'NONE';
+            const canPay =
+              role === 'PRIMARY_TENANT' &&
+              PAYABLE_STATUSES.has(invoice.status) &&
+              invoice.remainingAmount > 0;
+            const badgeClass =
+              STATUS_BADGE_CLASSES[invoice.status] ?? STATUS_BADGE_CLASSES.CANCELLED;
+
+            return (
+              <article
+                key={invoice.id}
+                className="rounded-xl border border-border-subtle bg-surface-card p-5 shadow-soft-xs flex flex-col md:flex-row md:items-center justify-between gap-4"
+              >
+                <div className="space-y-1.5 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm sm:text-base font-bold font-heading text-text-primary">
+                      Phòng {invoice.room?.roomCode ?? '—'} · Kỳ {formatBillingMonthVi(invoice.billingMonth)}
+                    </span>
+                    <span className={`px-2.5 py-0.5 rounded-pill text-[11px] font-semibold border ${badgeClass}`}>
+                      {getInvoiceStatusLabelVi(invoice.status)}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-pill text-[11px] font-medium bg-surface-muted text-text-secondary border border-border-subtle">
+                      {getInvoiceTypeLabelVi(invoice.invoiceType)}
+                    </span>
+                    {invoice.isWaterEstimated && (
+                      <span className="px-2 py-0.5 rounded-pill text-[11px] font-medium bg-warning-soft text-warning-text border border-warning-border">
+                        Nước tạm tính 5m³
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                    <span>Hạn đóng: {formatVnDate(invoice.dueAt)}</span>
+                    <span>Tổng gốc: {formatVnd(invoice.totalAmount)}</span>
+                    {invoice.lateFee > 0 && (
+                      <span className="text-danger font-medium">
+                        Phạt quá hạn: {formatVnd(invoice.lateFee)}
+                      </span>
+                    )}
+                    <span>Đã trả: {formatVnd(invoice.paidAmount)}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 md:flex-col md:items-end shrink-0">
+                  <div className="text-left md:text-right">
+                    <p className="text-[11px] text-text-muted">Còn phải thanh toán</p>
+                    <p className="text-base sm:text-lg font-bold text-text-primary">
+                      {formatVnd(invoice.remainingAmount)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenDetail(invoice)}
+                    >
+                      Xem chi tiết
+                    </Button>
+                    {canPay && (
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        onClick={() => handleOpenPayment(invoice)}
+                      >
+                        Nộp biên nhận
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </section>
       )}
 
-      {data.total > 0 && (
+      {data.pagination.totalItems > 0 && (
         <InvoicesPagination
-          page={data.page}
-          limit={data.limit}
-          total={data.total}
-          onPageChange={handlePageChange}
+          page={data.pagination.page}
+          limit={data.pagination.limit}
+          total={data.pagination.totalItems}
+          onPageChange={(nextPage) => {
+            setCurrentPage(nextPage);
+            if (typeof window !== 'undefined') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          }}
         />
       )}
 

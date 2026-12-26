@@ -171,6 +171,15 @@ export function buildInvoicesListParams(
   }
   if (params.status) query.status = params.status;
   if (params.invoiceType) query.invoiceType = params.invoiceType;
+  if (params.search !== undefined) {
+    const trimmed = params.search.trim();
+    if (trimmed.length > 100) {
+      throw new Error('Từ khóa tìm kiếm tối đa 100 ký tự.');
+    }
+    if (trimmed.length > 0) {
+      query.search = trimmed;
+    }
+  }
   if (params.page !== undefined) query.page = params.page;
   if (params.limit !== undefined) query.limit = params.limit;
   return query;
