@@ -1,23 +1,30 @@
+import { Link } from 'react-router-dom';
+
 import { Icon } from '@/components/ui/Icon';
+import { ROUTES } from '@/routes/paths';
 
 import { billItems, habits, meterRows, profileRows } from './data';
-import type { LandlordPreviewProps, ProfilePreviewProps } from './types';
 
 const panel = 'rounded-2xl border border-line p-5 shadow-xs sm:p-[29px]';
 const mono = 'font-mono-bold';
 
-/** Các khung xem trước minh họa trong Landing Page (khớp bố cục Ảnh #1). */
-export function ProfilePreview({ draft, onInvite }: ProfilePreviewProps) {
+/** Các khung xem trước minh họa tĩnh trong Landing Page. */
+export function ProfilePreview() {
   return (
     <article className={`${panel} grid gap-5 bg-white`}>
-      <div className="flex items-center gap-3 border-b border-line pb-[13px]">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong bg-wash font-bold text-brand">
-          MH
-        </span>
-        <div>
-          <h3 className="text-[15px] font-bold">Minh Hoàng</h3>
-          <p className="mt-0.5 text-xs text-muted">21 tuổi • Sinh viên năm 3 ĐH Bách Khoa TP.HCM</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-[13px]">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line-strong bg-wash font-bold text-brand">
+            MH
+          </span>
+          <div>
+            <h3 className="text-[15px] font-bold">Minh Hoàng</h3>
+            <p className="mt-0.5 text-xs text-muted">21 tuổi • Sinh viên năm 3 ĐH Bách Khoa TP.HCM</p>
+          </div>
         </div>
+        <span className="rounded-md border border-line bg-wash px-2 py-0.5 text-[11px] font-medium text-soft">
+          Giao diện minh họa
+        </span>
       </div>
       <dl className="divide-y divide-line rounded-xl border border-line bg-wash px-[17px] py-[5px] text-[13px]">
         {profileRows.map(([k, v], i) => (
@@ -48,13 +55,12 @@ export function ProfilePreview({ draft, onInvite }: ProfilePreviewProps) {
           <Icon file="db9e9.svg" />
           Đã xác minh căn cước &amp; thẻ SV
         </p>
-        <button
-          type="button"
-          onClick={onInvite}
+        <Link
+          to={ROUTES.ROOMMATES}
           className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-line-strong bg-white px-3.5 text-[13px] font-semibold text-brand hover:bg-wash"
         >
-          {draft ? 'Xem bản nháp lời mời' : 'Gửi lời mời trao đổi'} <Icon file="48699.svg" />
-        </button>
+          Khám phá ở ghép <Icon file="48699.svg" />
+        </Link>
       </div>
     </article>
   );
@@ -70,11 +76,16 @@ export function TenantPreview() {
             Căn hộ dịch vụ Hòa Hưng • Hợp đồng đến 31/08/2025
           </p>
         </div>
-        <span
-          className={`${mono} rounded-lg border border-line-strong bg-wash px-[11px] py-[5px] text-[13px] text-brand`}
-        >
-          P.204
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-md border border-line bg-wash px-2 py-0.5 text-[11px] font-medium text-soft">
+            Giao diện minh họa
+          </span>
+          <span
+            className={`${mono} rounded-lg border border-line-strong bg-wash px-[11px] py-[5px] text-[13px] text-brand`}
+          >
+            P.204
+          </span>
+        </div>
       </div>
       <div className="rounded-xl border border-line bg-wash p-[17px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -111,7 +122,7 @@ export function TenantPreview() {
   );
 }
 
-export function LandlordPreview({ water }: LandlordPreviewProps) {
+export function LandlordPreview() {
   return (
     <article className="grid gap-5 rounded-2xl border border-line bg-wash p-5 shadow-xs sm:p-[25px]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-[13px]">
@@ -119,9 +130,14 @@ export function LandlordPreview({ water }: LandlordPreviewProps) {
           <h3 className="text-[15px] font-bold">Khu nhà trọ Hòa Hưng</h3>
           <p className="mt-1.5 text-xs text-muted">Phường 14, Quận 10 • 8 phòng vận hành</p>
         </div>
-        <span className="rounded-lg border border-line bg-[#ecfdf5] px-3 py-1 text-xs font-semibold text-[#047857]">
-          8/8 Đang thuê
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-md border border-line bg-white px-2 py-0.5 text-[11px] font-medium text-soft">
+            Giao diện minh họa
+          </span>
+          <span className="rounded-lg border border-line bg-[#ecfdf5] px-3 py-1 text-xs font-semibold text-[#047857]">
+            8/8 Đang thuê
+          </span>
+        </div>
       </div>
       <div className="rounded-xl border border-line bg-white p-[15px]">
         <div className="flex flex-wrap items-center justify-between gap-1">
@@ -146,23 +162,19 @@ export function LandlordPreview({ water }: LandlordPreviewProps) {
       <div>
         <p className="mb-1 text-xs font-semibold tracking-[.6px]">CHỐT SỐ ĐIỆN NƯỚC ĐẦU THÁNG</p>
         <ul className="divide-y divide-line">
-          {meterRows.map(([name, base]) => {
-            const value =
-              name.startsWith('Phòng 201') && water !== null ? `Đã nhập (${water} m³)` : base;
-            return (
-              <li
-                key={name}
-                className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-2 text-[13px] font-medium"
+          {meterRows.map(([name, value]) => (
+            <li
+              key={name}
+              className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-2 text-[13px] font-medium"
+            >
+              <span>{name}</span>
+              <span
+                className={`${mono} text-xs ${value.startsWith('Chờ') ? 'text-[#d97706]' : 'text-[#047857]'}`}
               >
-                <span>{name}</span>
-                <span
-                  className={`${mono} text-xs ${value.startsWith('Chờ') ? 'text-[#d97706]' : 'text-[#047857]'}`}
-                >
-                  {value}
-                </span>
-              </li>
-            );
-          })}
+                {value}
+              </span>
+            </li>
+          ))}
         </ul>
       </div>
     </article>

@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import type {
   RoommateCandidate,
   RoommateDetail,
-  RoommateDemoScenario,
   RoommateFilterValues,
   RoommateGender,
   RoommateLifestyleTag,
@@ -92,12 +91,6 @@ export interface RoommatesErrorStateProps {
 export interface RoommatesRefreshBannerProps {
   isFetching: boolean;
   onRetry: () => void;
-}
-
-export interface RoommateDevScenarioBarProps {
-  activeScenario: RoommateDemoScenario;
-  totalCandidates: number;
-  onScenarioChange: (scenario: RoommateDemoScenario) => void;
 }
 
 export interface RoommateGenderRadioGroupProps {

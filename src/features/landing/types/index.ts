@@ -17,17 +17,11 @@ export interface LandingStep {
   text: string;
 }
 
-export type LandingView =
-  | { kind: 'login' | 'signup' | 'invite' | 'landlord' | 'match' }
-  | { kind: 'policy'; title: LandingPolicyTitle };
-
-export interface LandingDemoContextValue {
-  open: (view: LandingView) => void;
-  invite: string;
-  water: number | null;
+export interface LandingPolicyContextValue {
+  openPolicy: (title: LandingPolicyTitle) => void;
 }
 
-export interface LandingDemoProviderProps {
+export interface LandingPolicyProviderProps {
   children: ReactNode;
 }
 
@@ -63,13 +57,4 @@ export type FeaturedRoomsState =
 export interface FeaturedRoomsSectionProps {
   state: FeaturedRoomsState;
   onRetry: () => void;
-}
-
-export interface ProfilePreviewProps {
-  draft: string;
-  onInvite: () => void;
-}
-
-export interface LandlordPreviewProps {
-  water: number | null;
 }

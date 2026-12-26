@@ -1,7 +1,6 @@
 import type { ApiError } from '../../../types/api.types';
 import type {
   RoommateCandidate,
-  RoommateDemoScenario,
   RoommateFilterValues,
   RoommateGender,
   RoommateLifestyleTag,
@@ -44,12 +43,6 @@ const VALID_SORTS: ReadonlySet<string> = new Set<RoommateSortOption>([
   'MATCH_ASC',
   'BUDGET_ASC',
 ]);
-const VALID_SCENARIOS: ReadonlySet<string> = new Set<RoommateDemoScenario>([
-  'DEFAULT',
-  'NO_PROFILE',
-  'MATCHING_DISABLED',
-  'EMPTY_RESULTS',
-]);
 
 const BIDI_AND_CONTROL_REGEX = /[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g;
 
@@ -66,11 +59,6 @@ export function isValidRoommateLifestyle(value: unknown): value is RoommateLifes
 /** Type guard for supported sort options. */
 export function isValidRoommateSort(value: unknown): value is RoommateSortOption {
   return typeof value === 'string' && VALID_SORTS.has(value);
-}
-
-/** Type guard for dev-only roommate mock scenarios. */
-export function isValidRoommateScenario(value: unknown): value is RoommateDemoScenario {
-  return typeof value === 'string' && VALID_SCENARIOS.has(value);
 }
 
 /** Strips control/BiDi chars, collapses whitespace, and limits keyword length to 100 chars. */
@@ -135,7 +123,6 @@ export function normalizeRoommateQueryParams(
         ? sanitizeLifestyles(params.lifestyles)
         : [...DEFAULT_ROOMMATE_FILTERS.lifestyles],
     sort: isValidRoommateSort(params.sort) ? params.sort : 'MATCH_DESC',
-    scenario: isValidRoommateScenario(params.scenario) ? params.scenario : 'DEFAULT',
   };
 }
 
@@ -298,25 +285,7 @@ export function filterAndSortRoommates(
   params: RoommateListQueryParams = {}
 ): RoommateListResponse {
   const q = normalizeRoommateQueryParams(params);
-  if (q.scenario === 'NO_PROFILE') {
-    return {
-      items: [],
-      page: 1,
-      limit: q.limit,
-      total: 0,
-      myProfile: { ...baseProfile, hasProfile: false, isMatchingEnabled: false },
-    };
-  }
-  if (q.scenario === 'MATCHING_DISABLED') {
-    return {
-      items: [],
-      page: 1,
-      limit: q.limit,
-      total: 0,
-      myProfile: { ...baseProfile, hasProfile: true, isMatchingEnabled: false },
-    };
-  }
-  if (q.scenario === 'EMPTY_RESULTS' || !baseProfile.hasProfile || !baseProfile.isMatchingEnabled) {
+  if (!baseProfile.hasProfile || !baseProfile.isMatchingEnabled) {
     return { items: [], page: 1, limit: q.limit, total: 0, myProfile: { ...baseProfile } };
   }
 
