@@ -18,22 +18,7 @@ import {
 } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { formatCurrency } from '@/utils';
 
-export interface ContractsTableLiveProps {
-  contracts: ContractDetailDTO[];
-  totalItems: number;
-  currentPage: number;
-  pageSize: number;
-  totalPages: number;
-  isFetching: boolean;
-  isActionPending: boolean;
-  onPageChange: (page: number) => void;
-  onOpenDetail: (contractId: string) => void;
-  onOpenHandover: (contract: ContractDetailDTO) => void;
-  onOpenRenewal: (contract: ContractDetailDTO) => void;
-  onOpenSettlement: (contract: ContractDetailDTO) => void;
-  onActivateContract: (contractId: string) => void;
-  onResetFilters: () => void;
-}
+import type { ContractsTableLiveProps } from '../types';
 
 function getStatusBadgeClass(status: ContractLifecycleStatus): string {
   switch (status) {

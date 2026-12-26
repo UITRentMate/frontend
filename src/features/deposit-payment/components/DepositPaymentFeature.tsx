@@ -49,12 +49,7 @@ export const DepositPaymentFeature: React.FC = () => {
   const isTargetIdValid = hasExplicitContractId ? explicitContractIdValid : isValidUuid(roomId);
 
   const contractQuery = useQuery<ContractDetailDTO | null, Error>({
-    queryKey: [
-      ...contractsDepositsKeys.lists(userId),
-      'deposit-payment-target',
-      roomId,
-      contractIdParam,
-    ],
+    queryKey: contractsDepositsKeys.depositPaymentTarget(userId, roomId, contractIdParam),
     queryFn: async ({ signal }) => {
       if (hasExplicitContractId) {
         if (!explicitContractIdValid) return null;

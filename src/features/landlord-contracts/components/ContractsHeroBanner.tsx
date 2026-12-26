@@ -5,10 +5,7 @@ import { ArrowRight, Download } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/routes/paths';
 
-export interface ContractsHeroBannerLiveProps {
-  onExportReport: () => void;
-  exportDisabled?: boolean;
-}
+import type { ContractsHeroBannerLiveProps } from '../types';
 
 export const ContractsHeroBanner: React.FC<ContractsHeroBannerLiveProps> = ({
   onExportReport,

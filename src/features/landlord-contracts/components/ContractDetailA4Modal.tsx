@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  BellRing,
-  CheckCircle2,
   ClipboardCheck,
   PlayCircle,
   Plus,
@@ -10,7 +8,6 @@ import {
   Send,
   Trash2,
   X,
-  XCircle,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
@@ -23,7 +20,6 @@ import type {
 import {
   formatContractCode,
   getContractStatusLabelVi,
-  getDepositReceiptStatusLabelVi,
 } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import {
   validateCancelHoldReason,
@@ -32,35 +28,11 @@ import {
 } from '@/features/contracts-deposits/utils/validation';
 import { formatCurrency } from '@/utils';
 
-export interface ContractDetailA4ModalLiveProps {
-  isOpen: boolean;
-  isLoading: boolean;
-  loadError?: string;
-  contract: ContractDetailDTO | null;
-  isPending: boolean;
-  activeAction?: string | null;
-  serverError: string;
-  notice?: string;
-  onClose: () => void;
-  onRetryLoad: () => void;
-  onUpdateDraft: (contractId: string, payload: UpdateContractDraftRequest) => void;
-  onSendDraft: (contractId: string) => void;
-  onOpenHandover: (contract: ContractDetailDTO) => void;
-  onOpenRenewal: (contract: ContractDetailDTO) => void;
-  onOpenSettlement: (contract: ContractDetailDTO) => void;
-  onOpenUnilateral: (contract: ContractDetailDTO) => void;
-  onActivate: (contractId: string) => void;
-  onCancelHold: (contractId: string, reason: string) => void;
-  onConfirmReceipt: (receiptId: string, contractId: string) => void;
-  onRejectReceipt: (receiptId: string, contractId: string, rejectionReason: string) => void;
-  onSendReminder: (contractId: string) => void;
-}
-
-interface EditableFeeRow {
-  uid: string;
-  feeName: string;
-  monthlyAmount: string;
-}
+import type {
+  ContractDetailA4ModalLiveProps,
+  EditableFeeRow,
+} from '../types';
+import { ContractDepositReceiptsSection } from './ContractDepositReceiptsSection';
 
 export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = ({
   isOpen,
@@ -99,6 +71,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
   const [cancelReason, setCancelReason] = useState('');
   const [rejectReceiptId, setRejectReceiptId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
   const [localError, setLocalError] = useState('');
 
   const feeFingerprint = contract
@@ -118,6 +91,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
     setCancelReason('');
     setRejectReceiptId(null);
     setRejectReason('');
+    setConfirmDiscardOpen(false);
     setLocalError('');
     // Reset only when contract identity, status, or serialized fee values actually change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -165,10 +139,8 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
 
   const requestClose = () => {
     if (isPending) return;
-    if (
-      isDirty &&
-      !window.confirm('Bạn có thay đổi bản nháp chưa lưu. Bạn có chắc muốn đóng hộp thoại?')
-    ) {
+    if (isDirty) {
+      setConfirmDiscardOpen(true);
       return;
     }
     onClose();
@@ -542,140 +514,26 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
               </section>
             )}
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-heading text-sm font-bold text-text-primary">
-                  Lịch sử biên nhận tiền đặt cọc
-                </h3>
-                {contract.status === 'AWAITING_DEPOSIT' && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isPending}
-                    onClick={() => onSendReminder(contract.id)}
-                  >
-                    <BellRing className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Gửi nhắc đóng cọc
-                  </Button>
-                )}
-              </div>
-
-              {contract.depositReceipts.length === 0 ? (
-                <p className="text-text-muted">Chưa có biên nhận chuyển khoản nào.</p>
-              ) : (
-                <ul className="divide-y divide-slate-100">
-                  {contract.depositReceipts.map((receipt) => (
-                    <li
-                      key={receipt.id}
-                      className="py-2.5 flex flex-wrap items-start justify-between gap-3"
-                    >
-                      <div className="space-y-1">
-                        <p className="font-bold text-text-primary tabular-nums">
-                          {formatCurrency(Number(receipt.amount))}
-                        </p>
-                        <p className="text-[11px] text-text-muted">
-                          Gửi lúc: {new Date(receipt.submittedAt).toLocaleString('vi-VN')}
-                        </p>
-                        {receipt.rejectionReason && (
-                          <p className="text-[11px] font-medium text-rose-700">
-                            Lý do từ chối: {receipt.rejectionReason}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex flex-col items-end gap-1.5">
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold">
-                          {getDepositReceiptStatusLabelVi(receipt.status)}
-                        </span>
-                        <a
-                          href={receipt.proofUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-semibold text-brand-500 hover:underline"
-                        >
-                          Xem ảnh biên nhận
-                        </a>
-                        {contract.status === 'AWAITING_DEPOSIT' &&
-                          receipt.status === 'PENDING' && (
-                            <div className="flex items-center gap-2 pt-1">
-                              <Button
-                                type="button"
-                                variant="primary"
-                                size="sm"
-                                disabled={isPending}
-                                onClick={() => onConfirmReceipt(receipt.id, contract.id)}
-                                className="bg-emerald-600 hover:bg-emerald-700"
-                              >
-                                <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                Xác nhận cọc
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={isPending}
-                                onClick={() => {
-                                  setRejectReceiptId(receipt.id);
-                                  setRejectReason('');
-                                  setLocalError('');
-                                }}
-                                className="border-rose-200 text-rose-600 hover:bg-rose-50"
-                              >
-                                <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                                Từ chối
-                              </Button>
-                            </div>
-                          )}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {rejectReceiptId && pendingReceipt && (
-                <form
-                  onSubmit={handleSubmitRejectReceipt}
-                  className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2"
-                  noValidate
-                >
-                  <label
-                    htmlFor="lc-reject-receipt-reason"
-                    className="block font-semibold text-amber-900"
-                  >
-                    Lý do từ chối biên nhận (10–1000 ký tự)
-                  </label>
-                  <textarea
-                    id="lc-reject-receipt-reason"
-                    rows={2}
-                    value={rejectReason}
-                    onChange={(event) => setRejectReason(event.target.value)}
-                    className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs"
-                  />
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setRejectReceiptId(null);
-                        setLocalError('');
-                      }}
-                    >
-                      Hủy
-                    </Button>
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="sm"
-                      isLoading={activeAction === 'reject-receipt'}
-                      disabled={isPending}
-                    >
-                      Xác nhận từ chối
-                    </Button>
-                  </div>
-                </form>
-              )}
-            </section>
+            <ContractDepositReceiptsSection
+              contract={contract}
+              isPending={isPending}
+              activeAction={activeAction}
+              rejectReceiptId={rejectReceiptId}
+              rejectReason={rejectReason}
+              onSelectRejectReceipt={(receiptId) => {
+                setRejectReceiptId(receiptId);
+                setRejectReason('');
+                setLocalError('');
+              }}
+              onCancelReject={() => {
+                setRejectReceiptId(null);
+                setLocalError('');
+              }}
+              onRejectReasonChange={setRejectReason}
+              onSubmitReject={handleSubmitRejectReceipt}
+              onConfirmReceipt={onConfirmReceipt}
+              onSendReminder={onSendReminder}
+            />
 
             {canCancelHold && showCancelForm && (
               <form
@@ -768,6 +626,38 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
       </div>
 
       <div className="flex flex-col gap-2 border-t border-slate-200 bg-white px-6 py-4">
+        {confirmDiscardOpen && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+          >
+            <span className="font-medium">
+              Bạn có thay đổi bản nháp chưa lưu. Xác nhận đóng và bỏ thay đổi?
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmDiscardOpen(false)}
+              >
+                Tiếp tục sửa
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setConfirmDiscardOpen(false);
+                  onClose();
+                }}
+                className="bg-rose-600 hover:bg-rose-700"
+              >
+                Đóng &amp; bỏ thay đổi
+              </Button>
+            </div>
+          </div>
+        )}
         {contract && isDraft && isDirty && (
           <p className="text-right text-[11px] font-medium text-amber-700">
             Vui lòng lưu bản nháp trước khi gửi cho người thuê xác nhận.

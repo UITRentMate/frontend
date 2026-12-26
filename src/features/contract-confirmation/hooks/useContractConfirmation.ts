@@ -14,7 +14,7 @@ export function useContractConfirmation(contractId: string) {
   const hasExplicitId = Boolean(trimmedId);
 
   return useQuery<ContractConfirmationDetail | null, Error>({
-    queryKey: [...contractConfirmationKeys.detail(trimmedId || 'auto'), user?.id ?? 'anonymous'],
+    queryKey: contractConfirmationKeys.detail(trimmedId || 'auto', user?.id ?? 'anonymous'),
     queryFn: async ({ signal }) => {
       if (hasExplicitId) {
         if (!isValidUuid(trimmedId)) {

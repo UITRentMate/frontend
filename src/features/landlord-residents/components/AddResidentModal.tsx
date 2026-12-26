@@ -4,18 +4,9 @@ import { Clock, UserPlus, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { validateResidentIdentifier } from '@/features/contract-residents/utils/validation';
-import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { formatContractCode } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 
-export interface LiveAddResidentModalProps {
-  isOpen: boolean;
-  contracts: ContractDetailDTO[];
-  initialContractId?: string;
-  isPending: boolean;
-  serverError: string;
-  onClose: () => void;
-  onSubmit: (vars: { contractId: string; identifier: string }) => void;
-}
+import type { LiveAddResidentModalProps } from '../types';
 
 export const AddResidentModal: React.FC<LiveAddResidentModalProps> = ({
   isOpen,

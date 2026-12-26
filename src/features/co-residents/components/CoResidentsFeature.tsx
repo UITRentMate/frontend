@@ -38,6 +38,7 @@ export const CoResidentsFeature: React.FC = () => {
   } = useContractCoResidents(contractId);
 
   const [identifier, setIdentifier] = useState('');
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
 
@@ -82,6 +83,7 @@ export const CoResidentsFeature: React.FC = () => {
       contractResidentsApi.removeResident(contractId, targetUserId),
     onSuccess: async (_res, targetUserId) => {
       setActionError('');
+      setConfirmRemoveId(null);
       if (targetUserId === user?.id) {
         // Avoid refetching the contract we just left (which immediately returns 404).
         await Promise.all([
@@ -377,26 +379,47 @@ export const CoResidentsFeature: React.FC = () => {
                   className="flex flex-wrap items-center justify-between gap-2 py-2"
                 >
                   <span className="font-semibold text-text-primary">{member.fullName}</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isActionPending}
-                    isLoading={removeMutation.isPending && removeMutation.variables === member.id}
-                    onClick={() => {
-                      const prompt =
-                        member.id === user?.id
-                          ? 'Bạn có chắc muốn rời khỏi hợp đồng này?'
-                          : `Bạn có chắc muốn gỡ ${member.fullName} khỏi phòng?`;
-                      if (window.confirm(prompt)) {
-                        removeMutation.mutate(member.id);
-                      }
-                    }}
-                    className="border-rose-200 text-rose-600 hover:bg-rose-50"
-                  >
-                    <UserMinus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-                    {member.id === user?.id ? 'Rời khỏi phòng' : 'Gỡ khỏi phòng'}
-                  </Button>
+                  {confirmRemoveId === member.id ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-rose-700 font-medium">
+                        {member.id === user?.id
+                          ? 'Xác nhận rời hợp đồng?'
+                          : `Xác nhận gỡ ${member.fullName}?`}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isActionPending}
+                        onClick={() => setConfirmRemoveId(null)}
+                      >
+                        Hủy
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
+                        disabled={isActionPending}
+                        isLoading={removeMutation.isPending && removeMutation.variables === member.id}
+                        onClick={() => removeMutation.mutate(member.id)}
+                        className="bg-rose-600 hover:bg-rose-700"
+                      >
+                        Xác nhận
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isActionPending}
+                      onClick={() => setConfirmRemoveId(member.id)}
+                      className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                    >
+                      <UserMinus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                      {member.id === user?.id ? 'Rời khỏi phòng' : 'Gỡ khỏi phòng'}
+                    </Button>
+                  )}
                 </li>
               ))}
           </ul>

@@ -9,4 +9,6 @@ export const rentalRequestKeys = {
     [...rentalRequestKeys.lists(userId), params ?? {}] as const,
   detail: (userId: string, requestId: string) =>
     [...rentalRequestKeys.user(userId), 'detail', requestId] as const,
+  byRoom: (userId: string, roomId: string) =>
+    [...rentalRequestKeys.lists(userId), 'by-room', roomId] as const,
 };

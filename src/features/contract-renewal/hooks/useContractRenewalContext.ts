@@ -22,7 +22,7 @@ export function useContractRenewalContext(contractId: string) {
   const trimmedId = contractId.trim();
 
   return useQuery<ContractRenewalContext, Error>({
-    queryKey: [...contractRenewalKeys.detail(trimmedId), user?.id ?? 'anonymous'],
+    queryKey: contractRenewalKeys.detail(trimmedId, user?.id ?? 'anonymous'),
     queryFn: async ({ signal }) => {
       const [contract, renewalsRes] = await Promise.all([
         contractsDepositsApi.getDetail(trimmedId, signal),

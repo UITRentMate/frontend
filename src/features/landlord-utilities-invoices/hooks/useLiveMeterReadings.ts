@@ -5,10 +5,13 @@ import { contractsDepositsApi } from '@/features/contracts-deposits/api/contract
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { landlordPropertiesApi } from '@/features/landlord-properties/api/landlordPropertiesApi';
+import { landlordPropertyKeys } from '@/features/landlord-properties/hooks/landlordPropertyKeys';
 import type { LandlordPropertyCardDTO } from '@/features/landlord-properties/types';
 import { landlordRoomsApi } from '@/features/landlord-rooms/api/landlordRoomsApi';
+import { landlordRoomKeys } from '@/features/landlord-rooms/hooks/landlordRoomKeys';
 import type { LandlordRoomItemDTO } from '@/features/landlord-rooms/types';
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import type {
   InvoiceSummaryDTO,
   MeterReadingDTO,
@@ -58,7 +61,7 @@ export function useLiveMeterReadings(selectedPropertyId: string | null, billingM
   const isValidMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(billingMonth);
 
   const propertiesQuery = useQuery<LandlordPropertyCardDTO[], Error>({
-    queryKey: ['landlord-properties', userId, 'all-for-meters'],
+    queryKey: landlordPropertyKeys.allForMeters(userId),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         landlordPropertiesApi.list({ page, pageSize }, signal),
@@ -68,7 +71,7 @@ export function useLiveMeterReadings(selectedPropertyId: string | null, billingM
   });
 
   const roomsQuery = useQuery<LandlordRoomItemDTO[], Error>({
-    queryKey: ['landlord-rooms', userId, 'all-for-meters', selectedPropertyId ?? ''],
+    queryKey: landlordRoomKeys.allForMeters(userId, selectedPropertyId ?? ''),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         landlordRoomsApi.listByProperty(selectedPropertyId!, { page, pageSize }, signal),
@@ -78,7 +81,7 @@ export function useLiveMeterReadings(selectedPropertyId: string | null, billingM
   });
 
   const activeContractsQuery = useQuery<ContractDetailDTO[], Error>({
-    queryKey: [...contractsDepositsKeys.lists(userId), 'all-active-for-meters'],
+    queryKey: contractsDepositsKeys.allActiveForMeters(userId),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         contractsDepositsApi.list({ status: 'ACTIVE', page, pageSize }, signal),
@@ -88,7 +91,7 @@ export function useLiveMeterReadings(selectedPropertyId: string | null, billingM
   });
 
   const invoicesQuery = useQuery<InvoiceSummaryDTO[], Error>({
-    queryKey: ['meters-invoices', userId, 'monthly-locks', billingMonth],
+    queryKey: metersInvoicesKeys.monthlyLocks(userId, billingMonth),
     queryFn: ({ signal }) => fetchAllInvoicesForMonth(billingMonth, signal),
     enabled: Boolean(user?.id && isValidMonth),
     staleTime: 20_000,
@@ -113,7 +116,7 @@ export function useLiveMeterReadings(selectedPropertyId: string | null, billingM
 
   const readingsQueries = useQueries({
     queries: activeRoomsWithContract.map(({ room }) => ({
-      queryKey: ['meters-invoices', userId, 'room-readings', room.id],
+      queryKey: metersInvoicesKeys.roomReadings(userId, room.id),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         metersInvoicesApi.listRoomMeterReadings(room.id, { page: 1, limit: 24 }, signal),
       enabled: Boolean(user?.id),
@@ -172,11 +175,11 @@ export function useLiveMeterReadings(selectedPropertyId: string | null, billingM
     await Promise.all([
       ...roomIds.map((roomId) =>
         queryClient.invalidateQueries({
-          queryKey: ['meters-invoices', userId, 'room-readings', roomId],
+          queryKey: metersInvoicesKeys.roomReadings(userId, roomId),
         }),
       ),
       queryClient.invalidateQueries({
-        queryKey: ['meters-invoices', userId, 'monthly-locks', billingMonth],
+        queryKey: metersInvoicesKeys.monthlyLocks(userId, billingMonth),
       }),
     ]);
   };

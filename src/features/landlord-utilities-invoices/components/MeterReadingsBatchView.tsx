@@ -23,13 +23,7 @@ import {
   useLiveMeterReadings,
   type LiveMeterRoomRow,
 } from '../hooks/useLiveMeterReadings';
-
-interface RoomDraftInput {
-  electricValue: string;
-  waterValue: string;
-  electricPhoto: File | null;
-  waterPhoto: File | null;
-}
+import type { OptionalPhotoButtonProps, RoomDraftInput } from '../types';
 
 const EMPTY_DRAFT: RoomDraftInput = {
   electricValue: '',
@@ -37,14 +31,6 @@ const EMPTY_DRAFT: RoomDraftInput = {
   electricPhoto: null,
   waterPhoto: null,
 };
-
-interface OptionalPhotoButtonProps {
-  label: string;
-  file: File | null;
-  disabled: boolean;
-  onSelect: (file: File | null) => void;
-  onError: (msg: string) => void;
-}
 
 const OptionalPhotoButton: React.FC<OptionalPhotoButtonProps> = ({
   label,

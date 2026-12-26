@@ -5,17 +5,8 @@ import { Button } from '@/components/ui/Button';
 import {
   formatResidenceMissingFieldLabel,
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
-import type { ResidenceReportItemDTO } from '@/features/residence-reports/types';
 
-export interface LiveResidentDetailDrawerProps {
-  resident: ResidenceReportItemDTO | null;
-  isPending: boolean;
-  serverError: string;
-  onClose: () => void;
-  onOpenCt01: (resident: ResidenceReportItemDTO) => void;
-  onRemindMissing: (residentUserId: string) => void;
-  onRemoveCoResident: (contractId: string, residentUserId: string) => void;
-}
+import type { LiveResidentDetailDrawerProps } from '../types';
 
 export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
   resident,

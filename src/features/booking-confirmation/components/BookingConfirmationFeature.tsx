@@ -11,6 +11,7 @@ import { useAcceptContractTerms } from '@/features/contracts-deposits/hooks/useC
 import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
 import { rentalRequestsApi } from '@/features/rental-requests/api/rentalRequestsApi';
+import { rentalRequestKeys } from '@/features/rental-requests/hooks/rentalRequestKeys';
 import { findActiveHoldContract } from '@/features/viewing-appointments/utils/pr3a1Mappers';
 import { useAuth } from '@/hooks/useAuth';
 import { formatVnd } from '@/lib/format';
@@ -53,7 +54,7 @@ export const BookingConfirmationFeature: React.FC = () => {
   });
 
   const allContractsQuery = useQuery<ContractDetailDTO[], Error>({
-    queryKey: [...contractsDepositsKeys.lists(userId), 'all-holds', roomId],
+    queryKey: contractsDepositsKeys.allHolds(userId, roomId),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         contractsDepositsApi.list({ page, pageSize }, signal),
@@ -63,7 +64,7 @@ export const BookingConfirmationFeature: React.FC = () => {
   });
 
   const requestsQuery = useQuery({
-    queryKey: ['booking-confirmation', 'requests', userId, roomId],
+    queryKey: rentalRequestKeys.byRoom(userId, roomId),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         rentalRequestsApi.list(

@@ -13,4 +13,6 @@ export const landlordRoomKeys = {
     [...landlordRoomKeys.property(userId, propertyId), 'list', params ?? {}] as const,
   detail: (userId: string, roomId: string) =>
     [...landlordRoomKeys.user(userId), 'detail', roomId] as const,
+  allForMeters: (userId: string, propertyId: string) =>
+    [...landlordRoomKeys.user(userId), 'all-for-meters', propertyId] as const,
 };

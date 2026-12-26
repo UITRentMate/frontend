@@ -30,7 +30,7 @@ export function useCoResidentDetail(contractId: string, residentId: string) {
   const userId = user?.id ?? 'anonymous';
 
   return useQuery<CoResidentDetailOverview, Error>({
-    queryKey: [...coResidentDetailKeys.detail(cleanContractId, cleanResidentId), userId],
+    queryKey: coResidentDetailKeys.detail(cleanContractId, cleanResidentId, userId),
     queryFn: async ({ signal }) => {
       const [raw, contract] = await Promise.all([
         contractResidentsApi.getResidents(cleanContractId, signal),

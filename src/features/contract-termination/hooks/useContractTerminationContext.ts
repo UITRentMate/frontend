@@ -29,7 +29,7 @@ export function useContractTerminationBundle(contractId: string) {
   const trimmedId = contractId.trim();
 
   return useQuery<LiveTerminationBundle, Error>({
-    queryKey: [...contractTerminationKeys.detail(trimmedId), 'bundle', user?.id ?? 'anonymous'],
+    queryKey: contractTerminationKeys.bundle(trimmedId, user?.id ?? 'anonymous'),
     queryFn: async ({ signal }) => {
       const [contract, noticesRes] = await Promise.all([
         contractsDepositsApi.getDetail(trimmedId, signal),

@@ -294,12 +294,27 @@ export const contractsDepositsApi = {
       );
       return response.data;
     } catch (error) {
-      const retryErr = error as { code?: string; message?: string; retryAfterSeconds?: number };
-      const fallback =
-        retryErr?.code === 'RATE_LIMITED' && typeof retryErr.retryAfterSeconds === 'number'
-          ? `Bạn vừa gửi nhắc cọc gần đây. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryErr.retryAfterSeconds / 60))} phút.`
-          : 'Không thể gửi nhắc đóng cọc.';
-      throw mapContractApiError(error, CONTRACT_ERROR_MESSAGES, fallback);
+      const retryErr = error as {
+        code?: string;
+        message?: string;
+        retryAfterSeconds?: number;
+      };
+      if (
+        retryErr?.code === 'RATE_LIMITED' &&
+        typeof retryErr.retryAfterSeconds === 'number'
+      ) {
+        const dynamicMessage = `Bạn vừa gửi nhắc cọc gần đây. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryErr.retryAfterSeconds / 60))} phút.`;
+        throw mapContractApiError(
+          error,
+          { ...CONTRACT_ERROR_MESSAGES, RATE_LIMITED: dynamicMessage },
+          dynamicMessage,
+        );
+      }
+      throw mapContractApiError(
+        error,
+        CONTRACT_ERROR_MESSAGES,
+        'Không thể gửi nhắc đóng cọc.',
+      );
     }
   },
 };

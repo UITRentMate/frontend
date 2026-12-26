@@ -18,4 +18,12 @@ export const metersInvoicesKeys = {
     params?: RoomMeterReadingsQueryParams,
   ) =>
     [...metersInvoicesKeys.user(userId), 'room-meters', roomId, params ?? {}] as const,
+  roomWater: (userId: string, roomId: string) =>
+    [...metersInvoicesKeys.user(userId), 'room-water', roomId] as const,
+  contractInvoiceLock: (userId: string, contractId: string, billingMonth: string) =>
+    [...metersInvoicesKeys.user(userId), 'contract-invoice-lock', contractId, billingMonth] as const,
+  monthlyLocks: (userId: string, billingMonth: string) =>
+    [...metersInvoicesKeys.user(userId), 'monthly-locks', billingMonth] as const,
+  roomReadings: (userId: string, roomId: string) =>
+    [...metersInvoicesKeys.user(userId), 'room-readings', roomId] as const,
 };

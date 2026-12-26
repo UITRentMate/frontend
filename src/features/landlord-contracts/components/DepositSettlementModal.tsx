@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
 import { Modal } from '@/components/ui/Modal';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
-import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { formatContractCode } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import {
   getLiquidationActionState,
@@ -17,6 +16,7 @@ import {
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
 import { resolveSuggestedPreviousReading } from '@/features/meters-invoices/utils/pr3bMetersMappers';
 import { terminationLiquidationApi } from '@/features/termination-liquidation/api/terminationLiquidationApi';
+import { terminationLiquidationKeys } from '@/features/termination-liquidation/hooks/terminationLiquidationKeys';
 import type {
   LiquidationDeductionItemType,
   LiquidationDTO,
@@ -28,20 +28,10 @@ import type { ApiError } from '@/types/api.types';
 import { validateImageUploadFile } from '@/utils/contractValidators';
 import { formatCurrency } from '@/utils';
 
-interface EditableDeductionRow {
-  uid: string;
-  itemType: LiquidationDeductionItemType;
-  description: string;
-  amount: string;
-  evidenceFile: File | null;
-  existingUrl: string;
-}
-
-export interface DepositSettlementModalLiveProps {
-  contract: ContractDetailDTO | null;
-  onClose: () => void;
-  onSuccessNotice: (message: string) => void;
-}
+import type {
+  DepositSettlementModalLiveProps,
+  EditableDeductionRow,
+} from '../types';
 
 export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> = ({
   contract,
@@ -100,7 +90,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
   }, [refundProofFile]);
 
   const liqQuery = useQuery<LiquidationDTO | null, Error>({
-    queryKey: ['liquidation-modal', userId, contract?.id ?? ''],
+    queryKey: terminationLiquidationKeys.liquidationModal(userId, contract?.id ?? ''),
     queryFn: async ({ signal }) => {
       try {
         return await terminationLiquidationApi.getLiquidation(contract!.id, signal);
@@ -117,7 +107,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
   });
 
   const metersQuery = useQuery({
-    queryKey: ['liquidation-latest-meters', userId, contract?.roomId ?? ''],
+    queryKey: terminationLiquidationKeys.liquidationLatestMeters(userId, contract?.roomId ?? ''),
     queryFn: ({ signal }) =>
       metersInvoicesApi.listRoomMeterReadings(contract!.roomId, { page: 1, limit: 20 }, signal),
     enabled: Boolean(contract?.roomId),
@@ -174,7 +164,9 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
 
   const invalidateAll = async (contractId: string) => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['liquidation-modal', userId, contractId] }),
+      queryClient.invalidateQueries({
+        queryKey: terminationLiquidationKeys.liquidationModal(userId, contractId),
+      }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.detail(userId, contractId) }),
     ]);

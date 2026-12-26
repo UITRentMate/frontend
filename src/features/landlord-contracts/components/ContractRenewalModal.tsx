@@ -8,7 +8,6 @@ import { Modal } from '@/components/ui/Modal';
 import { contractRenewalsApi } from '@/features/contract-renewals/api/contractRenewalsApi';
 import { contractRenewalKeys } from '@/features/contract-renewals/hooks/contractRenewalKeys';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
-import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { formatContractCode } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import {
   getRenewalActionState,
@@ -17,12 +16,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { formatCurrency } from '@/utils';
 
-export interface ContractRenewalModalLiveProps {
-  contract: ContractDetailDTO | null;
-  onClose: () => void;
-  onSuccessNotice: (message: string) => void;
-  onOpenContractDetail?: (contractId: string) => void;
-}
+import type { ContractRenewalModalLiveProps } from '../types';
 
 export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
   contract,

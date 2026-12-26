@@ -11,4 +11,14 @@ export const contractsDepositsKeys = {
     [...contractsDepositsKeys.user(userId), 'detail', contractId] as const,
   receipts: (userId: string, contractId: string) =>
     [...contractsDepositsKeys.detail(userId, contractId), 'receipts'] as const,
+  allHolds: (userId: string, roomId: string) =>
+    [...contractsDepositsKeys.lists(userId), 'all-holds', roomId] as const,
+  allBookingDetail: (userId: string, roomId: string) =>
+    [...contractsDepositsKeys.lists(userId), 'all-booking-detail', roomId] as const,
+  allActiveForInvite: (userId: string) =>
+    [...contractsDepositsKeys.lists(userId), 'all-active-for-invite'] as const,
+  allActiveForMeters: (userId: string) =>
+    [...contractsDepositsKeys.lists(userId), 'all-active-for-meters'] as const,
+  depositPaymentTarget: (userId: string, roomId: string, contractId: string) =>
+    [...contractsDepositsKeys.lists(userId), 'deposit-payment-target', roomId, contractId] as const,
 };

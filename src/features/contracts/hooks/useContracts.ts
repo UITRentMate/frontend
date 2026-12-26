@@ -22,7 +22,7 @@ export function useContracts(params: ContractListQueryParams) {
   };
 
   return useQuery<ContractListResponse, Error>({
-    queryKey: [...contractKeys.list(normalizedParams), user?.id ?? 'anonymous'],
+    queryKey: contractKeys.list(normalizedParams, user?.id ?? 'anonymous'),
     queryFn: async ({ signal }) => {
       const response = await contractsDepositsApi.list(
         {

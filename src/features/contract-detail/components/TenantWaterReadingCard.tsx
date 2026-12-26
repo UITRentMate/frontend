@@ -3,19 +3,17 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Droplets, Lock, Trash2, Upload } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
-import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { getCurrentIctBillingMonth } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import type { MeterReadingDTO } from '@/features/meters-invoices/types';
 import { resolveSuggestedPreviousReading } from '@/features/meters-invoices/utils/pr3bMetersMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { validateImageUploadFile } from '@/utils/contractValidators';
 
-const LOCKED_INVOICE_STATUSES = new Set(['ISSUED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE']);
+import type { TenantWaterReadingCardProps } from '../types';
 
-export interface TenantWaterReadingCardProps {
-  contract: ContractDetailDTO;
-}
+const LOCKED_INVOICE_STATUSES = new Set(['ISSUED', 'PARTIALLY_PAID', 'PAID', 'OVERDUE']);
 
 export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ contract }) => {
   const { user } = useAuth();
@@ -41,7 +39,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
   }, [photo]);
 
   const readingsQuery = useQuery({
-    queryKey: ['meters-invoices', userId, 'room-water', contract.roomId],
+    queryKey: metersInvoicesKeys.roomWater(userId, contract.roomId),
     queryFn: ({ signal }) =>
       metersInvoicesApi.listRoomMeterReadings(
         contract.roomId,
@@ -52,7 +50,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
   });
 
   const invoiceLockQuery = useQuery({
-    queryKey: ['meters-invoices', userId, 'contract-invoice-lock', contract.id, billingMonth],
+    queryKey: metersInvoicesKeys.contractInvoiceLock(userId, contract.id, billingMonth),
     queryFn: ({ signal }) =>
       metersInvoicesApi.listInvoices(
         { contractId: contract.id, billingMonth, invoiceType: 'MONTHLY', page: 1, limit: 5 },
@@ -114,10 +112,10 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
     onSuccess: async (res) => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ['meters-invoices', userId, 'room-water', contract.roomId],
+          queryKey: metersInvoicesKeys.roomWater(userId, contract.roomId),
         }),
         queryClient.invalidateQueries({
-          queryKey: ['meters-invoices', userId, 'contract-invoice-lock', contract.id, billingMonth],
+          queryKey: metersInvoicesKeys.contractInvoiceLock(userId, contract.id, billingMonth),
         }),
       ]);
       setCurrentValue('');

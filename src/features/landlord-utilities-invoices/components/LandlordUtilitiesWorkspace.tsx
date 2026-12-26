@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { FileSpreadsheet, Gauge, Info } from 'lucide-react';
 
+import type { UtilitiesTab } from '../types';
 import { MeterReadingsBatchView } from './MeterReadingsBatchView';
-
-type UtilitiesTab = 'meter-readings' | 'dashboard' | 'batch-issue' | 'surcharges';
 
 const TABS: ReadonlyArray<{ key: UtilitiesTab; label: string }> = [
   { key: 'meter-readings', label: 'Chốt chỉ số điện / nước' },

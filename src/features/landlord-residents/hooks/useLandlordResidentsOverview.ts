@@ -4,6 +4,7 @@ import { contractsDepositsApi } from '@/features/contracts-deposits/api/contract
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { landlordPropertiesApi } from '@/features/landlord-properties/api/landlordPropertiesApi';
+import { landlordPropertyKeys } from '@/features/landlord-properties/hooks/landlordPropertyKeys';
 import type { LandlordPropertyCardDTO } from '@/features/landlord-properties/types';
 import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
 import { residenceReportsApi } from '@/features/residence-reports/api/residenceReportsApi';
@@ -19,7 +20,7 @@ export function useLandlordPropertiesForResidents() {
   const userId = user?.id ?? 'anonymous';
 
   return useQuery<LandlordPropertyCardDTO[], Error>({
-    queryKey: ['landlord-properties', userId, 'all-for-residents'],
+    queryKey: landlordPropertyKeys.allForResidents(userId),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         landlordPropertiesApi.list({ page, pageSize }, signal),
@@ -34,7 +35,7 @@ export function useLandlordActiveContractsForInvite() {
   const userId = user?.id ?? 'anonymous';
 
   return useQuery<ContractDetailDTO[], Error>({
-    queryKey: [...contractsDepositsKeys.lists(userId), 'all-active-for-invite'],
+    queryKey: contractsDepositsKeys.allActiveForInvite(userId),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         contractsDepositsApi.list({ status: 'ACTIVE', page, pageSize }, signal),

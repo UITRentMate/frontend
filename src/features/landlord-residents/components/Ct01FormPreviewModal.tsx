@@ -4,14 +4,8 @@ import { FileText, Printer, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { mapResidenceRowToCt01Preview } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
-import type { ResidenceReportItemDTO } from '@/features/residence-reports/types';
 
-export interface LiveCt01FormPreviewModalProps {
-  resident: ResidenceReportItemDTO | null;
-  propertyName: string;
-  propertyAddress: string;
-  onClose: () => void;
-}
+import type { LiveCt01FormPreviewModalProps } from '../types';
 
 export const Ct01FormPreviewModal: React.FC<LiveCt01FormPreviewModalProps> = ({
   resident,

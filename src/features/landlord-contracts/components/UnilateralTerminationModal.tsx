@@ -5,7 +5,6 @@ import { AlertTriangle, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
-import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { formatContractCode } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { landlordRoomKeys } from '@/features/landlord-rooms/hooks/landlordRoomKeys';
 import { terminationLiquidationApi } from '@/features/termination-liquidation/api/terminationLiquidationApi';
@@ -13,11 +12,7 @@ import type { LiquidationTargetRoomStatus } from '@/features/termination-liquida
 import { useAuth } from '@/hooks/useAuth';
 import { validateImageUploadFile } from '@/utils/contractValidators';
 
-export interface UnilateralTerminationModalLiveProps {
-  contract: ContractDetailDTO | null;
-  onClose: () => void;
-  onSuccessNotice: (message: string) => void;
-}
+import type { UnilateralTerminationModalLiveProps } from '../types';
 
 export const UnilateralTerminationModal: React.FC<UnilateralTerminationModalLiveProps> = ({
   contract,
