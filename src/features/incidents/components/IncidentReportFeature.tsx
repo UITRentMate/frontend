@@ -248,8 +248,8 @@ export const IncidentReportFeature: React.FC = () => {
         />
       ) : roomOptions.length === 0 ? (
         <EmptyState
-          title="Bạn chưa có hợp đồng ACTIVE"
-          description="Chỉ cư dân đang lưu trú trong hợp đồng ACTIVE mới có thể gửi báo cáo sự cố."
+          title="Bạn chưa có hợp đồng đang hiệu lực"
+          description="Chỉ cư dân đang ở trong phòng có hợp đồng đang hiệu lực mới có thể gửi báo sự cố."
           actionElement={
             <Link to={ROUTES.CONTRACTS} className="text-xs font-semibold text-brand-600 hover:underline">
               Xem hợp đồng của tôi

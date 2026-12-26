@@ -79,8 +79,8 @@ function AdminListingActionForm({
       </div>
 
       <p className="rounded-xl border border-border-subtle bg-canvas/60 px-3.5 py-2.5 text-xs text-text-secondary">
-        Thao tác chỉ cập nhật cờ kiểm duyệt (<strong>adminLocked</strong>) và giữ nguyên trạng thái{' '}
-        <strong>visibilityStatus</strong> của phòng trên hệ thống.
+        Thao tác chỉ cập nhật trạng thái <strong>khóa kiểm duyệt</strong> và giữ nguyên{' '}
+        <strong>cài đặt hiển thị do chủ trọ thiết lập</strong>.
       </p>
 
       <div className="flex justify-end gap-2 pt-1">
@@ -127,8 +127,8 @@ export function AdminListingActionModal({
 
   const description =
     mode === 'force_hide'
-      ? `Phòng "${listing.title}" sẽ bị đánh dấu khóa kiểm duyệt (adminLocked = true).`
-      : `Phòng "${listing.title}" sẽ được gỡ khóa kiểm duyệt (adminLocked = false).`;
+      ? `Phòng "${listing.title}" sẽ bị khóa kiểm duyệt và tạm ngừng hiển thị công khai.`
+      : `Phòng "${listing.title}" sẽ được gỡ khóa kiểm duyệt.`;
 
   return (
     <Modal

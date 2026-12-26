@@ -127,7 +127,7 @@ export const ComplaintsFeature: React.FC = () => {
             Khiếu nại &amp; Tranh chấp
           </h1>
           <p className="text-xs sm:text-sm text-text-muted">
-            Gửi khiếu nại lên quản trị viên, theo dõi quá trình xác minh và bổ sung bằng chứng trực tiếp qua API.
+            Gửi khiếu nại lên quản trị viên, theo dõi quá trình xác minh và bổ sung bằng chứng.
           </p>
         </div>
         <Button type="button" variant="primary" size="sm" onClick={() => setCreateOpen(true)}>

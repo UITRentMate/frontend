@@ -61,7 +61,7 @@ export const ComplaintEvidencePreviewModal: React.FC<
             <p className="text-xs text-text-muted leading-relaxed">
               {safeUrl
                 ? 'Không thể tải bản xem trước hình ảnh trực tiếp cho tệp đính kèm này.'
-                : 'Tệp đính kèm hiện chưa có URL ảnh trực tiếp từ máy chủ. Khi đồng bộ tệp minh chứng từ API, hình ảnh sẽ hiển thị ngay tại đây.'}
+                : 'Ảnh đính kèm hiện chưa sẵn sàng để xem trước. Vui lòng thử lại sau.'}
             </p>
           </div>
         </div>

@@ -24,7 +24,7 @@ export const LandlordUtilitiesWorkspace: React.FC = () => {
           Điện nước &amp; Hóa đơn
         </h1>
         <p className="text-xs text-text-muted">
-          Chốt chỉ số điện nước, phát hành hóa đơn tháng, bổ sung phụ phí điều chỉnh và đối soát biên nhận thanh toán trực tiếp qua API.
+          Chốt chỉ số điện nước, phát hành hóa đơn tháng, bổ sung phụ phí điều chỉnh và đối soát biên nhận thanh toán.
         </p>
       </header>
 

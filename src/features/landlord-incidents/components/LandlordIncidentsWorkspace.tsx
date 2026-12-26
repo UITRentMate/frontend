@@ -97,7 +97,7 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
           Quản lý Sự cố &amp; Sửa chữa
         </h1>
         <p className="text-xs text-text-muted">
-          Tiếp nhận yêu cầu sửa chữa từ người thuê, cập nhật lịch hẹn, tải ảnh hoàn tất và hạch toán chi phí trực tiếp qua API.
+          Tiếp nhận yêu cầu sửa chữa từ người thuê, cập nhật lịch hẹn, ảnh hoàn tất và chi phí.
         </p>
       </header>
 

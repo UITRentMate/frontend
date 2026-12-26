@@ -105,7 +105,7 @@ export function AdminListingsWorkspace() {
             Quản lý & Kiểm duyệt tin đăng
           </h1>
           <p className="mt-1 text-sm text-text-muted">
-            Bao gồm cả các phòng đang bị Admin khóa kiểm duyệt (GET /api/v1/admin/rooms).
+            Bao gồm cả các phòng đang bị quản trị viên khóa kiểm duyệt.
           </p>
         </div>
         <Button

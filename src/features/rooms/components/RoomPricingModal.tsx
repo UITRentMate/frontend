@@ -379,7 +379,7 @@ export function RoomPricingModal({
                   Bật hiển thị phòng lên trang tìm kiếm công khai RentMate Finder
                 </p>
                 <p className="mt-0.5 text-[11px] text-text-muted">
-                  Kích hoạt khi phòng VACANT, chưa lưu trữ, không bị Admin khóa và khu trọ ACTIVE.
+                  Chỉ hiển thị khi phòng đang trống, chưa lưu trữ, không bị khóa kiểm duyệt và khu trọ đang hoạt động.
                 </p>
               </div>
             </div>

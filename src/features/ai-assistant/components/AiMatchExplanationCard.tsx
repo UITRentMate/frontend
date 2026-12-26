@@ -105,7 +105,7 @@ export function AiMatchExplanationCard({
 
       {!result && !errorMessage && (
         <p className="text-xs text-text-muted">
-          Nhấn nút &ldquo;Phân tích bằng AI&rdquo; để nhận giải thích chi tiết điểm tương đồng và lưu ý khi ở ghép (chỉ gọi API khi bạn bấm để tiết kiệm lượt dùng).
+          Nhấn nút &ldquo;Phân tích bằng AI&rdquo; để nhận giải thích chi tiết điểm tương đồng và lưu ý khi ở ghép.
         </p>
       )}
 
