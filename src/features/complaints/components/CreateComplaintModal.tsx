@@ -123,7 +123,10 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
   });
 
   const clearEvidence = () => {
-    if (evidencePreview) URL.revokeObjectURL(evidencePreview);
+    if (previewRef.current) {
+      URL.revokeObjectURL(previewRef.current);
+      previewRef.current = null;
+    }
     setEvidencePreview(null);
     setEvidenceFile(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -145,8 +148,11 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
     onSuccess: async (created) => {
       clearEvidence();
       await queryClient.invalidateQueries({ queryKey: complaintsManagementKeys.lists(userId) });
-      onCreated?.(created.id);
-      onClose();
+      if (onCreated) {
+        onCreated(created.id);
+      } else {
+        onClose();
+      }
     },
     onError: (err: Error) => {
       setFormError(err.message || 'Không thể gửi khiếu nại.');
@@ -250,6 +256,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
           </p>
         )}
 
+        <fieldset disabled={createMutation.isPending} className="space-y-4 disabled:opacity-70">
         <div className="space-y-2">
           <span className="block text-xs font-semibold text-text-primary">Đối tượng khiếu nại</span>
           <div className="flex flex-wrap gap-2">
@@ -425,6 +432,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
             </div>
           )}
         </div>
+        </fieldset>
 
         <div className="flex justify-end gap-2 pt-2 border-t border-border-subtle">
           <Button

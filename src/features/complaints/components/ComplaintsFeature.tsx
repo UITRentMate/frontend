@@ -281,9 +281,12 @@ export const ComplaintsFeature: React.FC = () => {
         initialContractId={initContractId}
         initialReason={initReason}
         onClose={handleCloseCreate}
-        onCreated={(id) =>
-          navigate(ROUTES.COMPLAINT_DETAIL_BY_ID.replace(':id', encodeURIComponent(id)))
-        }
+        onCreated={(id) => {
+          setCreateOpen(false);
+          navigate(ROUTES.COMPLAINT_DETAIL_BY_ID.replace(':id', encodeURIComponent(id)), {
+            replace: true,
+          });
+        }}
       />
     </div>
   );

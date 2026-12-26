@@ -15,6 +15,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
+import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import { Button, EmptyState } from '@/components/ui';
 
@@ -35,13 +36,7 @@ const OPEN_STATUSES: ReadonlySet<ManagedComplaintStatus> = new Set([
 ]);
 
 function isSafeHttpUrl(url: string | null | undefined): url is string {
-  if (!url) return false;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
+  return Boolean(url) && isValidHttpUrl(url!);
 }
 
 export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ complaintId }) => {
@@ -92,7 +87,10 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
   });
 
   const clearEvidence = () => {
-    if (evidencePreview) URL.revokeObjectURL(evidencePreview);
+    if (previewRef.current) {
+      URL.revokeObjectURL(previewRef.current);
+      previewRef.current = null;
+    }
     setEvidencePreview(null);
     setEvidenceFile(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -273,7 +271,7 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
       </div>
 
       {canSubmitEvidence && (
-        <section className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-5 space-y-3">
+        <fieldset disabled={evidenceMutation.isPending} className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-5 space-y-3 disabled:opacity-70">
           <h2 className="font-heading text-base font-bold text-text-primary">Bổ sung bằng chứng</h2>
           <label className="block text-xs font-semibold text-text-primary">
             Ghi chú bổ sung (tùy chọn; nếu nhập phải từ 5–2000 ký tự)
@@ -351,7 +349,7 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
               Gửi bằng chứng bổ sung
             </Button>
           </div>
-        </section>
+        </fieldset>
       )}
 
       {complaint.evidenceHistory.length > 0 && (

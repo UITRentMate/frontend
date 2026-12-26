@@ -20,6 +20,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
+import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import { Button, EmptyState } from '@/components/ui';
 
@@ -33,12 +34,17 @@ const STATUS_BADGE_CLASSES: Readonly<Record<RepairTicketStatus, string>> = {
 };
 
 function renderGallery(items: readonly RepairAttachmentItemDTO[], emptyText: string) {
-  if (items.length === 0) {
-    return <p className="text-xs text-text-muted">{emptyText}</p>;
+  const safeItems = items.filter((att) => Boolean(att.fileUrl) && isValidHttpUrl(att.fileUrl));
+  if (safeItems.length === 0) {
+    return (
+      <p className="text-xs text-text-muted">
+        {items.length > 0 ? 'Đường dẫn ảnh không hợp lệ.' : emptyText}
+      </p>
+    );
   }
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-      {items.map((att) => (
+      {safeItems.map((att) => (
         <a
           key={att.id}
           href={att.fileUrl}
@@ -145,8 +151,10 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
         attachments: reopenPreviews.map((p) => p.file),
       }),
     onSuccess: async () => {
-      for (const p of reopenPreviews) URL.revokeObjectURL(p.url);
-      setReopenPreviews([]);
+      setReopenPreviews((prev) => {
+        for (const p of prev) URL.revokeObjectURL(p.url);
+        return [];
+      });
       if (fileInputRef.current) fileInputRef.current.value = '';
       setRejectOpen(false);
       setRejectReason('');
@@ -218,6 +226,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
   }
 
   const isTenant = user?.role === 'tenant';
+  const isInspectBusy = confirmMutation.isPending || rejectMutation.isPending;
   const canInspectCommonArea = ticket.room !== null || ticket.createdBy.id === user?.id;
   const canInspect =
     Boolean(isTenant) &&
@@ -346,6 +355,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
                 type="button"
                 variant="primary"
                 size="sm"
+                disabled={isInspectBusy}
                 onClick={() => {
                   setRejectOpen(false);
                   setConfirmOpen(true);
@@ -359,6 +369,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
               type="button"
               variant="outline"
               size="sm"
+              disabled={isInspectBusy}
               className="border-danger-border text-danger hover:bg-danger-soft"
               onClick={() => {
                 setConfirmOpen(false);
@@ -375,7 +386,13 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
                 Xác nhận chủ trọ đã sửa chữa đạt yêu cầu và đóng phiếu sự cố này?
               </p>
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setConfirmOpen(false)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={isInspectBusy}
+                  onClick={() => setConfirmOpen(false)}
+                >
                   Hủy
                 </Button>
                 <Button
@@ -383,6 +400,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
                   variant="primary"
                   size="sm"
                   isLoading={confirmMutation.isPending}
+                  disabled={isInspectBusy}
                   onClick={() => confirmMutation.mutate()}
                 >
                   Đồng ý đóng phiếu
@@ -392,7 +410,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
           )}
 
           {rejectOpen && (
-            <div className="rounded-lg border border-danger-border bg-white p-4 space-y-3 text-xs">
+            <fieldset disabled={isInspectBusy} className="rounded-lg border border-danger-border bg-white p-4 space-y-3 text-xs disabled:opacity-70">
               <div className="space-y-1">
                 <label className="block font-semibold text-text-primary">
                   Lý do chưa đạt nghiệm thu (10–1000 ký tự)
@@ -442,13 +460,14 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
               </div>
 
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setRejectOpen(false)}>
+                <Button type="button" variant="outline" size="sm" disabled={isInspectBusy} onClick={() => setRejectOpen(false)}>
                   Đóng
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  disabled={isInspectBusy}
                   isLoading={rejectMutation.isPending}
                   className="border-danger-border bg-danger text-white hover:bg-danger/90"
                   onClick={() => {
@@ -467,7 +486,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
                   Gửi yêu cầu mở lại
                 </Button>
               </div>
-            </div>
+            </fieldset>
           )}
         </section>
       )}

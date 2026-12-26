@@ -21,6 +21,8 @@ import {
 } from '@/features/repair-tickets/utils/pr4bOpsMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
+import type { ApiError } from '@/types/api.types';
+import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import { Button } from '@/components/ui';
 
@@ -35,6 +37,12 @@ const STATUS_BADGE_CLASSES: Readonly<Record<RepairTicketStatus, string>> = {
   AWAITING_CONFIRMATION: 'border-indigo-200 bg-indigo-50 text-brand-700',
   CLOSED: 'border-border-subtle bg-surface-muted text-text-secondary',
 };
+
+const CONFLICT_ERROR_CODES = new Set([
+  'REPAIR_TICKET_INVALID_STATUS',
+  'REPAIR_TICKET_ALREADY_CLOSED',
+  'REPAIR_TICKET_AUTO_CLOSED',
+]);
 
 export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalProps> = ({
   ticketId,
@@ -85,6 +93,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
     enabled: Boolean(user?.id && ticketId),
     refetchOnWindowFocus: false,
     staleTime: 15_000,
+    retry: (failureCount, error: unknown) => {
+      const apiErr = error as Partial<ApiError> | undefined;
+      if (apiErr?.statusCode === 403 || apiErr?.statusCode === 404) return false;
+      return failureCount < 1;
+    },
   });
 
   const invalidateAll = async () => {
@@ -111,8 +124,15 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
       setScheduledLocal('');
       await invalidateAll();
     },
-    onError: (err: Error) => {
-      setFeedback({ kind: 'err', text: err.message || 'Không thể tiếp nhận phiếu sự cố.' });
+    onError: async (err: unknown) => {
+      const apiErr = err as Partial<ApiError> | undefined;
+      if (apiErr?.code && CONFLICT_ERROR_CODES.has(apiErr.code)) {
+        await invalidateAll();
+      }
+      setFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Không thể tiếp nhận phiếu sự cố.',
+      });
     },
   });
 
@@ -125,8 +145,10 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
           : {}),
       }),
     onSuccess: async () => {
-      for (const p of previews) URL.revokeObjectURL(p.url);
-      setPreviews([]);
+      setPreviews((prev) => {
+        for (const p of prev) URL.revokeObjectURL(p.url);
+        return [];
+      });
       if (fileInputRef.current) fileInputRef.current.value = '';
       setRepairCost('');
       setCostBearer('');
@@ -136,8 +158,15 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
       });
       await invalidateAll();
     },
-    onError: (err: Error) => {
-      setFeedback({ kind: 'err', text: err.message || 'Không thể báo hoàn tất sửa chữa.' });
+    onError: async (err: unknown) => {
+      const apiErr = err as Partial<ApiError> | undefined;
+      if (apiErr?.code && CONFLICT_ERROR_CODES.has(apiErr.code)) {
+        await invalidateAll();
+      }
+      setFeedback({
+        kind: 'err',
+        text: err instanceof Error ? err.message : 'Không thể báo hoàn tất sửa chữa.',
+      });
     },
   });
 
@@ -275,7 +304,9 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
               <div className="space-y-2">
                 <h3 className="text-xs font-bold text-text-primary">Ảnh hiện trạng ban đầu</h3>
                 <div className="grid grid-cols-3 gap-2">
-                  {ticket.attachmentsByStage.INITIAL.map((att) => (
+                  {ticket.attachmentsByStage.INITIAL.filter(
+                    (att) => Boolean(att.fileUrl) && isValidHttpUrl(att.fileUrl),
+                  ).map((att) => (
                     <a key={att.id} href={att.fileUrl} target="_blank" rel="noreferrer">
                       <img src={att.fileUrl} alt="Ảnh sự cố" className="h-24 w-full rounded-lg border border-border-subtle object-cover" />
                     </a>
@@ -291,7 +322,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
             )}
 
             {ticket.status === 'OPEN' && (
-              <div className="space-y-3 border-t border-border-subtle pt-4">
+              <fieldset disabled={isBusy} className="space-y-3 border-t border-border-subtle pt-4 disabled:opacity-70">
                 <h3 className="text-sm font-bold text-text-primary">Tiếp nhận xử lý</h3>
                 <div className="space-y-1">
                   <label className="block text-xs font-semibold text-text-primary">
@@ -336,11 +367,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                     Xác nhận tiếp nhận
                   </Button>
                 </div>
-              </div>
+              </fieldset>
             )}
 
             {ticket.status === 'IN_PROGRESS' && (
-              <div className="space-y-3 border-t border-border-subtle pt-4">
+              <fieldset disabled={isBusy} className="space-y-3 border-t border-border-subtle pt-4 disabled:opacity-70">
                 <h3 className="text-sm font-bold text-text-primary">Báo hoàn tất sửa chữa</h3>
                 {ticket.resolutionPlan && (
                   <p className="text-xs text-text-muted">Phương án đã chốt: {ticket.resolutionPlan}</p>
@@ -434,7 +465,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                     Báo hoàn tất
                   </Button>
                 </div>
-              </div>
+              </fieldset>
             )}
 
             {(ticket.status === 'AWAITING_CONFIRMATION' || ticket.status === 'CLOSED') && (
@@ -454,7 +485,9 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                 )}
                 {ticket.attachmentsByStage.COMPLETION.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 pt-1">
-                    {ticket.attachmentsByStage.COMPLETION.map((att) => (
+                    {ticket.attachmentsByStage.COMPLETION.filter(
+                      (att) => Boolean(att.fileUrl) && isValidHttpUrl(att.fileUrl),
+                    ).map((att) => (
                       <a key={att.id} href={att.fileUrl} target="_blank" rel="noreferrer">
                         <img src={att.fileUrl} alt="Ảnh hoàn tất" className="h-24 w-full rounded-lg border border-border-subtle object-cover" />
                       </a>

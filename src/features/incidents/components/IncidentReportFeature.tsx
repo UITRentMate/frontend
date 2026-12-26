@@ -39,18 +39,21 @@ export const IncidentReportFeature: React.FC = () => {
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewUrlsRef = useRef<string[]>([]);
+  const mountedRef = useRef(true);
 
   useEffect(() => {
-    previewUrlsRef.current = previews.map((p) => p.url);
-  }, [previews]);
-
-  useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       for (const url of previewUrlsRef.current) {
         URL.revokeObjectURL(url);
       }
     };
   }, []);
+
+  useEffect(() => {
+    previewUrlsRef.current = previews.map((p) => p.url);
+  }, [previews]);
 
   const activeContractsQuery = useQuery({
     queryKey: contractsDepositsKeys.allActiveForMeters(userId),
@@ -153,13 +156,17 @@ export const IncidentReportFeature: React.FC = () => {
         attachments: previews.map((p) => p.file),
       }),
     onSuccess: async (created) => {
-      for (const p of previews) {
-        URL.revokeObjectURL(p.url);
-      }
-      setPreviews([]);
+      setPreviews((prev) => {
+        for (const p of prev) {
+          URL.revokeObjectURL(p.url);
+        }
+        return [];
+      });
       resetFileInput();
       await queryClient.invalidateQueries({ queryKey: repairTicketKeys.lists(userId) });
-      navigate(ROUTES.INCIDENT_DETAIL.replace(':id', encodeURIComponent(created.id)));
+      if (mountedRef.current) {
+        navigate(ROUTES.INCIDENT_DETAIL.replace(':id', encodeURIComponent(created.id)));
+      }
     },
     onError: (err: Error) => {
       setFormError(err.message || 'Không thể gửi báo cáo sự cố.');
@@ -263,6 +270,7 @@ export const IncidentReportFeature: React.FC = () => {
             </div>
           )}
 
+          <fieldset disabled={createMutation.isPending} className="space-y-5 disabled:opacity-70">
           <div className="space-y-2">
             <span className="block text-xs font-semibold text-text-primary">Phạm vi sự cố</span>
             <div className="flex flex-wrap gap-2">
@@ -415,6 +423,7 @@ export const IncidentReportFeature: React.FC = () => {
               </div>
             )}
           </div>
+          </fieldset>
 
           <div className="flex justify-end">
             <Button
