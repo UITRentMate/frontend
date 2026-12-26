@@ -1,8 +1,10 @@
 // 1. Thư viện bên ngoài (React)
 import React, { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 
 // 2. Hooks & Utils toàn cục (@/)
 import { useAuth } from '@/hooks/useAuth';
+import { ROUTES } from '@/routes/paths';
 import { isSafeAvatarUrl } from '@/utils';
 
 // 3. Components & Icons dùng chung (@/components)
@@ -354,6 +356,26 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
       ) : (
         /* TAB 2: THẺ BẢO MẬT TÀI KHOẢN (ĐỔI MẬT KHẨU) */
         <SecuritySettingsTab />
+      )}
+
+      {user.role === 'tenant' && (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50/50 p-5">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-bold text-text-primary">
+              Bạn muốn đăng tin cho thuê phòng trọ?
+            </h2>
+            <p className="text-xs text-text-muted">
+              Nộp hồ sơ xác minh CCCD và giấy tờ sở hữu để nâng cấp lên tài khoản Chủ trọ.
+            </p>
+          </div>
+          <Link
+            to={ROUTES.LANDLORD_VERIFICATION}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-600"
+          >
+            <ShieldCheckIcon className="h-4 w-4" />
+            <span>Đăng ký Chủ trọ</span>
+          </Link>
+        </div>
       )}
     </section>
   );

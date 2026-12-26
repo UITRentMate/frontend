@@ -14,8 +14,7 @@ import {
 } from 'lucide-react';
 
 import { UserAvatar } from '@/components/ui';
-import { useAdminPortalOverview } from '@/features/admin-portal/hooks/useAdminPortalOverview';
-import { getKycTabCounts } from '@/features/admin-portal/utils/helpers';
+import { useAdminDashboardOverview } from '@/features/admin-api/hooks/useAdminApi';
 import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
 import { NotificationBell } from './NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
@@ -187,12 +186,11 @@ function AdminSidebarContent({
 
 export function AdminLayout({ children, className = '' }: AdminLayoutProps) {
   const { user, logout } = useAuth();
-  const { overview } = useAdminPortalOverview();
+  const dashboardQuery = useAdminDashboardOverview();
   const menuRef = useRef<HTMLDialogElement>(null);
 
-  const pendingKycCount = overview
-    ? getKycTabCounts(overview.kycApplications).pending
-    : 0;
+  const pendingKycCount =
+    dashboardQuery.data?.workflowMetrics.pendingLandlordVerifications ?? 0;
   const userName = user?.name || 'Quản trị viên';
   const userEmail = user?.email || 'admin@rentmate.edu.vn';
 

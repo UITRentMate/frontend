@@ -1,3 +1,5 @@
+import type { RefObject } from 'react';
+
 import type { AccountStatus } from '@/types';
 
 import type { BackendUserRole } from '@/features/auth/types/auth.types';
@@ -53,9 +55,25 @@ export interface AdminLandlordVerificationListDTO {
 
 export interface AdminLandlordVerificationListParams {
   status?: LandlordApplicationStatus;
+  applicantId?: string;
   page?: number;
   limit?: number;
   pageSize?: number;
+}
+
+export type VerificationImageField = 'cccdFront' | 'cccdBack' | 'ownershipProof';
+
+export interface VerificationUploadSlotProps {
+  id: string;
+  label: string;
+  helperText: string;
+  file: File | null;
+  previewUrl: string | null;
+  error: string | null;
+  disabled: boolean;
+  inputRef: RefObject<HTMLInputElement | null>;
+  onSelect: (file: File | null) => void;
+  onClear: () => void;
 }
 
 export interface SubmitLandlordVerificationPayload {

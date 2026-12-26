@@ -21,6 +21,9 @@ const LandingPage = lazy(() => import('@/pages/LandingPage'));
 const DiscoveryHomePage = lazy(() => import('@/pages/HomePage'));
 const DiscoveryRoomDetailPage = lazy(() => import('@/pages/RoomDetailPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
+const LandlordVerificationPage = lazy(
+  () => import('@/pages/profile/LandlordVerificationPage'),
+);
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
@@ -364,6 +367,19 @@ export const router = createBrowserRouter([
                 <ProfilePage />
               </Suspense>
             ),
+          },
+          {
+            element: <ProtectedRoutes requiredRole="tenant" />,
+            children: [
+              {
+                path: 'profile/landlord-verification',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <LandlordVerificationPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
           {
             path: 'rental-request',
