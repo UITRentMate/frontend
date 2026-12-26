@@ -7,6 +7,8 @@ export const inAppNotificationKeys = {
     [...inAppNotificationKeys.user(userId), 'list'] as const,
   list: (userId: string, params?: NotificationsListQueryParams) =>
     [...inAppNotificationKeys.lists(userId), params ?? {}] as const,
+  search: (userId: string, search: string, unreadOnly: boolean) =>
+    [...inAppNotificationKeys.lists(userId), 'search', search, unreadOnly] as const,
   unreadCount: (userId: string) =>
     [...inAppNotificationKeys.user(userId), 'unread-count'] as const,
   detail: (userId: string, notificationId: string) =>

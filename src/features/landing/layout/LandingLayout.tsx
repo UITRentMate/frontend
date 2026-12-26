@@ -2,13 +2,13 @@ import { Outlet } from 'react-router-dom';
 
 import Navbar from '@/layouts/Navbar';
 
-import { LandingDemoProvider } from './LandingDemo';
 import { LandingFooter } from './LandingFooter';
+import { LandingPolicyProvider } from './LandingPolicyProvider';
 
 /** Layout của Landing Page dùng chung Navbar thống nhất toàn hệ thống. */
 export function LandingLayout() {
   return (
-    <LandingDemoProvider>
+    <LandingPolicyProvider>
       <div className="flex min-h-dvh flex-col bg-white">
         <Navbar />
         <main className="flex-1">
@@ -16,6 +16,6 @@ export function LandingLayout() {
         </main>
         <LandingFooter />
       </div>
-    </LandingDemoProvider>
+    </LandingPolicyProvider>
   );
 }

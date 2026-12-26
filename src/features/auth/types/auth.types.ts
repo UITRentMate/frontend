@@ -1,4 +1,4 @@
-import type { AccountStatus, AuthTokens, User, UserRole } from '@/types';
+import type { AccountStatus, AuthTokens, User } from '@/types';
 
 export type BackendUserRole = 'TENANT' | 'LANDLORD' | 'ADMIN';
 
@@ -98,16 +98,6 @@ export interface AuthState {
   tokens: AuthTokens | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-}
-
-export interface DemoAccount {
-  role: UserRole;
-  label: string;
-  badge: string;
-  email: string;
-  password: string;
-  description: string;
-  targetRoute: string;
 }
 
 export interface ForgotPasswordRequest {

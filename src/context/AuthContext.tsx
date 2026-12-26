@@ -29,9 +29,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const connectRealtimeSocket = useCallback(
     (rawToken: string | null, forceReconnect = false) => {
-      if (import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === 'true') {
-        return;
-      }
       const token = rawToken?.trim() ?? '';
       if (!token) {
         disconnectRealtimeSocket();

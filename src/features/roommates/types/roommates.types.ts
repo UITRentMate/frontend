@@ -8,12 +8,6 @@ export type RoommateLifestyleTag =
 
 export type RoommateSortOption = 'MATCH_DESC' | 'MATCH_ASC' | 'BUDGET_ASC';
 
-export type RoommateDemoScenario =
-  | 'DEFAULT'
-  | 'NO_PROFILE'
-  | 'MATCHING_DISABLED'
-  | 'EMPTY_RESULTS';
-
 export type RoommateViewState =
   | 'HAS_CANDIDATES'
   | 'NO_PROFILE'
@@ -82,7 +76,6 @@ export interface RoommateListQueryParams {
   area?: string;
   lifestyles?: readonly RoommateLifestyleTag[];
   sort?: RoommateSortOption;
-  scenario?: RoommateDemoScenario;
 }
 
 export interface RoommateListResponse {
@@ -111,11 +104,6 @@ export interface RoommateAreaOption {
 
 export interface RoommateSortSelectOption {
   value: RoommateSortOption;
-  label: string;
-}
-
-export interface RoommateScenarioOption {
-  value: RoommateDemoScenario;
   label: string;
 }
 
