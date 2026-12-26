@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 
 import { Button } from '@/components/ui';
@@ -8,40 +8,55 @@ import { isValidUuid } from '@/utils/contractValidators';
 import { useAiMatchExplanationMutation } from '../hooks/useAiAssistant';
 import type { AiMatchExplanationCardProps, AiMatchExplanationResponse } from '../types';
 import { extractAiRetryAfterSeconds } from '../utils/uiHelpers';
+import { isAiDegradedResponse } from '../utils/validation';
 
 export function AiMatchExplanationCard({
   candidateProfileId,
 }: AiMatchExplanationCardProps) {
   const { user, isAuthenticated } = useAuth();
+  const userId = user?.id ?? null;
   const explainMutation = useAiMatchExplanationMutation();
 
   const [result, setResult] = useState<AiMatchExplanationResponse | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const contextKey = `${userId ?? ''}:${candidateProfileId}`;
+  const activeContextKeyRef = useRef(contextKey);
+  activeContextKeyRef.current = contextKey;
+
+  const isCoolingDown = cooldownSeconds > 0;
 
   useEffect(() => {
-    if (cooldownSeconds <= 0) return;
+    setResult(null);
+    setErrorMessage(null);
+  }, [userId, candidateProfileId]);
+
+  useEffect(() => {
+    if (!isCoolingDown) return;
     const timer = window.setInterval(() => {
       setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [cooldownSeconds]);
+  }, [isCoolingDown]);
 
   if (!isAuthenticated || user?.role !== 'tenant' || !isValidUuid(candidateProfileId)) {
     return null;
   }
 
   const handleAnalyze = async () => {
-    if (explainMutation.isPending || cooldownSeconds > 0) return;
+    if (explainMutation.isPending || isCoolingDown) return;
     setErrorMessage(null);
+    const requestContextKey = contextKey;
     try {
       const response = await explainMutation.mutateAsync({ candidateProfileId });
+      if (activeContextKeyRef.current !== requestContextKey) return;
       setResult(response);
     } catch (error) {
       const retryAfter = extractAiRetryAfterSeconds(error);
       if (retryAfter !== null) {
         setCooldownSeconds(retryAfter);
       }
+      if (activeContextKeyRef.current !== requestContextKey) return;
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -64,12 +79,12 @@ export function AiMatchExplanationCard({
           variant="primary"
           size="sm"
           isLoading={explainMutation.isPending}
-          disabled={cooldownSeconds > 0}
+          disabled={isCoolingDown}
           onClick={() => {
             void handleAnalyze();
           }}
         >
-          {cooldownSeconds > 0 ? `Chờ ${cooldownSeconds}s` : 'Phân tích bằng AI'}
+          {isCoolingDown ? `Chờ ${cooldownSeconds}s` : 'Phân tích bằng AI'}
         </Button>
       </div>
 
@@ -87,7 +102,7 @@ export function AiMatchExplanationCard({
 
       {result && (
         <div className="space-y-3 text-xs">
-          {(result.aiStatus === 'DEGRADED' || result.fallbackUsed) && (
+          {isAiDegradedResponse(result) && (
             <div
               role="status"
               className="flex items-center gap-2 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-warning-text"

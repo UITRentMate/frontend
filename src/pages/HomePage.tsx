@@ -10,8 +10,10 @@ import { AiRoomSearchPanel } from '@/features/ai-assistant/components/AiRoomSear
 import { RoomGrid } from '@/features/rooms/components/RoomGrid';
 import { SearchBar } from '@/features/rooms/components/SearchBar';
 import {
+  applyRoomFiltersToSearchParams,
   EMPTY_FILTERS,
   LISTING_DESCRIPTION,
+  parseRoomFiltersFromSearchParams,
   POPULAR_REGIONS,
   REGIONS,
 } from '@/features/rooms/filters';
@@ -36,19 +38,29 @@ type View = { type: 'building'; building: Building } | { type: 'roommate' };
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialDistrict = searchParams.get('district') ?? '';
-  const [filters, setFilters] = useState<RoomFilters>({
-    ...EMPTY_FILTERS,
-    district: initialDistrict,
-  });
+  const [filters, setFilters] = useState<RoomFilters>(() =>
+    parseRoomFiltersFromSearchParams(searchParams),
+  );
   const [view, setView] = useState<View | null>(null);
   const [roommateRegion, setRoommateRegion] = useState('');
   const [showAiSearch, setShowAiSearch] = useState(false);
   const results = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const paramDistrict = searchParams.get('district') ?? '';
-    setFilters((prev) => (prev.district === paramDistrict ? prev : { ...prev, district: paramDistrict }));
+    setFilters((prev) => {
+      const next = parseRoomFiltersFromSearchParams(searchParams, prev);
+      if (
+        prev.keyword === next.keyword &&
+        prev.district === next.district &&
+        prev.minPrice === next.minPrice &&
+        prev.maxPrice === next.maxPrice &&
+        prev.minArea === next.minArea &&
+        prev.capacity === next.capacity
+      ) {
+        return prev;
+      }
+      return next;
+    });
   }, [searchParams]);
 
   const roomsQuery = useAvailableRoomsQuery(filters);
@@ -61,13 +73,7 @@ export default function HomePage() {
 
   const apply = (next: RoomFilters) => {
     setFilters(next);
-    const nextParams = new URLSearchParams(searchParams);
-    if (next.district) {
-      nextParams.set('district', next.district);
-    } else {
-      nextParams.delete('district');
-    }
-    setSearchParams(nextParams, { replace: true });
+    setSearchParams(applyRoomFiltersToSearchParams(searchParams, next), { replace: true });
     results.current?.scrollIntoView({ block: 'start' });
   };
 
@@ -107,7 +113,15 @@ export default function HomePage() {
               {showAiSearch ? 'Ẩn tìm phòng bằng AI' : 'Tìm phòng bằng ngôn ngữ tự nhiên (AI)'}
             </button>
           </div>
-          {showAiSearch && <AiRoomSearchPanel />}
+          {showAiSearch && (
+            <AiRoomSearchPanel
+              onSelectLink={(path) => {
+                if (path.startsWith('/?')) {
+                  results.current?.scrollIntoView({ block: 'start' });
+                }
+              }}
+            />
+          )}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 text-sm font-medium">
             <span className="text-white/75">Khu vực phổ biến:</span>
             {POPULAR_REGIONS.map((d) => {
@@ -164,7 +178,11 @@ export default function HomePage() {
             >
               Tìm thấy <strong className="text-brand">{totalItems} phòng</strong>
               {filters.district && ` tại ${filters.district}`}
-              {filters.keyword && ` cho “${filters.keyword}”`}.
+              {filters.keyword && ` cho “${filters.keyword}”`}
+              {filters.minPrice ? ` • từ ${filters.minPrice.toLocaleString('vi-VN')} đ` : ''}
+              {filters.maxPrice > 0 ? ` • dưới ${filters.maxPrice.toLocaleString('vi-VN')} đ` : ''}
+              {filters.minArea ? ` • từ ${filters.minArea} m²` : ''}
+              {filters.capacity ? ` • ${filters.capacity}+ người` : ''}.
             </p>
           )}
 

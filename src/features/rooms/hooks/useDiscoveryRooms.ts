@@ -39,7 +39,10 @@ function buildSearchParamsFromFilters(filters: RoomFilters): RoomSearchParams {
   return {
     ...(keyword ? { keyword } : {}),
     ...(district ? { district } : {}),
+    ...(filters.minPrice && filters.minPrice > 0 ? { minPrice: filters.minPrice } : {}),
     ...(filters.maxPrice > 0 ? { maxPrice: filters.maxPrice } : {}),
+    ...(filters.minArea && filters.minArea > 0 ? { minArea: filters.minArea } : {}),
+    ...(filters.capacity && filters.capacity > 0 ? { capacity: filters.capacity } : {}),
     ...(uniqueAmenities.length > 0 ? { amenities: uniqueAmenities } : {}),
     sortBy: 'newest',
     page: 1,

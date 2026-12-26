@@ -6,15 +6,18 @@ import { Button } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 
 import { useAiAssistantQueryMutation } from '../hooks/useAiAssistant';
-import type { AiChatEntry, AiChatbotWidgetProps, AiHistoryMessage } from '../types';
+import type { AiChatEntry, AiChatbotWidgetProps } from '../types';
 import {
+  buildAiHistoryPayload,
   extractAiRetryAfterSeconds,
   isSafeInternalPath,
   OPEN_AI_CHATBOT_EVENT,
 } from '../utils/uiHelpers';
+import { AI_LIMITS, isAiDegradedResponse } from '../utils/validation';
 
 export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
   const { isAuthenticated, user } = useAuth();
+  const userId = user?.id ?? null;
   const queryMutation = useAiAssistantQueryMutation();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -23,6 +26,19 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const nextMessageIdRef = useRef(0);
+  const activeUserIdRef = useRef<string | null>(userId);
+  activeUserIdRef.current = userId;
+
+  const isCoolingDown = cooldownSeconds > 0;
+
+  useEffect(() => {
+    setIsOpen(false);
+    setQuestion('');
+    setMessages([]);
+    setErrorMessage(null);
+    setCooldownSeconds(0);
+  }, [userId]);
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
@@ -31,12 +47,12 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
   }, []);
 
   useEffect(() => {
-    if (cooldownSeconds <= 0) return;
+    if (!isCoolingDown) return;
     const timer = window.setInterval(() => {
       setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [cooldownSeconds]);
+  }, [isCoolingDown]);
 
   useEffect(() => {
     if (isOpen) {
@@ -49,38 +65,47 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
     return null;
   }
 
+  const createMessageId = (prefix: 'u' | 'a') => {
+    nextMessageIdRef.current += 1;
+    return `${prefix}-${nextMessageIdRef.current}`;
+  };
+
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = question.trim();
-    if (!trimmed || queryMutation.isPending || cooldownSeconds > 0) return;
+    if (queryMutation.isPending || isCoolingDown) return;
+    if (trimmed.length < AI_LIMITS.QUESTION_MIN) {
+      setErrorMessage(
+        `Vui lòng nhập ít nhất ${AI_LIMITS.QUESTION_MIN} ký tự để đặt câu hỏi.`,
+      );
+      return;
+    }
 
     setErrorMessage(null);
-    const history: AiHistoryMessage[] = messages.slice(-6).map((item) => ({
-      role: item.role,
-      content: item.content,
-    }));
-
-    const userEntry: AiChatEntry = {
-      id: `u-${Date.now()}`,
-      role: 'user',
-      content: trimmed,
-    };
-    setMessages((prev) => [...prev, userEntry]);
-    setQuestion('');
+    const history = buildAiHistoryPayload(messages);
+    const requestUserId = userId;
 
     try {
       const response = await queryMutation.mutateAsync({ question: trimmed, history });
+      if (activeUserIdRef.current !== requestUserId) return;
+      const userEntry: AiChatEntry = {
+        id: createMessageId('u'),
+        role: 'user',
+        content: trimmed,
+      };
       const assistantEntry: AiChatEntry = {
-        id: `a-${Date.now()}`,
+        id: createMessageId('a'),
         role: 'assistant',
         content: response.answer,
-        degraded: response.aiStatus === 'DEGRADED' || response.fallbackUsed,
+        degraded: isAiDegradedResponse(response),
         suggestedLinks: (response.suggestedLinks ?? []).filter((link) =>
           isSafeInternalPath(link.path),
         ),
       };
-      setMessages((prev) => [...prev, assistantEntry]);
+      setMessages((prev) => [...prev, userEntry, assistantEntry]);
+      setQuestion('');
     } catch (error) {
+      if (activeUserIdRef.current !== requestUserId) return;
       const retryAfter = extractAiRetryAfterSeconds(error);
       if (retryAfter !== null) {
         setCooldownSeconds(retryAfter);
@@ -177,7 +202,7 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
                 {errorMessage}
               </p>
             )}
-            {cooldownSeconds > 0 && (
+            {isCoolingDown && (
               <p
                 role="status"
                 className="rounded-lg border border-warning-border bg-warning-soft px-2.5 py-1.5 text-[11px] font-semibold text-warning-text"
@@ -189,9 +214,10 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
               <input
                 type="text"
                 value={question}
-                maxLength={500}
-                disabled={queryMutation.isPending || cooldownSeconds > 0}
+                maxLength={AI_LIMITS.QUESTION_MAX}
+                disabled={queryMutation.isPending || isCoolingDown}
                 onChange={(event) => setQuestion(event.target.value)}
+                aria-label="Nhập câu hỏi cho trợ lý AI"
                 placeholder="Nhập câu hỏi cho trợ lý AI..."
                 className="h-9 flex-1 rounded-xl border border-border-subtle px-3 text-xs text-text-primary focus:border-brand-500 focus:outline-none disabled:bg-canvas"
               />
@@ -200,10 +226,11 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
                 variant="primary"
                 size="sm"
                 isLoading={queryMutation.isPending}
-                disabled={!question.trim() || cooldownSeconds > 0}
+                disabled={!question.trim() || isCoolingDown}
+                aria-label="Gửi câu hỏi"
                 className="h-9"
               >
-                <Send className="h-3.5 w-3.5" />
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </form>
           </footer>

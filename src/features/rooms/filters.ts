@@ -27,9 +27,76 @@ const TRAITS: { pattern: RegExp; keywords: string[] }[] = [
 
 const roomText = (r: Room) => normalizeText([r.name, r.shortAddress ?? '', ...r.roomAmenities.map((a) => a.label)].join(' '));
 
+function parsePositiveNumberParam(value: string | null): number | undefined {
+  if (!value) return undefined;
+  const parsed = Number(value.trim());
+  if (!Number.isFinite(parsed) || parsed <= 0) return undefined;
+  return parsed;
+}
+
+function parsePositiveIntegerParam(value: string | null): number | undefined {
+  const parsed = parsePositiveNumberParam(value);
+  if (parsed === undefined || !Number.isInteger(parsed)) return undefined;
+  return parsed;
+}
+
+export function parseRoomFiltersFromSearchParams(
+  searchParams: URLSearchParams,
+  base: RoomFilters = EMPTY_FILTERS,
+): RoomFilters {
+  const keyword = (searchParams.get('keyword') ?? '').trim();
+  const district = (searchParams.get('district') ?? '').trim();
+  const minPrice = parsePositiveNumberParam(searchParams.get('minPrice'));
+  const maxPrice = parsePositiveNumberParam(searchParams.get('maxPrice')) ?? 0;
+  const minArea = parsePositiveNumberParam(searchParams.get('minArea'));
+  const capacity = parsePositiveIntegerParam(searchParams.get('capacity'));
+
+  return {
+    ...base,
+    keyword,
+    district,
+    minPrice,
+    maxPrice,
+    minArea,
+    capacity,
+  };
+}
+
+export function applyRoomFiltersToSearchParams(
+  current: URLSearchParams,
+  next: RoomFilters,
+): URLSearchParams {
+  const params = new URLSearchParams(current);
+
+  const keyword = next.keyword.trim();
+  if (keyword) params.set('keyword', keyword);
+  else params.delete('keyword');
+
+  const district = next.district.trim();
+  if (district) params.set('district', district);
+  else params.delete('district');
+
+  if (next.minPrice && next.minPrice > 0) params.set('minPrice', String(next.minPrice));
+  else params.delete('minPrice');
+
+  if (next.maxPrice > 0) params.set('maxPrice', String(next.maxPrice));
+  else params.delete('maxPrice');
+
+  if (next.minArea && next.minArea > 0) params.set('minArea', String(next.minArea));
+  else params.delete('minArea');
+
+  if (next.capacity && next.capacity > 0) params.set('capacity', String(next.capacity));
+  else params.delete('capacity');
+
+  return params;
+}
+
 export function matchesFilters(room: Room, f: RoomFilters): boolean {
   if (f.district && room.address.district !== f.district) return false;
+  if (f.minPrice && room.priceVnd < f.minPrice) return false;
   if (f.maxPrice && room.priceVnd > f.maxPrice) return false;
+  if (f.minArea && room.areaM2 < f.minArea) return false;
+  if (f.capacity && room.maxOccupants < f.capacity) return false;
   if (f.amenity && !room.roomAmenities.some((a) => normalizeText(a.label).includes(normalizeText(f.amenity)))) return false;
 
   const query = normalizeText(f.keyword);

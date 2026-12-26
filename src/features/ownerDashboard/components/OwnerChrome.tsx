@@ -38,7 +38,18 @@ export function OwnerSidebar({ onNavigate }: OwnerChromeProps) {
   return (
     <>
       <div className="owner-brand"><Link to={ROUTES.HOME}><span className="owner-logo"><img src={icons.logo} alt="" /></span>RentMate</Link><span className="owner-brand-badge">Cổng Chủ trọ</span></div>
-      <button type="button" className="owner-assistant" onClick={dispatchOpenAiChatbot}><img src={icons.assistant} alt="" /><span>Trợ lý AI RentMate</span><i className="owner-status-dot" /></button>
+      <button
+        type="button"
+        className="owner-assistant"
+        onClick={() => {
+          onNavigate?.();
+          dispatchOpenAiChatbot();
+        }}
+      >
+        <img src={icons.assistant} alt="" />
+        <span>Trợ lý AI RentMate</span>
+        <i className="owner-status-dot" />
+      </button>
       <nav className="owner-nav" aria-label="Điều hướng chủ trọ">
         <NavLink to={ROUTES.LANDLORD_DASHBOARD} end className="owner-nav-link" onClick={onNavigate}><img src={icons.dashboard} alt="" /><span>Tổng quan</span></NavLink>
         {navigationGroups.map((group) => (
