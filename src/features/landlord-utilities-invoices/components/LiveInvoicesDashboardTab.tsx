@@ -127,6 +127,18 @@ export const LiveInvoicesDashboardTab: React.FC = () => {
         />
       </div>
 
+      {listQuery.isError && data && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft p-3 text-xs font-medium text-text-primary"
+        >
+          <span>Chưa thể làm mới danh sách hóa đơn mới nhất. Đang hiển thị dữ liệu cũ.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void listQuery.refetch()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
+
       <section className="rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm overflow-hidden">
         {listQuery.isLoading && !data ? (
           <p className="p-8 text-center text-sm text-text-muted">Đang tải danh sách hóa đơn...</p>
@@ -205,7 +217,7 @@ export const LiveInvoicesDashboardTab: React.FC = () => {
         )}
       </section>
 
-      {data && data.pagination.totalItems > PAGE_SIZE && (
+      {data && (data.pagination.totalItems > PAGE_SIZE || page > 1) && (
         <div className="flex items-center justify-end gap-3 text-xs">
           <Button
             type="button"

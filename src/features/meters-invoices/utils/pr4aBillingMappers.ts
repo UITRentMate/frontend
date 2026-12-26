@@ -1,27 +1,3 @@
-export type ContractViewerRole = 'LANDLORD' | 'PRIMARY_TENANT' | 'CO_RESIDENT' | 'NONE';
-
-export interface InvoiceViewerInput {
-  id: string;
-  role: string;
-}
-
-export interface ContractForViewerRole {
-  tenantId: string;
-  residents?: ReadonlyArray<{ id: string; role: 'PRIMARY_TENANT' | 'CO_RESIDENT' }>;
-}
-
-export function resolveInvoiceViewerRole(
-  user: InvoiceViewerInput | null | undefined,
-  contract: ContractForViewerRole | null | undefined,
-): ContractViewerRole {
-  if (!user || !contract) return 'NONE';
-  if (user.role.toUpperCase() === 'LANDLORD') return 'LANDLORD';
-  if (user.id === contract.tenantId) return 'PRIMARY_TENANT';
-  if (contract.residents?.some((r) => r.id === user.id && r.role === 'CO_RESIDENT')) {
-    return 'CO_RESIDENT';
-  }
-  return 'NONE';
-}
 import type {
   DebtSummaryDTO,
   PaymentProofStatus,
@@ -33,6 +9,35 @@ import type {
   InvoiceStatus,
   InvoiceType,
 } from '../types';
+
+export type ContractViewerRole = 'LANDLORD' | 'PRIMARY_TENANT' | 'CO_RESIDENT' | 'NONE';
+
+export interface InvoiceViewerInput {
+  id: string;
+  role: string;
+}
+
+export interface ContractForViewerRole {
+  tenantId: string;
+  landlordId?: string | null;
+  residents?: ReadonlyArray<{ id: string; role: 'PRIMARY_TENANT' | 'CO_RESIDENT' }>;
+}
+
+export function resolveInvoiceViewerRole(
+  user: InvoiceViewerInput | null | undefined,
+  contract: ContractForViewerRole | null | undefined,
+): ContractViewerRole {
+  if (!user || !contract) return 'NONE';
+  if (user.id === contract.tenantId) return 'PRIMARY_TENANT';
+  if (contract.residents?.some((r) => r.id === user.id && r.role === 'CO_RESIDENT')) {
+    return 'CO_RESIDENT';
+  }
+  if (user.role.toUpperCase() === 'LANDLORD') {
+    if (contract.landlordId && contract.landlordId !== user.id) return 'NONE';
+    return 'LANDLORD';
+  }
+  return 'NONE';
+}
 
 const INVOICE_STATUS_LABELS: Readonly<Record<InvoiceStatus, string>> = {
   DRAFT: 'Bản nháp',

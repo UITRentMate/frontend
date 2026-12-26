@@ -40,5 +40,6 @@ export function useInvoiceDetail(invoiceId: string) {
     ...invoiceQuery,
     contract: contractQuery.data ?? null,
     contractLoading: contractQuery.isLoading,
+    contractError: contractQuery.isError,
   };
 }

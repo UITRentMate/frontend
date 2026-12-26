@@ -26,6 +26,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
+import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
 import { AlertCircleIcon } from '@/components/ui/icons';
@@ -136,6 +137,11 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
       clearSelectedFile();
       return;
     }
+    if (file.size <= 0) {
+      setFormError('Tệp ảnh biên nhận bị rỗng hoặc không hợp lệ.');
+      clearSelectedFile();
+      return;
+    }
     if (file.size > MAX_PROOF_BYTES) {
       setFormError('Dung lượng ảnh biên nhận tối đa là 5 MiB.');
       clearSelectedFile();
@@ -217,8 +223,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
       });
       navigate(ROUTES.MESSAGE_DETAIL.replace(':id', encodeURIComponent(conv.id)));
     } catch {
-      setChatError('Chưa mở được kênh chat trực tiếp. Bạn có thể vào mục Tin nhắn để trao đổi với chủ trọ.');
-      navigate(ROUTES.MESSAGES);
+      setChatError('Chưa mở được kênh chat trực tiếp. Bạn có thể bấm "Mở hộp thư Tin nhắn" bên cạnh để trao đổi với chủ trọ.');
     } finally {
       setOpeningChat(false);
     }
@@ -281,6 +286,18 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
           Quay lại chi tiết
         </Button>
       </div>
+
+      {invoiceQuery.isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
+        >
+          <span>Chưa thể làm mới thông tin hóa đơn mới nhất. Đang hiển thị dữ liệu cũ.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void invoiceQuery.refetch()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
 
       {successNotice && (
         <div
@@ -348,7 +365,17 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
               Nộp ảnh biên nhận thanh toán
             </h2>
 
-            {!canSubmit && !contractQuery.isLoading && (
+            {contractQuery.isError ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-danger-border bg-danger-soft p-3 text-xs text-danger"
+              >
+                <span>Không thể tải thông tin hợp đồng để xác minh quyền nộp biên nhận.</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => void contractQuery.refetch()}>
+                  Thử lại
+                </Button>
+              </div>
+            ) : !canSubmit && !contractQuery.isLoading ? (
               <div className="rounded-md border border-warning-border bg-warning-soft p-3 text-xs text-warning-text">
                 {viewerRole !== 'PRIMARY_TENANT'
                   ? 'Chỉ người thuê đại diện đứng tên hợp đồng mới có thể nộp biên nhận thanh toán.'
@@ -356,7 +383,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
                     ? 'Hóa đơn đang có một biên nhận chờ chủ trọ đối soát. Vui lòng đợi kết quả trước khi nộp mới.'
                     : `Hóa đơn ở trạng thái "${getInvoiceStatusLabelVi(invoice.status)}" hoặc đã thanh toán đủ.`}
               </div>
-            )}
+            ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
@@ -409,6 +436,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={submitMutation.isPending}
                       onClick={clearSelectedFile}
                     >
                       Xóa ảnh đã chọn
@@ -473,14 +501,16 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
                         <p className="text-danger">Lý do: {proof.rejectionReason}</p>
                       )}
                     </div>
-                    <a
-                      href={proof.proofUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-brand-600 font-semibold hover:underline"
-                    >
-                      Mở ảnh
-                    </a>
+                    {Boolean(proof.proofUrl) && isValidHttpUrl(proof.proofUrl) && (
+                      <a
+                        href={proof.proofUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-brand-600 font-semibold hover:underline"
+                      >
+                        Mở ảnh
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

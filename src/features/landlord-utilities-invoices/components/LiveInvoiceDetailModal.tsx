@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { invoicePaymentsDebtsApi } from '@/features/invoice-payments-debts/api/invoicePaymentsDebtsApi';
 import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
 import type { PaymentProofStatus } from '@/features/invoice-payments-debts/types';
@@ -18,7 +19,10 @@ import {
   getPaymentProofStatusLabelVi,
   validatePartialProofAmount,
 } from '@/features/meters-invoices/utils/pr4aBillingMappers';
+import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
+import { terminationLiquidationKeys } from '@/features/termination-liquidation/hooks/terminationLiquidationKeys';
 import { useAuth } from '@/hooks/useAuth';
+import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
 
@@ -47,6 +51,8 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const prefilledProofIdRef = useRef<string | null>(null);
+  const activeInvoiceIdRef = useRef<string | null>(invoiceId);
+  activeInvoiceIdRef.current = invoiceId;
 
   const detailQuery = useQuery({
     queryKey: metersInvoicesKeys.invoiceDetail(userId, invoiceId ?? ''),
@@ -60,6 +66,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
   const pendingProof = invoice?.paymentProofs.find((p) => p.status === 'PENDING') ?? null;
 
   useEffect(() => {
+    setConfirmedInput('');
     setRejectingProofId(null);
     setRejectReason('');
     setConfirmCancelOpen(false);
@@ -70,112 +77,138 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
   }, [invoiceId]);
 
   useEffect(() => {
-    if (!invoiceId) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [invoiceId, onClose]);
-
-  useEffect(() => {
     if (!pendingProof) return;
     if (prefilledProofIdRef.current === pendingProof.id) return;
     prefilledProofIdRef.current = pendingProof.id;
     setConfirmedInput(String(pendingProof.amountReported));
   }, [pendingProof]);
 
-  const invalidateAll = async () => {
-    await Promise.all([
-      invoiceId
-        ? queryClient.invalidateQueries({
-            queryKey: metersInvoicesKeys.invoiceDetail(userId, invoiceId),
-          })
-        : Promise.resolve(),
+  const invalidateAll = async (targetInvoiceId: string, paid = false) => {
+    const tasks: Array<Promise<unknown>> = [
+      queryClient.invalidateQueries({
+        queryKey: metersInvoicesKeys.invoiceDetail(userId, targetInvoiceId),
+      }),
       queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) }),
       queryClient.invalidateQueries({ queryKey: invoicePaymentsDebtsKeys.debtsAll(userId) }),
       queryClient.invalidateQueries({ queryKey: invoicePaymentsDebtsKeys.flatProofsAll(userId) }),
-    ]);
+      queryClient.invalidateQueries({
+        queryKey: invoicePaymentsDebtsKeys.debtDetail(userId, targetInvoiceId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: invoicePaymentsDebtsKeys.proofs(userId, targetInvoiceId),
+      }),
+    ];
+    if (paid) {
+      tasks.push(
+        queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.user(userId) }),
+        queryClient.invalidateQueries({ queryKey: terminationLiquidationKeys.user(userId) }),
+        queryClient.invalidateQueries({ queryKey: residenceReportKeys.user(userId) }),
+      );
+    }
+    await Promise.all(tasks);
     onChanged?.();
   };
 
   const confirmProofMutation = useMutation({
-    mutationFn: async (proofId: string) => {
-      if (!invoice) {
-        throw new Error('Chưa tải xong thông tin hóa đơn.');
-      }
-      const currentBreakdown = computeInvoiceBreakdown(invoice);
-      const amountErr = validatePartialProofAmount(confirmedInput, currentBreakdown.remainingAmount);
-      if (amountErr) {
-        throw new Error(amountErr);
-      }
-      return invoicePaymentsDebtsApi.confirmPaymentProof(proofId, {
-        confirmedAmount: Number(confirmedInput.trim()),
+    mutationFn: async (vars: { proofId: string; targetInvoiceId: string; confirmedAmount: number }) => {
+      return invoicePaymentsDebtsApi.confirmPaymentProof(vars.proofId, {
+        confirmedAmount: vars.confirmedAmount,
       });
     },
-    onSuccess: async () => {
-      setActionError(null);
-      setActionNotice('Đã xác nhận biên nhận thanh toán.');
-      prefilledProofIdRef.current = null;
-      await invalidateAll();
+    onSuccess: async (result, vars) => {
+      if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
+        setActionError(null);
+        setActionNotice('Đã xác nhận biên nhận thanh toán.');
+        prefilledProofIdRef.current = null;
+      }
+      await invalidateAll(vars.targetInvoiceId, result.invoice.status === 'PAID');
     },
-    onError: (err: Error) => {
-      setActionNotice(null);
-      setActionError(err.message);
+    onError: (err: Error, vars) => {
+      if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
+        setActionNotice(null);
+        setActionError(err.message);
+      }
     },
   });
 
   const rejectProofMutation = useMutation({
-    mutationFn: (proofId: string) =>
-      invoicePaymentsDebtsApi.rejectPaymentProof(proofId, {
-        rejectionReason: rejectReason.trim(),
+    mutationFn: (vars: { proofId: string; targetInvoiceId: string; reason: string }) =>
+      invoicePaymentsDebtsApi.rejectPaymentProof(vars.proofId, {
+        rejectionReason: vars.reason,
       }),
-    onSuccess: async () => {
-      setActionError(null);
-      setActionNotice('Đã từ chối biên nhận thanh toán.');
-      setRejectingProofId(null);
-      setRejectReason('');
-      prefilledProofIdRef.current = null;
-      await invalidateAll();
+    onSuccess: async (_result, vars) => {
+      if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
+        setActionError(null);
+        setActionNotice('Đã từ chối biên nhận thanh toán.');
+        setRejectingProofId(null);
+        setRejectReason('');
+        prefilledProofIdRef.current = null;
+      }
+      await invalidateAll(vars.targetInvoiceId);
     },
-    onError: (err: Error) => {
-      setActionNotice(null);
-      setActionError(err.message);
+    onError: (err: Error, vars) => {
+      if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
+        setActionNotice(null);
+        setActionError(err.message);
+      }
     },
   });
 
   const issueMutation = useMutation({
-    mutationFn: () => metersInvoicesApi.issueInvoice(invoiceId!),
-    onSuccess: async () => {
-      setActionError(null);
-      setActionNotice('Đã phát hành hóa đơn và gửi thông báo tới người thuê.');
-      await invalidateAll();
+    mutationFn: (targetInvoiceId: string) => metersInvoicesApi.issueInvoice(targetInvoiceId),
+    onSuccess: async (_result, targetInvoiceId) => {
+      if (activeInvoiceIdRef.current === targetInvoiceId) {
+        setActionError(null);
+        setActionNotice('Đã phát hành hóa đơn và gửi thông báo tới người thuê.');
+      }
+      await invalidateAll(targetInvoiceId);
     },
-    onError: (err: Error) => {
-      setActionNotice(null);
-      setActionError(err.message);
+    onError: (err: Error, targetInvoiceId) => {
+      if (activeInvoiceIdRef.current === targetInvoiceId) {
+        setActionNotice(null);
+        setActionError(err.message);
+      }
     },
   });
 
   const cancelMutation = useMutation({
-    mutationFn: () =>
-      metersInvoicesApi.cancelInvoice(invoiceId!, {
-        cancelledReason: cancelReason.trim(),
+    mutationFn: (vars: { targetInvoiceId: string; reason: string }) =>
+      metersInvoicesApi.cancelInvoice(vars.targetInvoiceId, {
+        cancelledReason: vars.reason,
       }),
-    onSuccess: async () => {
-      setActionError(null);
-      setActionNotice('Đã hủy hóa đơn.');
-      setConfirmCancelOpen(false);
-      setCancelReason('');
-      await invalidateAll();
+    onSuccess: async (_result, vars) => {
+      if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
+        setActionError(null);
+        setActionNotice('Đã hủy hóa đơn.');
+        setConfirmCancelOpen(false);
+        setCancelReason('');
+      }
+      await invalidateAll(vars.targetInvoiceId);
     },
-    onError: (err: Error) => {
-      setActionNotice(null);
-      setActionError(err.message);
+    onError: (err: Error, vars) => {
+      if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
+        setActionNotice(null);
+        setActionError(err.message);
+      }
     },
   });
+
+  const isAnyMutating =
+    confirmProofMutation.isPending ||
+    rejectProofMutation.isPending ||
+    issueMutation.isPending ||
+    cancelMutation.isPending;
+
+  useEffect(() => {
+    if (!invoiceId) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isAnyMutating) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [invoiceId, isAnyMutating, onClose]);
 
   if (!invoiceId) return null;
 
@@ -184,7 +217,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
   const canCancel =
     invoice &&
     invoice.invoiceType !== 'LIQUIDATION' &&
-    invoice.paidAmount === 0 &&
+    Number(invoice.paidAmount || 0) === 0 &&
     !pendingProof &&
     (invoice.status === 'DRAFT' || invoice.status === 'ISSUED');
 
@@ -194,7 +227,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
       aria-modal="true"
       aria-label="Chi tiết & đối soát hóa đơn"
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (event.target === event.currentTarget && !isAnyMutating) {
           onClose();
         }
       }}
@@ -216,9 +249,10 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
           </div>
           <button
             type="button"
+            disabled={isAnyMutating}
             onClick={onClose}
             aria-label="Đóng cửa sổ"
-            className="rounded-lg p-1.5 text-text-muted hover:bg-slate-100 cursor-pointer"
+            className="rounded-lg p-1.5 text-text-muted hover:bg-slate-100 cursor-pointer disabled:opacity-40"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -242,6 +276,14 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
           <p role="alert" className="py-6 text-center text-sm text-danger">
             {(detailQuery.error as Error)?.message ?? 'Không thể tải chi tiết hóa đơn.'}
           </p>
+        )}
+        {detailQuery.isError && invoice && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning-border bg-warning-soft p-3 text-xs text-text-primary">
+            <span>Chưa thể làm mới chi tiết hóa đơn mới nhất. Đang hiển thị dữ liệu cũ.</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => void detailQuery.refetch()}>
+              Thử lại
+            </Button>
+          </div>
         )}
 
         {invoice && breakdown && (
@@ -308,14 +350,16 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                             </span>
                           )}
                         </div>
-                        <a
-                          href={proof.proofUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-semibold text-brand-600 hover:underline"
-                        >
-                          Xem ảnh biên nhận
-                        </a>
+                        {Boolean(proof.proofUrl) && isValidHttpUrl(proof.proofUrl) && (
+                          <a
+                            href={proof.proofUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-semibold text-brand-600 hover:underline"
+                          >
+                            Xem ảnh biên nhận
+                          </a>
+                        )}
                       </div>
                       <p className="text-text-muted">Nộp lúc: {formatVnDateTime(proof.submittedAt)}</p>
                       {proof.rejectionReason && (
@@ -323,7 +367,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                       )}
 
                       {proof.status === 'PENDING' && (
-                        <div className="space-y-3 border-t border-border-subtle pt-3">
+                        <fieldset disabled={isAnyMutating} className="space-y-3 border-t border-border-subtle pt-3 disabled:opacity-70">
                           <div className="flex flex-wrap items-end gap-2">
                             <div className="space-y-1 flex-1 min-w-[160px]">
                               <label className="block text-[11px] font-semibold text-text-primary">
@@ -341,8 +385,24 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                               type="button"
                               variant="primary"
                               size="sm"
+                              disabled={isAnyMutating}
                               isLoading={confirmProofMutation.isPending}
-                              onClick={() => confirmProofMutation.mutate(proof.id)}
+                              onClick={() => {
+                                const amountErr = validatePartialProofAmount(
+                                  confirmedInput,
+                                  breakdown.remainingAmount,
+                                );
+                                if (amountErr) {
+                                  setActionNotice(null);
+                                  setActionError(amountErr);
+                                  return;
+                                }
+                                confirmProofMutation.mutate({
+                                  proofId: proof.id,
+                                  targetInvoiceId: invoice.id,
+                                  confirmedAmount: Number(confirmedInput.trim()),
+                                });
+                              }}
                             >
                               Xác nhận thu tiền
                             </Button>
@@ -350,6 +410,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                               type="button"
                               variant="outline"
                               size="sm"
+                              disabled={isAnyMutating}
                               onClick={() =>
                                 setRejectingProofId((prev) => (prev === proof.id ? null : proof.id))
                               }
@@ -373,6 +434,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                                   type="button"
                                   variant="outline"
                                   size="sm"
+                                  disabled={isAnyMutating}
                                   onClick={() => {
                                     setRejectingProofId(null);
                                     setRejectReason('');
@@ -384,6 +446,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                                   type="button"
                                   variant="outline"
                                   size="sm"
+                                  disabled={isAnyMutating}
                                   isLoading={rejectProofMutation.isPending}
                                   className="border-danger-border bg-danger text-white hover:bg-danger/90"
                                   onClick={() => {
@@ -391,7 +454,11 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                                       setActionError('Lý do từ chối cần tối thiểu 5 ký tự.');
                                       return;
                                     }
-                                    rejectProofMutation.mutate(proof.id);
+                                    rejectProofMutation.mutate({
+                                      proofId: proof.id,
+                                      targetInvoiceId: invoice.id,
+                                      reason: rejectReason.trim(),
+                                    });
                                   }}
                                 >
                                   Xác nhận từ chối
@@ -399,7 +466,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                               </div>
                             </div>
                           )}
-                        </div>
+                        </fieldset>
                       )}
                     </li>
                   ))}
@@ -415,8 +482,9 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                       type="button"
                       variant="primary"
                       size="sm"
+                      disabled={isAnyMutating}
                       isLoading={issueMutation.isPending}
-                      onClick={() => issueMutation.mutate()}
+                      onClick={() => issueMutation.mutate(invoice.id)}
                     >
                       Phát hành hóa đơn
                     </Button>
@@ -426,6 +494,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={isAnyMutating}
                       className="border-danger-border text-danger hover:bg-danger-soft"
                       onClick={() => setConfirmCancelOpen(true)}
                     >
@@ -435,7 +504,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                 </div>
 
                 {confirmCancelOpen && (
-                  <div className="space-y-2 rounded-xl border border-danger-border bg-danger-soft/50 p-3 text-xs">
+                  <fieldset disabled={isAnyMutating} className="space-y-2 rounded-xl border border-danger-border bg-danger-soft/50 p-3 text-xs disabled:opacity-70">
                     <p className="font-semibold text-danger">
                       Xác nhận hủy hóa đơn này (không thể hoàn tác):
                     </p>
@@ -452,6 +521,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                         type="button"
                         variant="outline"
                         size="sm"
+                        disabled={isAnyMutating}
                         onClick={() => {
                           setConfirmCancelOpen(false);
                           setCancelReason('');
@@ -463,6 +533,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                         type="button"
                         variant="outline"
                         size="sm"
+                        disabled={isAnyMutating}
                         isLoading={cancelMutation.isPending}
                         className="border-danger-border bg-danger text-white hover:bg-danger/90"
                         onClick={() => {
@@ -470,13 +541,16 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                             setActionError('Lý do hủy cần tối thiểu 3 ký tự.');
                             return;
                           }
-                          cancelMutation.mutate();
+                          cancelMutation.mutate({
+                            targetInvoiceId: invoice.id,
+                            reason: cancelReason.trim(),
+                          });
                         }}
                       >
                         Đồng ý hủy
                       </Button>
                     </div>
-                  </div>
+                  </fieldset>
                 )}
               </div>
             )}

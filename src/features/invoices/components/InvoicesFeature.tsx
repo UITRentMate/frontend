@@ -15,6 +15,7 @@ import {
   getInvoiceTypeLabelVi,
   resolveInvoiceViewerRole,
 } from '@/features/meters-invoices/utils/pr4aBillingMappers';
+import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import { useQuery } from '@tanstack/react-query';
@@ -88,19 +89,22 @@ export const InvoicesFeature: React.FC = () => {
   const { data, isLoading, isFetching, isError, refetch } = useInvoices(queryParams);
 
   const contractsQuery = useQuery({
-    queryKey: contractsDepositsKeys.list(userId, { page: 1, pageSize: 50 }),
-    queryFn: ({ signal }) => contractsDepositsApi.list({ page: 1, pageSize: 50 }, signal),
+    queryKey: contractsDepositsKeys.allForInvoices(userId),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, pageSize) =>
+        contractsDepositsApi.list({ page, pageSize }, signal),
+      ),
     enabled: Boolean(user?.id),
     staleTime: 60_000,
   });
 
   const viewerRoleByContract = useMemo(() => {
     const map = new Map<string, ReturnType<typeof resolveInvoiceViewerRole>>();
-    for (const c of contractsQuery.data?.items ?? []) {
+    for (const c of contractsQuery.data ?? []) {
       map.set(c.id, resolveInvoiceViewerRole(user, c));
     }
     return map;
-  }, [contractsQuery.data?.items, user]);
+  }, [contractsQuery.data, user]);
 
   const hasActiveFilters =
     Boolean(searchInput.trim()) || Boolean(billingMonthInput) || statusFilter !== 'ALL';
@@ -168,6 +172,7 @@ export const InvoicesFeature: React.FC = () => {
   }
 
   const visibleItems = data.items.filter((item) => item.status !== 'DRAFT');
+  const hiddenDraftCount = data.items.length - visibleItems.length;
 
   return (
     <div className="w-full flex flex-col gap-6">
@@ -194,6 +199,25 @@ export const InvoicesFeature: React.FC = () => {
             }}
           >
             Thử cập nhật lại
+          </Button>
+        </div>
+      )}
+
+      {contractsQuery.isError && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
+        >
+          <span>
+            Không thể xác minh vai trò hợp đồng để hiển thị nút nộp biên nhận. Vui lòng thử tải lại.
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void contractsQuery.refetch()}
+          >
+            Thử lại
           </Button>
         </div>
       )}
@@ -254,6 +278,12 @@ export const InvoicesFeature: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {hiddenDraftCount > 0 && (
+        <p className="text-xs text-text-muted">
+          Đang ẩn <strong>{hiddenDraftCount}</strong> hóa đơn bản nháp (chưa được chủ trọ phát hành) khỏi trang này.
+        </p>
+      )}
 
       {visibleItems.length === 0 ? (
         <InvoicesEmptyState

@@ -11,6 +11,7 @@ import {
   getPaymentProofStatusLabelVi,
 } from '@/features/meters-invoices/utils/pr4aBillingMappers';
 import { ROUTES } from '@/routes/paths';
+import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
 import { AlertCircleIcon } from '@/components/ui/icons';
@@ -214,14 +215,16 @@ export const PaymentHistoryFeature: React.FC = () => {
                       {formatVnDateTime(item.submittedAt)}
                     </td>
                     <td className="py-3 px-4 text-right whitespace-nowrap space-x-3">
-                      <a
-                        href={item.proofUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-semibold text-brand-600 hover:underline"
-                      >
-                        Ảnh biên nhận
-                      </a>
+                      {Boolean(item.proofUrl) && isValidHttpUrl(item.proofUrl) && (
+                        <a
+                          href={item.proofUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-semibold text-brand-600 hover:underline"
+                        >
+                          Ảnh biên nhận
+                        </a>
+                      )}
                       <Link
                         to={ROUTES.INVOICE_DETAIL_BY_ID.replace(
                           ':id',
@@ -240,7 +243,7 @@ export const PaymentHistoryFeature: React.FC = () => {
         </section>
       )}
 
-      {data.totalItems > PAGE_SIZE && (
+      {(data.totalItems > PAGE_SIZE || page > 1) && (
         <div className="flex items-center justify-end gap-3 text-xs">
           <Button
             type="button"

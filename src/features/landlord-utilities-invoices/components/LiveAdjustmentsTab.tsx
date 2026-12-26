@@ -1,14 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
 import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
-import type { EditableInvoiceItemType } from '@/features/meters-invoices/types';
+import type {
+  EditableInvoiceItemType,
+  UpdateDraftInvoiceRequest,
+} from '@/features/meters-invoices/types';
 import {
   formatBillingMonthVi,
   getInvoiceStatusLabelVi,
 } from '@/features/meters-invoices/utils/pr4aBillingMappers';
+import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
 import { useAuth } from '@/hooks/useAuth';
 
 import Button from '@/components/ui/Button';
@@ -50,17 +54,46 @@ export const LiveAdjustmentsTab: React.FC = () => {
     { key: 'adj-1', description: '', quantity: '1', unitPrice: '' },
   ]);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+  const rowSeqRef = useRef(2);
+  const nextRowKey = (prefix: string) => {
+    rowSeqRef.current += 1;
+    return `${prefix}-${rowSeqRef.current}`;
+  };
+  const activeDraftIdRef = useRef(selectedDraftId);
+  activeDraftIdRef.current = selectedDraftId;
 
   const draftsQuery = useQuery({
-    queryKey: metersInvoicesKeys.invoicesList(userId, { status: 'DRAFT', page: 1, limit: 50 }),
+    queryKey: metersInvoicesKeys.draftsAll(userId),
     queryFn: ({ signal }) =>
-      metersInvoicesApi.listInvoices({ status: 'DRAFT', page: 1, limit: 50 }, signal),
+      fetchAllPages(async (page, pageSize) => {
+        const res = await metersInvoicesApi.listInvoices(
+          { status: 'DRAFT', page, limit: pageSize },
+          signal,
+        );
+        return {
+          items: res.items,
+          totalItems: res.pagination.totalItems,
+          page: res.pagination.page,
+          pageSize: res.pagination.limit,
+          totalPages: res.pagination.totalPages,
+        };
+      }),
     enabled: Boolean(user?.id && mode === 'edit-draft'),
   });
 
   const adjustableListQuery = useQuery({
-    queryKey: metersInvoicesKeys.invoicesList(userId, { page: 1, limit: 50 }),
-    queryFn: ({ signal }) => metersInvoicesApi.listInvoices({ page: 1, limit: 50 }, signal),
+    queryKey: metersInvoicesKeys.adjustableAll(userId),
+    queryFn: ({ signal }) =>
+      fetchAllPages(async (page, pageSize) => {
+        const res = await metersInvoicesApi.listInvoices({ page, limit: pageSize }, signal);
+        return {
+          items: res.items,
+          totalItems: res.pagination.totalItems,
+          page: res.pagination.page,
+          pageSize: res.pagination.limit,
+          totalPages: res.pagination.totalPages,
+        };
+      }),
     enabled: Boolean(user?.id && mode === 'create-adjustment'),
   });
 
@@ -89,9 +122,10 @@ export const LiveAdjustmentsTab: React.FC = () => {
     );
   }, [draftDetailQuery.data, selectedDraftId]);
 
-  const adjustableInvoices = (adjustableListQuery.data?.items ?? []).filter(
+  const adjustableInvoices = (adjustableListQuery.data ?? []).filter(
     (inv) => inv.invoiceType !== 'LIQUIDATION' && ADJUSTABLE_STATUSES.has(inv.status),
   );
+  const draftInvoices = (draftsQuery.data ?? []).filter((i) => i.invoiceType !== 'LIQUIDATION');
   const selectedTarget = adjustableInvoices.find((i) => i.id === targetInvoiceId) ?? null;
 
   const isDraftReady =
@@ -102,68 +136,71 @@ export const LiveAdjustmentsTab: React.FC = () => {
     draftDetailQuery.data?.id === selectedDraftId;
 
   const saveDraftMutation = useMutation({
-    mutationFn: async () => {
-      if (!selectedDraftId || !isDraftReady) {
-        throw new Error('Vui lòng chờ tải xong dữ liệu hóa đơn nháp trước khi lưu.');
-      }
-      const parsed = draftItems.map((row) => ({
-        itemType: row.itemType,
-        description: row.description.trim(),
-        quantity: Number(row.quantity),
-        unitPrice: Number(row.unitPrice),
-        ...(row.reason !== undefined ? { reason: row.reason } : {}),
-        ...(row.evidenceUrl !== undefined ? { evidenceUrl: row.evidenceUrl } : {}),
-      }));
-      return metersInvoicesApi.updateDraftInvoice(selectedDraftId, { items: parsed });
+    mutationFn: async (vars: { draftId: string; payload: UpdateDraftInvoiceRequest }) => {
+      return metersInvoicesApi.updateDraftInvoice(vars.draftId, vars.payload);
     },
-    onSuccess: async () => {
-      setFeedback({ kind: 'ok', text: 'Đã cập nhật khoản mục hóa đơn nháp thành công.' });
+    onSuccess: async (_result, vars) => {
+      if (activeDraftIdRef.current === vars.draftId) {
+        setFeedback({ kind: 'ok', text: 'Đã cập nhật khoản mục hóa đơn nháp thành công.' });
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) }),
         queryClient.invalidateQueries({
-          queryKey: metersInvoicesKeys.invoiceDetail(userId, selectedDraftId),
+          queryKey: metersInvoicesKeys.invoiceDetail(userId, vars.draftId),
+        }),
+      ]);
+    },
+    onError: (err: Error, vars) => {
+      if (activeDraftIdRef.current === vars.draftId) {
+        setFeedback({ kind: 'err', text: err.message });
+      }
+    },
+  });
+
+  const createAdjMutation = useMutation({
+    mutationFn: async (vars: {
+      contractId: string;
+      targetInvoiceId: string;
+      reason: string;
+      evidenceUrl: string | null;
+      items: Array<{ description: string; quantity: number; unitPrice: number }>;
+    }) => {
+      return metersInvoicesApi.createInvoice(vars.contractId, {
+        invoiceType: 'ADJUSTMENT',
+        adjustsInvoiceId: vars.targetInvoiceId,
+        reason: vars.reason,
+        evidenceUrl: vars.evidenceUrl,
+        items: vars.items,
+      });
+    },
+    onSuccess: async (_result, vars) => {
+      setFeedback({ kind: 'ok', text: 'Đã tạo hóa đơn điều chỉnh (bản nháp).' });
+      setReason('');
+      setEvidenceUrl('');
+      setAdjItems([{ key: nextRowKey('adj'), description: '', quantity: '1', unitPrice: '' }]);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) }),
+        queryClient.invalidateQueries({
+          queryKey: metersInvoicesKeys.invoiceDetail(userId, vars.targetInvoiceId),
         }),
       ]);
     },
     onError: (err: Error) => setFeedback({ kind: 'err', text: err.message }),
   });
 
-  const createAdjMutation = useMutation({
-    mutationFn: async () => {
-      if (!selectedTarget) throw new Error('Vui lòng chọn hóa đơn gốc.');
-      const items = adjItems.map((row) => ({
-        description: row.description.trim(),
-        quantity: Number(row.quantity),
-        unitPrice: Number(row.unitPrice),
-      }));
-      return metersInvoicesApi.createInvoice(selectedTarget.contractId, {
-        invoiceType: 'ADJUSTMENT',
-        adjustsInvoiceId: selectedTarget.id,
-        reason: reason.trim(),
-        evidenceUrl: evidenceUrl.trim() ? evidenceUrl.trim() : null,
-        items,
-      });
-    },
-    onSuccess: async () => {
-      setFeedback({ kind: 'ok', text: 'Đã tạo hóa đơn điều chỉnh (bản nháp).' });
-      setReason('');
-      setEvidenceUrl('');
-      setAdjItems([{ key: `adj-${Date.now()}`, description: '', quantity: '1', unitPrice: '' }]);
-      await queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) });
-    },
-    onError: (err: Error) => setFeedback({ kind: 'err', text: err.message }),
-  });
+  const isAnyMutating = saveDraftMutation.isPending || createAdjMutation.isPending;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-soft-sm">
         <button
           type="button"
+          disabled={isAnyMutating}
           onClick={() => {
             setMode('edit-draft');
             setFeedback(null);
           }}
-          className={`rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+          className={`rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60 ${
             mode === 'edit-draft'
               ? 'bg-brand-500 text-white'
               : 'bg-slate-100 text-text-secondary hover:bg-slate-200'
@@ -173,11 +210,12 @@ export const LiveAdjustmentsTab: React.FC = () => {
         </button>
         <button
           type="button"
+          disabled={isAnyMutating}
           onClick={() => {
             setMode('create-adjustment');
             setFeedback(null);
           }}
-          className={`rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer ${
+          className={`rounded-xl px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60 ${
             mode === 'create-adjustment'
               ? 'bg-brand-500 text-white'
               : 'bg-slate-100 text-text-secondary hover:bg-slate-200'
@@ -201,13 +239,14 @@ export const LiveAdjustmentsTab: React.FC = () => {
       )}
 
       {mode === 'edit-draft' ? (
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4 shadow-soft-sm">
+        <fieldset disabled={isAnyMutating} className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
           <div className="space-y-1">
             <label className="block text-xs font-semibold text-text-primary">
               Chọn hóa đơn nháp cần thêm phụ phí / chỉnh sửa
             </label>
             <select
               value={selectedDraftId}
+              disabled={isAnyMutating || draftsQuery.isLoading}
               onChange={(e) => {
                 setSelectedDraftId(e.target.value);
                 setDraftItems([]);
@@ -215,15 +254,32 @@ export const LiveAdjustmentsTab: React.FC = () => {
               }}
               className="w-full max-w-md rounded-lg border border-border-subtle px-3 py-2 text-xs"
             >
-              <option value="">-- Chọn hóa đơn DRAFT --</option>
-              {(draftsQuery.data?.items ?? [])
-                .filter((i) => i.invoiceType !== 'LIQUIDATION')
-                .map((inv) => (
-                  <option key={inv.id} value={inv.id}>
-                    Phòng {inv.room?.roomCode ?? '—'} · Kỳ {formatBillingMonthVi(inv.billingMonth)}
-                  </option>
-                ))}
+              <option value="">
+                {draftsQuery.isLoading
+                  ? 'Đang tải danh sách hóa đơn nháp...'
+                  : '-- Chọn hóa đơn DRAFT --'}
+              </option>
+              {draftInvoices.map((inv) => (
+                <option key={inv.id} value={inv.id}>
+                  Phòng {inv.room?.roomCode ?? '—'} · Kỳ {formatBillingMonthVi(inv.billingMonth)}
+                </option>
+              ))}
             </select>
+            {draftsQuery.isError && (
+              <p role="alert" className="text-xs text-danger">
+                {(draftsQuery.error as Error)?.message ?? 'Không thể tải danh sách hóa đơn nháp.'}{' '}
+                <button
+                  type="button"
+                  onClick={() => void draftsQuery.refetch()}
+                  className="underline font-semibold cursor-pointer"
+                >
+                  Thử lại
+                </button>
+              </p>
+            )}
+            {!draftsQuery.isLoading && !draftsQuery.isError && draftInvoices.length === 0 && (
+              <p className="text-xs text-text-muted">Chưa có hóa đơn nháp (DRAFT) nào để chỉnh sửa.</p>
+            )}
           </div>
 
           {selectedDraftId && draftDetailQuery.isLoading && (
@@ -316,7 +372,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
                     setDraftItems((prev) => [
                       ...prev,
                       {
-                        key: `new-${Date.now()}`,
+                        key: nextRowKey('new'),
                         itemType: 'OTHER',
                         description: '',
                         quantity: '1',
@@ -332,27 +388,49 @@ export const LiveAdjustmentsTab: React.FC = () => {
                   type="button"
                   variant="primary"
                   size="sm"
-                  disabled={!isDraftReady || saveDraftMutation.isPending}
+                  disabled={!isDraftReady || isAnyMutating}
                   isLoading={saveDraftMutation.isPending}
-                  onClick={() => saveDraftMutation.mutate()}
+                  onClick={() => {
+                    if (!selectedDraftId || !isDraftReady) {
+                      setFeedback({
+                        kind: 'err',
+                        text: 'Vui lòng chờ tải xong dữ liệu hóa đơn nháp trước khi lưu.',
+                      });
+                      return;
+                    }
+                    const parsed = draftItems.map((row) => ({
+                      itemType: row.itemType,
+                      description: row.description.trim(),
+                      quantity: Number(row.quantity),
+                      unitPrice: Number(row.unitPrice),
+                      ...(row.reason !== undefined ? { reason: row.reason } : {}),
+                      ...(row.evidenceUrl !== undefined ? { evidenceUrl: row.evidenceUrl } : {}),
+                    }));
+                    saveDraftMutation.mutate({ draftId: selectedDraftId, payload: { items: parsed } });
+                  }}
                 >
                   Lưu thay đổi hóa đơn nháp
                 </Button>
               </div>
             </div>
           )}
-        </section>
+        </fieldset>
       ) : (
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4 shadow-soft-sm">
+        <fieldset disabled={isAnyMutating} className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-text-primary">Hóa đơn gốc</label>
               <select
                 value={targetInvoiceId}
+                disabled={isAnyMutating || adjustableListQuery.isLoading}
                 onChange={(e) => setTargetInvoiceId(e.target.value)}
                 className="w-full rounded-lg border border-border-subtle px-3 py-2 text-xs"
               >
-                <option value="">-- Chọn hóa đơn đã phát hành --</option>
+                <option value="">
+                  {adjustableListQuery.isLoading
+                    ? 'Đang tải danh sách hóa đơn gốc...'
+                    : '-- Chọn hóa đơn đã phát hành --'}
+                </option>
                 {adjustableInvoices.map((inv) => (
                   <option key={inv.id} value={inv.id}>
                     Phòng {inv.room?.roomCode ?? '—'} · Kỳ {formatBillingMonthVi(inv.billingMonth)} (
@@ -360,6 +438,21 @@ export const LiveAdjustmentsTab: React.FC = () => {
                   </option>
                 ))}
               </select>
+              {adjustableListQuery.isError && (
+                <p role="alert" className="text-xs text-danger">
+                  {(adjustableListQuery.error as Error)?.message ?? 'Không thể tải danh sách hóa đơn gốc.'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => void adjustableListQuery.refetch()}
+                    className="underline font-semibold cursor-pointer"
+                  >
+                    Thử lại
+                  </button>
+                </p>
+              )}
+              {!adjustableListQuery.isLoading && !adjustableListQuery.isError && adjustableInvoices.length === 0 && (
+                <p className="text-xs text-text-muted">Chưa có hóa đơn đã phát hành nào để lập điều chỉnh.</p>
+              )}
             </div>
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-text-primary">
@@ -451,7 +544,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               onClick={() =>
                 setAdjItems((prev) => [
                   ...prev,
-                  { key: `adj-${Date.now()}`, description: '', quantity: '1', unitPrice: '' },
+                  { key: nextRowKey('adj'), description: '', quantity: '1', unitPrice: '' },
                 ])
               }
             >
@@ -462,13 +555,31 @@ export const LiveAdjustmentsTab: React.FC = () => {
               type="button"
               variant="primary"
               size="sm"
+              disabled={isAnyMutating || !selectedTarget}
               isLoading={createAdjMutation.isPending}
-              onClick={() => createAdjMutation.mutate()}
+              onClick={() => {
+                if (!selectedTarget) {
+                  setFeedback({ kind: 'err', text: 'Vui lòng chọn hóa đơn gốc.' });
+                  return;
+                }
+                const items = adjItems.map((row) => ({
+                  description: row.description.trim(),
+                  quantity: Number(row.quantity),
+                  unitPrice: Number(row.unitPrice),
+                }));
+                createAdjMutation.mutate({
+                  contractId: selectedTarget.contractId,
+                  targetInvoiceId: selectedTarget.id,
+                  reason: reason.trim(),
+                  evidenceUrl: evidenceUrl.trim() ? evidenceUrl.trim() : null,
+                  items,
+                });
+              }}
             >
               Tạo hóa đơn điều chỉnh
             </Button>
           </div>
-        </section>
+        </fieldset>
       )}
     </div>
   );

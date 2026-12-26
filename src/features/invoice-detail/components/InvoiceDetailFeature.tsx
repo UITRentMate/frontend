@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
+import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
 import { AlertCircleIcon } from '@/components/ui/icons';
@@ -49,6 +50,7 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
     data: invoice,
     contract,
     contractLoading,
+    contractError,
     isLoading,
     isFetching,
     isError,
@@ -177,7 +179,12 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
             </h1>
             <p className="text-xs sm:text-sm text-text-muted mt-1">
               Phòng {contract?.room.roomCode ?? '—'} ·{' '}
-              {contract?.room.property.name ?? 'Đang tải thông tin phòng'}
+              {contract?.room.property.name ??
+                (contractError
+                  ? 'Không thể tải thông tin phòng'
+                  : contractLoading
+                    ? 'Đang tải thông tin phòng'
+                    : '—')}
             </p>
           </div>
           <span
@@ -264,7 +271,7 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
                         {item.reason && (
                           <p className="text-[11px] text-text-muted mt-0.5">Lý do: {item.reason}</p>
                         )}
-                        {item.evidenceUrl && (
+                        {item.evidenceUrl && isValidHttpUrl(item.evidenceUrl) && (
                           <a
                             href={item.evidenceUrl}
                             target="_blank"
@@ -322,7 +329,7 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
                       {reading.meterType === 'ELECTRICITY' ? 'kWh' : 'm³'})
                     </p>
                     <p className="text-text-muted">Đơn giá: {formatVnd(reading.unitPrice)}</p>
-                    {reading.photoUrl ? (
+                    {reading.photoUrl && isValidHttpUrl(reading.photoUrl) ? (
                       <a
                         href={reading.photoUrl}
                         target="_blank"
@@ -332,7 +339,9 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
                         Xem ảnh đồng hồ
                       </a>
                     ) : (
-                      <p className="text-text-muted italic">Không đính kèm ảnh</p>
+                      <p className="text-text-muted italic">
+                        {reading.photoUrl ? 'Đường dẫn ảnh không hợp lệ' : 'Không đính kèm ảnh'}
+                      </p>
                     )}
                   </div>
                 ))}
@@ -382,14 +391,16 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
                         <p className="text-danger">Lý do từ chối: {proof.rejectionReason}</p>
                       )}
                     </div>
-                    <a
-                      href={proof.proofUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-brand-600 font-semibold hover:underline shrink-0"
-                    >
-                      Xem ảnh biên nhận
-                    </a>
+                    {Boolean(proof.proofUrl) && isValidHttpUrl(proof.proofUrl) && (
+                      <a
+                        href={proof.proofUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-brand-600 font-semibold hover:underline shrink-0"
+                      >
+                        Xem ảnh biên nhận
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

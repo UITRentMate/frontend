@@ -161,6 +161,18 @@ export const LandlordDebtWorkspace: React.FC = () => {
         </div>
       )}
 
+      {debtsQuery.isError && data && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft p-3 text-xs font-medium text-text-primary"
+        >
+          <span>Chưa thể làm mới sổ công nợ mới nhất. Đang hiển thị dữ liệu cũ.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void debtsQuery.refetch()}>
+            Thử lại
+          </Button>
+        </div>
+      )}
+
       <section className="rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm overflow-hidden">
         {debtsQuery.isLoading && !data ? (
           <p className="p-8 text-center text-sm text-text-muted">Đang tải sổ công nợ...</p>
@@ -273,7 +285,7 @@ export const LandlordDebtWorkspace: React.FC = () => {
         )}
       </section>
 
-      {data && data.totalItems > PAGE_SIZE && (
+      {data && (data.totalItems > PAGE_SIZE || page > 1) && (
         <div className="flex items-center justify-end gap-3 text-xs">
           <Button
             type="button"
@@ -302,9 +314,6 @@ export const LandlordDebtWorkspace: React.FC = () => {
       <LiveInvoiceDetailModal
         invoiceId={selectedInvoiceId}
         onClose={() => setSelectedInvoiceId(null)}
-        onChanged={() => {
-          void debtsQuery.refetch();
-        }}
       />
     </div>
   );

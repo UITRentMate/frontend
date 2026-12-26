@@ -1,23 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
+import { getCurrentIctBillingMonth } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
 import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import type { InvoiceSummaryDTO } from '@/features/meters-invoices/types';
 import { getInvoiceStatusLabelVi } from '@/features/meters-invoices/utils/pr4aBillingMappers';
 import { useAuth } from '@/hooks/useAuth';
+import { isValidBillingMonth } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
 
 import { useLiveMeterReadings } from '../hooks/useLiveMeterReadings';
 import type { BatchIssueResultEntry } from '../types';
-
-function getCurrentBillingMonth(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  return `${y}-${m}`;
-}
 
 export const LiveBatchIssueTab: React.FC = () => {
   const { user } = useAuth();
@@ -25,7 +21,7 @@ export const LiveBatchIssueTab: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
-  const [billingMonth, setBillingMonth] = useState<string>(getCurrentBillingMonth);
+  const [billingMonth, setBillingMonth] = useState<string>(() => getCurrentIctBillingMonth());
   const [selectedContractIds, setSelectedContractIds] = useState<Record<string, boolean>>({});
   const [waterEstimateOverrides, setWaterEstimateOverrides] = useState<Record<string, boolean>>({});
   const [runningMode, setRunningMode] = useState<'draft' | 'issue' | null>(null);
@@ -69,6 +65,10 @@ export const LiveBatchIssueTab: React.FC = () => {
   const candidateRows = rows.filter((row) => !row.lockedInvoice);
   const chosenRows = candidateRows.filter((row) => selectedContractIds[row.contract.id]);
 
+  const isBillingMonthValid = isValidBillingMonth(billingMonth);
+  const anyReadingsLoading = rows.some((row) => row.readingsLoading);
+  const anyReadingsError = rows.some((row) => Boolean(row.readingsError));
+
   const upstreamError =
     propertiesQuery.isError ||
     roomsQuery.isError ||
@@ -80,8 +80,17 @@ export const LiveBatchIssueTab: React.FC = () => {
     activeContractsQuery.isLoading ||
     invoicesQuery.isLoading;
 
+  const isBatchBlocked =
+    chosenRows.length === 0 ||
+    Boolean(runningMode) ||
+    !isBillingMonthValid ||
+    upstreamError ||
+    upstreamLoading ||
+    anyReadingsLoading ||
+    chosenRows.some((row) => Boolean(row.readingsError));
+
   const runBatch = async (mode: 'draft' | 'issue') => {
-    if (chosenRows.length === 0 || runningMode || upstreamError || upstreamLoading) return;
+    if (isBatchBlocked) return;
     setRunningMode(mode);
     const nextResults: BatchIssueResultEntry[] = [];
     const succeededContractIds: string[] = [];
@@ -158,6 +167,9 @@ export const LiveBatchIssueTab: React.FC = () => {
     await Promise.all([
       refetchAll(),
       queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) }),
+      ...(mode === 'issue'
+        ? [queryClient.invalidateQueries({ queryKey: invoicePaymentsDebtsKeys.debtsAll(userId) })]
+        : []),
     ]);
     setRunningMode(null);
   };
@@ -170,13 +182,14 @@ export const LiveBatchIssueTab: React.FC = () => {
             <label className="block text-[11px] font-semibold text-text-muted">Khu trọ</label>
             <select
               value={selectedPropertyId ?? ''}
+              disabled={Boolean(runningMode)}
               onChange={(e) => {
                 setSelectedPropertyId(e.target.value || null);
                 setSelectedContractIds({});
                 setWaterEstimateOverrides({});
                 setResults([]);
               }}
-              className="rounded-lg border border-border-subtle px-3 py-2 text-xs min-w-[200px]"
+              className="rounded-lg border border-border-subtle px-3 py-2 text-xs min-w-[200px] disabled:opacity-60"
             >
               {propertiesQuery.isLoading && <option value="">Đang tải...</option>}
               {properties.map((p) => (
@@ -191,13 +204,14 @@ export const LiveBatchIssueTab: React.FC = () => {
             <input
               type="month"
               value={billingMonth}
+              disabled={Boolean(runningMode)}
               onChange={(e) => {
                 setBillingMonth(e.target.value);
                 setSelectedContractIds({});
                 setWaterEstimateOverrides({});
                 setResults([]);
               }}
-              className="rounded-lg border border-border-subtle px-3 py-2 text-xs"
+              className="rounded-lg border border-border-subtle px-3 py-2 text-xs disabled:opacity-60"
             />
           </div>
         </div>
@@ -207,7 +221,7 @@ export const LiveBatchIssueTab: React.FC = () => {
             type="button"
             variant="outline"
             size="sm"
-            disabled={chosenRows.length === 0 || Boolean(runningMode) || upstreamError || upstreamLoading}
+            disabled={isBatchBlocked}
             isLoading={runningMode === 'draft'}
             onClick={() => void runBatch('draft')}
           >
@@ -217,7 +231,7 @@ export const LiveBatchIssueTab: React.FC = () => {
             type="button"
             variant="primary"
             size="sm"
-            disabled={chosenRows.length === 0 || Boolean(runningMode) || upstreamError || upstreamLoading}
+            disabled={isBatchBlocked}
             isLoading={runningMode === 'issue'}
             onClick={() => void runBatch('issue')}
           >
@@ -225,6 +239,17 @@ export const LiveBatchIssueTab: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {!isBillingMonthValid && (
+        <p role="alert" className="rounded-xl border border-warning-border bg-warning-soft px-4 py-2.5 text-xs font-medium text-warning-text">
+          Vui lòng chọn kỳ hóa đơn hợp lệ (YYYY-MM) trước khi tạo hoặc phát hành hóa đơn.
+        </p>
+      )}
+      {anyReadingsError && (
+        <p role="alert" className="rounded-xl border border-danger-border bg-danger-soft px-4 py-2.5 text-xs font-medium text-danger">
+          Một số phòng chưa tải được chỉ số điện nước kỳ này. Hãy thử tải lại trước khi phát hành các phòng đó.
+        </p>
+      )}
 
       <section className="rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm overflow-hidden">
         {upstreamLoading ? (
@@ -288,7 +313,13 @@ export const LiveBatchIssueTab: React.FC = () => {
                       <td className="py-3 px-4">
                         <input
                           type="checkbox"
-                          disabled={isLocked || Boolean(runningMode)}
+                          disabled={
+                            isLocked ||
+                            Boolean(runningMode) ||
+                            !isBillingMonthValid ||
+                            row.readingsLoading ||
+                            Boolean(row.readingsError)
+                          }
                           checked={!isLocked && Boolean(selectedContractIds[contractId])}
                           onChange={(e) => toggleSelect(contractId, e.target.checked)}
                         />
@@ -330,6 +361,7 @@ export const LiveBatchIssueTab: React.FC = () => {
                               <label className="flex items-center gap-1.5 text-[11px] text-text-secondary cursor-pointer">
                                 <input
                                   type="checkbox"
+                                  disabled={Boolean(runningMode) || row.readingsLoading || Boolean(row.readingsError)}
                                   checked={useEstimate}
                                   onChange={(e) =>
                                     setWaterEstimateOverrides((prev) => ({

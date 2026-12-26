@@ -3,6 +3,7 @@ import { apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
   mapContractApiError,
+  validatePagination,
 } from '@/utils/contractValidators';
 
 import type {
@@ -155,11 +156,15 @@ export const invoicePaymentsDebtsApi = {
     params?: FlatPaymentProofsQueryParams,
     signal?: AbortSignal,
   ): Promise<PaginatedPaymentProofsResponse> {
+    const pageErr = validatePagination(params?.page, params?.pageSize);
+    if (pageErr) {
+      throw new Error(pageErr);
+    }
     const query: FlatPaymentProofsQueryParams = {};
     if (params?.status) query.status = params.status;
     if (params?.invoiceId) query.invoiceId = assertUuid(params.invoiceId, 'Mã hóa đơn');
     if (params?.page !== undefined) query.page = params.page;
-    if (params?.pageSize !== undefined) query.pageSize = Math.min(50, Math.max(1, params.pageSize));
+    if (params?.pageSize !== undefined) query.pageSize = params.pageSize;
     try {
       const response = await apiClient.get<PaginatedPaymentProofsResponse>(
         ENDPOINTS.INVOICE_PAYMENTS_DEBTS.FLAT_PAYMENT_PROOFS,
