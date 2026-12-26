@@ -2,6 +2,7 @@ import type {
   AdminAuditLogsListParams,
   AdminDashboardOverviewParams,
   AdminDashboardTrendsParams,
+  AdminRoomsListParams,
   AdminUsersListParams,
 } from '../types';
 
@@ -18,6 +19,11 @@ export const adminApiKeys = {
     [...adminApiKeys.users(userId), 'list', params ?? {}] as const,
   userDetail: (userId: string, targetUserId: string) =>
     [...adminApiKeys.users(userId), 'detail', targetUserId] as const,
+  rooms: (userId: string) => [...adminApiKeys.admin(userId), 'rooms'] as const,
+  roomsList: (userId: string, params?: AdminRoomsListParams) =>
+    [...adminApiKeys.rooms(userId), 'list', params ?? {}] as const,
+  roomDetail: (userId: string, roomId: string) =>
+    [...adminApiKeys.rooms(userId), 'detail', roomId] as const,
   auditLogs: (userId: string) => [...adminApiKeys.admin(userId), 'audit-logs'] as const,
   auditLogsList: (userId: string, params?: AdminAuditLogsListParams) =>
     [...adminApiKeys.auditLogs(userId), 'list', params ?? {}] as const,

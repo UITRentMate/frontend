@@ -357,6 +357,9 @@ export const ENDPOINTS = {
       `/admin/users/${encodeURIComponent(userId)}/unlock`,
     WARN_USER: (userId: string) =>
       `/admin/users/${encodeURIComponent(userId)}/warnings`,
+    ROOMS: '/admin/rooms',
+    ROOM_DETAIL: (roomId: string) =>
+      `/admin/rooms/${encodeURIComponent(roomId)}`,
     LOCK_ROOM: (roomId: string) =>
       `/admin/rooms/${encodeURIComponent(roomId)}/lock`,
     UNLOCK_ROOM: (roomId: string) =>

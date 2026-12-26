@@ -8,7 +8,7 @@ const MessageDetailPage = () => {
   const { id = '' } = useParams();
   const { user } = useAuth();
 
-  return <MessageDetailFeature key={user?.id ?? 'anonymous'} id={id} />;
+  return <MessageDetailFeature key={`${user?.id ?? 'anonymous'}:${id}`} id={id} />;
 };
 
 export default MessageDetailPage;

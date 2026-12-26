@@ -9,6 +9,7 @@ import type {
   AdminAuditLogsListParams,
   AdminDashboardOverviewParams,
   AdminDashboardTrendsParams,
+  AdminRoomsListParams,
   AdminUsersListParams,
   ReasonOptionalPayload,
   ReasonRequiredPayload,
@@ -153,6 +154,31 @@ export function useWarnAdminUser() {
   });
 }
 
+export function useAdminOperationsRooms(params?: AdminRoomsListParams) {
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+
+  return useQuery({
+    queryKey: adminApiKeys.roomsList(userId, params),
+    queryFn: ({ signal }) => adminOperationsApi.listRooms(params, signal),
+    enabled: user?.role === 'admin',
+    staleTime: 30_000,
+  });
+}
+
+export function useAdminOperationsRoomDetail(roomId: string) {
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
+  const trimmed = roomId.trim();
+
+  return useQuery({
+    queryKey: adminApiKeys.roomDetail(userId, trimmed),
+    queryFn: ({ signal }) => adminOperationsApi.getRoomDetail(trimmed, signal),
+    enabled: user?.role === 'admin' && isValidUuid(trimmed),
+    staleTime: 15_000,
+  });
+}
+
 export function useLockAdminRoom() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -166,7 +192,13 @@ export function useLockAdminRoom() {
       roomId: string;
       payload: ReasonRequiredPayload;
     }) => adminOperationsApi.lockRoom(roomId, payload),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.roomDetail(userId, result.room.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.rooms(userId),
+      });
       void queryClient.invalidateQueries({
         queryKey: adminApiKeys.dashboard(userId),
       });
@@ -190,7 +222,13 @@ export function useUnlockAdminRoom() {
       roomId: string;
       payload?: ReasonOptionalPayload;
     }) => adminOperationsApi.unlockRoom(roomId, payload),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.roomDetail(userId, result.room.id),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.rooms(userId),
+      });
       void queryClient.invalidateQueries({
         queryKey: adminApiKeys.dashboard(userId),
       });
@@ -201,14 +239,17 @@ export function useUnlockAdminRoom() {
   });
 }
 
-export function useAdminAuditLogs(params?: AdminAuditLogsListParams) {
+export function useAdminAuditLogs(
+  params?: AdminAuditLogsListParams,
+  enabled = true,
+) {
   const { user } = useAuth();
   const userId = user?.id ?? 'anonymous';
 
   return useQuery({
     queryKey: adminApiKeys.auditLogsList(userId, params),
     queryFn: ({ signal }) => adminOperationsApi.listAuditLogs(params, signal),
-    enabled: user?.role === 'admin',
+    enabled: user?.role === 'admin' && enabled,
     staleTime: 15_000,
   });
 }

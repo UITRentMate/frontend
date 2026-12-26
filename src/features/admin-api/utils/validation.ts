@@ -9,6 +9,7 @@ import type {
   AdminAuditLogsListParams,
   AdminDashboardOverviewParams,
   AdminDashboardTrendsParams,
+  AdminRoomsListParams,
   AdminUsersListParams,
   WarnAdminUserPayload,
 } from '../types';
@@ -132,6 +133,30 @@ export function buildAdminUsersParams(
   if (params.role) query.role = params.role;
   if (params.accountStatus) query.accountStatus = params.accountStatus;
   if (params.hasBadDebt) query.hasBadDebt = params.hasBadDebt;
+  if (params.keyword !== undefined) {
+    const trimmed = params.keyword.trim();
+    if (trimmed.length > 200) {
+      throw new Error('Từ khóa tìm kiếm tối đa 200 ký tự.');
+    }
+    if (trimmed.length > 0) {
+      query.keyword = trimmed;
+    }
+  }
+  if (params.page !== undefined) query.page = params.page;
+  if (params.limit !== undefined) query.limit = params.limit;
+  return query;
+}
+
+export function buildAdminRoomsParams(
+  params: AdminRoomsListParams = {},
+): AdminRoomsListParams {
+  const err = validatePagination(params.page, params.limit, MAX_LIMIT);
+  if (err) throw new Error(err);
+
+  const query: AdminRoomsListParams = {};
+  if (params.adminLocked) query.adminLocked = params.adminLocked;
+  if (params.visibilityStatus) query.visibilityStatus = params.visibilityStatus;
+  if (params.occupancyStatus) query.occupancyStatus = params.occupancyStatus;
   if (params.keyword !== undefined) {
     const trimmed = params.keyword.trim();
     if (trimmed.length > 200) {
