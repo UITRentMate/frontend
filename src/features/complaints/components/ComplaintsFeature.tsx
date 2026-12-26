@@ -1,314 +1,290 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { AlertCircle, Info, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Plus, Search } from 'lucide-react';
 
+import { complaintsManagementApi } from '@/features/complaints-management/api/complaintsManagementApi';
+import { complaintsManagementKeys } from '@/features/complaints-management/hooks/complaintsManagementKeys';
+import type {
+  ComplaintReasonCode,
+  ManagedComplaintStatus,
+} from '@/features/complaints-management/types';
+import {
+  formatIctDateTime,
+  getComplaintReasonLabelVi,
+  getComplaintStatusLabelVi,
+} from '@/features/repair-tickets/utils/pr4bOpsMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
-import Button from '@/components/ui/Button';
+import { Button, EmptyState } from '@/components/ui';
 
-import { COMPLAINTS_PAGE_SIZE, COMPLAINT_STATUS_FILTER_OPTIONS } from '../constants';
-import { useComplaints } from '../hooks';
-import { normalizeComplaintSearch } from '../utils/validation';
-import { ComplaintCard } from './ComplaintCard';
-import { ComplaintsAuthorityNotice } from './ComplaintsAuthorityNotice';
-import { ComplaintsBreadcrumbHeader } from './ComplaintsBreadcrumbHeader';
-import { ComplaintsEmptyState } from './ComplaintsEmptyState';
-import { ComplaintsFilterBar } from './ComplaintsFilterBar';
-import { ComplaintsInfoNoticeBanner } from './ComplaintsInfoNoticeBanner';
-import { ComplaintsListSkeleton } from './ComplaintsListSkeleton';
-import { ComplaintsPagination } from './ComplaintsPagination';
-import type {
-  ComplaintFilterStatus,
-  ComplaintListItem,
-  ComplaintsFeatureProps,
-} from '../types';
+import { CreateComplaintModal } from './CreateComplaintModal';
 
-export const ComplaintsFeature: React.FC<ComplaintsFeatureProps> = ({
-  onViewComplaintDetail,
-  onNavigateToIncident,
-}) => {
+const STATUS_TABS: ReadonlyArray<{ value: 'ALL' | ManagedComplaintStatus; label: string }> = [
+  { value: 'ALL', label: 'Tất cả' },
+  { value: 'SUBMITTED', label: 'Đã gửi' },
+  { value: 'INVESTIGATING', label: 'Đang xác minh' },
+  { value: 'NEED_MORE_INFO', label: 'Cần bổ sung bằng chứng' },
+  { value: 'RESOLVED', label: 'Đã giải quyết' },
+  { value: 'REJECTED', label: 'Đã từ chối' },
+];
+
+const STATUS_BADGE_CLASSES: Readonly<Record<ManagedComplaintStatus, string>> = {
+  SUBMITTED: 'border-brand-200 bg-brand-50 text-brand-700',
+  INVESTIGATING: 'border-indigo-200 bg-indigo-50 text-brand-700',
+  NEED_MORE_INFO: 'border-warning-border bg-warning-soft text-warning-text',
+  RESOLVED: 'border-success-border bg-success-soft text-success-text',
+  REJECTED: 'border-danger-border bg-danger-soft text-danger',
+};
+
+const VALID_REASONS = new Set<string>([
+  'UNRESOLVED_REPAIR_72H',
+  'LIQUIDATION_DISPUTE',
+  'FRAUD',
+  'ILLEGAL_PRICE_CHANGE',
+  'PROPERTY_MISREPRESENTATION',
+  'OTHER',
+]);
+
+const PAGE_SIZE = 20;
+
+export const ComplaintsFeature: React.FC = () => {
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
   const navigate = useNavigate();
-  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [searchInput, setSearchInput] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<ComplaintFilterStatus>('ALL');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | ManagedComplaintStatus>('ALL');
+  const [keywordInput, setKeywordInput] = useState('');
+  const [debouncedKeyword, setDebouncedKeyword] = useState('');
+  const [page, setPage] = useState(1);
+
+  const shouldAutoOpen = searchParams.get('create') === '1';
+  const initOriginTicketId = searchParams.get('originTicketId') ?? '';
+  const initContractId = searchParams.get('contractId') ?? '';
+  const rawReason = searchParams.get('reason') ?? 'OTHER';
+  const initReason: ComplaintReasonCode = VALID_REASONS.has(rawReason)
+    ? (rawReason as ComplaintReasonCode)
+    : 'OTHER';
+
+  const [createOpen, setCreateOpen] = useState(shouldAutoOpen);
 
   useEffect(() => {
-    const nextSearch = normalizeComplaintSearch(searchInput);
-    if (nextSearch === debouncedSearch) return;
+    if (shouldAutoOpen) {
+      setCreateOpen(true);
+    }
+  }, [shouldAutoOpen]);
+
+  useEffect(() => {
+    const trimmed = keywordInput.trim();
+    if (trimmed === debouncedKeyword) return;
     const timer = window.setTimeout(() => {
-      setDebouncedSearch(nextSearch);
-      setCurrentPage(1);
+      setDebouncedKeyword(trimmed);
+      setPage(1);
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [searchInput, debouncedSearch]);
+  }, [keywordInput, debouncedKeyword]);
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useComplaints({
-    page: currentPage,
-    limit: COMPLAINTS_PAGE_SIZE,
-    status: statusFilter,
-    search: debouncedSearch,
+  const queryParams = useMemo(
+    () => ({
+      page,
+      limit: PAGE_SIZE,
+      ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
+      ...(debouncedKeyword ? { keyword: debouncedKeyword } : {}),
+    }),
+    [page, statusFilter, debouncedKeyword],
+  );
+
+  const listQuery = useQuery({
+    queryKey: complaintsManagementKeys.list(userId, queryParams),
+    queryFn: ({ signal }) => complaintsManagementApi.list(queryParams, signal),
+    enabled: Boolean(user?.id),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
   });
 
-  const hasActiveFilters = Boolean(searchInput.trim()) || statusFilter !== 'ALL';
-  const hasAppliedFilters = Boolean(debouncedSearch) || statusFilter !== 'ALL';
-  const safeLimit =
-    data && Number.isFinite(data.limit) && data.limit >= 1
-      ? Math.floor(data.limit)
-      : COMPLAINTS_PAGE_SIZE;
+  const data = listQuery.data;
+  const totalPages = Math.max(1, data?.totalPages || 1);
 
-  const scrollToTop = () => {
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleCloseCreate = () => {
+    setCreateOpen(false);
+    if (searchParams.has('create') || searchParams.has('originTicketId') || searchParams.has('contractId') || searchParams.has('reason')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('create');
+      next.delete('originTicketId');
+      next.delete('contractId');
+      next.delete('reason');
+      setSearchParams(next, { replace: true });
     }
   };
 
-  const handleResetFilters = () => {
-    setSearchInput('');
-    setDebouncedSearch('');
-    setStatusFilter('ALL');
-    setCurrentPage(1);
-  };
-
-  const handlePageChange = (nextPage: number) => {
-    if (!data) return;
-    const totalPages = Math.max(1, Math.ceil(data.total / safeLimit));
-    if (nextPage < 1 || nextPage > totalPages || nextPage === currentPage) return;
-    setCurrentPage(nextPage);
-    scrollToTop();
-  };
-
-  const handleNavigateToIncidents = () => {
-    navigate(ROUTES.INCIDENTS);
-  };
-
-  const handleNavigateToLinkedIncident = (incidentCode: string) => {
-    if (onNavigateToIncident) {
-      onNavigateToIncident(incidentCode);
-      return;
-    }
-    const cleanCode = normalizeComplaintSearch(incidentCode);
-    navigate(
-      cleanCode
-        ? `${ROUTES.INCIDENTS}?search=${encodeURIComponent(cleanCode)}`
-        : ROUTES.INCIDENTS
-    );
-  };
-
-  const handleViewDetail = (complaint: ComplaintListItem) => {
-    if (onViewComplaintDetail) {
-      onViewComplaintDetail(complaint);
-      return;
-    }
-    const rawTarget = complaint.id || complaint.complaintCode || '';
-    const targetId = rawTarget
-      .replace(/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '')
-      .trim()
-      .slice(0, 100)
-      .trim();
-    if (!targetId || targetId === '.' || targetId === '..') {
-      setActionNotice(
-        `Không tìm thấy mã định danh hợp lệ cho khiếu nại ${complaint.complaintCode}.`
-      );
-      scrollToTop();
-      return;
-    }
-    navigate(ROUTES.COMPLAINT_DETAIL_BY_ID.replace(':id', encodeURIComponent(targetId)));
-  };
-
-  if (isAuthLoading || (isLoading && !data)) {
-    return <ComplaintsListSkeleton />;
-  }
-
-  if (!isAuthenticated || !user?.id) {
-    return (
-      <div
-        role="alert"
-        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
-      >
-        <div
-          aria-hidden="true"
-          className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center"
-        >
-          <AlertCircle className="w-6 h-6" />
+  return (
+    <div className="w-full space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="font-heading text-2xl sm:text-3xl font-bold text-text-primary">
+            Khiếu nại &amp; Tranh chấp
+          </h1>
+          <p className="text-xs sm:text-sm text-text-muted">
+            Gửi khiếu nại lên quản trị viên, theo dõi quá trình xác minh và bổ sung bằng chứng trực tiếp qua API.
+          </p>
         </div>
-        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
-          Không xác định được phiên người dùng
-        </h1>
-        <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
-          Vui lòng đăng nhập lại để tiếp tục theo dõi danh sách khiếu nại của bạn.
-        </p>
-        <div className="pt-2">
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={() => navigate(ROUTES.LOGIN)}
-          >
-            Đăng nhập lại
+        <Button type="button" variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
+          Gửi khiếu nại mới
+        </Button>
+      </header>
+
+      <section className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {STATUS_TABS.map((tab) => {
+            const active = statusFilter === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => {
+                  setStatusFilter(tab.value);
+                  setPage(1);
+                }}
+                className={`rounded-pill border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                  active
+                    ? 'border-brand-600 bg-brand-600 text-white'
+                    : 'border-border-subtle bg-surface-card text-text-secondary hover:border-brand-300'
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative max-w-md">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            maxLength={100}
+            value={keywordInput}
+            onChange={(e) => setKeywordInput(e.target.value)}
+            placeholder="Tìm theo tiêu đề khiếu nại..."
+            aria-label="Tìm kiếm khiếu nại"
+            className="w-full rounded-lg border border-border-subtle bg-surface-card pl-9 pr-3 py-2 text-xs sm:text-sm"
+          />
+        </div>
+      </section>
+
+      {listQuery.isError && data && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-soft p-3 text-xs font-medium text-text-primary"
+        >
+          <span>Chưa thể làm mới danh sách khiếu nại mới nhất. Đang hiển thị dữ liệu cũ.</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => void listQuery.refetch()}>
+            Thử lại
           </Button>
         </div>
-      </div>
-    );
-  }
+      )}
 
-  if (!data) {
-    return (
-      <div
-        role="alert"
-        className="max-w-md mx-auto my-16 p-8 bg-surface-card border border-border-subtle rounded-xl text-center space-y-4 shadow-soft-xs"
-      >
-        <div
-          aria-hidden="true"
-          className="w-12 h-12 mx-auto rounded-pill bg-danger-soft text-danger flex items-center justify-center"
+      {listQuery.isLoading && !data ? (
+        <div className="h-40 animate-pulse rounded-xl border border-border-subtle bg-surface-card" />
+      ) : listQuery.isError && !data ? (
+        <EmptyState
+          title="Không thể tải danh sách khiếu nại"
+          description={(listQuery.error as Error)?.message || 'Vui lòng thử lại.'}
+          actionLabel="Thử lại"
+          onAction={() => void listQuery.refetch()}
+        />
+      ) : !data || data.items.length === 0 ? (
+        <EmptyState
+          title="Chưa có khiếu nại nào"
+          description="Khi gặp vấn đề tranh chấp hợp đồng, sự cố quá 72 giờ hoặc tin đăng sai thực tế, bạn có thể gửi khiếu nại mới."
+          actionLabel="Gửi khiếu nại mới"
+          onAction={() => setCreateOpen(true)}
+        />
+      ) : (
+        <section
+          aria-label="Danh sách khiếu nại"
+          aria-busy={listQuery.isFetching}
+          className={`space-y-3 transition-opacity ${listQuery.isFetching ? 'opacity-60' : ''}`}
         >
-          <AlertCircle className="w-6 h-6" />
-        </div>
-        <h1 className="text-base sm:text-lg font-bold font-heading text-text-primary">
-          Không thể tải danh sách khiếu nại
-        </h1>
-        <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
-          Đã xảy ra sự cố kết nối khi tải danh sách khiếu nại của bạn. Vui lòng thử lại.
-        </p>
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            isLoading={isFetching}
-            disabled={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
-            className="w-full sm:w-auto"
-          >
-            Thử tải lại
-          </Button>
+          {data.items.map((item) => (
+            <article
+              key={item.id}
+              className="rounded-xl border border-border-subtle bg-surface-card p-5 shadow-soft-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to={ROUTES.COMPLAINT_DETAIL_BY_ID.replace(':id', encodeURIComponent(item.id))}
+                    className="font-heading text-sm sm:text-base font-bold text-text-primary hover:text-brand-600 hover:underline"
+                  >
+                    {item.subject}
+                  </Link>
+                  <span className={`rounded-pill border px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE_CLASSES[item.status]}`}>
+                    {getComplaintStatusLabelVi(item.status)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text-muted">
+                  <span>{getComplaintReasonLabelVi(item.reason)}</span>
+                  {item.targetRoom && (
+                    <span>
+                      Phòng {item.targetRoom.roomCode} · {item.targetRoom.property.name}
+                    </span>
+                  )}
+                  <span>Gửi lúc: {formatIctDateTime(item.createdAt)}</span>
+                </div>
+              </div>
+              <Link
+                to={ROUTES.COMPLAINT_DETAIL_BY_ID.replace(':id', encodeURIComponent(item.id))}
+                className="shrink-0 inline-flex items-center justify-center rounded-lg border border-border-subtle px-3.5 py-2 text-xs font-semibold text-text-primary hover:border-brand-400"
+              >
+                Xem chi tiết
+              </Link>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {data && data.total > PAGE_SIZE && (
+        <div className="flex items-center justify-end gap-3 text-xs">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={handleNavigateToIncidents}
-            className="w-full sm:w-auto"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            Xem sự cố của tôi
+            Trang trước
           </Button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="w-full flex flex-col gap-5">
-      <ComplaintsBreadcrumbHeader />
-
-      {isError && (
-        <div
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning-border bg-warning-soft p-3.5 text-xs sm:text-sm font-medium text-text-primary"
-        >
-          <span>
-            Chưa thể làm mới danh sách khiếu nại mới nhất. Dữ liệu hiện có vẫn đang được hiển thị.
+          <span className="text-text-muted">
+            Trang {page} / {totalPages}
           </span>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            isLoading={isFetching}
-            disabled={isFetching}
-            onClick={() => {
-              void refetch();
-            }}
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            Thử cập nhật lại
+            Trang sau
           </Button>
         </div>
       )}
 
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-settled-soft border border-settled-border rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <div className="flex items-center gap-2 min-w-0">
-            <Info className="w-4 h-4 text-brand-500 shrink-0" aria-hidden="true" />
-            <span>{actionNotice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-600 hover:opacity-80 p-1 rounded-xs shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      <ComplaintsInfoNoticeBanner
-        activeComplaint={data.activeHighlightComplaint}
-        onNavigateToIncidents={handleNavigateToIncidents}
-        onViewComplaint={handleViewDetail}
+      <CreateComplaintModal
+        open={createOpen}
+        initialOriginTicketId={initOriginTicketId}
+        initialContractId={initContractId}
+        initialReason={initReason}
+        onClose={handleCloseCreate}
+        onCreated={(id) =>
+          navigate(ROUTES.COMPLAINT_DETAIL_BY_ID.replace(':id', encodeURIComponent(id)))
+        }
       />
-
-      <ComplaintsFilterBar
-        searchQuery={searchInput}
-        statusFilter={statusFilter}
-        statusOptions={COMPLAINT_STATUS_FILTER_OPTIONS}
-        hasActiveFilters={hasActiveFilters}
-        onSearchChange={setSearchInput}
-        onStatusChange={(nextStatus) => {
-          setStatusFilter(nextStatus);
-          setCurrentPage(1);
-        }}
-        onResetFilters={handleResetFilters}
-      />
-
-      {data.items.length === 0 ? (
-        <ComplaintsEmptyState
-          hasActiveFilters={hasAppliedFilters}
-          onResetFilters={handleResetFilters}
-        />
-      ) : (
-        <section
-          aria-label="Danh sách khiếu nại của tôi"
-          aria-busy={isFetching}
-          className={`flex flex-col gap-3.5 transition-opacity ${
-            isFetching ? 'opacity-60' : ''
-          }`}
-        >
-          {data.items.map((complaint) => (
-            <ComplaintCard
-              key={complaint.id}
-              complaint={complaint}
-              onViewDetail={handleViewDetail}
-              onNavigateToIncident={handleNavigateToLinkedIncident}
-            />
-          ))}
-        </section>
-      )}
-
-      {data.total > safeLimit && (
-        <ComplaintsPagination
-          page={data.page}
-          limit={safeLimit}
-          total={data.total}
-          onPageChange={handlePageChange}
-        />
-      )}
-
-      <ComplaintsAuthorityNotice />
     </div>
   );
 };

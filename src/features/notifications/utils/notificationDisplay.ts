@@ -33,8 +33,23 @@ const notificationTargets = [
   ROUTES.ROOM_BOOKING_DETAIL,
   ROUTES.BOOKING_DETAIL,
   ROUTES.LANDLORD_DASHBOARD,
-  ROUTES.ADMIN_DASHBOARD,
   ROUTES.LANDLORD_PROPERTIES,
+  ROUTES.LANDLORD_APPOINTMENTS,
+  ROUTES.LANDLORD_CONTRACTS,
+  ROUTES.LANDLORD_RESIDENTS,
+  ROUTES.LANDLORD_UTILITIES_INVOICES,
+  ROUTES.LANDLORD_DEBT_LEDGER,
+  ROUTES.LANDLORD_INCIDENTS,
+  ROUTES.ADMIN_DASHBOARD,
+  ROUTES.ADMIN_USERS,
+  ROUTES.ADMIN_LISTINGS,
+  ROUTES.ADMIN_LANDLORD_KYC,
+  ROUTES.ADMIN_LANDLORD_KYC_DETAIL,
+  ROUTES.ADMIN_COMPLAINTS,
+  ROUTES.ADMIN_COMPLAINT_DETAIL,
+  ROUTES.RESIDENT_INVITATIONS,
+  ROUTES.ROOMMATES,
+  ROUTES.ROOMMATE_GROUPS,
 ];
 
 const listTargets = {
@@ -74,7 +89,8 @@ export function getNotificationContext(item: NotificationItem): string {
 
 export function getNotificationDestination(item: NotificationItem, kind: NotificationKind): string | undefined {
   const raw = item.actionUrl?.trim();
-  if (raw?.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) {
+  const hasControlChars = raw ? /[\u0000-\u001F\u007F]/.test(raw) : false;
+  if (raw && !hasControlChars && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('\\')) {
     const origin = 'https://rentmate.invalid';
     try {
       const target = new URL(raw, origin);
