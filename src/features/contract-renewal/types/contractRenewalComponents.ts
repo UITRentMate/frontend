@@ -54,6 +54,10 @@ export interface ContractRenewalSuccessViewProps {
   contract: ContractRenewalContext;
   isCancelling: boolean;
   canCancel: boolean;
+  canRespond?: boolean;
+  isResponding?: boolean;
+  proposedByOtherParty?: boolean;
+  onRespondRenewal?: (decision: 'ACCEPTED' | 'REJECTED') => void;
   onReviewContract: () => void;
   onCancelRenewal: () => void;
 }

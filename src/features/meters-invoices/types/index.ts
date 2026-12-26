@@ -45,7 +45,7 @@ export interface MeterReadingDTO {
   currentValue: number;
   usage: number;
   unitPrice: number;
-  photoUrl: string;
+  photoUrl: string | null;
   recordedById?: string | null;
   recordedAt: string;
 }
@@ -54,7 +54,7 @@ export interface RecordMeterReadingPayload {
   billingMonth: string;
   meterType: MeterType;
   currentValue: string;
-  photo: File;
+  photo?: File | null;
 }
 
 export interface RecordMeterReadingResponse {

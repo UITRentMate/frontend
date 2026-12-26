@@ -2,19 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, ImagePlus, Upload } from 'lucide-react';
 
 import Button from '@/components/ui/Button';
-import type { DepositSubmissionState } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { validateDepositAmountAgainstSnapshot } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { validateImageUploadFile } from '@/utils/contractValidators';
 import { formatCurrency } from '@/utils';
 
-export interface DepositReceiptUploadCardProps {
-  depositSnapshot: number;
-  submissionState: DepositSubmissionState;
-  isSubmitting: boolean;
-  serverError: string | null;
-  resetSignal?: number;
-  onSubmit: (payload: { amount: string; proof: File }) => void;
-}
+import type { DepositReceiptUploadCardProps } from '../types';
 
 export const DepositReceiptUploadCard: React.FC<DepositReceiptUploadCardProps> = ({
   depositSnapshot,

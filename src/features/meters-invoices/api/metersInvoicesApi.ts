@@ -66,17 +66,29 @@ export const metersInvoicesApi = {
     const err = validateRecordMeterReadingPayload(payload);
     if (err) throw new Error(err);
 
-    const formData = new FormData();
-    formData.append('billingMonth', payload.billingMonth.trim());
-    formData.append('meterType', payload.meterType);
-    formData.append('currentValue', payload.currentValue.trim());
-    formData.append('photo', payload.photo);
-
     try {
+      if (payload.photo) {
+        const formData = new FormData();
+        formData.append('billingMonth', payload.billingMonth.trim());
+        formData.append('meterType', payload.meterType);
+        formData.append('currentValue', payload.currentValue.trim());
+        formData.append('photo', payload.photo);
+
+        const response = await apiClient.post<RecordMeterReadingResponse>(
+          ENDPOINTS.METERS_INVOICES.RECORD_METER_READING(id),
+          formData,
+          { headers: { 'Content-Type': undefined } },
+        );
+        return response.data;
+      }
+
       const response = await apiClient.post<RecordMeterReadingResponse>(
         ENDPOINTS.METERS_INVOICES.RECORD_METER_READING(id),
-        formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          billingMonth: payload.billingMonth.trim(),
+          meterType: payload.meterType,
+          currentValue: payload.currentValue.trim(),
+        },
       );
       return response.data;
     } catch (error) {

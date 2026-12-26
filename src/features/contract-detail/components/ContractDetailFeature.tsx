@@ -31,6 +31,7 @@ import { ContractFinancialSummaryCard } from './ContractFinancialSummaryCard';
 import { ContractHandoverMetersSection } from './ContractHandoverMetersSection';
 import { ContractLeaseClausesSection } from './ContractLeaseClausesSection';
 import { ContractStakeholdersSection } from './ContractStakeholdersSection';
+import { TenantWaterReadingCard } from './TenantWaterReadingCard';
 
 export const ContractDetailFeature: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -291,6 +292,12 @@ export const ContractDetailFeature: React.FC = () => {
           />
 
           <ContractHandoverMetersSection handoverMeters={data.handoverMeters} />
+
+          {rawDto &&
+            rawDto.status === 'ACTIVE' &&
+            (data.viewerRole === 'PRIMARY_TENANT' || data.viewerRole === 'CO_RESIDENT') && (
+              <TenantWaterReadingCard contract={rawDto} />
+            )}
 
           {rawDto?.handoverRecord && (
             <section className="rounded-lg border border-border-subtle bg-surface-card p-5 shadow-soft-xs space-y-3">

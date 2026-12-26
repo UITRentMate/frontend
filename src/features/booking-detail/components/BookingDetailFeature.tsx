@@ -55,7 +55,7 @@ export const BookingDetailFeature: React.FC = () => {
   });
 
   const allContractsQuery = useQuery<ContractDetailDTO[], Error>({
-    queryKey: [...contractsDepositsKeys.lists(userId), 'all-booking-detail', roomId],
+    queryKey: contractsDepositsKeys.allBookingDetail(userId, roomId),
     queryFn: ({ signal }) =>
       fetchAllPages((page, pageSize) =>
         contractsDepositsApi.list({ page, pageSize }, signal),

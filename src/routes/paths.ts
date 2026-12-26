@@ -57,6 +57,7 @@ export const ROUTES = {
   CONTRACT_CO_RESIDENTS_BY_ID: '/contracts/:id/co-residents',
   CO_RESIDENT_DETAIL: '/co-resident-detail',
   CONTRACT_CO_RESIDENT_DETAIL_BY_ID: '/contracts/:id/co-residents/:residentId',
+  RESIDENT_INVITATIONS: '/resident-invitations',
   INCIDENTS: '/incidents',
   INCIDENT_REPORT: '/incidents/report',
   INCIDENT_DETAIL: '/incidents/:id',

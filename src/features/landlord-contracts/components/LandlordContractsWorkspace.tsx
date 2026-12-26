@@ -8,9 +8,12 @@ import {
   type LandlordContractStatusTab,
 } from '../hooks/useLandlordContracts';
 import { ContractDetailA4Modal } from './ContractDetailA4Modal';
+import { ContractRenewalModal } from './ContractRenewalModal';
 import { ContractsHeroBanner } from './ContractsHeroBanner';
 import { ContractsTable } from './ContractsTable';
+import { DepositSettlementModal } from './DepositSettlementModal';
 import { HandoverInspectionModal } from './HandoverInspectionModal';
+import { UnilateralTerminationModal } from './UnilateralTerminationModal';
 
 const STATUS_TABS: ReadonlyArray<{ key: LandlordContractStatusTab; label: string }> = [
   { key: 'ALL', label: 'Tất cả' },
@@ -169,6 +172,8 @@ export const LandlordContractsWorkspace: React.FC = () => {
         onPageChange={vm.setCurrentPage}
         onOpenDetail={vm.openDetailModal}
         onOpenHandover={vm.openHandoverModal}
+        onOpenRenewal={vm.openRenewalModal}
+        onOpenSettlement={vm.openSettlementModal}
         onActivateContract={(contractId) => vm.mutations.activate(contractId)}
         onResetFilters={vm.handleResetFilters}
       />
@@ -194,6 +199,18 @@ export const LandlordContractsWorkspace: React.FC = () => {
           vm.closeDetailModal();
           vm.openHandoverModal(contract);
         }}
+        onOpenRenewal={(contract) => {
+          vm.closeDetailModal();
+          vm.openRenewalModal(contract);
+        }}
+        onOpenSettlement={(contract) => {
+          vm.closeDetailModal();
+          vm.openSettlementModal(contract);
+        }}
+        onOpenUnilateral={(contract) => {
+          vm.closeDetailModal();
+          vm.openUnilateralModal(contract);
+        }}
         onActivate={(contractId) => vm.mutations.activate(contractId)}
         onCancelHold={(contractId, reason) =>
           vm.mutations.cancelHold({ contractId, reason })
@@ -216,6 +233,31 @@ export const LandlordContractsWorkspace: React.FC = () => {
         onSubmit={(contractId, payload) =>
           vm.mutations.recordHandover({ contractId, payload })
         }
+      />
+
+      <ContractRenewalModal
+        key={vm.renewalContract?.id ?? 'none'}
+        contract={vm.renewalContract}
+        onClose={vm.closeRenewalModal}
+        onSuccessNotice={vm.notifySuccess}
+        onOpenContractDetail={(contractId) => {
+          vm.closeRenewalModal();
+          vm.openDetailModal(contractId);
+        }}
+      />
+
+      <DepositSettlementModal
+        key={vm.settlementContract?.id ?? 'none'}
+        contract={vm.settlementContract}
+        onClose={vm.closeSettlementModal}
+        onSuccessNotice={vm.notifySuccess}
+      />
+
+      <UnilateralTerminationModal
+        key={vm.unilateralContract?.id ?? 'none'}
+        contract={vm.unilateralContract}
+        onClose={vm.closeUnilateralModal}
+        onSuccessNotice={vm.notifySuccess}
       />
     </div>
   );

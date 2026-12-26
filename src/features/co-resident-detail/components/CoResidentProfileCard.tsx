@@ -77,7 +77,7 @@ export const CoResidentProfileCard: React.FC<CoResidentProfileCardProps> = ({
           </dt>
           <dd className="flex-1 flex flex-col gap-0.5">
             <span className="font-heading text-base font-semibold text-text-primary tracking-wide">
-              {maskContactPhone(resident.phone)}
+              {resident.phone ? maskContactPhone(resident.phone) : 'Chưa công khai'}
             </span>
             <span className="text-[11px] font-semibold text-text-muted">
               {PHONE_MASKING_POLICY_NOTE}

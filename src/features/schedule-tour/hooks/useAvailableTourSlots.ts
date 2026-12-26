@@ -1,18 +1,10 @@
 import { useMemo } from 'react';
 
+import { dmyToIsoDate } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { buildStandardViewingSlots } from '@/features/viewing-appointments/utils/pr3a1Mappers';
 
 import type { TimeSlotOption } from '../types';
-import { parseDate, validateTourDate } from '../utils/validation';
-
-function dmyToIsoDate(dateStr: string): string | null {
-  const parsed = parseDate(dateStr);
-  if (!parsed) return null;
-  const y = parsed.getFullYear();
-  const m = String(parsed.getMonth() + 1).padStart(2, '0');
-  const d = String(parsed.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
+import { validateTourDate } from '../utils/validation';
 
 export function useAvailableTourSlots(_roomId: string, date: string) {
   const isDateValid = validateTourDate(date) === null;

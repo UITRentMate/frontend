@@ -53,6 +53,9 @@ export function useLandlordContracts() {
 
   const [detailContractId, setDetailContractId] = useState<string | null>(null);
   const [handoverContract, setHandoverContract] = useState<ContractDetailDTO | null>(null);
+  const [renewalContract, setRenewalContract] = useState<ContractDetailDTO | null>(null);
+  const [settlementContract, setSettlementContract] = useState<ContractDetailDTO | null>(null);
+  const [unilateralContract, setUnilateralContract] = useState<ContractDetailDTO | null>(null);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [modalError, setModalError] = useState('');
@@ -152,6 +155,45 @@ export function useLandlordContracts() {
     setHandoverContract(null);
   };
 
+  const openRenewalModal = (contract: ContractDetailDTO) => {
+    setModalError('');
+    setActionError('');
+    setNotice('');
+    setRenewalContract(contract);
+  };
+
+  const closeRenewalModal = () => {
+    setRenewalContract(null);
+  };
+
+  const openSettlementModal = (contract: ContractDetailDTO) => {
+    setModalError('');
+    setActionError('');
+    setNotice('');
+    setSettlementContract(contract);
+  };
+
+  const closeSettlementModal = () => {
+    setSettlementContract(null);
+  };
+
+  const openUnilateralModal = (contract: ContractDetailDTO) => {
+    setModalError('');
+    setActionError('');
+    setNotice('');
+    setUnilateralContract(contract);
+  };
+
+  const closeUnilateralModal = () => {
+    setUnilateralContract(null);
+  };
+
+  const notifySuccess = (message: string) => {
+    setActionError('');
+    setModalError('');
+    setNotice(message);
+  };
+
   const items = query.data?.items ?? [];
 
   const handleExportCsv = () => {
@@ -211,6 +253,16 @@ export function useLandlordContracts() {
     handoverContract,
     openHandoverModal,
     closeHandoverModal,
+    renewalContract,
+    openRenewalModal,
+    closeRenewalModal,
+    settlementContract,
+    openSettlementModal,
+    closeSettlementModal,
+    unilateralContract,
+    openUnilateralModal,
+    closeUnilateralModal,
+    notifySuccess,
     notice,
     actionError,
     modalError,

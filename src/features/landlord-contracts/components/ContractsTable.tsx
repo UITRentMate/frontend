@@ -18,20 +18,7 @@ import {
 } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { formatCurrency } from '@/utils';
 
-export interface ContractsTableLiveProps {
-  contracts: ContractDetailDTO[];
-  totalItems: number;
-  currentPage: number;
-  pageSize: number;
-  totalPages: number;
-  isFetching: boolean;
-  isActionPending: boolean;
-  onPageChange: (page: number) => void;
-  onOpenDetail: (contractId: string) => void;
-  onOpenHandover: (contract: ContractDetailDTO) => void;
-  onActivateContract: (contractId: string) => void;
-  onResetFilters: () => void;
-}
+import type { ContractsTableLiveProps } from '../types';
 
 function getStatusBadgeClass(status: ContractLifecycleStatus): string {
   switch (status) {
@@ -66,6 +53,8 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
   onPageChange,
   onOpenDetail,
   onOpenHandover,
+  onOpenRenewal,
+  onOpenSettlement,
   onActivateContract,
   onResetFilters,
 }) => {
@@ -104,6 +93,30 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
           >
             <PlayCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Kích hoạt HĐ
+          </button>
+        )}
+
+        {contract.status === 'ACTIVE' && !contract.pendingMoveout && (
+          <button
+            type="button"
+            disabled={isActionPending}
+            onClick={() => onOpenRenewal(contract)}
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-text-primary hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+          >
+            Gia hạn
+          </button>
+        )}
+
+        {(contract.status === 'ACTIVE' ||
+          contract.status === 'EXPIRED' ||
+          contract.status === 'LIQUIDATING') && (
+          <button
+            type="button"
+            disabled={isActionPending}
+            onClick={() => onOpenSettlement(contract)}
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+          >
+            Thanh lý / Cọc
           </button>
         )}
 

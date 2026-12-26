@@ -3,20 +3,10 @@ import { CheckCircle2, Droplets, ImagePlus, X, Zap } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import type {
-  ContractDetailDTO,
-  RecordContractHandoverPayload,
-} from '@/features/contracts-deposits/types';
 import { validateHandoverLiveForm } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { validateImageUploadFile } from '@/utils/contractValidators';
 
-export interface HandoverInspectionModalLiveProps {
-  contract: ContractDetailDTO | null;
-  isPending: boolean;
-  serverError: string;
-  onClose: () => void;
-  onSubmit: (contractId: string, payload: RecordContractHandoverPayload) => void;
-}
+import type { HandoverInspectionModalLiveProps } from '../types';
 
 export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps> = ({
   contract,

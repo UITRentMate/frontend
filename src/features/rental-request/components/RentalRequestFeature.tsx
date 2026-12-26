@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useAuth } from '@/hooks/useAuth';
 import { roommateMatchingApi } from '@/features/roommate-matching-api/api/roommateMatchingApi';
+import { roommateMatchingKeys } from '@/features/roommate-matching-api/hooks/roommateMatchingKeys';
 import { ROUTES } from '@/routes/paths';
 import { isValidUuid } from '@/utils/contractValidators';
 
@@ -42,7 +43,7 @@ export const RentalRequestFeature: React.FC = () => {
   const submitMutation = useSubmitRentalRequest();
 
   const myGroupQuery = useQuery({
-    queryKey: ['rental-request', 'my-roommate-group', user?.id ?? 'anonymous'],
+    queryKey: roommateMatchingKeys.myGroup(user?.id ?? 'anonymous'),
     queryFn: ({ signal }) => roommateMatchingApi.getMyGroup(signal),
     enabled: user?.role === 'tenant',
     retry: false,

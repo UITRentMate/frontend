@@ -231,6 +231,33 @@ export const terminationLiquidationApi = {
     }
   },
 
+  async uploadEvidence(
+    contractId: string,
+    file: File,
+  ): Promise<{ url: string; publicId: string }> {
+    const id = assertUuid(contractId, 'Mã hợp đồng');
+    const err = validateImageUploadFile(file, 'Ảnh bằng chứng thanh lý');
+    if (err) throw new Error(err);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const response = await apiClient.post<{ url: string; publicId: string }>(
+        ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.UPLOAD_EVIDENCE(id),
+        formData,
+        { headers: { 'Content-Type': undefined } },
+      );
+      return response.data;
+    } catch (error) {
+      throw mapContractApiError(
+        error,
+        TERMINATION_ERROR_MESSAGES,
+        'Không thể tải ảnh bằng chứng thanh lý.',
+      );
+    }
+  },
+
   async unilateralLiquidate(
     contractId: string,
     payload: UnilateralLiquidationPayload,

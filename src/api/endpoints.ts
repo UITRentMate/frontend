@@ -530,6 +530,8 @@ export const ENDPOINTS = {
       `/liquidations/${encodeURIComponent(liquidationId)}/confirm-refund`,
     UNILATERAL_LIQUIDATION: (contractId: string) =>
       `/contracts/${encodeURIComponent(contractId)}/unilateral-liquidation`,
+    UPLOAD_EVIDENCE: (contractId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/liquidation-evidence`,
     ADMIN_BAD_DEBTS: '/admin/bad-debts',
   },
   RESIDENCE_REPORTS: {
