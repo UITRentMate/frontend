@@ -94,23 +94,6 @@ export function AdminListingsWorkspace() {
     }
   };
 
-  if (query.isLoading && !query.data) {
-    return <Loading message="Đang tải danh sách phòng kiểm duyệt..." />;
-  }
-
-  if (query.isError && !query.data) {
-    return (
-      <EmptyState
-        title="Không thể tải danh sách tin đăng"
-        description={extractAdminErrorMessage(query.error, 'Vui lòng thử lại sau.')}
-        actionLabel="Thử lại"
-        onAction={() => {
-          void query.refetch();
-        }}
-      />
-    );
-  }
-
   const items = query.data?.items ?? [];
   const pagination = query.data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
 
@@ -153,6 +136,7 @@ export function AdminListingsWorkspace() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               type="text"
+              maxLength={200}
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Tìm mã phòng, khu trọ, địa chỉ hoặc tên chủ trọ..."
@@ -209,128 +193,156 @@ export function AdminListingsWorkspace() {
         </select>
       </div>
 
-      {items.length === 0 ? (
-        <EmptyState
-          title="Không có phòng trọ phù hợp"
-          description="Thử thay đổi bộ lọc hoặc làm mới danh sách."
-        />
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-border-subtle bg-white shadow-soft-xs">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border-subtle bg-canvas/60 text-text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Phòng / Khu trọ</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Chủ trọ</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Giá thuê</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Trạng thái</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Khiếu nại</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle/70">
-              {items.map((room) => {
-                const thumb = isSafeHttpUrl(room.thumbnailUrl) ? room.thumbnailUrl : null;
-                return (
-                  <tr key={room.id} className="hover:bg-canvas/40">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-canvas">
-                          {thumb && (
-                            <img src={thumb} alt={room.roomCode} className="h-full w-full object-cover" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-semibold text-text-primary">
-                            {room.roomCode} • {room.property.name}
-                          </p>
-                          <p className="truncate text-[11px] text-text-muted">
-                            {room.property.address}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-text-primary">
-                        {room.property.landlord.fullName}
-                      </p>
-                      <p className="text-[11px] text-text-muted">{room.property.landlord.phone}</p>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap font-semibold tabular-nums text-text-primary">
-                      {formatAdminVnd(room.monthlyRent)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <Badge variant="info">{getAdminOccupancyLabel(room.occupancyStatus)}</Badge>
-                        <Badge
-                          variant={room.visibilityStatus === 'VISIBLE' ? 'success' : 'info'}
-                          className={room.visibilityStatus === 'VISIBLE' ? '' : NEUTRAL_BADGE_CLASS}
-                        >
-                          {getAdminVisibilityLabel(room.visibilityStatus)}
-                        </Badge>
-                        {room.adminLocked && (
-                          <Badge variant="warning" className={DANGER_BADGE_CLASS}>
-                            Đã khóa
-                          </Badge>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 tabular-nums text-text-secondary">
-                      {room.complaintsCount}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <Link
-                          to={ROUTES.ADMIN_LISTING_DETAIL.replace(
-                            ':listingId',
-                            encodeURIComponent(room.id),
-                          )}
-                          className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-canvas"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          Chi tiết
-                        </Link>
-                        {room.adminLocked ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalError('');
-                              setModalState({ kind: 'unlock-room', room });
-                            }}
-                            aria-label={`Mở khóa phòng ${room.roomCode}`}
-                            className="rounded-lg border border-success-border bg-success-soft p-1.5 text-secondary-700 hover:brightness-95"
-                          >
-                            <Unlock className="h-3.5 w-3.5" />
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalError('');
-                              setModalState({ kind: 'lock-room', room });
-                            }}
-                            aria-label={`Khóa phòng ${room.roomCode}`}
-                            className="rounded-lg border border-danger-border bg-danger-soft p-1.5 text-danger hover:brightness-95"
-                          >
-                            <Lock className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      {query.isLoading && !query.data ? (
+        <Loading message="Đang tải danh sách phòng kiểm duyệt..." />
+      ) : query.isError && !query.data ? (
+        <div className="space-y-3">
+          <AdminStatusBanner
+            tone="error"
+            message={extractAdminErrorMessage(query.error, 'Không thể tải danh sách tin đăng.')}
+          />
+          <EmptyState
+            title="Không thể tải danh sách tin đăng"
+            description="Hãy điều chỉnh bộ lọc phía trên hoặc nhấn thử lại."
+            actionLabel="Thử lại"
+            onAction={() => {
+              void query.refetch();
+            }}
+          />
         </div>
-      )}
+      ) : (
+        <>
+          {query.isError && (
+            <AdminStatusBanner
+              tone="error"
+              message={extractAdminErrorMessage(query.error, 'Không thể làm mới danh sách tin đăng.')}
+            />
+          )}
 
-      <AdminPaginationBar
-        page={pagination.page}
-        totalPages={pagination.totalPages}
-        total={pagination.total}
-        isFetching={query.isFetching}
-        onChangePage={setPage}
-      />
+          {items.length === 0 ? (
+            <EmptyState
+              title="Không có phòng trọ phù hợp"
+              description="Thử thay đổi bộ lọc hoặc làm mới danh sách."
+            />
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-border-subtle bg-white shadow-soft-xs">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border-subtle bg-canvas/60 text-text-muted">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-semibold">Phòng / Khu trọ</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Chủ trọ</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Giá thuê</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Trạng thái</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Khiếu nại</th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle/70">
+                  {items.map((room) => {
+                    const thumb = isSafeHttpUrl(room.thumbnailUrl) ? room.thumbnailUrl : null;
+                    return (
+                      <tr key={room.id} className="hover:bg-canvas/40">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-canvas">
+                              {thumb && (
+                                <img src={thumb} alt={room.roomCode} className="h-full w-full object-cover" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-text-primary">
+                                {room.roomCode} • {room.property.name}
+                              </p>
+                              <p className="truncate text-[11px] text-text-muted">
+                                {room.property.address}
+                              </p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-text-primary">
+                            {room.property.landlord.fullName}
+                          </p>
+                          <p className="text-[11px] text-text-muted">{room.property.landlord.phone}</p>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap font-semibold tabular-nums text-text-primary">
+                          {formatAdminVnd(room.monthlyRent)}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <div className="flex flex-wrap items-center gap-1">
+                            <Badge variant="info">{getAdminOccupancyLabel(room.occupancyStatus)}</Badge>
+                            <Badge
+                              variant={room.visibilityStatus === 'VISIBLE' ? 'success' : 'info'}
+                              className={room.visibilityStatus === 'VISIBLE' ? '' : NEUTRAL_BADGE_CLASS}
+                            >
+                              {getAdminVisibilityLabel(room.visibilityStatus)}
+                            </Badge>
+                            {room.adminLocked && (
+                              <Badge variant="warning" className={DANGER_BADGE_CLASS}>
+                                Đã khóa
+                              </Badge>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-text-secondary">
+                          {room.complaintsCount}
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <Link
+                              to={ROUTES.ADMIN_LISTING_DETAIL.replace(
+                                ':listingId',
+                                encodeURIComponent(room.id),
+                              )}
+                              className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-canvas"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              Chi tiết
+                            </Link>
+                            {room.adminLocked ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalError('');
+                                  setModalState({ kind: 'unlock-room', room });
+                                }}
+                                aria-label={`Mở khóa phòng ${room.roomCode}`}
+                                className="rounded-lg border border-success-border bg-success-soft p-1.5 text-secondary-700 hover:brightness-95"
+                              >
+                                <Unlock className="h-3.5 w-3.5" />
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalError('');
+                                  setModalState({ kind: 'lock-room', room });
+                                }}
+                                aria-label={`Khóa phòng ${room.roomCode}`}
+                                className="rounded-lg border border-danger-border bg-danger-soft p-1.5 text-danger hover:brightness-95"
+                              >
+                                <Lock className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <AdminPaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            isFetching={query.isFetching}
+            onChangePage={setPage}
+          />
+        </>
+      )}
 
       {modalState && (
         <AdminReasonDialog

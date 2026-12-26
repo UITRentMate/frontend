@@ -239,14 +239,17 @@ export function useUnlockAdminRoom() {
   });
 }
 
-export function useAdminAuditLogs(params?: AdminAuditLogsListParams) {
+export function useAdminAuditLogs(
+  params?: AdminAuditLogsListParams,
+  enabled = true,
+) {
   const { user } = useAuth();
   const userId = user?.id ?? 'anonymous';
 
   return useQuery({
     queryKey: adminApiKeys.auditLogsList(userId, params),
     queryFn: ({ signal }) => adminOperationsApi.listAuditLogs(params, signal),
-    enabled: user?.role === 'admin',
+    enabled: user?.role === 'admin' && enabled,
     staleTime: 15_000,
   });
 }

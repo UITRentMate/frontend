@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { adminApiKeys } from '@/features/admin-api/hooks/adminApiKeys';
 import { useAuth } from '@/hooks/useAuth';
 
 import { landlordVerificationsApi } from '../api/landlordVerificationsApi';
@@ -82,6 +83,12 @@ export function useApproveLandlordVerification() {
       void queryClient.invalidateQueries({
         queryKey: landlordVerificationKeys.admin(userId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.dashboard(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.users(userId),
+      });
     },
   });
 }
@@ -106,6 +113,9 @@ export function useRejectLandlordVerification() {
       );
       void queryClient.invalidateQueries({
         queryKey: landlordVerificationKeys.admin(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: adminApiKeys.dashboard(userId),
       });
     },
   });

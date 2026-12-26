@@ -48,7 +48,7 @@ function getStatusBadge(status: LandlordApplicationStatus) {
     return {
       variant: 'warning' as const,
       label: 'Đã từ chối',
-      className: 'border-danger-border bg-danger-soft text-danger',
+      className: 'border border-danger-border! bg-danger-soft! text-danger!',
     };
   }
   return { variant: 'warning' as const, label: 'Đang chờ duyệt', className: '' };
@@ -224,13 +224,14 @@ export function LandlordVerificationFeature() {
   const hasPending = history.some((item) => item.status === 'PENDING');
   const hasApproved = history.some((item) => item.status === 'APPROVED');
   const formDisabled = hasPending || hasApproved || submitMutation.isPending;
+  const submitDisabled = formDisabled || historyQuery.isLoading;
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
     setSuccessMessage(null);
 
-    if (formDisabled) return;
+    if (submitDisabled) return;
 
     const frontErr = validateVerificationFile(files.cccdFront, 'CCCD mặt trước');
     const backErr = validateVerificationFile(files.cccdBack, 'CCCD mặt sau');
@@ -397,7 +398,7 @@ export function LandlordVerificationFeature() {
             type="submit"
             variant="primary"
             isLoading={submitMutation.isPending}
-            disabled={formDisabled}
+            disabled={submitDisabled}
           >
             <Upload className="mr-2 h-4 w-4" />
             Gửi hồ sơ xác minh

@@ -9,12 +9,16 @@ const { ENDPOINTS } = await import('../src/api/endpoints.ts');
 const { adminApiKeys } = await import('../src/features/admin-api/hooks/adminApiKeys.ts');
 const { buildAdminRoomsParams } = await import('../src/features/admin-api/utils/validation.ts');
 const {
+  DANGER_BADGE_CLASS,
+  DANGER_BUTTON_CLASS,
   formatAdminVnd,
   getAdminAccountStatusLabel,
   getAdminComplaintReasonLabel,
   getAdminKycStatusLabel,
   getAdminOccupancyLabel,
   isSafeHttpUrl,
+  NEUTRAL_BADGE_CLASS,
+  validateAuditDateRange,
 } = await import('../src/features/admin-portal/utils/liveFormatters.ts');
 
 test('PR 6 endpoints and adminApiKeys cover BE-6 admin rooms read endpoints', () => {
@@ -67,4 +71,31 @@ test('PR 6 liveFormatters safely validate URLs and render Vietnamese labels', ()
   assert.equal(getAdminOccupancyLabel('HELD'), 'Đang giữ chỗ');
   assert.equal(getAdminComplaintReasonLabel('UNRESOLVED_REPAIR_72H'), 'Sự cố >72h chưa xử lý');
   assert.ok(formatAdminVnd(3500000).endsWith('đ'));
+});
+
+test('PR 6 badge and button classes use Tailwind v4 important suffix tokens', () => {
+  assert.equal(
+    DANGER_BADGE_CLASS,
+    'border border-danger-border! bg-danger-soft! text-danger!',
+  );
+  assert.equal(
+    NEUTRAL_BADGE_CLASS,
+    'border border-border-subtle! bg-canvas! text-text-secondary!',
+  );
+  assert.equal(
+    DANGER_BUTTON_CLASS,
+    'bg-danger! border-danger! text-white! hover:opacity-90!',
+  );
+});
+
+test('validateAuditDateRange rejects inverted date bounds and allows valid ranges', () => {
+  assert.equal(validateAuditDateRange('', ''), null);
+  assert.equal(validateAuditDateRange('2026-01-01', ''), null);
+  assert.equal(validateAuditDateRange('', '2026-01-31'), null);
+  assert.equal(validateAuditDateRange('2026-01-01', '2026-01-01'), null);
+  assert.equal(validateAuditDateRange('2026-01-01', '2026-01-31'), null);
+  assert.equal(
+    validateAuditDateRange('2026-02-01', '2026-01-31'),
+    'Ngày bắt đầu không được lớn hơn ngày kết thúc.',
+  );
 });

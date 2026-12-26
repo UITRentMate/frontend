@@ -133,9 +133,21 @@ export function formatJsonPretty(value: unknown): string {
   }
 }
 
+export function validateAuditDateRange(
+  fromDate: string,
+  toDate: string,
+): string | null {
+  const from = fromDate.trim();
+  const to = toDate.trim();
+  if (from && to && from > to) {
+    return 'Ngày bắt đầu không được lớn hơn ngày kết thúc.';
+  }
+  return null;
+}
+
 export const DANGER_BADGE_CLASS =
-  'border-danger-border bg-danger-soft text-danger';
+  'border border-danger-border! bg-danger-soft! text-danger!';
 export const NEUTRAL_BADGE_CLASS =
-  'border-border-subtle bg-canvas text-text-secondary';
+  'border border-border-subtle! bg-canvas! text-text-secondary!';
 export const DANGER_BUTTON_CLASS =
-  '!bg-danger !border-danger !text-white hover:!opacity-90';
+  'bg-danger! border-danger! text-white! hover:opacity-90!';

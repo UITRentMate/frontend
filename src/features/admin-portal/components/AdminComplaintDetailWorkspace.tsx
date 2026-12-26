@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -66,6 +66,15 @@ export function AdminComplaintDetailWorkspace() {
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
     null,
   );
+
+  useEffect(() => {
+    setFeedback(null);
+    setModalError('');
+    setIsEvidenceOpen(false);
+    setResolveStatus(null);
+    setOpsModal(null);
+    setZoomTarget(null);
+  }, [complaintId]);
 
   if (detailQuery.isLoading && !detailQuery.data) {
     return <Loading message="Đang tải chi tiết khiếu nại..." />;
@@ -324,24 +333,57 @@ export function AdminComplaintDetailWorkspace() {
               <p className="text-xs text-text-muted">Chưa có yêu cầu hoặc bằng chứng bổ sung nào.</p>
             ) : (
               <div className="space-y-2.5 text-xs">
-                {item.evidenceHistory.map((entry, idx) => (
-                  <div
-                    key={`${entry.createdAt}-${idx}`}
-                    className="rounded-xl border border-border-subtle/70 bg-canvas/40 p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-text-primary">
-                        {entry.type === 'EVIDENCE_REQUESTED'
-                          ? 'Admin yêu cầu bổ sung'
-                          : 'Người dùng gửi bằng chứng'}
-                      </span>
-                      <span className="text-[11px] text-text-muted">
-                        {formatAdminDateTime(entry.createdAt)}
-                      </span>
+                {item.evidenceHistory.map((entry, idx) => {
+                  const safeEvidenceUrl = isSafeHttpUrl(entry.evidenceUrl)
+                    ? entry.evidenceUrl
+                    : null;
+                  return (
+                    <div
+                      key={`${entry.createdAt}-${idx}`}
+                      className="rounded-xl border border-border-subtle/70 bg-canvas/40 p-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-text-primary">
+                          {entry.type === 'EVIDENCE_REQUESTED'
+                            ? 'Admin yêu cầu bổ sung'
+                            : 'Người dùng gửi bằng chứng'}
+                        </span>
+                        <span className="text-[11px] text-text-muted">
+                          {formatAdminDateTime(entry.createdAt)}
+                        </span>
+                      </div>
+                      {entry.message && <p className="mt-1 text-text-secondary">{entry.message}</p>}
+                      {safeEvidenceUrl && (
+                        <div className="mt-2 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setZoomTarget({
+                                title: 'Ảnh bằng chứng bổ sung',
+                                url: safeEvidenceUrl,
+                              })
+                            }
+                            className="overflow-hidden rounded-lg border border-border-subtle bg-white"
+                          >
+                            <img
+                              src={safeEvidenceUrl}
+                              alt="Ảnh bằng chứng"
+                              className="h-20 w-28 object-cover"
+                            />
+                          </button>
+                          <a
+                            href={safeEvidenceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs font-semibold text-brand-600 hover:underline"
+                          >
+                            Mở ảnh bằng chứng
+                          </a>
+                        </div>
+                      )}
                     </div>
-                    {entry.message && <p className="mt-1 text-text-secondary">{entry.message}</p>}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

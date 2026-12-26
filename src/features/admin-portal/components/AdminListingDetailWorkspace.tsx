@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Lock, Maximize2, Unlock } from 'lucide-react';
 
@@ -42,6 +42,13 @@ export function AdminListingDetailWorkspace() {
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
     null,
   );
+
+  useEffect(() => {
+    setFeedback(null);
+    setModalKind(null);
+    setModalError('');
+    setZoomUrl(null);
+  }, [listingId]);
 
   if (detailQuery.isLoading && !detailQuery.data) {
     return <Loading message="Đang tải chi tiết phòng kiểm duyệt..." />;

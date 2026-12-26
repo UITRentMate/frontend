@@ -185,7 +185,14 @@ export function AdminReasonDialog({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={copy.title} size="md">
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!isPending) onClose();
+      }}
+      title={copy.title}
+      size="md"
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-xs text-text-muted">
           Đối tượng: <strong className="text-text-primary">{targetLabel}</strong>
@@ -290,8 +297,8 @@ export function AdminEvidenceRequestModal({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = message.trim();
-    if (trimmed.length < 5) {
-      setLocalError('Nội dung yêu cầu phải có tối thiểu 5 ký tự.');
+    if (trimmed.length < 10) {
+      setLocalError('Nội dung yêu cầu phải có tối thiểu 10 ký tự.');
       return;
     }
     setLocalError('');
@@ -299,7 +306,14 @@ export function AdminEvidenceRequestModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Yêu cầu bổ sung bằng chứng" size="md">
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!isPending) onClose();
+      }}
+      title="Yêu cầu bổ sung bằng chứng"
+      size="md"
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {(errorMessage || localError) && (
           <AdminStatusBanner tone="error" message={localError || errorMessage} />
@@ -333,7 +347,7 @@ export function AdminEvidenceRequestModal({
             htmlFor="complaint-evidence-message"
             className="block text-xs font-semibold text-text-primary"
           >
-            Nội dung cần bổ sung <span className="text-danger">*</span>
+            Nội dung cần bổ sung (tối thiểu 10 ký tự) <span className="text-danger">*</span>
           </label>
           <textarea
             id="complaint-evidence-message"
@@ -345,7 +359,7 @@ export function AdminEvidenceRequestModal({
               setMessage(event.target.value);
               if (localError) setLocalError('');
             }}
-            placeholder="Mô tả rõ tài liệu hoặc bằng chứng cần cung cấp..."
+            placeholder="Mô tả rõ tài liệu hoặc bằng chứng cần cung cấp (tối thiểu 10 ký tự)..."
             className="w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-brand-500 focus:outline-none"
           />
         </div>
@@ -377,8 +391,8 @@ export function AdminResolveComplaintModal({
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = resolution.trim();
-    if (trimmed.length < 5) {
-      setLocalError('Kết luận xử lý phải có tối thiểu 5 ký tự.');
+    if (trimmed.length < 10) {
+      setLocalError('Kết luận xử lý phải có tối thiểu 10 ký tự.');
       return;
     }
     setLocalError('');
@@ -388,7 +402,14 @@ export function AdminResolveComplaintModal({
   const title = status === 'RESOLVED' ? 'Đánh dấu đã giải quyết' : 'Từ chối khiếu nại';
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} size="md">
+    <Modal
+      isOpen={isOpen}
+      onClose={() => {
+        if (!isPending) onClose();
+      }}
+      title={title}
+      size="md"
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {(errorMessage || localError) && (
           <AdminStatusBanner tone="error" message={localError || errorMessage} />
@@ -399,7 +420,7 @@ export function AdminResolveComplaintModal({
             htmlFor="complaint-resolution-input"
             className="block text-xs font-semibold text-text-primary"
           >
-            Kết luận xử lý <span className="text-danger">*</span>
+            Kết luận xử lý (tối thiểu 10 ký tự) <span className="text-danger">*</span>
           </label>
           <textarea
             id="complaint-resolution-input"
@@ -411,7 +432,7 @@ export function AdminResolveComplaintModal({
               setResolution(event.target.value);
               if (localError) setLocalError('');
             }}
-            placeholder="Nhập kết quả xác minh và hướng xử lý chính thức..."
+            placeholder="Nhập kết quả xác minh và hướng xử lý chính thức (tối thiểu 10 ký tự)..."
             className="w-full rounded-xl border border-border-subtle bg-white px-3 py-2.5 text-sm text-text-primary focus:border-brand-500 focus:outline-none"
           />
         </div>

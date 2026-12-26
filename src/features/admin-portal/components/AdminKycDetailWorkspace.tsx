@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Maximize2, XCircle } from 'lucide-react';
 
@@ -30,12 +30,22 @@ export function AdminKycDetailWorkspace() {
   const rejectMutation = useRejectLandlordVerification();
 
   const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
+  const [isApproveConfirmOpen, setIsApproveConfirmOpen] = useState(false);
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [rejectError, setRejectError] = useState('');
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
     null,
   );
+
+  useEffect(() => {
+    setFeedback(null);
+    setIsApproveConfirmOpen(false);
+    setIsRejectOpen(false);
+    setRejectReason('');
+    setRejectError('');
+    setZoomTarget(null);
+  }, [kycId]);
 
   if (detailQuery.isLoading && !detailQuery.data) {
     return <Loading message="Đang tải chi tiết hồ sơ xác minh..." />;
@@ -70,6 +80,7 @@ export function AdminKycDetailWorkspace() {
     setFeedback(null);
     try {
       await approveMutation.mutateAsync(app.id);
+      setIsApproveConfirmOpen(false);
       setFeedback({
         tone: 'success',
         message: 'Đã phê duyệt hồ sơ và nâng quyền tài khoản lên Chủ trọ (LANDLORD).',
@@ -152,10 +163,9 @@ export function AdminKycDetailWorkspace() {
               type="button"
               variant="primary"
               size="sm"
-              isLoading={approveMutation.isPending}
               disabled={isMutating}
               onClick={() => {
-                void handleApprove();
+                setIsApproveConfirmOpen(true);
               }}
             >
               <CheckCircle2 className="mr-1.5 h-4 w-4" />
@@ -164,6 +174,43 @@ export function AdminKycDetailWorkspace() {
           </div>
         )}
       </div>
+
+      {isPendingReview && isApproveConfirmOpen && (
+        <div
+          role="region"
+          aria-label="Xác nhận phê duyệt Chủ trọ"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs text-warning-text"
+        >
+          <p className="font-medium">
+            Xác nhận nâng cấp tài khoản{' '}
+            <strong className="text-text-primary">{app.applicant.fullName}</strong> từ{' '}
+            <strong>TENANT</strong> lên <strong>LANDLORD</strong>?
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={approveMutation.isPending}
+              onClick={() => setIsApproveConfirmOpen(false)}
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              isLoading={approveMutation.isPending}
+              disabled={isMutating}
+              onClick={() => {
+                void handleApprove();
+              }}
+            >
+              Xác nhận phê duyệt
+            </Button>
+          </div>
+        </div>
+      )}
 
       {feedback && (
         <AdminStatusBanner
@@ -257,8 +304,10 @@ export function AdminKycDetailWorkspace() {
       <Modal
         isOpen={isRejectOpen}
         onClose={() => {
-          setIsRejectOpen(false);
-          setRejectError('');
+          if (!rejectMutation.isPending) {
+            setIsRejectOpen(false);
+            setRejectError('');
+          }
         }}
         title="Từ chối hồ sơ xác minh Chủ trọ"
         size="md"

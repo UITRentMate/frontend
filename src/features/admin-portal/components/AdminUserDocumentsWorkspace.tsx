@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Maximize2, ShieldCheck } from 'lucide-react';
 
@@ -12,6 +12,7 @@ import { ROUTES } from '@/routes/paths';
 
 import {
   DANGER_BADGE_CLASS,
+  extractAdminErrorMessage,
   formatAdminDateTime,
   getAdminKycStatusLabel,
   isSafeHttpUrl,
@@ -25,7 +26,7 @@ export function AdminUserDocumentsWorkspace() {
   const userQuery = useAdminOperationsUserDetail(userId);
   const linkedAppId = userQuery.data?.latestLandlordApplicationId ?? '';
   const shouldFallbackLookup =
-    (userQuery.isSuccess || userQuery.isError) && !linkedAppId;
+    userQuery.isSuccess && userQuery.data?.latestLandlordApplicationId === undefined;
   const fallbackListQuery = useAdminLandlordVerifications(
     {
       applicantId: userId,
@@ -36,23 +37,102 @@ export function AdminUserDocumentsWorkspace() {
   );
 
   const resolvedAppId =
-    linkedAppId || fallbackListQuery.data?.items[0]?.id || '';
+    linkedAppId || (shouldFallbackLookup ? fallbackListQuery.data?.items[0]?.id ?? '' : '');
   const appDetailQuery = useAdminLandlordVerificationDetail(resolvedAppId);
   const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
 
+  useEffect(() => {
+    setZoomTarget(null);
+  }, [userId]);
+
+  const userDetailUrl = ROUTES.ADMIN_USER_DETAIL.replace(
+    ':userId',
+    encodeURIComponent(userId),
+  );
+
   const isLoading =
     (userQuery.isLoading && !userQuery.data) ||
-    (!linkedAppId && fallbackListQuery.isLoading && !fallbackListQuery.data) ||
+    (shouldFallbackLookup && fallbackListQuery.isLoading && !fallbackListQuery.data) ||
     (Boolean(resolvedAppId) && appDetailQuery.isLoading && !appDetailQuery.data);
 
   if (isLoading) {
     return <Loading message="Đang tải giấy tờ xác minh KYC..." />;
   }
 
-  const userDetailUrl = ROUTES.ADMIN_USER_DETAIL.replace(
-    ':userId',
-    encodeURIComponent(userId),
-  );
+  if (userQuery.isError) {
+    return (
+      <div className="space-y-4">
+        <Link
+          to={userDetailUrl}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Quay lại chi tiết người dùng
+        </Link>
+        <EmptyState
+          title="Không thể tải thông tin người dùng"
+          description={extractAdminErrorMessage(
+            userQuery.error,
+            'Vui lòng kiểm tra mã người dùng và thử lại.',
+          )}
+          actionLabel="Thử lại"
+          onAction={() => {
+            void userQuery.refetch();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (shouldFallbackLookup && fallbackListQuery.isError) {
+    return (
+      <div className="space-y-4">
+        <Link
+          to={userDetailUrl}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Quay lại chi tiết người dùng
+        </Link>
+        <EmptyState
+          title="Không thể tra cứu hồ sơ KYC"
+          description={extractAdminErrorMessage(
+            fallbackListQuery.error,
+            'Vui lòng thử lại sau.',
+          )}
+          actionLabel="Thử lại"
+          onAction={() => {
+            void fallbackListQuery.refetch();
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (Boolean(resolvedAppId) && appDetailQuery.isError) {
+    return (
+      <div className="space-y-4">
+        <Link
+          to={userDetailUrl}
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Quay lại chi tiết người dùng
+        </Link>
+        <EmptyState
+          title="Không thể tải chi tiết giấy tờ KYC"
+          description={extractAdminErrorMessage(
+            appDetailQuery.error,
+            'Vui lòng thử lại sau.',
+          )}
+          actionLabel="Thử lại"
+          onAction={() => {
+            void appDetailQuery.refetch();
+          }}
+        />
+      </div>
+    );
+  }
 
   if (!resolvedAppId || !appDetailQuery.data) {
     return (

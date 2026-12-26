@@ -100,23 +100,6 @@ export function AdminUsersWorkspace() {
     }
   };
 
-  if (query.isLoading && !query.data) {
-    return <Loading message="Đang tải danh sách tài khoản người dùng..." />;
-  }
-
-  if (query.isError && !query.data) {
-    return (
-      <EmptyState
-        title="Không thể tải danh sách người dùng"
-        description={extractAdminErrorMessage(query.error, 'Vui lòng thử lại sau.')}
-        actionLabel="Thử lại"
-        onAction={() => {
-          void query.refetch();
-        }}
-      />
-    );
-  }
-
   const items = query.data?.items ?? [];
   const pagination = query.data?.pagination ?? { page: 1, limit: 20, total: 0, totalPages: 1 };
 
@@ -159,6 +142,7 @@ export function AdminUsersWorkspace() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               type="text"
+              maxLength={200}
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Tìm tên, email hoặc số điện thoại..."
@@ -214,128 +198,156 @@ export function AdminUsersWorkspace() {
         </label>
       </div>
 
-      {items.length === 0 ? (
-        <EmptyState
-          title="Không tìm thấy tài khoản phù hợp"
-          description="Thử thay đổi bộ lọc vai trò, trạng thái hoặc từ khóa tìm kiếm."
-        />
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-border-subtle bg-white shadow-soft-xs">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border-subtle bg-canvas/60 text-text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Người dùng</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Số điện thoại</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Vai trò</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Trạng thái</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Ngày tạo</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle/70">
-              {items.map((item) => (
-                <tr key={item.id} className="hover:bg-canvas/40">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <UserAvatar name={item.fullName} sizeClassName="h-8 w-8 text-xs" />
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-text-primary">{item.fullName}</p>
-                        <p className="truncate text-[11px] text-text-muted">{item.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-text-secondary">{item.phone}</td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <Badge variant="info">{getAdminRoleLabel(item.role)}</Badge>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <div className="flex items-center gap-1.5">
-                      <Badge
-                        variant={item.accountStatus === 'ACTIVE' ? 'success' : 'info'}
-                        className={
-                          item.accountStatus === 'LOCKED'
-                            ? DANGER_BADGE_CLASS
-                            : item.accountStatus === 'INACTIVE'
-                              ? NEUTRAL_BADGE_CLASS
-                              : ''
-                        }
-                      >
-                        {getAdminAccountStatusLabel(item.accountStatus)}
-                      </Badge>
-                      {item.hasBadDebt && <Badge variant="warning">Nợ xấu</Badge>}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-text-secondary">
-                    {formatAdminDateTime(item.createdAt)}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-right">
-                    <div className="inline-flex items-center gap-1.5">
-                      <Link
-                        to={ROUTES.ADMIN_USER_DETAIL.replace(':userId', encodeURIComponent(item.id))}
-                        className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-canvas"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        Chi tiết
-                      </Link>
-                      {item.role !== 'ADMIN' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setModalError('');
-                              setModalState({ kind: 'warn-user', user: item });
-                            }}
-                            title="Gửi cảnh báo"
-                            aria-label={`Gửi cảnh báo cho ${item.fullName}`}
-                            className="rounded-lg border border-warning-border bg-warning-soft p-1.5 text-warning-text hover:brightness-95"
-                          >
-                            <AlertTriangle className="h-3.5 w-3.5" />
-                          </button>
-                          {item.accountStatus === 'LOCKED' ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setModalError('');
-                                setModalState({ kind: 'unlock-user', user: item });
-                              }}
-                              title="Mở khóa tài khoản"
-                              aria-label={`Mở khóa ${item.fullName}`}
-                              className="rounded-lg border border-success-border bg-success-soft p-1.5 text-secondary-700 hover:brightness-95"
-                            >
-                              <Unlock className="h-3.5 w-3.5" />
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setModalError('');
-                                setModalState({ kind: 'lock-user', user: item });
-                              }}
-                              title="Khóa tài khoản"
-                              aria-label={`Khóa ${item.fullName}`}
-                              className="rounded-lg border border-danger-border bg-danger-soft p-1.5 text-danger hover:brightness-95"
-                            >
-                              <Lock className="h-3.5 w-3.5" />
-                            </button>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {query.isLoading && !query.data ? (
+        <Loading message="Đang tải danh sách tài khoản người dùng..." />
+      ) : query.isError && !query.data ? (
+        <div className="space-y-3">
+          <AdminStatusBanner
+            tone="error"
+            message={extractAdminErrorMessage(query.error, 'Không thể tải danh sách người dùng.')}
+          />
+          <EmptyState
+            title="Không thể tải danh sách người dùng"
+            description="Hãy điều chỉnh bộ lọc phía trên hoặc nhấn thử lại."
+            actionLabel="Thử lại"
+            onAction={() => {
+              void query.refetch();
+            }}
+          />
         </div>
-      )}
+      ) : (
+        <>
+          {query.isError && (
+            <AdminStatusBanner
+              tone="error"
+              message={extractAdminErrorMessage(query.error, 'Không thể làm mới danh sách người dùng.')}
+            />
+          )}
 
-      <AdminPaginationBar
-        page={pagination.page}
-        totalPages={pagination.totalPages}
-        total={pagination.total}
-        isFetching={query.isFetching}
-        onChangePage={setPage}
-      />
+          {items.length === 0 ? (
+            <EmptyState
+              title="Không tìm thấy tài khoản phù hợp"
+              description="Thử thay đổi bộ lọc vai trò, trạng thái hoặc từ khóa tìm kiếm."
+            />
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-border-subtle bg-white shadow-soft-xs">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border-subtle bg-canvas/60 text-text-muted">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-semibold">Người dùng</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Số điện thoại</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Vai trò</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Trạng thái</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Ngày tạo</th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle/70">
+                  {items.map((item) => (
+                    <tr key={item.id} className="hover:bg-canvas/40">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <UserAvatar name={item.fullName} sizeClassName="h-8 w-8 text-xs" />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-text-primary">{item.fullName}</p>
+                            <p className="truncate text-[11px] text-text-muted">{item.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-text-secondary">{item.phone}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <Badge variant="info">{getAdminRoleLabel(item.role)}</Badge>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <Badge
+                            variant={item.accountStatus === 'ACTIVE' ? 'success' : 'info'}
+                            className={
+                              item.accountStatus === 'LOCKED'
+                                ? DANGER_BADGE_CLASS
+                                : item.accountStatus === 'INACTIVE'
+                                  ? NEUTRAL_BADGE_CLASS
+                                  : ''
+                            }
+                          >
+                            {getAdminAccountStatusLabel(item.accountStatus)}
+                          </Badge>
+                          {item.hasBadDebt && <Badge variant="warning">Nợ xấu</Badge>}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-text-secondary">
+                        {formatAdminDateTime(item.createdAt)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Link
+                            to={ROUTES.ADMIN_USER_DETAIL.replace(':userId', encodeURIComponent(item.id))}
+                            className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-white px-2.5 py-1.5 text-xs font-semibold text-text-primary hover:bg-canvas"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Chi tiết
+                          </Link>
+                          {item.role !== 'ADMIN' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setModalError('');
+                                  setModalState({ kind: 'warn-user', user: item });
+                                }}
+                                title="Gửi cảnh báo"
+                                aria-label={`Gửi cảnh báo cho ${item.fullName}`}
+                                className="rounded-lg border border-warning-border bg-warning-soft p-1.5 text-warning-text hover:brightness-95"
+                              >
+                                <AlertTriangle className="h-3.5 w-3.5" />
+                              </button>
+                              {item.accountStatus === 'LOCKED' ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModalError('');
+                                    setModalState({ kind: 'unlock-user', user: item });
+                                  }}
+                                  title="Mở khóa tài khoản"
+                                  aria-label={`Mở khóa ${item.fullName}`}
+                                  className="rounded-lg border border-success-border bg-success-soft p-1.5 text-secondary-700 hover:brightness-95"
+                                >
+                                  <Unlock className="h-3.5 w-3.5" />
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setModalError('');
+                                    setModalState({ kind: 'lock-user', user: item });
+                                  }}
+                                  title="Khóa tài khoản"
+                                  aria-label={`Khóa ${item.fullName}`}
+                                  className="rounded-lg border border-danger-border bg-danger-soft p-1.5 text-danger hover:brightness-95"
+                                >
+                                  <Lock className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <AdminPaginationBar
+            page={pagination.page}
+            totalPages={pagination.totalPages}
+            total={pagination.total}
+            isFetching={query.isFetching}
+            onChangePage={setPage}
+          />
+        </>
+      )}
 
       {modalState && (
         <AdminReasonDialog

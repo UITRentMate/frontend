@@ -14,7 +14,7 @@ import {
   getAdminComplaintReasonLabel,
   getAdminComplaintStatusLabel,
 } from '../utils/liveFormatters';
-import { AdminPaginationBar } from './AdminLiveShared';
+import { AdminPaginationBar, AdminStatusBanner } from './AdminLiveShared';
 
 const STATUS_TABS: ReadonlyArray<{
   value: 'ALL' | ManagedComplaintStatus;
@@ -47,23 +47,6 @@ export function AdminComplaintsWorkspace() {
     setKeyword(trimmed.length > 0 ? trimmed : undefined);
     setPage(1);
   };
-
-  if (query.isLoading && !query.data) {
-    return <Loading message="Đang tải danh sách khiếu nại & tranh chấp..." />;
-  }
-
-  if (query.isError && !query.data) {
-    return (
-      <EmptyState
-        title="Không thể tải danh sách khiếu nại"
-        description={extractAdminErrorMessage(query.error, 'Vui lòng thử lại sau.')}
-        actionLabel="Thử lại"
-        onAction={() => {
-          void query.refetch();
-        }}
-      />
-    );
-  }
 
   const items = query.data?.items ?? [];
   const total = query.data?.total ?? 0;
@@ -120,6 +103,7 @@ export function AdminComplaintsWorkspace() {
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <input
               type="text"
+              maxLength={100}
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               placeholder="Tìm tiêu đề hoặc nội dung..."
@@ -132,87 +116,115 @@ export function AdminComplaintsWorkspace() {
         </form>
       </div>
 
-      {items.length === 0 ? (
-        <EmptyState
-          title="Không có khiếu nại phù hợp"
-          description="Thử chuyển tab trạng thái hoặc thay đổi từ khóa tìm kiếm."
-        />
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-border-subtle bg-white shadow-soft-xs">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border-subtle bg-canvas/60 text-text-muted">
-              <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">Tiêu đề / Lý do</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Người gửi</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Đối tượng</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Trạng thái</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Cập nhật</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">Thao tác</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-subtle/70">
-              {items.map((item) => (
-                <tr key={item.id} className="hover:bg-canvas/40">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-text-primary">{item.subject}</p>
-                    <p className="text-[11px] text-text-muted">
-                      #{item.id.slice(0, 8).toUpperCase()} • {getAdminComplaintReasonLabel(item.reason)}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-text-primary">{item.reporter.fullName}</p>
-                    <p className="text-[11px] text-text-muted">{item.reporter.role}</p>
-                  </td>
-                  <td className="px-4 py-3 text-text-secondary">
-                    {item.targetRoom
-                      ? `Phòng ${item.targetRoom.roomCode} (${item.targetRoom.property.name})`
-                      : item.targetUser
-                        ? `${item.targetUser.fullName} (${item.targetUser.role})`
-                        : '—'}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap">
-                    <Badge
-                      variant={
-                        item.status === 'RESOLVED'
-                          ? 'success'
-                          : item.status === 'NEED_MORE_INFO'
-                            ? 'warning'
-                            : 'info'
-                      }
-                      className={item.status === 'REJECTED' ? DANGER_BADGE_CLASS : ''}
-                    >
-                      {getAdminComplaintStatusLabel(item.status)}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-text-secondary">
-                    {formatAdminDateTime(item.updatedAt)}
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-right">
-                    <Link
-                      to={ROUTES.ADMIN_COMPLAINT_DETAIL.replace(
-                        ':complaintId',
-                        encodeURIComponent(item.id),
-                      )}
-                      className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-100"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Xử lý
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {query.isLoading && !query.data ? (
+        <Loading message="Đang tải danh sách khiếu nại & tranh chấp..." />
+      ) : query.isError && !query.data ? (
+        <div className="space-y-3">
+          <AdminStatusBanner
+            tone="error"
+            message={extractAdminErrorMessage(query.error, 'Không thể tải danh sách khiếu nại.')}
+          />
+          <EmptyState
+            title="Không thể tải danh sách khiếu nại"
+            description="Hãy điều chỉnh bộ lọc phía trên hoặc nhấn thử lại."
+            actionLabel="Thử lại"
+            onAction={() => {
+              void query.refetch();
+            }}
+          />
         </div>
-      )}
+      ) : (
+        <>
+          {query.isError && (
+            <AdminStatusBanner
+              tone="error"
+              message={extractAdminErrorMessage(query.error, 'Không thể làm mới danh sách khiếu nại.')}
+            />
+          )}
 
-      <AdminPaginationBar
-        page={page}
-        totalPages={totalPages}
-        total={total}
-        isFetching={query.isFetching}
-        onChangePage={setPage}
-      />
+          {items.length === 0 ? (
+            <EmptyState
+              title="Không có khiếu nại phù hợp"
+              description="Thử chuyển tab trạng thái hoặc thay đổi từ khóa tìm kiếm."
+            />
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-border-subtle bg-white shadow-soft-xs">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-border-subtle bg-canvas/60 text-text-muted">
+                  <tr>
+                    <th scope="col" className="px-4 py-3 font-semibold">Tiêu đề / Lý do</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Người gửi</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Đối tượng</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Trạng thái</th>
+                    <th scope="col" className="px-4 py-3 font-semibold">Cập nhật</th>
+                    <th scope="col" className="px-4 py-3 text-right font-semibold">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle/70">
+                  {items.map((item) => (
+                    <tr key={item.id} className="hover:bg-canvas/40">
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-text-primary">{item.subject}</p>
+                        <p className="text-[11px] text-text-muted">
+                          #{item.id.slice(0, 8).toUpperCase()} • {getAdminComplaintReasonLabel(item.reason)}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-text-primary">{item.reporter.fullName}</p>
+                        <p className="text-[11px] text-text-muted">{item.reporter.role}</p>
+                      </td>
+                      <td className="px-4 py-3 text-text-secondary">
+                        {item.targetRoom
+                          ? `Phòng ${item.targetRoom.roomCode} (${item.targetRoom.property.name})`
+                          : item.targetUser
+                            ? `${item.targetUser.fullName} (${item.targetUser.role})`
+                            : '—'}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <Badge
+                          variant={
+                            item.status === 'RESOLVED'
+                              ? 'success'
+                              : item.status === 'NEED_MORE_INFO'
+                                ? 'warning'
+                                : 'info'
+                          }
+                          className={item.status === 'REJECTED' ? DANGER_BADGE_CLASS : ''}
+                        >
+                          {getAdminComplaintStatusLabel(item.status)}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-text-secondary">
+                        {formatAdminDateTime(item.updatedAt)}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-right">
+                        <Link
+                          to={ROUTES.ADMIN_COMPLAINT_DETAIL.replace(
+                            ':complaintId',
+                            encodeURIComponent(item.id),
+                          )}
+                          className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-100"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Xử lý
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <AdminPaginationBar
+            page={page}
+            totalPages={totalPages}
+            total={total}
+            isFetching={query.isFetching}
+            onChangePage={setPage}
+          />
+        </>
+      )}
     </div>
   );
 }

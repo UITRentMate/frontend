@@ -36,10 +36,6 @@ export interface AdminImageViewerModalProps {
   onClose: () => void;
 }
 
-export interface AdminComplaintActionState {
-  mode: 'request-evidence' | 'resolve-resolved' | 'resolve-rejected';
-}
-
 export interface AdminEvidenceRequestModalProps {
   isOpen: boolean;
   reporterId: string;

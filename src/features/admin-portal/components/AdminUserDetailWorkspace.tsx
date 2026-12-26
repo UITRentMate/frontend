@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, FileText, Lock, ShieldCheck, Unlock } from 'lucide-react';
 
@@ -38,6 +38,12 @@ export function AdminUserDetailWorkspace() {
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
     null,
   );
+
+  useEffect(() => {
+    setFeedback(null);
+    setModalKind(null);
+    setModalError('');
+  }, [userId]);
 
   if (detailQuery.isLoading && !detailQuery.data) {
     return <Loading message="Đang tải hồ sơ người dùng..." />;
