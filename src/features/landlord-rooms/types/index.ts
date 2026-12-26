@@ -46,6 +46,7 @@ export interface RoomStatusSummaryDTO {
 
 export interface CreateRoomRequest {
   roomCode: string;
+  description?: string | null;
   floor?: number | null;
   areaM2: number;
   maxOccupants: number;
@@ -79,6 +80,7 @@ export interface LandlordRoomItemDTO {
   id: string;
   propertyId: string;
   roomCode: string;
+  description?: string | null;
   floor?: number | null;
   areaM2: number;
   maxOccupants: number;
@@ -98,6 +100,7 @@ export interface LandlordRoomDetailResponse {
   id: string;
   propertyId: string;
   roomCode: string;
+  description?: string | null;
   floor?: number | null;
   areaM2: number;
   maxOccupants: number;

@@ -328,7 +328,7 @@ export function PropertyManagement() {
       )}
 
       {modal === 'pricing' && pricingRoom && (
-        activeRoomDetailQuery.isPending ? (
+        activeRoomDetailQuery.isPending || activeRoomDetailQuery.isFetching ? (
           <Modal
             isOpen
             onClose={management.closeModal}
@@ -355,7 +355,7 @@ export function PropertyManagement() {
           </Modal>
         ) : (
           <RoomPricingModal
-            key={pricingRoom.id}
+            key={`${pricingRoom.id}-${activeRoomDetailQuery.dataUpdatedAt}`}
             room={pricingRoom}
             otherVacantCount={otherVacantCount}
             isPending={isPending}

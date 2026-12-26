@@ -5,6 +5,8 @@ import type {
 } from '@/features/room-discovery/types';
 import type { Building, Room, RoomAddress } from '@/types/room';
 
+import type { DistrictCountItem } from '../types';
+
 export const FALLBACK_ROOM_IMAGE = '/assets/0ad3e.png';
 
 export function parseDiscoveryAddress(rawAddress: string): RoomAddress {
@@ -192,6 +194,24 @@ export function groupBuildingsFromRoomCards(items: RoomCardDTO[]): Building[] {
   }
 
   return Array.from(byProperty.values());
+}
+
+export function buildDistrictCounts(items: RoomCardDTO[]): DistrictCountItem[] {
+  const counts = new Map<string, DistrictCountItem>();
+  for (const card of items) {
+    const district = parseDiscoveryAddress(card.address).district.trim();
+    if (!district) continue;
+    const key = district.toLocaleLowerCase('vi');
+    const existing = counts.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      counts.set(key, { district, count: 1 });
+    }
+  }
+  return Array.from(counts.values()).sort(
+    (a, b) => b.count - a.count || a.district.localeCompare(b.district, 'vi'),
+  );
 }
 
 export function mapPublicPropertyDetailToBuilding(

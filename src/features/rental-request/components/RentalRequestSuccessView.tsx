@@ -1,6 +1,8 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2Icon } from '@/components/ui/icons';
 import Button from '@/components/ui/Button';
+import { ROUTES } from '@/routes/paths';
 import { getContractDurationLabel } from '../constants';
 import type { RentalRequestSuccessViewProps } from '../types';
 
@@ -28,13 +30,19 @@ export const RentalRequestSuccessView: React.FC<RentalRequestSuccessViewProps> =
         Chủ nhà thường phản hồi trong vòng <strong>{room.landlord.responseTime}</strong>. Bạn sẽ nhận được thông báo ngay khi hồ sơ được duyệt.
       </div>
       <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <Link
+          to={`${ROUTES.MY_REQUESTS}?tab=rentals`}
+          className="inline-flex h-10 w-full items-center justify-center rounded-md bg-brand-500 px-4 text-sm font-semibold text-white transition hover:bg-brand-600 sm:w-auto"
+        >
+          Xem lịch sử yêu cầu thuê
+        </Link>
         <Button
-          variant="primary"
+          variant="outline"
           size="md"
           onClick={onReset}
           className="w-full sm:w-auto"
         >
-          Chỉnh sửa lại yêu cầu
+          Gửi yêu cầu khác
         </Button>
         <Button
           variant="outline"
@@ -42,7 +50,7 @@ export const RentalRequestSuccessView: React.FC<RentalRequestSuccessViewProps> =
           onClick={onBack}
           className="w-full sm:w-auto"
         >
-          Quay lại chi tiết phòng
+          Quay lại phòng
         </Button>
       </div>
     </div>
