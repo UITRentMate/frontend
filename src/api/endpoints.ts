@@ -162,6 +162,9 @@ export const ENDPOINTS = {
     CONNECT: (candidateId: string) =>
       `/roommates/${encodeURIComponent(candidateId)}/connections`,
   },
+  LANDLORD_DASHBOARD: {
+    OVERVIEW: '/landlord/dashboard',
+  },
   LANDLORD_APPOINTMENTS: {
     OVERVIEW: '/landlord/appointments-overview',
     APPROVE_REQUEST: (requestId: string) =>
