@@ -27,6 +27,16 @@ import {
 import type { HomeDialogView } from '@/features/rooms/types';
 import { mapPublicPropertyDetailToBuilding } from '@/features/rooms/utils/discoveryMappers';
 import { useAuth } from '@/hooks/useAuth';
+import {
+  EASE_OUT,
+  EASE_SNAP,
+  gsap,
+  MOTION_NORMAL_QUERY,
+  scheduleScrollTriggerRefresh,
+  ScrollTrigger,
+  useGSAP,
+  useScrollReveal,
+} from '@/lib/gsap';
 import { ROUTES } from '@/routes/paths';
 import type { RoomFilters } from '@/types/room';
 
@@ -47,6 +57,13 @@ export default function HomePage() {
   const [roommateRegion, setRoommateRegion] = useState('');
   const [showAiSearch, setShowAiSearch] = useState(false);
   const results = useRef<HTMLElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
+  const aiPanelRef = useRef<HTMLDivElement>(null);
+  const roomsGridRef = useRef<HTMLDivElement>(null);
+  const buildingsRef = useRef<HTMLElement>(null);
+  const roommateBannerRef = useRef<HTMLElement>(null);
+  const hasAnimatedBuildingsRef = useRef(false);
+  const prevShowAiRef = useRef(showAiSearch);
 
   useEffect(() => {
     setFilters((prev) => {
@@ -121,15 +138,151 @@ export default function HomePage() {
       : null;
 
   const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
+  const roomsAnimKey = roomsQuery.isSuccess
+    ? `${page}|${filters.district}|${filters.keyword}|${filters.minPrice}|${filters.maxPrice}|${filters.minArea}|${filters.capacity}|${rooms.map((r) => r.id).join(',')}`
+    : '';
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        gsap.fromTo(
+          '[data-gsap-hero]',
+          { autoAlpha: 0, y: 14 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.48,
+            stagger: 0.06,
+            ease: EASE_OUT,
+            clearProps: 'transform,opacity,visibility',
+          },
+        );
+
+        gsap
+          .timeline({
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: 'top top',
+              end: 'bottom top',
+              scrub: 0.6,
+            },
+          })
+          .to('[data-gsap-parallax="grid"]', { yPercent: 12, ease: 'none' }, 0)
+          .to('[data-gsap-parallax="glow-a"]', { x: -18, y: 44, ease: 'none' }, 0)
+          .to('[data-gsap-parallax="glow-b"]', { x: 16, y: -28, ease: 'none' }, 0)
+          .to('[data-gsap-parallax="svg"]', { yPercent: 16, ease: 'none' }, 0);
+      });
+    },
+    { scope: heroRef },
+  );
+
+  useGSAP(
+    () => {
+      if (prevShowAiRef.current === showAiSearch) return;
+      prevShowAiRef.current = showAiSearch;
+      const cancelRefresh = scheduleScrollTriggerRefresh();
+      if (!showAiSearch || !aiPanelRef.current) return cancelRefresh;
+
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        gsap.fromTo(
+          aiPanelRef.current,
+          { autoAlpha: 0, y: -8 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.26,
+            ease: EASE_SNAP,
+            clearProps: 'transform,opacity,visibility',
+          },
+        );
+      });
+      return cancelRefresh;
+    },
+    { dependencies: [showAiSearch], revertOnUpdate: true },
+  );
+
+  useGSAP(
+    () => {
+      if (!roomsAnimKey) return;
+      const cancelRefresh = scheduleScrollTriggerRefresh();
+      if (!roomsGridRef.current) return cancelRefresh;
+
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const cards = gsap.utils.toArray<HTMLElement>('.listing-grid > *', roomsGridRef.current);
+        if (cards.length === 0) return;
+        gsap.fromTo(
+          cards,
+          { autoAlpha: 0, y: 12 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.28,
+            stagger: 0.03,
+            ease: EASE_SNAP,
+            overwrite: true,
+            clearProps: 'transform,opacity,visibility',
+          },
+        );
+      });
+      return cancelRefresh;
+    },
+    { scope: roomsGridRef, dependencies: [roomsAnimKey], revertOnUpdate: true },
+  );
+
+  useEffect(() => {
+    if (!roomsQuery.isError) return;
+    return scheduleScrollTriggerRefresh();
+  }, [roomsQuery.isError]);
+
+  useGSAP(
+    () => {
+      if (!catalogQuery.isSuccess) return;
+      const cancelRefresh = scheduleScrollTriggerRefresh();
+      if (hasAnimatedBuildingsRef.current) return cancelRefresh;
+
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const cards = gsap.utils.toArray<HTMLElement>('.listing-grid > *', buildingsRef.current);
+        if (cards.length === 0) return;
+        hasAnimatedBuildingsRef.current = true;
+        gsap.set(cards, { autoAlpha: 0, y: 18 });
+        ScrollTrigger.batch(cards, {
+          start: 'top 90%',
+          once: true,
+          interval: 0.08,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.45,
+              stagger: 0.05,
+              ease: EASE_OUT,
+              overwrite: true,
+              clearProps: 'transform,opacity,visibility',
+            });
+          },
+        });
+      });
+      return cancelRefresh;
+    },
+    { scope: buildingsRef, dependencies: [catalogQuery.isSuccess] },
+  );
+
+  useScrollReveal(roommateBannerRef, { y: 18, duration: 0.5, start: 'top 90%' });
 
   return (
     <>
       <section
+        ref={heroRef}
         aria-labelledby="hero-title"
         className="relative overflow-hidden bg-[#0a1338] text-white"
       >
         <div
           aria-hidden="true"
+          data-gsap-parallax="grid"
           className="pointer-events-none absolute inset-0 opacity-45"
           style={{
             backgroundImage:
@@ -139,6 +292,7 @@ export default function HomePage() {
         />
         <div
           aria-hidden="true"
+          data-gsap-parallax="glow-a"
           className="pointer-events-none absolute -top-28 right-[-8%] h-[360px] w-[460px] rounded-full"
           style={{
             background:
@@ -147,6 +301,7 @@ export default function HomePage() {
         />
         <div
           aria-hidden="true"
+          data-gsap-parallax="glow-b"
           className="pointer-events-none absolute -bottom-32 left-[-6%] h-[320px] w-[420px] rounded-full"
           style={{
             background:
@@ -155,6 +310,7 @@ export default function HomePage() {
         />
         <svg
           aria-hidden="true"
+          data-gsap-parallax="svg"
           viewBox="0 0 1200 320"
           fill="none"
           className="pointer-events-none absolute inset-0 h-full w-full opacity-20"
@@ -169,21 +325,27 @@ export default function HomePage() {
         <div className="shell relative z-10 flex flex-col items-center py-12 text-center lg:pt-16 lg:pb-14">
           <h1
             id="hero-title"
+            data-gsap-hero
             className="max-w-3xl text-[clamp(1.9rem,4.6vw,2.85rem)] leading-[1.15] font-bold tracking-tight"
           >
             Tìm phòng trọ minh bạch, an tâm <span className="lg:block">sinh sống</span>
           </h1>
-          <p className="mt-3 max-w-[640px] text-base leading-7 text-white/85 sm:text-lg">
+          <p
+            data-gsap-hero
+            className="mt-3 max-w-[640px] text-base leading-7 text-white/85 sm:text-lg"
+          >
             Khám phá phòng trọ và khu trọ xác thực tại TP.HCM dành cho sinh viên và người đi làm.
           </p>
 
-          <SearchBar
-            filters={filters}
-            districtOptions={districtCounts}
-            onApply={apply}
-          />
+          <div data-gsap-hero className="flex w-full justify-center">
+            <SearchBar
+              filters={filters}
+              districtOptions={districtCounts}
+              onApply={apply}
+            />
+          </div>
 
-          <div className="mt-3">
+          <div data-gsap-hero className="mt-3">
             <button
               type="button"
               aria-pressed={showAiSearch}
@@ -194,17 +356,19 @@ export default function HomePage() {
             </button>
           </div>
           {showAiSearch && (
-            <AiRoomSearchPanel
-              onSelectLink={(path) => {
-                if (
-                  path === ROUTES.ROOMS ||
-                  path.startsWith(`${ROUTES.ROOMS}?`) ||
-                  path.startsWith('/?')
-                ) {
-                  scrollToResults();
-                }
-              }}
-            />
+            <div ref={aiPanelRef} className="flex w-full justify-center">
+              <AiRoomSearchPanel
+                onSelectLink={(path) => {
+                  if (
+                    path === ROUTES.ROOMS ||
+                    path.startsWith(`${ROUTES.ROOMS}?`) ||
+                    path.startsWith('/?')
+                  ) {
+                    scrollToResults();
+                  }
+                }}
+              />
+            </div>
           )}
         </div>
       </section>
@@ -328,7 +492,9 @@ export default function HomePage() {
               />
             ) : (
               <>
-                <RoomGrid rooms={rooms} />
+                <div ref={roomsGridRef}>
+                  <RoomGrid rooms={rooms} />
+                </div>
 
                 {totalPages > 1 && (
                   <nav
@@ -384,6 +550,7 @@ export default function HomePage() {
         </section>
 
         <section
+          ref={buildingsRef}
           id="khu-tro"
           aria-labelledby="buildings-title"
           className="scroll-mt-40 lg:scroll-mt-24"
@@ -426,6 +593,7 @@ export default function HomePage() {
         </section>
 
         <section
+          ref={roommateBannerRef}
           id="o-ghep"
           aria-labelledby="roommate-title"
           className="flex scroll-mt-40 flex-wrap items-center justify-between gap-6 rounded-lg border border-zinc-200 bg-[#FAFAFA] p-6 lg:scroll-mt-24 lg:p-10"
