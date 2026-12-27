@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { rentFormatter } from '@/utils/formatCurrency';
+import { formatVndInput, rentFormatter, sanitizeVndDigits } from '@/utils/formatCurrency';
 import { Button, Modal, SearchPlusIcon } from '@/components/ui';
 
 import {
@@ -76,9 +76,9 @@ export function RoomPricingModal({
   };
 
   const handleFeeAmountChange = (feeId: string, rawValue: string) => {
-    setFeeAmountInputs((previous) => ({ ...previous, [feeId]: rawValue }));
-    const trimmed = rawValue.trim();
-    const parsed = trimmed === '' ? Number.NaN : Number(trimmed);
+    const digits = sanitizeVndDigits(rawValue);
+    setFeeAmountInputs((previous) => ({ ...previous, [feeId]: digits }));
+    const parsed = digits === '' ? Number.NaN : Number(digits);
     setValues((previous) => ({
       ...previous,
       serviceFees: previous.serviceFees.map((fee) =>
@@ -195,13 +195,14 @@ export function RoomPricingModal({
                   <input
                     id="pricing-monthly-rent"
                     name="monthlyRent"
-                    type="number"
-                    min="0"
-                    step="50000"
-                    placeholder="VD: 3500000"
-                    value={values.monthlyRent}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="VD: 3.500.000"
+                    value={formatVndInput(values.monthlyRent)}
                     aria-invalid={Boolean(errors.monthlyRent)}
-                    onChange={(e) => setValues({ ...values, monthlyRent: e.target.value })}
+                    onChange={(e) =>
+                      setValues({ ...values, monthlyRent: sanitizeVndDigits(e.target.value) })
+                    }
                     className="w-full bg-transparent font-heading text-sm font-bold text-text-primary placeholder:font-normal placeholder:text-text-disabled focus:outline-none"
                   />
                   <span className="shrink-0 pl-2 text-xs text-text-muted">đ/tháng</span>
@@ -234,13 +235,14 @@ export function RoomPricingModal({
                   <input
                     id="pricing-deposit-amount"
                     name="depositAmount"
-                    type="number"
-                    min="0"
-                    step="50000"
-                    placeholder="VD: 3500000"
-                    value={values.depositAmount}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="VD: 3.500.000"
+                    value={formatVndInput(values.depositAmount)}
                     aria-invalid={Boolean(errors.depositAmount)}
-                    onChange={(e) => setValues({ ...values, depositAmount: e.target.value })}
+                    onChange={(e) =>
+                      setValues({ ...values, depositAmount: sanitizeVndDigits(e.target.value) })
+                    }
                     className="w-full bg-transparent font-heading text-sm font-bold text-text-primary placeholder:font-normal placeholder:text-text-disabled focus:outline-none"
                   />
                   <span className="shrink-0 pl-2 text-xs font-semibold text-brand-500">
@@ -275,12 +277,14 @@ export function RoomPricingModal({
                   <input
                     id="pricing-electricity-rate"
                     name="electricityRate"
-                    type="number"
-                    min="0"
-                    step="100"
-                    value={values.electricityRate}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="VD: 3.500"
+                    value={formatVndInput(values.electricityRate)}
                     aria-invalid={Boolean(errors.electricityRate)}
-                    onChange={(e) => setValues({ ...values, electricityRate: e.target.value })}
+                    onChange={(e) =>
+                      setValues({ ...values, electricityRate: sanitizeVndDigits(e.target.value) })
+                    }
                     className="w-full bg-transparent font-heading text-sm font-bold text-text-primary focus:outline-none"
                   />
                   <span className="shrink-0 pl-2 text-xs text-text-muted">đ/kWh</span>
@@ -307,12 +311,14 @@ export function RoomPricingModal({
                   <input
                     id="pricing-water-rate"
                     name="waterRate"
-                    type="number"
-                    min="0"
-                    step="1000"
-                    value={values.waterRate}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="VD: 20.000"
+                    value={formatVndInput(values.waterRate)}
                     aria-invalid={Boolean(errors.waterRate)}
-                    onChange={(e) => setValues({ ...values, waterRate: e.target.value })}
+                    onChange={(e) =>
+                      setValues({ ...values, waterRate: sanitizeVndDigits(e.target.value) })
+                    }
                     className="w-full bg-transparent font-heading text-sm font-bold text-text-primary focus:outline-none"
                   />
                   <span className="shrink-0 pl-2 text-xs text-text-muted">đ/m³</span>

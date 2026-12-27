@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/icons';
 import { useLogin } from '../hooks/useLogin';
 import { useAuth } from '@/hooks/useAuth';
+import { consumeSessionConflictNotice } from '@/utils/authSessionSync';
 import AuthHeader from './AuthHeader';
 import AuthFooter from './AuthFooter';
 import AuthBanner from './AuthBanner';
@@ -25,6 +26,9 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
     typeof (location.state as { message?: unknown } | null)?.message === 'string'
       ? (location.state as { message: string }).message.trim()
       : '';
+  const [sessionNotice, setSessionNotice] = useState<string>(
+    () => consumeSessionConflictNotice() ?? '',
+  );
 
   // State management bám sát yêu cầu kỹ thuật: không hardcode credentials
   const [email, setEmail] = useState<string>('');
@@ -40,6 +44,7 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrorMessage(null);
+    setSessionNotice('');
 
     // Validation cơ bản phía client
     if (!email.trim()) {
@@ -104,8 +109,19 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
                 </p>
               </div>
 
+              {/* Cảnh báo khi phiên ở tab này bị kết thúc do đổi tài khoản ở tab khác */}
+              {sessionNotice && !errorMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 p-3.5 rounded-lg bg-warning-soft border border-warning-border text-xs text-warning-text"
+                >
+                  <AlertCircleIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="flex-1 leading-relaxed font-medium">{sessionNotice}</span>
+                </div>
+              )}
+
               {/* Thông báo thành công từ luồng đổi mật khẩu / đăng ký */}
-              {routeMessage && !errorMessage && (
+              {routeMessage && !sessionNotice && !errorMessage && (
                 <div
                   role="status"
                   className="flex items-start gap-2.5 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800"

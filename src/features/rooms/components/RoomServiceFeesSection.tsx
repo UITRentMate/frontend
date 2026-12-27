@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Button, XIcon } from '@/components/ui';
+import { formatVndInput, parseVndInput, sanitizeVndDigits } from '@/utils/formatCurrency';
 
 import type { RoomServiceFeesSectionProps } from '../types';
 
@@ -21,8 +22,8 @@ export function RoomServiceFeesSection({
 
   const handleAddCustomFee = () => {
     const trimmedName = newFeeName.trim();
-    const parsedAmount = Number(newFeeAmount);
-    if (!trimmedName || !newFeeAmount.trim() || !Number.isFinite(parsedAmount) || parsedAmount < 0) {
+    const parsedAmount = parseVndInput(newFeeAmount);
+    if (!trimmedName || !Number.isFinite(parsedAmount) || parsedAmount < 0) {
       onValidationError('Nhập tên phụ phí và đơn giá hợp lệ (>= 0).');
       return;
     }
@@ -60,12 +61,11 @@ export function RoomServiceFeesSection({
             className="rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
           />
           <input
-            type="number"
-            min="0"
-            step="5000"
-            placeholder="Đơn giá (đ)"
-            value={newFeeAmount}
-            onChange={(e) => setNewFeeAmount(e.target.value)}
+            type="text"
+            inputMode="numeric"
+            placeholder="Đơn giá (VD: 50.000)"
+            value={formatVndInput(newFeeAmount)}
+            onChange={(e) => setNewFeeAmount(sanitizeVndDigits(e.target.value))}
             className="rounded-sm border border-border-subtle bg-white px-2.5 py-1.5 text-xs text-text-primary"
           />
           <input
@@ -114,12 +114,11 @@ export function RoomServiceFeesSection({
             </div>
             <div className="flex items-center justify-between gap-1">
               <input
-                type="number"
-                min="0"
-                step="5000"
+                type="text"
+                inputMode="numeric"
                 aria-label={`Đơn giá ${fee.name}`}
                 disabled={!fee.enabled}
-                value={feeAmountInputs[fee.id] ?? String(fee.amount)}
+                value={formatVndInput(feeAmountInputs[fee.id] ?? String(fee.amount))}
                 onChange={(e) => onFeeAmountChange(fee.id, e.target.value)}
                 className="w-24 rounded-xs border border-transparent bg-transparent font-heading text-sm font-bold text-text-primary focus:border-brand-300 focus:bg-white focus:px-1.5 focus:outline-none disabled:text-text-disabled"
               />

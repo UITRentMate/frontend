@@ -84,8 +84,7 @@ export function RoomManagementCard({
       [&_h2_span]:font-sans [&_h2_span]:text-[11px]/[18px] [&_h2_span]:font-normal [&_h2_span]:text-text-muted
       [&_footer]:flex [&_footer]:min-h-[70px] [&_footer]:items-center [&_footer]:gap-2 [&_footer]:border-t
       [&_footer]:border-border-subtle [&_footer]:bg-canvas [&_footer]:px-4 [&_footer]:py-3
-      [&_footer>button:last-child]:grid [&_footer>button:last-child]:min-w-3.5
-      [&_footer>button:last-child]:place-items-center [&_footer_button]:text-[10px]"
+      [&_footer_button]:text-[10px]"
   >
 
     <header>
@@ -357,11 +356,14 @@ export function RoomManagementCard({
         aria-label={`Quản lý ảnh phòng ${room.code}`}
         title="Quản lý ảnh phòng"
         onClick={() => (onManageImages ? onManageImages(room) : onUnsupported())}
+        className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-border-subtle bg-white px-2 py-1.5 font-semibold text-text-secondary hover:border-brand-300 hover:text-brand-600"
       >
         <img
           src={managementAssets.room.uploadIcon}
           alt=""
+          className="size-3.5"
         />
+        <span>Ảnh ({room.totalImages ?? 0})</span>
       </button>
     </footer>
 

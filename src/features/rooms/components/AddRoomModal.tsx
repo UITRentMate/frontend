@@ -1,13 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
 import { managementAssets } from '@/assets/property-management';
 import { Button, Input, Modal } from '@/components/ui';
 import { useAmenitiesQuery } from '@/features/amenities';
+import { validateRoomImageBatch } from '@/features/media-uploads/utils/validation';
 import {
   validateLiveRoomForm,
   type LiveRoomFormErrors,
 } from '@/features/properties/utils/propertyManagementMappers';
+import { formatVndInput, sanitizeVndDigits } from '@/utils/formatCurrency';
 
 import {
   DEFAULT_ROOM_PRICING,
@@ -41,12 +43,67 @@ export function AddRoomModal({
     Object.fromEntries(initialFees.map((fee) => [fee.id, String(fee.amount)])),
   );
   const [errors, setErrors] = useState<LiveRoomFormErrors & { serviceFees?: string }>({});
+  const [selectedImages, setSelectedImages] = useState<Array<{ file: File; previewUrl: string }>>(
+    [],
+  );
+  const [imageError, setImageError] = useState('');
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const previewUrlsRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    previewUrlsRef.current = selectedImages.map((item) => item.previewUrl);
+  }, [selectedImages]);
+
+  useEffect(() => {
+    return () => {
+      for (const url of previewUrlsRef.current) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, []);
 
   const amenitiesQuery = useAmenitiesQuery('ROOM');
   const amenityOptions = amenitiesQuery.data ?? [];
 
   const update = (field: keyof RoomFormValues, value: string) => {
     setValues((previous) => ({ ...previous, [field]: value }));
+  };
+
+  const updateMoney = (
+    field: 'monthlyRent' | 'depositRequired' | 'electricityRate' | 'waterRate',
+    rawValue: string,
+  ) => {
+    update(field, sanitizeVndDigits(rawValue));
+  };
+
+  const handleImagesSelected = (fileList: FileList | null) => {
+    setImageError('');
+    if (!fileList || fileList.length === 0) return;
+    const incoming = Array.from(fileList);
+    const combinedFiles = [...selectedImages.map((item) => item.file), ...incoming];
+    const validationErr = validateRoomImageBatch(combinedFiles);
+    if (validationErr) {
+      setImageError(validationErr);
+      if (imageInputRef.current) imageInputRef.current.value = '';
+      return;
+    }
+    const nextEntries = incoming.map((file) => ({
+      file,
+      previewUrl: URL.createObjectURL(file),
+    }));
+    setSelectedImages((prev) => [...prev, ...nextEntries]);
+    if (imageInputRef.current) imageInputRef.current.value = '';
+  };
+
+  const handleRemoveSelectedImage = (index: number) => {
+    setImageError('');
+    setSelectedImages((prev) => {
+      const target = prev[index];
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return prev.filter((_, idx) => idx !== index);
+    });
   };
 
   const toggleAmenity = (id: string, name: string) => {
@@ -71,9 +128,9 @@ export function AddRoomModal({
   };
 
   const handleFeeAmountChange = (feeId: string, rawValue: string) => {
-    setFeeAmountInputs((previous) => ({ ...previous, [feeId]: rawValue }));
-    const trimmed = rawValue.trim();
-    const parsed = trimmed === '' ? Number.NaN : Number(trimmed);
+    const digits = sanitizeVndDigits(rawValue);
+    setFeeAmountInputs((previous) => ({ ...previous, [feeId]: digits }));
+    const parsed = digits === '' ? Number.NaN : Number(digits);
     setValues((previous) => ({
       ...previous,
       serviceFees: (previous.serviceFees ?? []).map((fee) =>
@@ -126,7 +183,11 @@ export function AddRoomModal({
       return;
     }
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    onSubmit(values, submitter instanceof HTMLButtonElement && submitter.value === 'price');
+    onSubmit(
+      values,
+      submitter instanceof HTMLButtonElement && submitter.value === 'price',
+      selectedImages.map((item) => item.file),
+    );
   };
 
   return (
@@ -252,12 +313,11 @@ export function AddRoomModal({
               id="room-monthly-rent"
               name="monthlyRent"
               label="Giá thuê (đ/tháng) *"
-              type="number"
-              min="0"
-              step="50000"
-              placeholder="VD: 3500000"
-              value={values.monthlyRent ?? ''}
-              onChange={(e) => update('monthlyRent', e.target.value)}
+              type="text"
+              inputMode="numeric"
+              placeholder="VD: 3.500.000"
+              value={formatVndInput(values.monthlyRent)}
+              onChange={(e) => updateMoney('monthlyRent', e.target.value)}
               error={errors.monthlyRent}
               required
             />
@@ -265,12 +325,11 @@ export function AddRoomModal({
               id="room-deposit"
               name="depositRequired"
               label="Tiền cọc (đ) *"
-              type="number"
-              min="0"
-              step="50000"
-              placeholder="VD: 3500000"
-              value={values.depositRequired ?? ''}
-              onChange={(e) => update('depositRequired', e.target.value)}
+              type="text"
+              inputMode="numeric"
+              placeholder="VD: 3.500.000"
+              value={formatVndInput(values.depositRequired)}
+              onChange={(e) => updateMoney('depositRequired', e.target.value)}
               error={errors.depositRequired}
               required
             />
@@ -278,11 +337,11 @@ export function AddRoomModal({
               id="room-electricity-rate"
               name="electricityRate"
               label="Giá điện (đ/kWh) *"
-              type="number"
-              min="0"
-              step="100"
-              value={values.electricityRate ?? ''}
-              onChange={(e) => update('electricityRate', e.target.value)}
+              type="text"
+              inputMode="numeric"
+              placeholder="VD: 3.500"
+              value={formatVndInput(values.electricityRate)}
+              onChange={(e) => updateMoney('electricityRate', e.target.value)}
               error={errors.electricityRate}
               required
             />
@@ -290,11 +349,11 @@ export function AddRoomModal({
               id="room-water-rate"
               name="waterRate"
               label="Giá nước (đ/m³) *"
-              type="number"
-              min="0"
-              step="1000"
-              value={values.waterRate ?? ''}
-              onChange={(e) => update('waterRate', e.target.value)}
+              type="text"
+              inputMode="numeric"
+              placeholder="VD: 20.000"
+              value={formatVndInput(values.waterRate)}
+              onChange={(e) => updateMoney('waterRate', e.target.value)}
               error={errors.waterRate}
               required
             />
@@ -368,13 +427,80 @@ export function AddRoomModal({
         </section>
 
         <section>
-          <h3>Trạng thái ban đầu &amp; hình ảnh</h3>
-          <div className="flex flex-wrap justify-between gap-3 rounded-[12px] border border-border-subtle bg-canvas p-3.5 text-[11px] text-text-muted">
-            <span>
-              Khai thác: <b className="text-secondary-600">● Trống</b> • Hiển thị:{' '}
-              <b>● Đã ẩn</b> (bật hiển thị sau khi tải ảnh và rà soát giá).
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h3>Hình ảnh phòng trọ (tối đa 10 ảnh)</h3>
+            <span className="text-[11px] text-text-muted">
+              Đã chọn {selectedImages.length}/10 ảnh
             </span>
-            <span>Ảnh phòng (tối đa 10 ảnh) sẽ được tải sau khi tạo phòng.</span>
+          </div>
+          <div className="space-y-3 rounded-[12px] border border-dashed border-brand-200 bg-canvas p-3.5 text-[11px] text-text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                Hỗ trợ JPEG, PNG, WebP (mỗi ảnh ≤ 5MB). Ảnh đầu tiên sẽ làm ảnh bìa của phòng.
+              </span>
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={isPending || selectedImages.length >= 10}
+                className="hidden"
+                onChange={(e) => handleImagesSelected(e.target.files)}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isPending || selectedImages.length >= 10}
+                onClick={() => imageInputRef.current?.click()}
+              >
+                Chọn ảnh phòng
+              </Button>
+            </div>
+
+            {imageError && (
+              <p role="alert" className="text-xs font-medium text-danger">
+                {imageError}
+              </p>
+            )}
+
+            {selectedImages.length > 0 && (
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
+                {selectedImages.map((item, idx) => (
+                  <figure
+                    key={item.previewUrl}
+                    className="overflow-hidden rounded-lg border border-border-subtle bg-white"
+                  >
+                    <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+                      <img
+                        src={item.previewUrl}
+                        alt={`Ảnh phòng xem trước ${idx + 1}`}
+                        className="size-full object-cover"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-1 px-2 py-1 text-[10px]">
+                      <span className="truncate font-medium text-text-muted">
+                        {idx === 0 ? 'Ảnh bìa' : `Ảnh #${idx + 1}`}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        aria-label={`Xóa ảnh ${item.file.name}`}
+                        onClick={() => handleRemoveSelectedImage(idx)}
+                        className="cursor-pointer font-semibold text-danger hover:underline disabled:opacity-50"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </figure>
+                ))}
+              </div>
+            )}
+
+            <p className="border-t border-border-subtle pt-2.5">
+              Khai thác: <b className="text-secondary-600">● Trống</b> • Hiển thị:{' '}
+              <b>● Đã ẩn</b> (bật hiển thị sau khi rà soát giá và ảnh phòng).
+            </p>
           </div>
         </section>
 
