@@ -1,0 +1,238 @@
+export const ENDPOINTS = {
+  AUTH: {
+    LOGIN: '/auth/login',
+    REGISTER: '/auth/register',
+    ME: '/auth/me',
+    FORGOT_PASSWORD: '/auth/forgot-password',
+    RESET_PASSWORD: '/auth/reset-password',
+  },
+  USERS: {
+    ME: '/users/me',
+    CHANGE_PASSWORD: '/users/me/password',
+  },
+  ROOMS: {
+    LIST: '/rooms',
+    DETAIL: (id: string) => `/rooms/${id}`,
+  },
+  RENTAL: {
+    ROOM_INFO: (id: string) => `/rooms/${id}/rental-info`,
+    TENANT_PROFILE: '/user/profile/tenant',
+    REQUESTS: '/rental-requests',
+  },
+  TOUR: {
+    ROOM_SNAPSHOT: (roomId: string) => `/rooms/${roomId}/tour-snapshot`,
+    ROOM_SLOTS: (roomId: string) => `/rooms/${roomId}/tour-slots`,
+    BOOKINGS: '/tour-bookings',
+  },
+  // Proposed FE-06 endpoints. Confirm these contracts when integrating the backend.
+  PROPERTIES: {
+    OVERVIEW: '/properties/management',
+    CREATE: '/properties',
+    UPDATE_SETTINGS: (propertyId: string) => `/properties/${encodeURIComponent(propertyId)}/settings`,
+    CREATE_ROOM: (propertyId: string) => `/properties/${encodeURIComponent(propertyId)}/rooms`,
+    UPDATE_ROOM_PRICING: (propertyId: string, roomId: string) =>
+      `/properties/${encodeURIComponent(propertyId)}/rooms/${encodeURIComponent(roomId)}/pricing`,
+  },
+  BOOKING_CONFIRMATION: {
+    DETAIL: (roomId: string) => `/rooms/${roomId}/booking-confirmation`,
+    CONFIRM: '/booking-confirmations',
+  },
+  BOOKING_DETAIL: {
+    DETAIL: (roomId: string) => `/rooms/${roomId}/booking-detail`,
+    INITIATE_PAYMENT: '/booking-deposits/initiate',
+  },
+  DEPOSIT_PAYMENT: {
+    SUMMARY: (roomId: string) => `/rooms/${roomId}/deposit-payment`,
+    TRANSACTIONS: '/deposit-transactions',
+  },
+  CONTRACT_DETAIL: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+  },
+  CONTRACTS: {
+    LIST: '/contracts',
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+  },
+  INVOICES: {
+    LIST: '/invoices',
+    DETAIL: (invoiceId: string) => `/invoices/${encodeURIComponent(invoiceId)}`,
+    PAYMENT_PROOFS: (invoiceId: string) =>
+      `/invoices/${encodeURIComponent(invoiceId)}/payment-proofs`,
+  },
+  CONTRACT_CONFIRMATION: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    ACCEPT: (contractId: string) => `/contracts/${contractId}/accept`,
+    REQUEST_REVISION: (contractId: string) => `/contracts/${contractId}/request-revision`,
+  },
+  CONTRACT_RENEWAL: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    RENEWALS: (contractId: string) => `/contracts/${contractId}/renewals`,
+    CANCEL: (contractId: string, renewalId: string) =>
+      `/contracts/${contractId}/renewals/${renewalId}/cancel`,
+  },
+  CONTRACT_TERMINATION: {
+    DETAIL: (contractId: string) => `/contracts/${contractId}`,
+    NOTICES: (contractId: string) => `/contracts/${contractId}/termination-notices`,
+  },
+  CO_RESIDENTS: {
+    LIST_BY_CONTRACT: (contractId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/co-residents`,
+    DETAIL_BY_CONTRACT: (contractId: string, residentId: string) =>
+      `/contracts/${encodeURIComponent(contractId)}/co-residents/${encodeURIComponent(residentId)}`,
+  },
+  INCIDENTS: {
+    LIST: '/incidents',
+    CREATE: '/repair-tickets',
+    DETAIL: (id: string) => `/repair-tickets/${encodeURIComponent(id)}`,
+    CONFIRM: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/confirm-completion`,
+    REJECT: (id: string) => `/repair-tickets/${encodeURIComponent(id)}/reject-completion`,
+  },
+  COMPLAINTS: {
+    LIST: '/complaints',
+    DETAIL: (complaintId: string) => `/complaints/${encodeURIComponent(complaintId)}`,
+  },
+  NOTIFICATIONS: {
+    LIST: '/notifications',
+    UNREAD_COUNT: '/notifications/unread-count',
+    READ: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
+    READ_ALL: '/notifications/read-all',
+  },
+  MESSAGES: {
+    LIST: '/messages',
+    DETAIL: (id: string) => `/messages/${encodeURIComponent(id)}`,
+    SEND: (id: string) => `/messages/${encodeURIComponent(id)}/messages`,
+  },
+  ROOMMATES: {
+    LIST: '/roommates',
+    MY_PROFILE: '/roommates/me',
+    CONNECT: (candidateId: string) =>
+      `/roommates/${encodeURIComponent(candidateId)}/connections`,
+  },
+  LANDLORD_APPOINTMENTS: {
+    OVERVIEW: '/landlord/appointments-overview',
+    APPROVE_REQUEST: (requestId: string) =>
+      `/landlord/rental-requests/${encodeURIComponent(requestId)}/approve`,
+    REJECT_REQUEST: (requestId: string) =>
+      `/landlord/rental-requests/${encodeURIComponent(requestId)}/reject`,
+    SEND_DEPOSIT_REMINDER: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/remind`,
+    CONFIRM_DEPOSIT_PAYMENT: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/confirm-payment`,
+    CANCEL_DEPOSIT_HOLD: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/cancel`,
+    ACTIVATE_CONTRACT: (holdId: string) =>
+      `/landlord/deposit-holds/${encodeURIComponent(holdId)}/activate-contract`,
+    CREATE_APPOINTMENT: '/landlord/appointments',
+    CONFIRM_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/confirm`,
+    RESCHEDULE_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/reschedule`,
+    COMPLETE_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/complete`,
+    CANCEL_APPOINTMENT: (appointmentId: string) =>
+      `/landlord/appointments/${encodeURIComponent(appointmentId)}/cancel`,
+  },
+  DISCOVERY: {
+    FEATURED_ROOMS: '/discovery/featured-rooms',
+    AVAILABLE_ROOMS: '/discovery/rooms',
+    ROOM_DETAIL: (id: string) => `/discovery/rooms/${encodeURIComponent(id)}`,
+    BUILDINGS: '/discovery/buildings',
+  },
+  LANDLORD_CONTRACTS: {
+    OVERVIEW: '/landlord/contracts-overview',
+    CREATE: '/landlord/contracts',
+    SAVE_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/draft`,
+    SIGN_AND_SEND: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/sign`,
+    SAVE_RENEWAL_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/renew-draft`,
+    SUBMIT_RENEWAL: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/renew`,
+    SAVE_HANDOVER_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/handover-draft`,
+    COMPLETE_HANDOVER: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/handover`,
+    SAVE_SETTLEMENT_DRAFT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/settle-deposit-draft`,
+    COMPLETE_SETTLEMENT: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/settle-deposit`,
+    UNILATERAL_TERMINATE: (contractId: string) =>
+      `/landlord/contracts/${encodeURIComponent(contractId)}/unilateral-terminate`,
+  },
+  LANDLORD_RESIDENTS: {
+    OVERVIEW: '/landlord/residents-overview',
+    ADD_RESIDENT: '/landlord/residents',
+    REMOVE_RESIDENT: (residentId: string) =>
+      `/landlord/residents/${encodeURIComponent(residentId)}/remove`,
+    REMIND_CCCD: (residentId: string) =>
+      `/landlord/residents/${encodeURIComponent(residentId)}/remind-cccd`,
+    MARK_REGISTERED: (residentId: string) =>
+      `/landlord/residents/${encodeURIComponent(residentId)}/mark-registered`,
+  },
+  LANDLORD_UTILITIES_INVOICES: {
+    OVERVIEW: '/landlord/utilities-invoices-overview',
+    SAVE_METERS_DRAFT: '/landlord/utilities/meters-draft',
+    FINALIZE_METERS: '/landlord/utilities/finalize-meters',
+    ADD_SURCHARGE: '/landlord/utilities/surcharges',
+    ISSUE_BATCH: '/landlord/invoices/issue-batch',
+    APPROVE_PAYMENT: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/approve`,
+    BATCH_APPROVE: '/landlord/invoices/batch-approve',
+    REJECT_TRANSFER: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/reject`,
+    RECORD_PARTIAL: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/partial`,
+    SEND_REMINDER: (invoiceId: string) =>
+      `/landlord/invoices/${encodeURIComponent(invoiceId)}/remind`,
+  },
+  LANDLORD_DEBT_LEDGER: {
+    OVERVIEW: '/landlord/debt-ledger-overview',
+    SEND_REMINDER: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/remind`,
+    BATCH_REMIND: '/landlord/debt-ledger/batch-remind',
+    WAIVE_PENALTY: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/waive-penalty`,
+    RECORD_PAYMENT: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/payments`,
+    SEND_RECEIPT_APP: (recordId: string, receiptId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/receipts/${encodeURIComponent(receiptId)}/send-app`,
+    UPDATE_LIQUIDATION_EVIDENCE: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/liquidation-evidence`,
+    LIQUIDATE_BAD_DEBT: (recordId: string) =>
+      `/landlord/debt-ledger/${encodeURIComponent(recordId)}/liquidate`,
+  },
+  LANDLORD_INCIDENTS: {
+    OVERVIEW: '/landlord/incidents',
+    CREATE: '/landlord/incidents',
+    INTAKE: (ticketId: string) => `/landlord/incidents/${encodeURIComponent(ticketId)}/intake`,
+    COMPLETE: (ticketId: string) => `/landlord/incidents/${encodeURIComponent(ticketId)}/complete`,
+    REMIND_ACCEPTANCE: (ticketId: string) =>
+      `/landlord/incidents/${encodeURIComponent(ticketId)}/remind-acceptance`,
+    CLOSE_SLA: (ticketId: string) =>
+      `/landlord/incidents/${encodeURIComponent(ticketId)}/close-sla`,
+    TECHNICIANS: '/landlord/incidents/technicians',
+  },
+  ADMIN_PORTAL: {
+    OVERVIEW: '/admin/overview',
+    SAVE_KYC_DRAFT: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/draft`,
+    APPROVE_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/approve`,
+    REJECT_KYC: (kycId: string) => `/admin/kyc/${encodeURIComponent(kycId)}/reject`,
+    USERS: '/admin/users',
+    USER_DETAIL: (userId: string) => `/admin/users/${encodeURIComponent(userId)}`,
+    USER_ACTION: (userId: string) => `/admin/users/${encodeURIComponent(userId)}/actions`,
+    LISTINGS: '/admin/listings',
+    LISTING_DETAIL: (listingId: string) => `/admin/listings/${encodeURIComponent(listingId)}`,
+    LISTING_MODERATE: (listingId: string) =>
+      `/admin/listings/${encodeURIComponent(listingId)}/moderate`,
+    LISTING_REVIEW_REPORT: (listingId: string, reportId: string) =>
+      `/admin/listings/${encodeURIComponent(listingId)}/reports/${encodeURIComponent(reportId)}/review`,
+    COMPLAINTS: '/admin/complaints',
+    COMPLAINT_DETAIL: (complaintId: string) =>
+      `/admin/complaints/${encodeURIComponent(complaintId)}`,
+    COMPLAINT_RESOLVE: (complaintId: string) =>
+      `/admin/complaints/${encodeURIComponent(complaintId)}/resolve`,
+    AUDIT_LOGS: '/admin/audit-logs',
+    AUDIT_ACTOR_DETAIL: (actorId: string) =>
+      `/admin/audit-logs/actors/${encodeURIComponent(actorId)}`,
+  },
+} as const;

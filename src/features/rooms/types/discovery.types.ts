@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react';
+import type {
+  Amenity,
+  Building,
+  Room,
+  RoomBuildingSummary,
+  RoomContractCondition,
+  RoomFilters,
+  RoomLandlordSummary,
+  RoomStatus,
+} from '@/types/room';
+
+export interface SearchBarProps {
+  filters: RoomFilters;
+  onApply: (next: RoomFilters) => void;
+}
+
+export interface DiscoveryRoomCardProps {
+  room: Room;
+}
+
+export interface BuildingCardProps {
+  building: Building;
+  onOpen: () => void;
+}
+
+export interface RoomGridProps {
+  rooms: Room[];
+}
+
+export interface RoomStatusBadgeProps {
+  status: RoomStatus;
+}
+
+export interface RoomDetailViewProps {
+  room: Room;
+}
+
+export interface RoomGalleryProps {
+  images: string[];
+  name: string;
+  totalImagesCount?: number;
+}
+
+export interface RoomInfoSectionProps {
+  room: Room;
+}
+
+export interface RoomPricingCardProps {
+  room: Room;
+}
+
+export interface AmenityListProps {
+  title: string;
+  items: Amenity[];
+  totalCount?: number;
+}
+
+export interface RoomDescriptionSectionProps {
+  description: string;
+}
+
+export interface RoomConditionsSectionProps {
+  conditions: RoomContractCondition[];
+  fallbackConditions: string[];
+  houseRules: string;
+}
+
+export interface RoomMonthlyFeesSectionProps {
+  room: Room;
+}
+
+export interface RoomBuildingSectionProps {
+  building: RoomBuildingSummary;
+  onFilterDistrict?: (district: string) => void;
+}
+
+export interface RoomLandlordSectionProps {
+  landlord: RoomLandlordSummary;
+  roomId: string;
+}
+
+export interface TextListSectionProps {
+  title: string;
+  items: string[];
+}
+
+export interface HomeLogoProps {
+  footer?: boolean;
+}
+
+export interface SavedRoomsDialogProps {
+  onClose: () => void;
+}
+
+export interface SavedRoomsValue {
+  saved: Room[];
+  isSaved: (id: string) => boolean;
+  toggle: (room: Room) => void;
+}
+
+export interface SavedRoomsProviderProps {
+  children: ReactNode;
+}

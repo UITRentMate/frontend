@@ -1,0 +1,15 @@
+@media print {
+  .owner-sidebar,
+  .owner-sidebar-backdrop,
+  .owner-topbar {
+    display: none !important;
+  }
+
+  .owner-main {
+    margin-left: 0 !important;
+  }
+
+  .owner-shell {
+    background: #ffffff !important;
+  }
+}
