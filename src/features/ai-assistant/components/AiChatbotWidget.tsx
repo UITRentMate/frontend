@@ -491,7 +491,7 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Mở trợ lý AI RentMate"
-          className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-4 text-xs font-bold text-white shadow-lg transition hover:bg-brand-600"
+          className="inline-flex h-12 items-center gap-2 rounded-full bg-brand-500 px-4 text-xs font-semibold text-white shadow-lg transition hover:bg-brand-600"
         >
           <Bot className="h-5 w-5" />
           <span className="hidden sm:inline">Trợ lý AI</span>

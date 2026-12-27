@@ -9,7 +9,7 @@ export const NotFoundPage: React.FC = () => {
       <div className="w-20 h-20 rounded-pill bg-brand-50 flex items-center justify-center text-3xl mb-2">
         🧭
       </div>
-      <h1 className="text-4xl font-heading font-extrabold text-brand-500">404</h1>
+      <h1 className="text-4xl font-heading font-bold tracking-tight tabular-nums text-brand-500">404</h1>
       <h2 className="text-xl font-bold text-text-primary">Trang không tồn tại</h2>
       <p className="text-sm text-text-muted max-w-md">
         Đường dẫn bạn truy cập có thể đã bị thay đổi, chuyển dời hoặc không tồn tại trên hệ thống RentMate.

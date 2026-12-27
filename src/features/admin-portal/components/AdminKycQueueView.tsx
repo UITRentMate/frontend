@@ -50,7 +50,7 @@ export function AdminKycQueueView({
             <h1 className="font-heading text-2xl font-bold text-text-primary">
               Quản lý Duyệt Chủ trọ
             </h1>
-            <span className="rounded-full border border-warning-border bg-warning-soft px-3 py-0.5 text-xs font-bold text-warning-text">
+            <span className="rounded-full border border-warning-border bg-warning-soft px-3 py-0.5 text-xs font-semibold text-warning-text">
               {tabCounts.pending} hồ sơ chờ duyệt
             </span>
             <span className="rounded-full border border-border-subtle bg-white px-2.5 py-0.5 text-xs font-semibold text-text-secondary">
@@ -113,7 +113,7 @@ export function AdminKycQueueView({
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold ${
+                    className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                       isActive ? 'bg-white/20 text-white' : 'bg-canvas text-text-primary'
                     }`}
                   >

@@ -263,7 +263,7 @@ export function MessagesFeature() {
                     {formatChatTime(conv.lastMessageAt ?? conv.updatedAt)}
                   </span>
                   {conv.unreadCount > 0 && (
-                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-bold text-white">
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-500 px-1.5 text-[11px] font-semibold tabular-nums text-white">
                       {conv.unreadCount}
                     </span>
                   )}

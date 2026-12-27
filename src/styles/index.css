@@ -1,11 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
   --color-payment-momo: #a50064;
   /* Typography */
-  --font-heading: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /* Brand Primary - Royal Campus Blue */
   --color-brand-50: #EEF0FF;
@@ -117,8 +116,28 @@
 
 @layer base {
   html {
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     scroll-padding-top: 76px;
+  }
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    margin: 0;
+    padding: 0;
+  }
+  input, button, textarea, select, optgroup, dialog {
+    font-family: inherit;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
   }
   button, select {
     cursor: pointer;
@@ -130,25 +149,11 @@
   }
 }
 
-body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  margin: 0;
-  padding: 0;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading);
-}
-
 /* FE-03 / FE-04 utilities */
 @utility section-title {
   font-size: clamp(1.625rem, 3vw, 2rem);
   line-height: 1.375;
-  letter-spacing: -.8px;
+  letter-spacing: -0.02em;
   font-weight: 700;
 }
 @utility font-mono-bold { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
@@ -166,6 +171,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-size: 40px;
   line-height: 48px;
+  letter-spacing: -0.02em;
   font-weight: 700;
   color: var(--color-text-primary);
 }
@@ -174,6 +180,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-size: 32px;
   line-height: 40px;
+  letter-spacing: -0.02em;
   font-weight: 700;
   color: var(--color-text-primary);
 }
@@ -182,6 +189,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-size: 24px;
   line-height: 32px;
+  letter-spacing: -0.02em;
   font-weight: 600;
   color: var(--color-text-primary);
 }
@@ -190,6 +198,7 @@ h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
   font-size: 18px;
   line-height: 26px;
+  letter-spacing: -0.02em;
   font-weight: 600;
   color: var(--color-text-primary);
 }
@@ -273,7 +282,7 @@ h1, h2, h3, h4, h5, h6 {
     color: #ffffff;
     padding: 4px 10px;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     box-shadow: 0 3px 10px rgba(15, 23, 42, 0.22);
@@ -298,7 +307,7 @@ h1, h2, h3, h4, h5, h6 {
     background-color: #ffffff;
     color: #0a1338;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
     transition: transform 140ms ease;
@@ -309,7 +318,11 @@ h1, h2, h3, h4, h5, h6 {
   }
 }
 
-/* Unlayered overrides to beat leaflet.css unlayered popup/link rules */
+/* Unlayered overrides to beat leaflet.css unlayered popup/link/font rules */
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
 .rentmate-map-popup .leaflet-popup-content-wrapper {
   border-radius: 12px;
   padding: 0;
