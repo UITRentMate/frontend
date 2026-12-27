@@ -138,7 +138,7 @@ export function AdminDashboardView({
             variant="ghost"
             size="sm"
             onClick={onOpenKycQueue}
-            className="gap-1 text-xs font-bold text-warning-text hover:bg-white/70"
+            className="gap-1 text-xs font-semibold text-warning-text hover:bg-white/70"
           >
             Xem xét ({pendingKycCount})
             <ArrowRight className="h-3.5 w-3.5" />
@@ -177,7 +177,7 @@ export function AdminDashboardView({
             <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
               Tổng người dùng
             </span>
-            <span className="rounded-full bg-secondary-50 px-2 py-0.5 text-[11px] font-bold text-secondary-700">
+            <span className="rounded-full bg-secondary-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-secondary-700">
               +{kpis.userGrowthPercent}%
             </span>
           </div>
@@ -218,7 +218,7 @@ export function AdminDashboardView({
             <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
               Luồng giao dịch
             </span>
-            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700">
+            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-brand-700">
               Tháng 10
             </span>
           </div>
@@ -235,7 +235,7 @@ export function AdminDashboardView({
             <span className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
               Vụ việc an toàn
             </span>
-            <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-bold text-danger">
+            <span className="rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums text-danger">
               {kpis.urgentCasesCount} ưu tiên cao
             </span>
           </div>
@@ -404,7 +404,7 @@ export function AdminDashboardView({
                     <td className="whitespace-nowrap py-3.5 pr-3">
                       <span className="inline-flex items-center gap-2 font-semibold text-text-primary">
                         <span
-                          className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${ACTOR_BADGE_CLASS[log.actorCode]}`}
+                          className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${ACTOR_BADGE_CLASS[log.actorCode]}`}
                         >
                           {log.actorCode}
                         </span>

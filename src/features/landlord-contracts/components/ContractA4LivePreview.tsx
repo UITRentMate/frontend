@@ -64,7 +64,7 @@ export const ContractA4LivePreview: React.FC<ContractA4LivePreviewProps> = ({
             <div className="text-xs font-semibold italic underline underline-offset-4 text-slate-700">
               Độc lập – Tự do – Hạnh phúc
             </div>
-            <h3 className="pt-3 font-heading text-lg font-extrabold uppercase tracking-tight text-slate-900">
+            <h3 className="pt-3 font-heading text-lg font-bold uppercase tracking-tight text-slate-900">
               HỢP ĐỒNG THUÊ PHÒNG TRỌ ĐIỆN TỬ
             </h3>
             <div className="text-[11px] font-semibold text-brand-500">Số: {displayCode}</div>

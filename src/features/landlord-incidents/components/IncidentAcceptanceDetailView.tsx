@@ -264,7 +264,7 @@ export function IncidentAcceptanceDetailView({
               </div>
 
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-heading text-2xl font-extrabold text-text-primary">
+                <span className="font-heading text-2xl font-bold tabular-nums text-text-primary">
                   {formatVnd(displayedCost)}
                 </span>
                 <span className="rounded-lg border border-brand-200 bg-white px-2.5 py-1 text-xs font-semibold text-brand-700">

@@ -129,7 +129,7 @@ export function AdminKycOwnershipPreview({
                 <div className="mt-1 border-t border-slate-200 pt-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-text-primary">2. Nhà ở (Công trình hiện hữu)</span>
-                    <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700">
+                    <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700">
                       {roomCount} phòng khép kín
                     </span>
                   </div>

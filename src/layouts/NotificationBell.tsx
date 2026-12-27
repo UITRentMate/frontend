@@ -28,7 +28,7 @@ export const NotificationBell = () => {
       {badge && (
         <span
           aria-hidden="true"
-          className="absolute -right-1.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] font-bold leading-none text-white ring-2 ring-surface-card"
+          className="absolute -right-1.5 -top-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] font-semibold leading-none tabular-nums text-white ring-2 ring-surface-card"
         >
           {badge}
         </span>

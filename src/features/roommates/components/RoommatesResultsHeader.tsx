@@ -14,7 +14,7 @@ export const RoommatesResultsHeader: React.FC<RoommatesResultsHeaderProps> = ({
   <div className="bg-surface-card border border-border-subtle rounded-lg px-5 py-3.5 shadow-soft-xs flex flex-wrap items-center justify-between gap-3">
     <div className="flex items-center gap-2.5">
       <h2 className="font-heading text-base font-bold text-text-primary">Ứng viên phù hợp</h2>
-      <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-pill bg-brand-50 border border-brand-100 text-brand-600 text-xs font-bold">
+      <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-pill bg-brand-50 border border-brand-100 text-brand-600 text-xs font-semibold tabular-nums">
         {total}
       </span>
     </div>

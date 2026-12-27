@@ -103,7 +103,7 @@ export const NotificationsFeature = () => {
             {allQuery.data && <span className={`rounded-pill px-1.5 py-0.5 ${unreadOnly ? 'bg-brand-50' : 'bg-brand-700'}`}>{allQuery.data.total}</span>}
           </button>
           <button type="button" onClick={() => handleFilter(true)} aria-pressed={unreadOnly} className={`${tabClass} cursor-pointer ${unreadOnly ? 'bg-brand-500 text-white' : 'text-brand-700 hover:bg-brand-50'}`}>
-            Chưa đọc <span className="rounded-pill bg-danger-soft px-1.5 py-0.5 font-bold text-danger">{unreadCount}</span>
+            Chưa đọc <span className="rounded-pill bg-danger-soft px-1.5 py-0.5 font-semibold tabular-nums text-danger">{unreadCount}</span>
           </button>
         </div>
 

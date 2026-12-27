@@ -106,7 +106,7 @@ function AdminSidebarContent({
                 <span>Duyệt Chủ trọ</span>
               </span>
               {pendingKycCount > 0 && (
-                <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-bold text-warning-text border border-warning-border">
+                <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold tabular-nums text-warning-text border border-warning-border">
                   {pendingKycCount}
                 </span>
               )}

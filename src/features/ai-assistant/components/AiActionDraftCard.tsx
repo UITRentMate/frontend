@@ -373,7 +373,7 @@ export function AiActionDraftCard({
             value={slotLocal}
             disabled={isSubmitting}
             onChange={(e) => setSlotLocal(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:bg-zinc-100"
+            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs tabular-nums focus:border-brand-500 focus:outline-none disabled:bg-zinc-100"
           />
         </label>
 
@@ -385,7 +385,7 @@ export function AiActionDraftCard({
             disabled={isSubmitting}
             placeholder="09xxxxxxxx"
             onChange={(e) => setContactPhone(e.target.value)}
-            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs focus:border-brand-500 focus:outline-none disabled:bg-zinc-100"
+            className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs tabular-nums focus:border-brand-500 focus:outline-none disabled:bg-zinc-100"
           />
         </label>
 

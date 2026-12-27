@@ -311,7 +311,7 @@ export const ScheduleTourFeature: React.FC = () => {
                       setPhoneError(null);
                     }}
                     placeholder="VD: 0912345678"
-                    className={`w-full sm:max-w-xs bg-canvas border rounded-md px-3 py-2 text-xs sm:text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-surface-card ${
+                    className={`w-full sm:max-w-xs bg-canvas border rounded-md px-3 py-2 text-xs sm:text-sm tabular-nums text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-surface-card ${
                       phoneError ? 'border-danger' : 'border-border-subtle'
                     }`}
                   />

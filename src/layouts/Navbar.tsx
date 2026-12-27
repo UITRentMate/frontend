@@ -175,7 +175,7 @@ export const Navbar: React.FC = () => {
               >
                 <Heart className="size-4" aria-hidden="true" />
                 {saved.length > 0 && (
-                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold tabular-nums text-white">
                     {saved.length}
                   </span>
                 )}
@@ -197,7 +197,7 @@ export const Navbar: React.FC = () => {
                 <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
                 {unreadBadgeLabel && (
                   <span
-                    className="absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] leading-none font-bold text-white ring-2 ring-surface-card"
+                    className="absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] leading-none font-semibold tabular-nums text-white ring-2 ring-surface-card"
                     aria-hidden="true"
                   >
                     {unreadBadgeLabel}
@@ -249,7 +249,7 @@ export const Navbar: React.FC = () => {
               >
                 <User className="size-4" aria-hidden="true" />
                 {saved.length > 0 && (
-                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold tabular-nums text-white">
                     {saved.length}
                   </span>
                 )}

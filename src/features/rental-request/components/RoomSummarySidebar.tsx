@@ -160,7 +160,7 @@ export const RoomSummarySidebar: React.FC<RoomSummarySidebarProps> = ({
         <button
           type="button"
           onClick={onContactLandlord}
-          className="w-full h-9 bg-surface-card hover:bg-surface-muted border border-border-subtle rounded-md text-xs font-bold text-text-primary flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          className="w-full h-9 bg-surface-card hover:bg-surface-muted border border-border-subtle rounded-md text-xs font-semibold text-text-primary flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <MessageSquareIcon className="w-3.5 h-3.5 text-brand-500" />
           <span>Nhắn tin hỏi chủ trọ trước khi gửi yêu cầu</span>
