@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, LayoutGrid, Map as MapIcon } from 'lucide-react';
 
 import { Dialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { AiRoomSearchPanel } from '@/features/ai-assistant/components/AiRoomSearchPanel';
+import {
+  groupRoomsByPropertyForMap,
+  RoomDiscoveryMap,
+  type MapBoundsBox,
+} from '@/features/maps';
 import { BuildingCard } from '@/features/rooms/components/BuildingCard';
 import { RoomGrid } from '@/features/rooms/components/RoomGrid';
 import { SearchBar } from '@/features/rooms/components/SearchBar';
@@ -22,6 +27,7 @@ import {
 import {
   useAvailableRoomsQuery,
   useBuildingsQuery,
+  useMapRoomsQuery,
   usePublicPropertyDetailQuery,
 } from '@/features/rooms/hooks/useDiscoveryRooms';
 import type { HomeDialogView } from '@/features/rooms/types';
@@ -56,6 +62,9 @@ export default function HomePage() {
   const [view, setView] = useState<HomeDialogView | null>(null);
   const [roommateRegion, setRoommateRegion] = useState('');
   const [showAiSearch, setShowAiSearch] = useState(false);
+  const [mobileMapPane, setMobileMapPane] = useState<'list' | 'map'>('list');
+  const [hoveredPropertyId, setHoveredPropertyId] = useState<string | null>(null);
+  const isMapView = searchParams.get('view') === 'map';
   const results = useRef<HTMLElement>(null);
   const heroRef = useRef<HTMLElement>(null);
   const aiPanelRef = useRef<HTMLDivElement>(null);
@@ -67,14 +76,23 @@ export default function HomePage() {
 
   useEffect(() => {
     setFilters((prev) => {
-      const next = parseRoomFiltersFromSearchParams(searchParams, prev);
+      const { minLat: _minLat, maxLat: _maxLat, minLng: _minLng, maxLng: _maxLng, ...baseWithoutBbox } = prev;
+      void _minLat;
+      void _maxLat;
+      void _minLng;
+      void _maxLng;
+      const next = parseRoomFiltersFromSearchParams(searchParams, baseWithoutBbox);
       if (
         prev.keyword === next.keyword &&
         prev.district === next.district &&
         prev.minPrice === next.minPrice &&
         prev.maxPrice === next.maxPrice &&
         prev.minArea === next.minArea &&
-        prev.capacity === next.capacity
+        prev.capacity === next.capacity &&
+        prev.minLat === next.minLat &&
+        prev.maxLat === next.maxLat &&
+        prev.minLng === next.minLng &&
+        prev.maxLng === next.maxLng
       ) {
         return prev;
       }
@@ -84,6 +102,7 @@ export default function HomePage() {
   }, [searchParams]);
 
   const roomsQuery = useAvailableRoomsQuery(filters, page);
+  const mapRoomsQuery = useMapRoomsQuery(filters, isMapView);
   const catalogQuery = useBuildingsQuery();
   const selectedBuildingId = view?.type === 'building' ? view.building.id : null;
   const buildingDetailQuery = usePublicPropertyDetailQuery(selectedBuildingId);
@@ -117,6 +136,55 @@ export default function HomePage() {
   const rooms = roomsQuery.data?.rooms ?? [];
   const totalItems = roomsQuery.data?.totalItems ?? rooms.length;
   const totalPages = roomsQuery.data?.totalPages ?? 1;
+  const mapPoints = useMemo(
+    () => groupRoomsByPropertyForMap(mapRoomsQuery.data ?? roomsQuery.data?.cards ?? []),
+    [mapRoomsQuery.data, roomsQuery.data?.cards],
+  );
+  const activeBbox: MapBoundsBox | undefined =
+    filters.minLat !== undefined &&
+    filters.maxLat !== undefined &&
+    filters.minLng !== undefined &&
+    filters.maxLng !== undefined
+      ? {
+          minLat: filters.minLat,
+          maxLat: filters.maxLat,
+          minLng: filters.minLng,
+          maxLng: filters.maxLng,
+        }
+      : undefined;
+
+  const setViewMode = (mode: 'grid' | 'map') => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (mode === 'map') {
+      nextParams.set('view', 'map');
+    } else {
+      nextParams.delete('view');
+    }
+    setSearchParams(nextParams, { replace: true });
+    if (mode === 'map') {
+      scrollToResults();
+    }
+  };
+
+  const handleSearchMapArea = (bbox: MapBoundsBox) => {
+    apply({
+      ...filters,
+      minLat: bbox.minLat,
+      maxLat: bbox.maxLat,
+      minLng: bbox.minLng,
+      maxLng: bbox.maxLng,
+    });
+  };
+
+  const handleClearMapArea = () => {
+    apply({
+      ...filters,
+      minLat: undefined,
+      maxLat: undefined,
+      minLng: undefined,
+      maxLng: undefined,
+    });
+  };
 
   useEffect(() => {
     if (roomsQuery.isSuccess && totalPages > 0 && page > totalPages) {
@@ -394,13 +462,47 @@ export default function HomePage() {
                 )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => apply(EMPTY_FILTERS)}
-              className={textAction}
-            >
-              Xem tất cả phòng đang trống <Icon file="3f9e9.svg" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <div
+                role="group"
+                aria-label="Chế độ hiển thị danh sách phòng"
+                className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={!isMapView}
+                  onClick={() => setViewMode('grid')}
+                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
+                    !isMapView
+                      ? 'bg-brand text-white'
+                      : 'text-ink hover:bg-zinc-50'
+                  }`}
+                >
+                  <LayoutGrid className="size-3.5" aria-hidden="true" />
+                  Lưới
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={isMapView}
+                  onClick={() => setViewMode('map')}
+                  className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition ${
+                    isMapView
+                      ? 'bg-brand text-white'
+                      : 'text-ink hover:bg-zinc-50'
+                  }`}
+                >
+                  <MapIcon className="size-3.5" aria-hidden="true" />
+                  Bản đồ
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => apply(EMPTY_FILTERS)}
+                className={textAction}
+              >
+                Xem tất cả phòng đang trống <Icon file="3f9e9.svg" />
+              </button>
+            </div>
           </div>
 
           {districtCounts.length > 0 && (
@@ -469,12 +571,44 @@ export default function HomePage() {
               {filters.minPrice ? ` · từ ${filters.minPrice.toLocaleString('vi-VN')} đ` : ''}
               {filters.maxPrice > 0 ? ` · dưới ${filters.maxPrice.toLocaleString('vi-VN')} đ` : ''}
               {filters.minArea ? ` · từ ${filters.minArea} m²` : ''}
-              {filters.capacity ? ` · ${filters.capacity}+ người` : ''}.
+              {filters.capacity ? ` · ${filters.capacity}+ người` : ''}
+              {activeBbox ? ' · trong vùng bản đồ đang xem' : ''}.
             </p>
           )}
 
-          {roomsQuery.isPending && <LoadingState label="Đang tìm phòng…" />}
-          {roomsQuery.isError && (
+          {isMapView && (
+            <div
+              role="tablist"
+              aria-label="Chuyển danh sách và bản đồ"
+              className="mb-4 flex rounded-lg border border-zinc-200 bg-white p-0.5 lg:hidden"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileMapPane === 'list'}
+                onClick={() => setMobileMapPane('list')}
+                className={`flex-1 cursor-pointer rounded-md py-2 text-xs font-semibold transition ${
+                  mobileMapPane === 'list' ? 'bg-brand text-white' : 'text-ink'
+                }`}
+              >
+                Danh sách ({totalItems})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileMapPane === 'map'}
+                onClick={() => setMobileMapPane('map')}
+                className={`flex-1 cursor-pointer rounded-md py-2 text-xs font-semibold transition ${
+                  mobileMapPane === 'map' ? 'bg-brand text-white' : 'text-ink'
+                }`}
+              >
+                Bản đồ ({mapPoints.length} khu)
+              </button>
+            </div>
+          )}
+
+          {roomsQuery.isPending && !isMapView && <LoadingState label="Đang tìm phòng…" />}
+          {roomsQuery.isError && !isMapView && (
             <ErrorState
               message="Không tải được danh sách phòng."
               onAction={() => {
@@ -482,7 +616,8 @@ export default function HomePage() {
               }}
             />
           )}
-          {roomsQuery.isSuccess &&
+          {!isMapView &&
+            roomsQuery.isSuccess &&
             (rooms.length === 0 ? (
               <EmptyState
                 title="Chưa tìm thấy phòng phù hợp."
@@ -547,6 +682,102 @@ export default function HomePage() {
                 )}
               </>
             ))}
+
+          {isMapView && (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,45%)_minmax(0,55%)] lg:items-start">
+              <div
+                className={`space-y-4 lg:max-h-[calc(100vh-140px)] lg:overflow-y-auto lg:pr-1 ${
+                  mobileMapPane === 'map' ? 'hidden lg:block' : 'block'
+                }`}
+              >
+                {roomsQuery.isPending && <LoadingState label="Đang tìm phòng…" />}
+                {roomsQuery.isError && (
+                  <ErrorState
+                    message="Không tải được danh sách phòng."
+                    onAction={() => {
+                      void roomsQuery.refetch();
+                    }}
+                  />
+                )}
+                {roomsQuery.isSuccess &&
+                  (rooms.length === 0 ? (
+                    <EmptyState
+                      title="Chưa tìm thấy phòng trong vùng này."
+                      message="Thử thu nhỏ bản đồ, kéo sang khu vực khác hoặc xóa bớt bộ lọc."
+                      actionLabel={activeBbox ? 'Bỏ lọc vùng bản đồ' : 'Xóa bộ lọc'}
+                      onAction={() =>
+                        activeBbox ? handleClearMapArea() : apply(EMPTY_FILTERS)
+                      }
+                    />
+                  ) : (
+                    <>
+                      <RoomGrid
+                        rooms={rooms}
+                        compact
+                        onHoverRoom={(room) =>
+                          setHoveredPropertyId(room?.propertyId ?? null)
+                        }
+                      />
+                      {totalPages > 1 && (
+                        <nav
+                          aria-label="Phân trang danh sách phòng"
+                          className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-4 pb-2"
+                        >
+                          <p className="text-xs text-muted tabular-nums">
+                            Trang <strong className="text-ink">{page}</strong> / {totalPages}
+                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={page <= 1}
+                              onClick={() => goToPage(page - 1)}
+                              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:opacity-45"
+                            >
+                              <ChevronLeft className="size-3.5" aria-hidden="true" />
+                              Trước
+                            </button>
+                            <button
+                              type="button"
+                              disabled={page >= totalPages}
+                              onClick={() => goToPage(page + 1)}
+                              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:opacity-45"
+                            >
+                              Sau
+                              <ChevronRight className="size-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
+                        </nav>
+                      )}
+                    </>
+                  ))}
+              </div>
+
+              <div
+                className={`lg:sticky lg:top-24 ${
+                  mobileMapPane === 'list' ? 'hidden lg:block' : 'block'
+                }`}
+              >
+                <RoomDiscoveryMap
+                  points={mapPoints}
+                  highlightedPropertyId={hoveredPropertyId}
+                  activeBbox={activeBbox}
+                  onSearchArea={handleSearchMapArea}
+                  onClearArea={handleClearMapArea}
+                  onSelectProperty={(property) => {
+                    apply({
+                      ...filters,
+                      keyword: property.propertyName,
+                      minLat: undefined,
+                      maxLat: undefined,
+                      minLng: undefined,
+                      maxLng: undefined,
+                    });
+                    setMobileMapPane('list');
+                  }}
+                />
+              </div>
+            </div>
+          )}
         </section>
 
         <section

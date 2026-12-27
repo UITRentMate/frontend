@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Building2, ChevronRight, MapPin } from 'lucide-react';
 
 import { SafeImage } from '@/components/ui/SafeImage';
+import { PropertyMiniMap } from '@/features/maps/components/PropertyMiniMap';
 import { ROUTES } from '@/routes/paths';
 
 import type { RoomBuildingSectionProps } from '../types';
@@ -66,6 +67,13 @@ export function RoomBuildingSection({ building }: RoomBuildingSectionProps) {
           </div>
         </div>
       </div>
+
+      <PropertyMiniMap
+        propertyName={building.name}
+        address={building.address}
+        latitude={building.latitude}
+        longitude={building.longitude}
+      />
     </section>
   );
 }

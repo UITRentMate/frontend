@@ -11,14 +11,18 @@ import type { DiscoveryRoomCardProps } from '../types';
 import { RoomStatusBadge } from './RoomStatusBadge';
 
 /** Thẻ phòng (Homepage /rooms). Bấm vào tiêu đề/thẻ → chi tiết; nút Đặt lịch → đặt lịch xem. */
-export function DiscoveryRoomCard({ room }: DiscoveryRoomCardProps) {
+export function DiscoveryRoomCard({ room, onHoverChange }: DiscoveryRoomCardProps) {
   const { isSaved, toggle } = useSavedRooms();
   const saved = isSaved(room.id);
   const detailPath = ROUTES.ROOM_DETAIL.replace(':id', room.id);
   const schedulePath = ROUTES.ROOM_SCHEDULE_TOUR.replace(':id', room.id);
 
   return (
-    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white transition-colors hover:border-brand/40">
+    <article
+      onMouseEnter={onHoverChange ? () => onHoverChange(room) : undefined}
+      onMouseLeave={onHoverChange ? () => onHoverChange(null) : undefined}
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-lg border border-zinc-200 bg-white transition-colors hover:border-brand/40"
+    >
       <div className="relative aspect-[1.6] overflow-hidden bg-[#FAFAFA]">
         <SafeImage src={room.images[0]} alt={room.name} className="size-full object-cover" />
         <span className="pointer-events-none absolute top-2.5 left-2.5">

@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { managementAssets } from '@/assets/property-management';
 import { Button, CheckCircle2Icon, ClockIcon, Modal } from '@/components/ui';
 import { useAmenitiesQuery } from '@/features/amenities';
+import { PropertyLocationPicker } from '@/features/maps/components/PropertyLocationPicker';
 import { validateMediaImageFile } from '@/features/media-uploads/utils/validation';
 
 import { PROPERTY_SETTINGS_DEFAULTS } from '../constants';
@@ -36,6 +37,8 @@ export function PropertySettingsModal({
     district: property.district,
     ward: property.ward,
     street: property.street,
+    latitude: property.latitude ?? null,
+    longitude: property.longitude ?? null,
     amenities: [...property.amenities],
     amenityIds: [...(property.amenityIds ?? [])],
     houseRules: property.houseRules ?? '',
@@ -202,6 +205,32 @@ export function PropertySettingsModal({
               onToggleEditAddress={() => setIsEditingAddress((previous) => !previous)}
               onChange={setValues}
             />
+
+            <section className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="grid size-6 place-items-center rounded-xs bg-brand-50 font-heading text-xs font-bold text-brand-500">
+                  01b
+                </span>
+                <div>
+                  <h3 className="font-heading text-sm font-bold text-text-primary">
+                    Vị trí trên bản đồ OpenStreetMap
+                  </h3>
+                  <p className="text-[11px] text-text-muted">
+                    Giúp người thuê dễ xem vị trí thực tế và chỉ đường tới khu trọ.
+                  </p>
+                </div>
+              </div>
+              <PropertyLocationPicker
+                addressHint={[values.street, values.ward, values.district, values.city]
+                  .filter(Boolean)
+                  .join(', ')}
+                latitude={values.latitude}
+                longitude={values.longitude}
+                onChange={({ latitude, longitude }) =>
+                  setValues((previous) => ({ ...previous, latitude, longitude }))
+                }
+              />
+            </section>
 
             <section className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs">
               <div className="mb-3 flex flex-wrap items-start justify-between gap-2">

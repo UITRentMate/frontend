@@ -37,6 +37,8 @@ export interface RoomBuildingSummary {
   name: string;
   address: string;
   district: string;
+  latitude?: number | null;
+  longitude?: number | null;
   image: string;
   floorsLabel: string;
   availableLabel: string;
@@ -82,6 +84,8 @@ export interface Room {
   address: RoomAddress;
   propertyId?: string;
   propertyName: string;
+  latitude?: number | null;
+  longitude?: number | null;
   areaM2: number;
   maxOccupants: number;
   status: RoomStatus;
@@ -112,6 +116,8 @@ export interface Building {
   name: string;
   address: string;
   district: string;
+  latitude?: number | null;
+  longitude?: number | null;
   image: string;
   availableRooms: number;
 }
@@ -132,4 +138,9 @@ export interface RoomFilters {
   amenity: string;
   /** Tùy chọn: danh sách nhiều UUID v4 tiện ích */
   amenities?: string[];
+  /** Tùy chọn: lọc theo khung nhìn bản đồ (bbox) */
+  minLat?: number;
+  maxLat?: number;
+  minLng?: number;
+  maxLng?: number;
 }

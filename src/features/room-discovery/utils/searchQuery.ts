@@ -73,6 +73,40 @@ export function buildRoomSearchQueryParams(
   if (params.maxArea !== undefined) query.maxArea = params.maxArea;
   if (params.capacity !== undefined) query.capacity = params.capacity;
 
+  const hasAnyBbox =
+    params.minLat !== undefined ||
+    params.maxLat !== undefined ||
+    params.minLng !== undefined ||
+    params.maxLng !== undefined;
+  if (hasAnyBbox) {
+    if (
+      params.minLat === undefined ||
+      params.maxLat === undefined ||
+      params.minLng === undefined ||
+      params.maxLng === undefined
+    ) {
+      throw new Error('Phải truyền đủ cả 4 tọa độ minLat, maxLat, minLng, maxLng.');
+    }
+    if (
+      !Number.isFinite(params.minLat) ||
+      !Number.isFinite(params.maxLat) ||
+      !Number.isFinite(params.minLng) ||
+      !Number.isFinite(params.maxLng) ||
+      params.minLat < -90 ||
+      params.maxLat > 90 ||
+      params.minLng < -180 ||
+      params.maxLng > 180 ||
+      params.minLat > params.maxLat ||
+      params.minLng > params.maxLng
+    ) {
+      throw new Error('Khung tọa độ bản đồ (bbox) không hợp lệ.');
+    }
+    query.minLat = params.minLat;
+    query.maxLat = params.maxLat;
+    query.minLng = params.minLng;
+    query.maxLng = params.maxLng;
+  }
+
   if (params.amenities && params.amenities.length > 0) {
     const cleaned = params.amenities.map((id) => id.trim()).filter(Boolean);
     if (cleaned.length > 30) {

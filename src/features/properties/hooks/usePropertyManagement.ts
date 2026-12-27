@@ -137,6 +137,9 @@ export function usePropertyManagement() {
       landlordPropertiesApi.create({
         name: values.name.trim(),
         address: buildAddressString(values),
+        ...(values.latitude !== undefined && values.longitude !== undefined
+          ? { latitude: values.latitude, longitude: values.longitude }
+          : {}),
         houseRules: values.houseRules?.trim() || null,
         coverImageUrl: values.coverImageUrl ?? null,
         amenityIds: values.amenityIds ?? [],
@@ -155,6 +158,9 @@ export function usePropertyManagement() {
       landlordPropertiesApi.update(input.propertyId, {
         name: input.values.name.trim(),
         address: buildAddressString(input.values),
+        ...(input.values.latitude !== undefined && input.values.longitude !== undefined
+          ? { latitude: input.values.latitude, longitude: input.values.longitude }
+          : {}),
         houseRules: input.values.houseRules?.trim() || null,
         coverImageUrl:
           input.values.coverImageUrl !== undefined
@@ -441,7 +447,7 @@ export function usePropertyManagement() {
                 return;
               }
             } catch (uploadErr) {
-              setActionError(
+              toast.error(
                 `Đã tạo phòng ${created.roomCode}, nhưng chưa tải được ảnh (${
                   uploadErr instanceof Error ? uploadErr.message : 'lỗi không xác định'
                 }). Bạn có thể thử tải lại tại đây.`,

@@ -17,6 +17,10 @@ export interface RoomSearchParams {
   maxArea?: number;
   capacity?: number;
   amenities?: string[];
+  minLat?: number;
+  maxLat?: number;
+  minLng?: number;
+  maxLng?: number;
   sortBy?: RoomSortOption;
   page?: number;
   pageSize?: number;
@@ -32,6 +36,10 @@ export interface RoomSearchQueryParams {
   maxArea?: number;
   capacity?: number;
   amenities?: string;
+  minLat?: number;
+  maxLat?: number;
+  minLng?: number;
+  maxLng?: number;
   sortBy?: RoomSortOption;
   page?: number;
   pageSize?: number;
@@ -49,6 +57,8 @@ export interface RoomCardDTO {
   address: string;
   propertyId: string;
   propertyName: string;
+  latitude?: number | null;
+  longitude?: number | null;
   amenities: string[];
 }
 
@@ -99,6 +109,8 @@ export interface PropertyInDetailDTO {
   id: string;
   name: string;
   address: string;
+  latitude?: number | null;
+  longitude?: number | null;
   houseRules: string | null;
   coverImageUrl: string | null;
   summary: PropertySummaryDTO;
