@@ -11,7 +11,9 @@ export function SavedRoomsDialog({ onClose }: SavedRoomsDialogProps) {
   return (
     <Dialog title="Phòng đã lưu" onClose={onClose}>
       <div className="space-y-3">
-        <p className="text-sm text-muted">Danh sách chỉ được giữ khi phiên duyệt hiện tại đang mở.</p>
+        <p className="text-sm text-muted">
+          Danh sách được lưu trên trình duyệt này và được giữ lại khi tải lại trang.
+        </p>
         {saved.length ? (
           <ul className="divide-y divide-line-strong">
             {saved.map((room) => (
