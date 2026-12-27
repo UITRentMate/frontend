@@ -17,6 +17,7 @@ import { formatCurrency } from '@/utils';
 
 import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
+import { useToast } from '@/components/ui/ToastProvider';
 import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { useContractDetailDto } from '../hooks/useContractDetail';
@@ -38,6 +39,7 @@ export const ContractDetailFeature: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const toast = useToast();
 
   const contractId = id?.trim() || '';
   const {
@@ -51,7 +53,6 @@ export const ContractDetailFeature: React.FC = () => {
   const data = rawDto ? mapContractDetailToView(rawDto, user?.id, user?.role) : undefined;
 
   const [isFullClausesExpanded, setIsFullClausesExpanded] = useState(false);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showCancelHoldForm, setShowCancelHoldForm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
@@ -85,7 +86,7 @@ export const ContractDetailFeature: React.FC = () => {
         onSuccess: () => {
           setShowCancelHoldForm(false);
           setCancelReason('');
-          setActionNotice('Đã hủy giữ chỗ hợp đồng.');
+          toast.success('Đã hủy giữ chỗ hợp đồng.');
           void queryClient.invalidateQueries({ queryKey: contractKeys.all });
           void queryClient.invalidateQueries({
             queryKey: contractsDepositsKeys.detail(user?.id ?? 'anonymous', rawDto.id),
@@ -102,7 +103,6 @@ export const ContractDetailFeature: React.FC = () => {
   const handleRequestRenewal = () => {
     if (!data) return;
     if (!canMutateContractLifecycle(data.viewerRole, data.status)) {
-      setActionNotice(null);
       setErrorMessage('Chỉ chủ hợp đồng chính của hợp đồng đang hiệu lực mới có thể gửi yêu cầu gia hạn.');
       scrollToTop();
       return;
@@ -117,7 +117,6 @@ export const ContractDetailFeature: React.FC = () => {
   const handleRequestTermination = () => {
     if (!data) return;
     if (!canRequestContractTermination(data.viewerRole, data.status)) {
-      setActionNotice(null);
       setErrorMessage(
         'Chỉ chủ hợp đồng chính của hợp đồng đang hiệu lực hoặc vừa hết hạn mới có thể gửi yêu cầu trả phòng.'
       );
@@ -256,24 +255,6 @@ export const ContractDetailFeature: React.FC = () => {
         </div>
       )}
 
-      {actionNotice && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="p-3.5 bg-brand-50 border border-brand-200 rounded-md text-xs sm:text-sm text-brand-700 font-medium flex items-center justify-between gap-3"
-        >
-          <span>{actionNotice}</span>
-          <button
-            type="button"
-            onClick={() => setActionNotice(null)}
-            aria-label="Đóng thông báo"
-            className="text-brand-700 hover:text-brand-900 font-bold text-sm px-1 shrink-0 cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         <div className="lg:col-span-8 flex flex-col gap-6">
           <ContractStakeholdersSection
@@ -291,53 +272,16 @@ export const ContractDetailFeature: React.FC = () => {
             onToggleFullClauses={() => setIsFullClausesExpanded((prev) => !prev)}
           />
 
-          <ContractHandoverMetersSection handoverMeters={data.handoverMeters} />
+          <ContractHandoverMetersSection
+            handoverMeters={data.handoverMeters}
+            handoverPhotos={rawDto?.handoverRecord ?? null}
+          />
 
           {rawDto &&
             rawDto.status === 'ACTIVE' &&
             (data.viewerRole === 'PRIMARY_TENANT' || data.viewerRole === 'CO_RESIDENT') && (
               <TenantWaterReadingCard contract={rawDto} />
             )}
-
-          {rawDto?.handoverRecord && (
-            <section className="rounded-lg border border-border-subtle bg-surface-card p-5 shadow-soft-xs space-y-3">
-              <h2 className="text-sm font-semibold text-text-primary">
-                Ảnh bằng chứng bàn giao chỉ số E0 / W0
-              </h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <a
-                  href={rawDto.handoverRecord.electricPhotoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group overflow-hidden rounded-md border border-border-subtle bg-canvas"
-                >
-                  <img
-                    src={rawDto.handoverRecord.electricPhotoUrl}
-                    alt="Ảnh công tơ điện đầu kỳ"
-                    className="h-44 w-full object-cover transition group-hover:scale-[1.02]"
-                  />
-                  <div className="px-3 py-2 text-xs font-medium text-text-secondary">
-                    Công tơ điện E0: {rawDto.handoverRecord.electricityE0} kWh
-                  </div>
-                </a>
-                <a
-                  href={rawDto.handoverRecord.waterPhotoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="group overflow-hidden rounded-md border border-border-subtle bg-canvas"
-                >
-                  <img
-                    src={rawDto.handoverRecord.waterPhotoUrl}
-                    alt="Ảnh đồng hồ nước đầu kỳ"
-                    className="h-44 w-full object-cover transition group-hover:scale-[1.02]"
-                  />
-                  <div className="px-3 py-2 text-xs font-medium text-text-secondary">
-                    Đồng hồ nước W0: {rawDto.handoverRecord.waterW0} m³
-                  </div>
-                </a>
-              </div>
-            </section>
-          )}
 
           {rawDto && rawDto.depositReceipts.length > 0 && (
             <section className="rounded-lg border border-border-subtle bg-surface-card p-5 shadow-soft-xs space-y-3">
@@ -399,16 +343,6 @@ export const ContractDetailFeature: React.FC = () => {
                 className="w-full h-11 rounded-sm bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold px-4 inline-flex items-center justify-center transition-colors"
               >
                 Chuyển khoản &amp; nộp biên nhận cọc
-              </Link>
-            )}
-
-          {rawDto &&
-            (data.viewerRole === 'PRIMARY_TENANT' || data.viewerRole === 'CO_RESIDENT') && (
-              <Link
-                to={ROUTES.CONTRACT_CO_RESIDENTS_BY_ID.replace(':id', encodeURIComponent(rawDto.id))}
-                className="w-full h-10 rounded-sm border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-600 text-sm font-semibold px-4 inline-flex items-center justify-center transition-colors"
-              >
-                Danh sách người ở cùng
               </Link>
             )}
 

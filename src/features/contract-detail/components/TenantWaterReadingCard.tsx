@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Droplets, Lock, Trash2, Upload } from 'lucide-react';
+import { Camera, Lock, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/ToastProvider';
@@ -9,6 +9,7 @@ import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoices
 import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import type { MeterReadingDTO } from '@/features/meters-invoices/types';
 import { resolveSuggestedPreviousReading } from '@/features/meters-invoices/utils/pr3bMetersMappers';
+import { getInvoiceStatusLabelVi } from '@/features/meters-invoices/utils/pr4aBillingMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { validateImageUploadFile } from '@/utils/contractValidators';
 
@@ -173,27 +174,22 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
   return (
     <section
       aria-labelledby="tenant-water-reading-heading"
-      className="rounded-lg border border-sky-200 bg-surface-card p-5 shadow-soft-xs space-y-4"
+      className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6 space-y-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
-            <Droplets className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
-            <h2
-              id="tenant-water-reading-heading"
-              className="text-sm font-semibold text-text-primary"
-            >
-              Ghi nhận chỉ số nước hàng tháng
-            </h2>
-            <p className="text-[11px] text-text-muted">
-              Người thuê chỉ nhập chỉ số nước (WATER). Nếu bỏ trống, hóa đơn sẽ tạm tính 5m³/tháng.
-            </p>
-          </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2
+            id="tenant-water-reading-heading"
+            className="text-base font-bold tracking-tight text-ink"
+          >
+            Ghi chỉ số nước hàng tháng
+          </h2>
+          <p className="mt-0.5 text-xs text-muted">
+            Nếu bỏ trống, hóa đơn tạm tính 5 m³/tháng.
+          </p>
         </div>
         {existingForMonth && !lockedInvoice && (
-          <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700">
+          <span className="text-xs font-medium text-brand tabular-nums">
             Đã nhập tháng {billingMonth}: {existingForMonth.currentValue} m³
           </span>
         )}
@@ -202,19 +198,20 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-md border border-danger-border bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
+          className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs font-medium text-danger"
         >
           {errorMsg}
         </div>
       )}
 
       {lockedInvoice && (
-        <div className="flex items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-900">
-          <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <p className="flex items-center gap-1.5 text-xs text-muted">
+          <Lock className="size-3.5 shrink-0 text-soft" aria-hidden="true" />
           <span>
-            Hóa đơn kỳ <strong>{billingMonth}</strong> đã được phát hành ({lockedInvoice.status}) — không thể cập nhật lại chỉ số nước.
+            Hóa đơn kỳ <strong className="font-semibold text-ink">{billingMonth}</strong>{' '}
+            {getInvoiceStatusLabelVi(lockedInvoice.status).toLocaleLowerCase('vi')} — không thể sửa chỉ số.
           </span>
-        </div>
+        </p>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-3" noValidate>
@@ -224,7 +221,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
               htmlFor="tenant-water-month"
               className="mb-1 block text-xs font-medium text-text-secondary"
             >
-              Kỳ tháng (YYYY-MM)
+              Kỳ tháng
             </label>
             <input
               id="tenant-water-month"
@@ -234,7 +231,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
                 setBillingMonth(event.target.value);
                 setErrorMsg('');
               }}
-              className="h-9 w-full rounded-sm border border-border-subtle bg-white px-2.5 text-xs font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
+              className="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2.5 text-xs font-medium text-ink focus:border-brand focus:outline-none"
             />
           </div>
 
@@ -242,8 +239,8 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
             <span className="mb-1 block text-xs font-medium text-text-secondary">
               Chỉ số trước (m³)
             </span>
-            <div className="flex h-9 items-center rounded-sm border border-border-subtle bg-canvas px-3 text-xs font-bold tabular-nums text-text-secondary">
-              {previousReading !== null ? `${previousReading} m³` : 'Chưa có mốc trước'}
+            <div className="flex h-9 items-center rounded-lg border border-zinc-200 bg-[#FAFAFA] px-3 text-xs font-semibold tabular-nums text-muted">
+              {previousReading !== null ? `${previousReading} m³` : 'Chưa có'}
             </div>
           </div>
 
@@ -252,7 +249,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
               htmlFor="tenant-water-value"
               className="mb-1 block text-xs font-medium text-text-secondary"
             >
-              Chỉ số nước mới (m³)
+              Chỉ số mới (m³)
             </label>
             <input
               id="tenant-water-value"
@@ -263,15 +260,15 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
               value={currentValue}
               onChange={(event) => setCurrentValue(event.target.value)}
               placeholder={previousReading !== null ? `>= ${previousReading}` : 'Ví dụ: 25'}
-              className="h-9 w-full rounded-sm border border-border-subtle bg-white px-3 text-xs font-semibold tabular-nums text-text-primary focus:border-brand-500 focus:outline-none disabled:bg-canvas"
+              className="h-9 w-full rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold tabular-nums text-ink focus:border-brand focus:outline-none disabled:bg-[#FAFAFA]"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border-subtle bg-white px-3 text-xs font-medium text-text-primary hover:bg-canvas cursor-pointer">
-              <Camera className="h-3.5 w-3.5 text-sky-600" aria-hidden="true" />
+            <label className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-ink hover:bg-zinc-50 cursor-pointer">
+              <Camera className="size-3.5 text-muted" aria-hidden="true" />
               {photo ? 'Đổi ảnh đồng hồ' : 'Ảnh đồng hồ (tùy chọn)'}
               <input
                 ref={fileInputRef}
@@ -300,9 +297,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
             size="sm"
             disabled={Boolean(lockedInvoice) || submitMutation.isPending}
             isLoading={submitMutation.isPending}
-            className="bg-sky-600 hover:bg-sky-700"
           >
-            <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Gửi chỉ số nước
           </Button>
         </div>
