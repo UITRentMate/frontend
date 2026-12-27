@@ -7,11 +7,15 @@ import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { AiRoomSearchPanel } from '@/features/ai-assistant/components/AiRoomSearchPanel';
+import type { AiRoomSearchResponse } from '@/features/ai-assistant/types';
+import { isAiDegradedResponse } from '@/features/ai-assistant/utils/validation';
 import {
+  formatCompactVndPrice,
   groupRoomsByPropertyForMap,
   RoomDiscoveryMap,
   type MapBoundsBox,
 } from '@/features/maps';
+import { mapRoomCardDtoToRoom } from '@/features/rooms/utils/discoveryMappers';
 import { BuildingCard } from '@/features/rooms/components/BuildingCard';
 import { RoomGrid } from '@/features/rooms/components/RoomGrid';
 import { SearchBar } from '@/features/rooms/components/SearchBar';
@@ -62,6 +66,10 @@ export default function HomePage() {
   const [view, setView] = useState<HomeDialogView | null>(null);
   const [roommateRegion, setRoommateRegion] = useState('');
   const [showAiSearch, setShowAiSearch] = useState(false);
+  const [aiSearchState, setAiSearchState] = useState<{
+    query: string;
+    response: AiRoomSearchResponse;
+  } | null>(null);
   const [mobileMapPane, setMobileMapPane] = useState<'list' | 'map'>('list');
   const [hoveredPropertyId, setHoveredPropertyId] = useState<string | null>(null);
   const isMapView = searchParams.get('view') === 'map';
@@ -115,6 +123,7 @@ export default function HomePage() {
   };
 
   const apply = (next: RoomFilters) => {
+    setAiSearchState(null);
     setFilters(next);
     setPage(1);
     const updated = applyPageToSearchParams(
@@ -126,6 +135,7 @@ export default function HomePage() {
   };
 
   const goToPage = (nextPage: number) => {
+    setAiSearchState(null);
     const safeTotal = roomsQuery.data?.totalPages ?? 1;
     const clamped = Math.max(1, Math.min(safeTotal, nextPage));
     setPage(clamped);
@@ -133,12 +143,64 @@ export default function HomePage() {
     scrollToResults();
   };
 
-  const rooms = roomsQuery.data?.rooms ?? [];
-  const totalItems = roomsQuery.data?.totalItems ?? rooms.length;
-  const totalPages = roomsQuery.data?.totalPages ?? 1;
+  const buildingCoordsById = useMemo(() => {
+    const map = new Map<string, { latitude: number | null; longitude: number | null }>();
+    for (const b of catalogQuery.data?.buildings ?? []) {
+      map.set(b.id, {
+        latitude: b.latitude ?? null,
+        longitude: b.longitude ?? null,
+      });
+    }
+    return map;
+  }, [catalogQuery.data?.buildings]);
+
+  const isAiActive = Boolean(aiSearchState);
+  const aiCards = useMemo(() => {
+    if (!aiSearchState) return [];
+    return aiSearchState.response.rooms.map((item) => {
+      const coords = buildingCoordsById.get(item.propertyId);
+      return {
+        ...item,
+        latitude: coords?.latitude ?? null,
+        longitude: coords?.longitude ?? null,
+      };
+    });
+  }, [aiSearchState, buildingCoordsById]);
+
+  const aiRooms = useMemo(
+    () => aiCards.map((card) => mapRoomCardDtoToRoom(card, 'home')),
+    [aiCards],
+  );
+
+  const aiCriteriaTags = useMemo(() => {
+    if (!aiSearchState) return [];
+    const c = aiSearchState.response.parsedCriteria;
+    const tags: string[] = [];
+    if (c.locationKeyword) tags.push(c.locationKeyword);
+    if (c.minPrice !== null && c.maxPrice !== null) {
+      tags.push(`${formatCompactVndPrice(c.minPrice)}–${formatCompactVndPrice(c.maxPrice)}`);
+    } else if (c.maxPrice !== null) {
+      tags.push(`dưới ${formatCompactVndPrice(c.maxPrice)}`);
+    } else if (c.minPrice !== null) {
+      tags.push(`từ ${formatCompactVndPrice(c.minPrice)}`);
+    }
+    if (c.minArea !== null) tags.push(`từ ${c.minArea} m²`);
+    if (c.capacity !== null) tags.push(`${c.capacity}+ người`);
+    for (const a of c.amenities) tags.push(a);
+    return tags;
+  }, [aiSearchState]);
+
+  const rooms = isAiActive ? aiRooms : (roomsQuery.data?.rooms ?? []);
+  const totalItems = isAiActive
+    ? (aiSearchState?.response.pagination.totalItems ?? aiRooms.length)
+    : (roomsQuery.data?.totalItems ?? rooms.length);
+  const totalPages = isAiActive ? 1 : (roomsQuery.data?.totalPages ?? 1);
   const mapPoints = useMemo(
-    () => groupRoomsByPropertyForMap(mapRoomsQuery.data ?? roomsQuery.data?.cards ?? []),
-    [mapRoomsQuery.data, roomsQuery.data?.cards],
+    () =>
+      groupRoomsByPropertyForMap(
+        isAiActive ? aiCards : (mapRoomsQuery.data ?? roomsQuery.data?.cards ?? []),
+      ),
+    [aiCards, isAiActive, mapRoomsQuery.data, roomsQuery.data?.cards],
   );
   const activeBbox: MapBoundsBox | undefined =
     filters.minLat !== undefined &&
@@ -426,6 +488,11 @@ export default function HomePage() {
           {showAiSearch && (
             <div ref={aiPanelRef} className="flex w-full justify-center">
               <AiRoomSearchPanel
+                onResults={(submittedQuery, response) => {
+                  setAiSearchState({ query: submittedQuery, response });
+                  scrollToResults();
+                }}
+                onClear={() => setAiSearchState(null)}
                 onSelectLink={(path) => {
                   if (
                     path === ROUTES.ROOMS ||
@@ -560,20 +627,56 @@ export default function HomePage() {
             </div>
           )}
 
-          {isFiltered && roomsQuery.isSuccess && (
-            <p
+          {isAiActive && aiSearchState ? (
+            <div
               role="status"
-              className="mb-4 rounded-lg border border-zinc-200 bg-[#FAFAFA] px-4 py-2.5 text-sm text-muted"
+              className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 text-sm"
             >
-              Tìm thấy <strong className="text-brand tabular-nums">{totalItems} phòng</strong>
-              {filters.district && ` tại ${filters.district}`}
-              {filters.keyword && ` cho “${filters.keyword}”`}
-              {filters.minPrice ? ` · từ ${filters.minPrice.toLocaleString('vi-VN')} đ` : ''}
-              {filters.maxPrice > 0 ? ` · dưới ${filters.maxPrice.toLocaleString('vi-VN')} đ` : ''}
-              {filters.minArea ? ` · từ ${filters.minArea} m²` : ''}
-              {filters.capacity ? ` · ${filters.capacity}+ người` : ''}
-              {activeBbox ? ' · trong vùng bản đồ đang xem' : ''}.
-            </p>
+              <div className="space-y-1">
+                <p className="text-ink">
+                  Kết quả AI cho <strong className="font-semibold">“{aiSearchState.query}”</strong>
+                  {aiCriteriaTags.length > 0 && (
+                    <span className="text-muted"> · {aiCriteriaTags.join(' · ')}</span>
+                  )}
+                  <span className="text-muted tabular-nums"> ({totalItems} phòng)</span>
+                </p>
+                {isAiDegradedResponse(aiSearchState.response) && (
+                  <p className="text-xs text-muted">
+                    {aiSearchState.response.fallbackNotice ||
+                      'Đang dùng bộ phân tích từ khóa dự phòng.'}
+                  </p>
+                )}
+                {aiSearchState.response.suggestedAdjustments.length > 0 && (
+                  <p className="text-xs text-muted">
+                    Gợi ý: {aiSearchState.response.suggestedAdjustments.join(' · ')}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiSearchState(null)}
+                className="cursor-pointer text-xs font-semibold text-brand hover:underline"
+              >
+                Quay lại tất cả
+              </button>
+            </div>
+          ) : (
+            isFiltered &&
+            roomsQuery.isSuccess && (
+              <p
+                role="status"
+                className="mb-4 rounded-lg border border-zinc-200 bg-[#FAFAFA] px-4 py-2.5 text-sm text-muted"
+              >
+                Tìm thấy <strong className="text-brand tabular-nums">{totalItems} phòng</strong>
+                {filters.district && ` tại ${filters.district}`}
+                {filters.keyword && ` cho “${filters.keyword}”`}
+                {filters.minPrice ? ` · từ ${filters.minPrice.toLocaleString('vi-VN')} đ` : ''}
+                {filters.maxPrice > 0 ? ` · dưới ${filters.maxPrice.toLocaleString('vi-VN')} đ` : ''}
+                {filters.minArea ? ` · từ ${filters.minArea} m²` : ''}
+                {filters.capacity ? ` · ${filters.capacity}+ người` : ''}
+                {activeBbox ? ' · trong vùng bản đồ đang xem' : ''}.
+              </p>
+            )
           )}
 
           {isMapView && (
@@ -607,8 +710,8 @@ export default function HomePage() {
             </div>
           )}
 
-          {roomsQuery.isPending && !isMapView && <LoadingState label="Đang tìm phòng…" />}
-          {roomsQuery.isError && !isMapView && (
+          {!isAiActive && roomsQuery.isPending && !isMapView && <LoadingState label="Đang tìm phòng…" />}
+          {!isAiActive && roomsQuery.isError && !isMapView && (
             <ErrorState
               message="Không tải được danh sách phòng."
               onAction={() => {
@@ -617,13 +720,15 @@ export default function HomePage() {
             />
           )}
           {!isMapView &&
-            roomsQuery.isSuccess &&
+            (isAiActive || roomsQuery.isSuccess) &&
             (rooms.length === 0 ? (
               <EmptyState
                 title="Chưa tìm thấy phòng phù hợp."
                 message="Thử mở rộng khu vực, mức giá hoặc bỏ bớt tiện nghi."
-                actionLabel="Xóa bộ lọc"
-                onAction={() => apply(EMPTY_FILTERS)}
+                actionLabel={isAiActive ? 'Quay lại tất cả' : 'Xóa bộ lọc'}
+                onAction={() =>
+                  isAiActive ? setAiSearchState(null) : apply(EMPTY_FILTERS)
+                }
               />
             ) : (
               <>
@@ -690,8 +795,8 @@ export default function HomePage() {
                   mobileMapPane === 'map' ? 'hidden lg:block' : 'block'
                 }`}
               >
-                {roomsQuery.isPending && <LoadingState label="Đang tìm phòng…" />}
-                {roomsQuery.isError && (
+                {!isAiActive && roomsQuery.isPending && <LoadingState label="Đang tìm phòng…" />}
+                {!isAiActive && roomsQuery.isError && (
                   <ErrorState
                     message="Không tải được danh sách phòng."
                     onAction={() => {
@@ -699,14 +804,24 @@ export default function HomePage() {
                     }}
                   />
                 )}
-                {roomsQuery.isSuccess &&
+                {(isAiActive || roomsQuery.isSuccess) &&
                   (rooms.length === 0 ? (
                     <EmptyState
                       title="Chưa tìm thấy phòng trong vùng này."
                       message="Thử thu nhỏ bản đồ, kéo sang khu vực khác hoặc xóa bớt bộ lọc."
-                      actionLabel={activeBbox ? 'Bỏ lọc vùng bản đồ' : 'Xóa bộ lọc'}
+                      actionLabel={
+                        isAiActive
+                          ? 'Quay lại tất cả'
+                          : activeBbox
+                            ? 'Bỏ lọc vùng bản đồ'
+                            : 'Xóa bộ lọc'
+                      }
                       onAction={() =>
-                        activeBbox ? handleClearMapArea() : apply(EMPTY_FILTERS)
+                        isAiActive
+                          ? setAiSearchState(null)
+                          : activeBbox
+                            ? handleClearMapArea()
+                            : apply(EMPTY_FILTERS)
                       }
                     />
                   ) : (

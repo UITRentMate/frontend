@@ -1,4 +1,4 @@
-import type { SuggestedLink } from './index';
+import type { AiRoomSearchResponse, SuggestedLink } from './index';
 
 export interface AiChatEntry {
   id: string;
@@ -14,6 +14,8 @@ export interface AiChatbotWidgetProps {
 
 export interface AiRoomSearchPanelProps {
   onSelectLink?: (path: string) => void;
+  onResults?: (query: string, response: AiRoomSearchResponse) => void;
+  onClear?: () => void;
 }
 
 export interface AiMatchExplanationCardProps {

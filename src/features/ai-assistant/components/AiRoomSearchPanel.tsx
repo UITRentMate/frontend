@@ -10,7 +10,7 @@ import type { AiRoomSearchPanelProps, AiRoomSearchResponse } from '../types';
 import { extractAiRetryAfterSeconds, isSafeInternalPath } from '../utils/uiHelpers';
 import { AI_LIMITS, isAiDegradedResponse } from '../utils/validation';
 
-export function AiRoomSearchPanel({ onSelectLink }: AiRoomSearchPanelProps) {
+export function AiRoomSearchPanel({ onSelectLink, onResults, onClear }: AiRoomSearchPanelProps) {
   const searchMutation = useAiRoomSearchMutation();
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<AiRoomSearchResponse | null>(null);
@@ -18,6 +18,7 @@ export function AiRoomSearchPanel({ onSelectLink }: AiRoomSearchPanelProps) {
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   const isCoolingDown = cooldownSeconds > 0;
+  const delegatesResults = Boolean(onResults);
 
   useEffect(() => {
     if (!isCoolingDown) return;
@@ -41,8 +42,16 @@ export function AiRoomSearchPanel({ onSelectLink }: AiRoomSearchPanelProps) {
 
     setErrorMessage(null);
     try {
-      const response = await searchMutation.mutateAsync({ query: trimmed, page: 1, pageSize: 6 });
-      setResult(response);
+      const response = await searchMutation.mutateAsync({
+        query: trimmed,
+        page: 1,
+        pageSize: delegatesResults ? 12 : 6,
+      });
+      if (onResults) {
+        onResults(trimmed, response);
+      } else {
+        setResult(response);
+      }
     } catch (error) {
       const retryAfter = extractAiRetryAfterSeconds(error);
       if (retryAfter !== null) {
@@ -59,7 +68,7 @@ export function AiRoomSearchPanel({ onSelectLink }: AiRoomSearchPanelProps) {
     : [];
 
   return (
-    <div className="mt-4 w-full max-w-3xl rounded-2xl border border-white/20 bg-white/95 p-4 text-left text-text-primary shadow-md">
+    <div className="mt-4 w-full max-w-3xl rounded-xl border border-white/20 bg-white/95 p-3 text-left text-text-primary shadow-md sm:p-3.5">
       <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Sparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-500" />
@@ -68,10 +77,15 @@ export function AiRoomSearchPanel({ onSelectLink }: AiRoomSearchPanelProps) {
             value={query}
             maxLength={AI_LIMITS.SEARCH_QUERY_MAX}
             disabled={searchMutation.isPending || isCoolingDown}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              if (!event.target.value.trim()) {
+                onClear?.();
+              }
+            }}
             aria-label="Mô tả phòng bạn muốn tìm bằng AI"
             placeholder="Ví dụ: Phòng gần UIT dưới 3tr5, có máy lạnh, nuôi mèo..."
-            className="h-11 w-full rounded-xl border border-border-subtle bg-white pl-9 pr-3 text-sm text-text-primary focus:border-brand-500 focus:outline-none disabled:bg-canvas"
+            className="h-11 w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 text-sm text-text-primary focus:border-brand-500 focus:outline-none disabled:bg-canvas"
           />
         </div>
         <Button
@@ -92,7 +106,7 @@ export function AiRoomSearchPanel({ onSelectLink }: AiRoomSearchPanelProps) {
         </p>
       )}
 
-      {result && (
+      {!delegatesResults && result && (
         <div className="mt-4 space-y-3 border-t border-border-subtle pt-3 text-xs">
           {isAiDegradedResponse(result) && (
             <div
