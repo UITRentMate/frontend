@@ -180,8 +180,15 @@ export function groupBuildingsFromRoomCards(items: RoomCardDTO[]): Building[] {
   for (const card of items) {
     const existing = byProperty.get(card.propertyId);
     const candidateImage = card.coverImageUrl?.trim() || '';
+    const rent = Number(card.monthlyRent);
     if (existing) {
       existing.availableRooms += 1;
+      if (Number.isFinite(rent) && rent > 0) {
+        existing.minRent =
+          existing.minRent !== undefined ? Math.min(existing.minRent, rent) : rent;
+        existing.maxRent =
+          existing.maxRent !== undefined ? Math.max(existing.maxRent, rent) : rent;
+      }
       if (existing.image === FALLBACK_ROOM_IMAGE && candidateImage) {
         existing.image = candidateImage;
       }
@@ -198,6 +205,7 @@ export function groupBuildingsFromRoomCards(items: RoomCardDTO[]): Building[] {
       longitude: card.longitude ?? null,
       image: candidateImage || FALLBACK_ROOM_IMAGE,
       availableRooms: 1,
+      ...(Number.isFinite(rent) && rent > 0 ? { minRent: rent, maxRent: rent } : {}),
     });
   }
 
@@ -226,6 +234,11 @@ export function mapPublicPropertyDetailToBuilding(
   dto: PublicPropertyDetailResponse,
 ): Building {
   const address = parseDiscoveryAddress(dto.address);
+  const rents = dto.rooms
+    .map((r) => Number(r.monthlyRent))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const minRent = rents.length > 0 ? Math.min(...rents) : undefined;
+  const maxRent = rents.length > 0 ? Math.max(...rents) : undefined;
   return {
     id: dto.id,
     name: dto.name,
@@ -235,5 +248,6 @@ export function mapPublicPropertyDetailToBuilding(
     longitude: dto.longitude ?? null,
     image: dto.coverImageUrl?.trim() || dto.rooms[0]?.coverImageUrl?.trim() || FALLBACK_ROOM_IMAGE,
     availableRooms: dto.totalVacantRooms,
+    ...(minRent !== undefined ? { minRent, maxRent } : {}),
   };
 }

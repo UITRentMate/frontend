@@ -120,6 +120,8 @@ export interface Building {
   longitude?: number | null;
   image: string;
   availableRooms: number;
+  minRent?: number;
+  maxRent?: number;
 }
 
 export interface RoomFilters {

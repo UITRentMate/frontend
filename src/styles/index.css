@@ -156,7 +156,7 @@ h1, h2, h3, h4, h5, h6 {
 
 @layer components {
   .shell { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-8 xl:px-10; }
-  .listing-grid { @apply grid gap-6 sm:grid-cols-2 lg:grid-cols-3; }
+  .listing-grid { @apply grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4; }
   .footer-title { @apply mb-2 text-sm font-bold tracking-[.3px]; }
   .footer-links a, .footer-links button { @apply inline-flex min-h-11 items-center gap-1.5 text-left text-sm text-muted hover:underline; }
 }
