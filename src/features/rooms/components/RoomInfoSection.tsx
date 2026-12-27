@@ -1,27 +1,27 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bookmark, ExternalLink, MapPin, Share2, ShieldCheck } from 'lucide-react';
+import { Bookmark, MapPin, Share2 } from 'lucide-react';
 
 import { formatAddress, formatArea } from '@/lib/format';
 import { ROUTES } from '@/routes/paths';
 
 import { useSavedRooms } from '../saved/SavedRoomsProvider';
 import type { RoomInfoSectionProps } from '../types';
-import { RoomStatusBadge } from './RoomStatusBadge';
 
 export function RoomInfoSection({ room }: RoomInfoSectionProps) {
   const { isSaved, toggle } = useSavedRooms();
   const [copied, setCopied] = useState(false);
   const saved = isSaved(room.id);
   const districtUrl = `${ROUTES.ROOMS}?district=${encodeURIComponent(room.address.district)}`;
+  const isAvailable = room.status === 'available';
 
   const specs: [string, string][] = [
-    ['DIỆN TÍCH', formatArea(room.areaM2)],
-    ['LOẠI PHÒNG', room.roomType ?? 'Chưa cập nhật'],
-    ['NỘI THẤT', room.furnitureLabel ?? 'Chưa cập nhật'],
-    ['SỐ NGƯỜI TỐI ĐA', `Tối đa ${room.maxOccupants} người`],
+    ['Diện tích', formatArea(room.areaM2)],
+    ['Loại phòng', room.roomType ?? 'Chưa cập nhật'],
+    ['Nội thất', room.furnitureLabel ?? 'Chưa cập nhật'],
+    ['Số người tối đa', `${room.maxOccupants} người`],
     [
-      'TẦNG & THANG BỘ/MÁY',
+      'Tầng',
       room.floorLabel ??
         (room.floor === undefined || room.floor === null
           ? 'Chưa cập nhật'
@@ -42,44 +42,45 @@ export function RoomInfoSection({ room }: RoomInfoSectionProps) {
   };
 
   return (
-    <section className="rounded-2xl border border-line-strong/70 bg-white p-5 shadow-xs sm:p-7">
+    <section className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 space-y-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <RoomStatusBadge status={room.status} />
-            <span className="rounded-full border border-line-strong bg-wash px-3 py-1 text-xs font-semibold text-muted">
-              Mã phòng: {room.roomCode}
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+              <span
+                aria-hidden="true"
+                className={`size-2 rounded-full ${isAvailable ? 'bg-emerald-500' : 'bg-amber-500'}`}
+              />
+              {isAvailable ? 'Còn trống' : 'Không còn trống'}
             </span>
+            <span aria-hidden="true">·</span>
+            <span>Mã {room.roomCode}</span>
             {room.isVerifiedOwner && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-chip px-3 py-1 text-xs font-semibold text-brand">
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
-                Xác thực chính chủ RentMate
-              </span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span>Chủ trọ đã xác minh</span>
+              </>
             )}
-          </div>
+          </p>
 
-          <h1 className="text-2xl leading-tight font-bold tracking-[-0.5px] text-ink sm:text-[28px]">
+          <h1 className="text-2xl leading-tight font-bold tracking-tight text-ink sm:text-[26px]">
             {room.name}
           </h1>
 
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted">
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink/85">
-              <MapPin className="size-4 shrink-0 text-brand" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+            <span className="inline-flex items-center gap-1.5 text-ink/85">
+              <MapPin className="size-4 shrink-0 text-muted" aria-hidden="true" />
               {formatAddress(room.address)}
             </span>
             {room.nearbyLandmark && (
               <>
-                <span aria-hidden="true">•</span>
+                <span aria-hidden="true">·</span>
                 <span>{room.nearbyLandmark}</span>
               </>
             )}
-            <span aria-hidden="true">•</span>
-            <Link
-              to={districtUrl}
-              className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
-            >
-              Thuộc: {room.propertyName}
-              <ExternalLink className="size-3.5" aria-hidden="true" />
+            <span aria-hidden="true">·</span>
+            <Link to={districtUrl} className="font-medium text-brand hover:underline">
+              {room.propertyName}
             </Link>
           </div>
         </div>
@@ -90,10 +91,10 @@ export function RoomInfoSection({ room }: RoomInfoSectionProps) {
             aria-pressed={saved}
             aria-label={saved ? `Bỏ lưu ${room.name}` : `Lưu ${room.name}`}
             onClick={() => toggle(room)}
-            className={`grid size-10 place-items-center rounded-xl border transition ${
+            className={`grid size-9 cursor-pointer place-items-center rounded-lg border transition ${
               saved
-                ? 'border-brand bg-chip text-brand'
-                : 'border-line-strong bg-white text-muted hover:border-brand hover:text-brand'
+                ? 'border-brand bg-brand-50 text-brand'
+                : 'border-zinc-200 bg-white text-muted hover:border-brand/40 hover:text-brand'
             }`}
           >
             <Bookmark className={`size-4 ${saved ? 'fill-current' : ''}`} aria-hidden="true" />
@@ -103,23 +104,23 @@ export function RoomInfoSection({ room }: RoomInfoSectionProps) {
             type="button"
             aria-label="Sao chép liên kết phòng"
             onClick={handleShare}
-            className="grid size-10 place-items-center rounded-xl border border-line-strong bg-white text-muted transition hover:border-brand hover:text-brand"
+            className="grid size-9 cursor-pointer place-items-center rounded-lg border border-zinc-200 bg-white text-muted transition hover:border-brand/40 hover:text-brand"
           >
             <Share2 className="size-4" aria-hidden="true" />
           </button>
           {copied && (
-            <span role="status" className="text-xs font-semibold text-brand">
+            <span role="status" className="text-xs font-medium text-brand">
               Đã sao chép
             </span>
           )}
         </div>
       </div>
 
-      <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-5 sm:grid-cols-3 lg:grid-cols-5">
+      <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-zinc-200 pt-4 sm:grid-cols-3 lg:grid-cols-5">
         {specs.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-[11px] font-bold tracking-[0.5px] text-soft uppercase">{label}</dt>
-            <dd className="mt-1 text-sm font-bold text-ink sm:text-[15px]">{value}</dd>
+            <dt className="text-xs text-muted">{label}</dt>
+            <dd className="mt-0.5 text-sm font-semibold text-ink tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
