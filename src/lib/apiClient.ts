@@ -142,6 +142,7 @@ export async function refreshAccessTokenShared(): Promise<string> {
   }
 
   isRefreshing = true;
+  let authHandled = false;
   try {
     const refreshResponse = await axios.post<RefreshResponseBody>(
       `${API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
@@ -151,7 +152,7 @@ export async function refreshAccessTokenShared(): Promise<string> {
         withCredentials: true,
       },
     );
-    const newAccessToken = refreshResponse.data.accessToken;
+    const newAccessToken = refreshResponse.data?.accessToken;
     if (!newAccessToken) {
       const missingTokenError: ApiError = {
         statusCode: 401,
@@ -159,6 +160,7 @@ export async function refreshAccessTokenShared(): Promise<string> {
         message: 'Phiên đăng nhập đã hết hạn.',
         timestamp: new Date().toISOString(),
       };
+      authHandled = true;
       isRefreshing = false;
       processQueue(missingTokenError, null);
       clearAuthAndNotify('expired');
@@ -171,6 +173,7 @@ export async function refreshAccessTokenShared(): Promise<string> {
         message: SESSION_ENDED_OTHER_TAB_MESSAGE,
         timestamp: new Date().toISOString(),
       };
+      authHandled = true;
       isRefreshing = false;
       setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
       processQueue(conflictError, null);
@@ -211,13 +214,11 @@ export async function refreshAccessTokenShared(): Promise<string> {
                   : 'Phiên đăng nhập đã hết hạn.',
               timestamp: new Date().toISOString(),
             };
-    processQueue(formatted, null);
-    if (
-      isAuthFailure &&
-      (!isAxiosRefreshErr || hasHttpResponse) &&
-      formatted.code !== 'SESSION_REPLACED'
-    ) {
-      clearAuthAndNotify('expired');
+    if (!authHandled) {
+      processQueue(formatted, null);
+      if (isAuthFailure && (!isAxiosRefreshErr || hasHttpResponse)) {
+        clearAuthAndNotify('expired');
+      }
     }
     throw formatted;
   } finally {

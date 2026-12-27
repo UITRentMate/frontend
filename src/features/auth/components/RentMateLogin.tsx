@@ -89,7 +89,8 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
         ROUTES.FORGOT_PASSWORD,
         ROUTES.RESET_PASSWORD,
       ]);
-      const baseFromPath = candidateFrom.split(/[?#]/)[0] || '';
+      const baseFromPath =
+        (candidateFrom.split(/[?#]/)[0] || '/').toLowerCase().replace(/\/+$/, '') || '/';
       const isForbiddenForRole =
         (baseFromPath.startsWith('/admin') && response.user.role !== 'admin') ||
         (baseFromPath.startsWith('/landlord') && response.user.role !== 'landlord');

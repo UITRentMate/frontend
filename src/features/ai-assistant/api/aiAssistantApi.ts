@@ -114,9 +114,9 @@ export const aiAssistantApi = {
 
     let response = await doFetch(tokenStorage.getAccessToken());
     if (response.status === 401 && !signal?.aborted) {
+      let freshToken: string;
       try {
-        const freshToken = await refreshAccessTokenShared();
-        response = await doFetch(freshToken);
+        freshToken = await refreshAccessTokenShared();
       } catch (refreshError) {
         const apiErr = (refreshError && typeof refreshError === 'object'
           ? refreshError
@@ -137,6 +137,7 @@ export const aiAssistantApi = {
         }
         throw err;
       }
+      response = await doFetch(freshToken);
     }
 
     if (response.status === 429) {

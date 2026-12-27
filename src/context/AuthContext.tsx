@@ -33,6 +33,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const activeUserRef = useRef<User | null>(null);
   const socketRefreshInFlightRef = useRef<boolean>(false);
   const lastSocketRefreshTokenRef = useRef<string | null>(null);
+  const socketRefreshAttemptsRef = useRef<number>(0);
   activeUserRef.current = user;
 
   const disconnectRealtimeSocket = useCallback(() => {
@@ -73,6 +74,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     (options?: { preserveSharedStorage?: boolean }) => {
       sessionVersionRef.current += 1;
       activeUserRef.current = null;
+      socketRefreshInFlightRef.current = false;
+      lastSocketRefreshTokenRef.current = null;
+      socketRefreshAttemptsRef.current = 0;
       setActiveSessionExpectedUser(null);
       disconnectRealtimeSocket();
       if (options?.preserveSharedStorage) {
@@ -114,8 +118,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       clearLocalSession({ preserveSharedStorage: reason === 'session_conflict' });
     });
     setTokenRefreshedHandler((nextAccessToken) => {
-      lastSocketRefreshTokenRef.current = null;
+      if (nextAccessToken === lastSocketRefreshTokenRef.current) return;
       connectRealtimeSocket(nextAccessToken, true);
+    });
+    const unsubscribeSocketConnect = realtimeSocketManager.onConnect(() => {
+      lastSocketRefreshTokenRef.current = null;
+      socketRefreshAttemptsRef.current = 0;
     });
     const unsubscribeSocketError = realtimeSocketManager.onConnectError((error) => {
       const msg = error instanceof Error ? error.message : String(error ?? '');
@@ -123,8 +131,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const currentToken = tokenStorage.getAccessToken();
       if (!currentToken || socketRefreshInFlightRef.current) return;
       if (lastSocketRefreshTokenRef.current === currentToken) return;
+      if (socketRefreshAttemptsRef.current >= 2) return;
       socketRefreshInFlightRef.current = true;
       lastSocketRefreshTokenRef.current = currentToken;
+      socketRefreshAttemptsRef.current += 1;
       void refreshAccessTokenShared()
         .catch(() => {
           // refreshAccessTokenShared tự xử lý xóa phiên nếu refresh bị từ chối
@@ -166,6 +176,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('storage', handleStorage);
+      unsubscribeSocketConnect();
       unsubscribeSocketError();
       unsubscribeSync();
       setUnauthorizedHandler(null);

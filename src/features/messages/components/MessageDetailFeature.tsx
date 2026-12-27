@@ -119,6 +119,9 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
       active = false;
       offConnect();
       offTyping();
+      if (isTypingActiveRef.current) {
+        void realtimeSocketManager.setTyping(id, false);
+      }
       if (joinedRef.current) {
         void realtimeSocketManager.leaveConversation(id);
         joinedRef.current = false;
@@ -261,6 +264,13 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
       });
       setDraftText('');
       clearImage();
+      if (typingTimerRef.current !== null) {
+        window.clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
+      }
+      isTypingActiveRef.current = false;
+      lastTypingSentAtRef.current = 0;
+      void realtimeSocketManager.setTyping(id, false);
     } catch (error) {
       setSendError(
         error instanceof Error ? error.message : 'Không thể gửi tin nhắn lúc này.',
