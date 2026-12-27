@@ -11,7 +11,6 @@ export { AdminComplaintDetailWorkspace } from './components/AdminComplaintDetail
 export { AdminAuditLogsWorkspace } from './components/AdminAuditLogsWorkspace';
 export { AdminAuditActorDetailWorkspace } from './components/AdminAuditActorDetailWorkspace';
 export { adminPortalApi } from './api/adminPortalApi';
-export { registerAdminPortalMockAdapter } from './api/adminPortalMockHandler';
 export { adminPortalKeys } from './hooks/adminPortalKeys';
 export { useAdminPortal } from './hooks/useAdminPortal';
 export type * from './types';

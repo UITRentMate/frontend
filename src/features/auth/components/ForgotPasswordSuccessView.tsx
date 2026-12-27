@@ -38,15 +38,6 @@ export const ForgotPasswordSuccessView: React.FC<ForgotPasswordSuccessViewProps>
       </div>
 
       <div className="w-full space-y-3">
-        {import.meta.env.DEV && (
-          <Link
-            to={`${ROUTES.RESET_PASSWORD}?token=demo-reset-token`}
-            className="w-full h-11 rounded-md bg-secondary-50 border border-secondary-200 text-secondary-600 hover:bg-secondary-100 text-sm font-medium flex items-center justify-center gap-2 transition"
-          >
-            Mở liên kết đặt lại mật khẩu (Dev Demo)
-          </Link>
-        )}
-
         <Button
           type="button"
           variant="outline"

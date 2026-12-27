@@ -17,10 +17,18 @@ export function RoomInfoSection({ room }: RoomInfoSectionProps) {
 
   const specs: [string, string][] = [
     ['DIỆN TÍCH', formatArea(room.areaM2)],
-    ['LOẠI PHÒNG', room.roomType ?? 'Studio khép kín'],
-    ['NỘI THẤT', room.furnitureLabel ?? 'Full cao cấp'],
+    ['LOẠI PHÒNG', room.roomType ?? 'Chưa cập nhật'],
+    ['NỘI THẤT', room.furnitureLabel ?? 'Chưa cập nhật'],
     ['SỐ NGƯỜI TỐI ĐA', `Tối đa ${room.maxOccupants} người`],
-    ['TẦNG & THANG BỘ/MÁY', room.floorLabel ?? `Tầng ${room.floor ?? 1}`],
+    [
+      'TẦNG & THANG BỘ/MÁY',
+      room.floorLabel ??
+        (room.floor === undefined || room.floor === null
+          ? 'Chưa cập nhật'
+          : room.floor === 0
+            ? 'Tầng trệt'
+            : `Tầng ${room.floor}`),
+    ],
   ];
 
   const handleShare = async () => {

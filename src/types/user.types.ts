@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 export type UserRole = 'tenant' | 'landlord' | 'admin';
 
+export type AccountStatus = 'ACTIVE' | 'LOCKED' | 'INACTIVE';
+
 export interface User {
   id: string;
   name: string;
@@ -9,6 +11,12 @@ export interface User {
   avatarUrl?: string;
   role: UserRole;
   phoneNumber?: string;
+  status?: AccountStatus;
+  dateOfBirth?: string | null;
+  address?: string | null;
+  idCardNumber?: string | null;
+  idCardIssuedDate?: string | null;
+  idCardIssuedPlace?: string | null;
 }
 
 export interface AuthTokens {
@@ -21,7 +29,7 @@ export interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   setUser: (user: User | null) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 export interface AuthProviderProps {

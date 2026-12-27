@@ -76,9 +76,11 @@ export function LandlordAppointmentsWorkspace() {
         searchQuery={vm.searchQuery}
         roomFilter={vm.roomFilter}
         rooms={overview.rooms}
+        roomOptions={overview.roomOptions}
         propertyName={overview.propertyName}
         showAdvancedFilters={vm.showAdvancedFilters}
         verifiedOnly={vm.verifiedOnly}
+        verifiedFilterAvailable={false}
         sourceFilter={vm.sourceFilter}
         showClosedHistory={vm.showClosedHistory}
         onTabChange={vm.handleTabChange}
@@ -151,6 +153,7 @@ export function LandlordAppointmentsWorkspace() {
           onOpenAttachments={vm.setAttachmentsTarget}
           onSendDepositReminder={vm.sendDepositReminder}
           onConfirmDepositPayment={vm.confirmDepositPayment}
+          onOpenRejectReceipt={vm.openRejectReceiptModal}
           onOpenCancelDeposit={vm.openCancelDepositModal}
           onActivateContract={vm.activateContract}
           onClearFilters={vm.resetFilters}
@@ -187,6 +190,7 @@ export function LandlordAppointmentsWorkspace() {
           key="create-external"
           isOpen={vm.isCreateExternalOpen}
           rooms={overview.rooms}
+          roomOptions={overview.roomOptions}
           defaultDateIso={vm.defaultDateIso}
           isPending={vm.isCreateExternalPending}
           serverError={vm.modalError}

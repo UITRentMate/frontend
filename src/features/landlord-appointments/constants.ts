@@ -44,5 +44,5 @@ export const APPOINTMENT_MESSAGES = {
     `Đã xác nhận ${name} hoàn tất xem phòng ${roomCode}.`,
   APPOINTMENT_CANCELLED: (name: string) => `Đã hủy lịch hẹn xem phòng của ${name}.`,
   CHAT_UNAVAILABLE_NOTICE: (name: string) =>
-    `Đã mở kênh liên hệ nhanh với ${name} (đang dùng dữ liệu mô phỏng).`,
+    `Đã sẵn sàng mở kênh liên hệ với ${name}. Vui lòng chuyển sang mục Tin nhắn để trao đổi.`,
 } as const;

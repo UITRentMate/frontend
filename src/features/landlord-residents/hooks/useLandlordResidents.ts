@@ -1,258 +1,188 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
 
-import { RESIDENT_PAGE_SIZE } from '../constants';
-import type {
-  LandlordResidentItem,
-  LandlordResidentTab,
-  ResidentFloorFilter,
-  ResidentRoomOption,
-} from '../types';
-import {
-  buildCt01CsvExport,
-  filterLandlordResidents,
-  getResidentTabCounts,
-  paginateResidents,
-} from '../utils/helpers';
+import type { ResidenceReportItemDTO } from '@/features/residence-reports/types';
+import { useAuth } from '@/hooks/useAuth';
+
 import { useLandlordResidentsMutations } from './useLandlordResidentsMutations';
-import { useLandlordResidentsOverview } from './useLandlordResidentsOverview';
+import {
+  useLandlordActiveContractsForInvite,
+  useLandlordPropertiesForResidents,
+  useLandlordResidencePreview,
+} from './useLandlordResidentsOverview';
 
-const VALID_TABS: LandlordResidentTab[] = [
-  'all',
-  'contract_holder',
-  'roommate',
-  'new_arrival',
-  'missing_cccd',
-];
+export type LiveResidentTab = 'all' | 'contract_holder' | 'co_resident' | 'missing';
 
 export function useLandlordResidents() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const rawTab = searchParams.get('tab') as LandlordResidentTab | null;
-  const initialTab: LandlordResidentTab = rawTab && VALID_TABS.includes(rawTab) ? rawTab : 'all';
+  const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
 
-  const [activeTab, setActiveTabState] = useState<LandlordResidentTab>(initialTab);
+  const propertiesQuery = useLandlordPropertiesForResidents();
+  const properties = useMemo(
+    () => propertiesQuery.data ?? [],
+    [propertiesQuery.data],
+  );
+
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<LiveResidentTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [floorFilter, setFloorFilter] = useState<ResidentFloorFilter>('all');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [selectedIds, setSelectedIds] = useState<string[]>(['res-1', 'res-3', 'res-5']);
+  const [newWithinDays, setNewWithinDays] = useState<string>('');
+  const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [addModalRoomCode, setAddModalRoomCode] = useState<string | undefined>(undefined);
-  const [detailResidentId, setDetailResidentId] = useState<string | null>(null);
-  const [ct01ResidentId, setCt01ResidentId] = useState<string | null>(null);
+  const [addInitialContractId, setAddInitialContractId] = useState<string | undefined>(undefined);
+  const [detailResident, setDetailResident] = useState<ResidenceReportItemDTO | null>(null);
+  const [ct01Resident, setCt01Resident] = useState<ResidenceReportItemDTO | null>(null);
 
   const [notice, setNotice] = useState('');
-  const [inlineError, setInlineError] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
   const [modalError, setModalError] = useState('');
 
-  const { query, userId, logout } = useLandlordResidentsOverview();
-
-  const handleTabChange = (tab: LandlordResidentTab) => {
-    setActiveTabState(tab);
-    setCurrentPage(1);
-    const nextParams = new URLSearchParams(searchParams);
-    if (tab === 'all') {
-      nextParams.delete('tab');
-    } else {
-      nextParams.set('tab', tab);
+  useEffect(() => {
+    if (!selectedPropertyId && properties.length > 0) {
+      setSelectedPropertyId(properties[0].id);
     }
-    setSearchParams(nextParams, { replace: true });
-  };
+  }, [properties, selectedPropertyId]);
 
-  const handleSearchChange = (value: string) => {
-    setSearchQuery(value);
-    setCurrentPage(1);
-  };
+  const parsedDays = newWithinDays.trim() ? Number(newWithinDays) : undefined;
+  const filters = useMemo(
+    () => ({
+      ...(parsedDays && Number.isInteger(parsedDays) && parsedDays > 0
+        ? { newResidentsWithinDays: parsedDays }
+        : {}),
+      ...(activeTab === 'missing' ? { onlyMissingData: true } : {}),
+    }),
+    [parsedDays, activeTab],
+  );
 
-  const handleFloorFilterChange = (value: ResidentFloorFilter) => {
-    setFloorFilter(value);
-    setCurrentPage(1);
-  };
+  const reportQuery = useLandlordResidencePreview(selectedPropertyId, filters);
+  const activeContractsQuery = useLandlordActiveContractsForInvite();
 
-  const handleResetFilters = () => {
-    setActiveTabState('all');
-    setSearchQuery('');
-    setFloorFilter('all');
-    setCurrentPage(1);
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete('tab');
-    setSearchParams(nextParams, { replace: true });
-  };
-
-  const openAddModal = (roomCode?: string) => {
-    setModalError('');
-    setAddModalRoomCode(roomCode);
-    setIsAddModalOpen(true);
-  };
-
-  const closeAddModal = () => {
-    setModalError('');
-    setAddModalRoomCode(undefined);
-    setIsAddModalOpen(false);
-  };
-
-  const openDetailDrawer = (residentId: string) => {
-    setModalError('');
-    setDetailResidentId(residentId);
-  };
-
-  const closeDetailDrawer = () => {
-    setModalError('');
-    setDetailResidentId(null);
-  };
+  const propertyContracts = useMemo(
+    () =>
+      (activeContractsQuery.data ?? []).filter(
+        (c) => !selectedPropertyId || c.room?.property?.id === selectedPropertyId,
+      ),
+    [activeContractsQuery.data, selectedPropertyId],
+  );
 
   const mutations = useLandlordResidentsMutations({
     userId,
-    logout,
+    propertyId: selectedPropertyId,
     onSuccessNotice: (message) => {
-      setInlineError('');
+      setErrorMsg('');
       setModalError('');
       setNotice(message);
     },
-    onInlineError: (message) => {
-      setInlineError(message);
+    onErrorNotice: (message) => {
+      setNotice('');
+      if (isAddModalOpen || detailResident) {
+        setModalError(message);
+      } else {
+        setErrorMsg(message);
+      }
     },
-    onModalError: (message) => {
-      setModalError(message);
+    onAfterInviteSuccess: () => {
+      setIsAddModalOpen(false);
+      setAddInitialContractId(undefined);
+      setModalError('');
     },
-    onAfterAddSuccess: () => {
-      closeAddModal();
-    },
-    onAfterRemoveSuccess: (removedId) => {
-      setSelectedIds((prev) => prev.filter((id) => id !== removedId));
-      closeDetailDrawer();
+    onAfterRemoveSuccess: () => {
+      setDetailResident(null);
+      setModalError('');
     },
   });
 
-  const overview = query.data;
-  const residents = useMemo(() => overview?.residents ?? [], [overview?.residents]);
-  const rooms = useMemo(() => overview?.rooms ?? [], [overview?.rooms]);
-
-  const roomsByCode = useMemo(() => {
-    const map: Record<string, ResidentRoomOption> = {};
-    for (const room of rooms) {
-      map[room.roomCode] = room;
-    }
-    return map;
-  }, [rooms]);
-
-  const tabCounts = useMemo(() => getResidentTabCounts(residents), [residents]);
-
-  const filteredResidents = useMemo(
-    () =>
-      filterLandlordResidents(residents, roomsByCode, {
-        activeTab,
-        searchQuery,
-        floorFilter,
-      }),
-    [residents, roomsByCode, activeTab, searchQuery, floorFilter],
+  const allResidents = useMemo(
+    () => reportQuery.data?.residents ?? [],
+    [reportQuery.data?.residents],
   );
 
-  const paginated = useMemo(
-    () => paginateResidents(filteredResidents, currentPage, RESIDENT_PAGE_SIZE),
-    [filteredResidents, currentPage],
-  );
+  const filteredResidents = useMemo(() => {
+    const keyword = searchQuery.trim().toLowerCase();
+    return allResidents.filter((item) => {
+      if (activeTab === 'contract_holder' && item.residentRole !== 'CONTRACT_HOLDER') {
+        return false;
+      }
+      if (activeTab === 'co_resident' && item.residentRole !== 'CO_RESIDENT') {
+        return false;
+      }
+      if (activeTab === 'missing' && item.isComplete) {
+        return false;
+      }
+      if (!keyword) return true;
+      return (
+        item.fullName.toLowerCase().includes(keyword) ||
+        item.phone.toLowerCase().includes(keyword) ||
+        item.roomCode.toLowerCase().includes(keyword) ||
+        (item.idCardNumber ?? '').toLowerCase().includes(keyword)
+      );
+    });
+  }, [allResidents, activeTab, searchQuery]);
 
-  const detailResident: LandlordResidentItem | null = useMemo(() => {
-    if (!detailResidentId) {
-      return null;
-    }
-    return residents.find((item) => item.id === detailResidentId) ?? null;
-  }, [detailResidentId, residents]);
-
-  const ct01Resident: LandlordResidentItem | null = useMemo(() => {
-    if (!ct01ResidentId) {
-      return null;
-    }
-    return residents.find((item) => item.id === ct01ResidentId) ?? null;
-  }, [ct01ResidentId, residents]);
-
-  const handleToggleSelect = (residentId: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(residentId)
-        ? prev.filter((id) => id !== residentId)
-        : [...prev, residentId],
+  const toggleSelect = (targetUserId: string) => {
+    setSelectedUserIds((prev) =>
+      prev.includes(targetUserId)
+        ? prev.filter((id) => id !== targetUserId)
+        : [...prev, targetUserId],
     );
-  };
-
-  const handleToggleSelectAllVisible = () => {
-    const visibleIds = paginated.items.map((item) => item.id);
-    const allSelected =
-      visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
-
-    if (allSelected) {
-      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
-      return;
-    }
-    setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
-  };
-
-  const downloadCt01Csv = (targetResidents: LandlordResidentItem[], label: string) => {
-    const csv = buildCt01CsvExport(targetResidents);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = `khai-bao-tam-tru-ct01-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
-    setNotice(
-      `Đã xuất file Excel/CSV chuẩn CT01 cho ${targetResidents.length} cư dân (${label}).`,
-    );
-  };
-
-  const handleExportAllFiltered = () => {
-    downloadCt01Csv(filteredResidents, 'theo bộ lọc hiện tại');
-  };
-
-  const handleExportSelected = () => {
-    const chosen = residents.filter((item) => selectedIds.includes(item.id));
-    if (chosen.length === 0) {
-      setInlineError('Vui lòng tích chọn ít nhất 01 cư dân trước khi xuất hồ sơ nộp Công an.');
-      return;
-    }
-    downloadCt01Csv(chosen, 'hồ sơ đã chọn');
   };
 
   return {
-    query,
-    overview,
-    rooms,
-    roomsByCode,
-    filteredResidents,
-    paginated,
-    tabCounts,
+    propertiesQuery,
+    properties,
+    selectedPropertyId,
+    setSelectedPropertyId: (id: string) => {
+      setSelectedPropertyId(id);
+      setSelectedUserIds([]);
+      setDetailResident(null);
+      setCt01Resident(null);
+    },
+    reportQuery,
+    report: reportQuery.data ?? null,
+    propertyContracts,
     activeTab,
+    setActiveTab,
     searchQuery,
-    floorFilter,
-    selectedIds,
+    setSearchQuery,
+    newWithinDays,
+    setNewWithinDays,
+    filteredResidents,
+    selectedUserIds,
+    toggleSelect,
+    clearSelection: () => setSelectedUserIds([]),
     isAddModalOpen,
-    addModalRoomCode,
+    addInitialContractId,
+    openAddModal: (contractId?: string) => {
+      setModalError('');
+      setAddInitialContractId(contractId);
+      setIsAddModalOpen(true);
+    },
+    closeAddModal: () => {
+      setModalError('');
+      setAddInitialContractId(undefined);
+      setIsAddModalOpen(false);
+    },
     detailResident,
+    openDetailDrawer: (row: ResidenceReportItemDTO) => {
+      setModalError('');
+      setDetailResident(row);
+    },
+    closeDetailDrawer: () => {
+      setModalError('');
+      setDetailResident(null);
+    },
     ct01Resident,
+    openCt01Modal: (row: ResidenceReportItemDTO) => setCt01Resident(row),
+    closeCt01Modal: () => setCt01Resident(null),
     notice,
-    inlineError,
+    errorMsg,
     modalError,
+    clearMessages: () => {
+      setNotice('');
+      setErrorMsg('');
+      setModalError('');
+    },
+    filters,
     mutations,
-    setNotice,
-    setInlineError,
-    handleTabChange,
-    handleSearchChange,
-    handleFloorFilterChange,
-    handleResetFilters,
-    setCurrentPage,
-    handleToggleSelect,
-    handleToggleSelectAllVisible,
-    clearSelection: () => setSelectedIds([]),
-    handleExportAllFiltered,
-    handleExportSelected,
-    openAddModal,
-    closeAddModal,
-    openDetailDrawer,
-    closeDetailDrawer,
-    openCt01Modal: (residentId: string) => setCt01ResidentId(residentId),
-    closeCt01Modal: () => setCt01ResidentId(null),
   };
 }

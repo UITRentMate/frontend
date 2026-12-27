@@ -16,6 +16,7 @@ const VALID_FILTER_CATEGORIES: ReadonlySet<string> = new Set<MessageFilterCatego
   'ALL',
   'ROOM_RENTAL',
   'ROOM_TOUR',
+  'ROOMMATE',
 ]);
 
 /**
@@ -69,7 +70,7 @@ export function isValidMessageCategoryFilter(value: unknown): value is MessageFi
 }
 
 /**
- * Strips control characters, collapses whitespace, and caps search input at 100 characters.
+ * Strips control characters, collapses whitespace, and caps search input at 120 characters.
  */
 export function normalizeMessageSearch(raw: string): string {
   if (typeof raw !== 'string') return '';
@@ -77,7 +78,7 @@ export function normalizeMessageSearch(raw: string): string {
     .replace(/[\u0000-\u001F\u007F]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 100)
+    .slice(0, 120)
     .trim();
 }
 
@@ -114,8 +115,15 @@ export function normalizeCategoryCounts(raw: unknown): MessageCategoryCounts | u
   const all = normalizeNonNegativeInt(record.ALL);
   const roomRental = normalizeNonNegativeInt(record.ROOM_RENTAL);
   const roomTour = normalizeNonNegativeInt(record.ROOM_TOUR);
+  const roommate =
+    record.ROOMMATE === undefined ? 0 : normalizeNonNegativeInt(record.ROOMMATE);
 
-  if (all === undefined || roomRental === undefined || roomTour === undefined) {
+  if (
+    all === undefined ||
+    roomRental === undefined ||
+    roomTour === undefined ||
+    roommate === undefined
+  ) {
     return undefined;
   }
 
@@ -123,6 +131,7 @@ export function normalizeCategoryCounts(raw: unknown): MessageCategoryCounts | u
     ALL: all,
     ROOM_RENTAL: roomRental,
     ROOM_TOUR: roomTour,
+    ROOMMATE: roommate,
   };
 }
 
@@ -159,7 +168,9 @@ export function normalizeMessageConversationItem(
         ? item.avatarTone
         : 'brand',
     category:
-      item.category === 'ROOM_RENTAL' || item.category === 'ROOM_TOUR'
+      item.category === 'ROOM_RENTAL' ||
+      item.category === 'ROOM_TOUR' ||
+      item.category === 'ROOMMATE'
         ? item.category
         : 'ROOM_RENTAL',
     roomShortLabel: typeof item.roomShortLabel === 'string' ? item.roomShortLabel : '',
@@ -224,6 +235,7 @@ export function computeMessageCategoryCounts(
     ALL: 0,
     ROOM_RENTAL: 0,
     ROOM_TOUR: 0,
+    ROOMMATE: 0,
   };
 
   if (!Array.isArray(conversations)) {
@@ -237,6 +249,8 @@ export function computeMessageCategoryCounts(
       counts.ROOM_RENTAL += 1;
     } else if (item.category === 'ROOM_TOUR') {
       counts.ROOM_TOUR += 1;
+    } else if (item.category === 'ROOMMATE') {
+      counts.ROOMMATE += 1;
     }
   }
 

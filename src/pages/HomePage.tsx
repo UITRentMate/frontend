@@ -6,18 +6,23 @@ import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
 import { BuildingCard } from '@/features/rooms/components/BuildingCard';
+import { AiRoomSearchPanel } from '@/features/ai-assistant/components/AiRoomSearchPanel';
 import { RoomGrid } from '@/features/rooms/components/RoomGrid';
 import { SearchBar } from '@/features/rooms/components/SearchBar';
 import {
+  applyRoomFiltersToSearchParams,
   EMPTY_FILTERS,
   LISTING_DESCRIPTION,
+  parseRoomFiltersFromSearchParams,
   POPULAR_REGIONS,
   REGIONS,
 } from '@/features/rooms/filters';
 import {
   useAvailableRoomsQuery,
   useBuildingsQuery,
+  usePublicPropertyDetailQuery,
 } from '@/features/rooms/hooks/useDiscoveryRooms';
+import { mapPublicPropertyDetailToBuilding } from '@/features/rooms/utils/discoveryMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { Building, RoomFilters } from '@/types/room';
@@ -33,38 +38,55 @@ type View = { type: 'building'; building: Building } | { type: 'roommate' };
 export default function HomePage() {
   const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialDistrict = searchParams.get('district') ?? '';
-  const [filters, setFilters] = useState<RoomFilters>({
-    ...EMPTY_FILTERS,
-    district: initialDistrict,
-  });
+  const [filters, setFilters] = useState<RoomFilters>(() =>
+    parseRoomFiltersFromSearchParams(searchParams),
+  );
   const [view, setView] = useState<View | null>(null);
   const [roommateRegion, setRoommateRegion] = useState('');
+  const [showAiSearch, setShowAiSearch] = useState(false);
   const results = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const paramDistrict = searchParams.get('district') ?? '';
-    setFilters((prev) => (prev.district === paramDistrict ? prev : { ...prev, district: paramDistrict }));
+    setFilters((prev) => {
+      const next = parseRoomFiltersFromSearchParams(searchParams, prev);
+      if (
+        prev.keyword === next.keyword &&
+        prev.district === next.district &&
+        prev.minPrice === next.minPrice &&
+        prev.maxPrice === next.maxPrice &&
+        prev.minArea === next.minArea &&
+        prev.capacity === next.capacity
+      ) {
+        return prev;
+      }
+      return next;
+    });
   }, [searchParams]);
 
   const roomsQuery = useAvailableRoomsQuery(filters);
   const buildingsQuery = useBuildingsQuery();
-  const isFiltered = Object.values(filters).some(Boolean);
+  const selectedBuildingId = view?.type === 'building' ? view.building.id : null;
+  const buildingDetailQuery = usePublicPropertyDetailQuery(selectedBuildingId);
+  const isFiltered = Object.values(filters).some((value) =>
+    Array.isArray(value) ? value.length > 0 : Boolean(value),
+  );
 
   const apply = (next: RoomFilters) => {
     setFilters(next);
-    const nextParams = new URLSearchParams(searchParams);
-    if (next.district) {
-      nextParams.set('district', next.district);
-    } else {
-      nextParams.delete('district');
-    }
-    setSearchParams(nextParams, { replace: true });
+    setSearchParams(applyRoomFiltersToSearchParams(searchParams, next), { replace: true });
     results.current?.scrollIntoView({ block: 'start' });
   };
 
-  const rooms = roomsQuery.data ?? [];
+  const rooms = roomsQuery.data?.rooms ?? [];
+  const totalItems = roomsQuery.data?.totalItems ?? rooms.length;
   const buildings = buildingsQuery.data ?? [];
+  const activeBuildingDetail = buildingDetailQuery.data;
+  const dialogBuilding =
+    view?.type === 'building'
+      ? activeBuildingDetail
+        ? mapPublicPropertyDetailToBuilding(activeBuildingDetail)
+        : view.building
+      : null;
 
   return (
     <>
@@ -81,6 +103,29 @@ export default function HomePage() {
             người đi làm.
           </p>
           <SearchBar filters={filters} onApply={apply} />
+          <div className="mt-3">
+            <button
+              type="button"
+              aria-pressed={showAiSearch}
+              onClick={() => setShowAiSearch((prev) => !prev)}
+              className="rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              {showAiSearch ? 'Ẩn tìm phòng bằng AI' : 'Tìm phòng bằng ngôn ngữ tự nhiên (AI)'}
+            </button>
+          </div>
+          {showAiSearch && (
+            <AiRoomSearchPanel
+              onSelectLink={(path) => {
+                if (
+                  path === ROUTES.ROOMS ||
+                  path.startsWith(`${ROUTES.ROOMS}?`) ||
+                  path.startsWith('/?')
+                ) {
+                  results.current?.scrollIntoView({ block: 'start' });
+                }
+              }}
+            />
+          )}
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-2 text-sm font-medium">
             <span className="text-white/75">Khu vực phổ biến:</span>
             {POPULAR_REGIONS.map((d) => {
@@ -135,9 +180,13 @@ export default function HomePage() {
               role="status"
               className="mb-4 rounded-xl border border-line-strong bg-chip px-4 py-3 text-sm text-muted"
             >
-              Tìm thấy <strong className="text-brand">{rooms.length} phòng</strong>
+              Tìm thấy <strong className="text-brand">{totalItems} phòng</strong>
               {filters.district && ` tại ${filters.district}`}
-              {filters.keyword && ` cho “${filters.keyword}”`}.
+              {filters.keyword && ` cho “${filters.keyword}”`}
+              {filters.minPrice ? ` • từ ${filters.minPrice.toLocaleString('vi-VN')} đ` : ''}
+              {filters.maxPrice > 0 ? ` • dưới ${filters.maxPrice.toLocaleString('vi-VN')} đ` : ''}
+              {filters.minArea ? ` • từ ${filters.minArea} m²` : ''}
+              {filters.capacity ? ` • ${filters.capacity}+ người` : ''}.
             </p>
           )}
 
@@ -237,28 +286,54 @@ export default function HomePage() {
         </section>
       </div>
 
-      {view?.type === 'building' && (
-        <Dialog title={view.building.name} onClose={() => setView(null)}>
+      {view?.type === 'building' && dialogBuilding && (
+        <Dialog title={dialogBuilding.name} onClose={() => setView(null)}>
           <div className="space-y-4">
             <div className="aspect-[1.619] overflow-hidden rounded-xl">
               <SafeImage
-                src={view.building.image}
-                alt={view.building.name}
+                src={dialogBuilding.image}
+                alt={dialogBuilding.name}
                 className="size-full object-cover"
               />
             </div>
             <p className="flex items-start gap-2 text-sm leading-6 text-muted">
               <Icon file="3f1e7.svg" className="mt-1" />
-              {view.building.address}
+              {dialogBuilding.address}
             </p>
             <p className="font-semibold text-brand">
-              {view.building.availableRooms} phòng còn trống trong khu trọ
+              {dialogBuilding.availableRooms} phòng còn trống trong khu trọ
             </p>
+            {buildingDetailQuery.isPending && (
+              <p className="text-xs text-muted">Đang tải thông tin chi tiết khu trọ…</p>
+            )}
+            {buildingDetailQuery.isError && (
+              <p className="text-xs text-danger">
+                Không tải thêm được tiện ích và nội quy khu trọ.
+              </p>
+            )}
+            {activeBuildingDetail && activeBuildingDetail.amenities.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeBuildingDetail.amenities.map((amenity) => (
+                  <span
+                    key={amenity.id}
+                    className="rounded-full border border-line-strong bg-chip px-2.5 py-1 text-xs font-medium text-ink"
+                  >
+                    {amenity.name}
+                  </span>
+                ))}
+              </div>
+            )}
+            {activeBuildingDetail?.houseRules && (
+              <div className="rounded-xl border border-line-strong bg-page p-3 text-xs leading-5 whitespace-pre-line text-muted">
+                <strong className="mb-1 block text-ink">Nội quy khu trọ</strong>
+                {activeBuildingDetail.houseRules}
+              </div>
+            )}
             <button
               type="button"
               className={primary}
               onClick={() => {
-                const d = view.building.district;
+                const d = dialogBuilding.district;
                 setView(null);
                 apply({ ...EMPTY_FILTERS, district: d });
               }}

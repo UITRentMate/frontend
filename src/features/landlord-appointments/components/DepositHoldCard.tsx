@@ -4,7 +4,11 @@ import { landlordAppointmentAssets } from '@/assets/landlord-appointments';
 import { Button } from '@/components/ui';
 
 import type { DepositHoldCardProps } from '../types';
-import { clampPercentage, formatMoneyVnd } from '../utils/helpers';
+import {
+  clampPercentage,
+  formatMoneyVnd,
+  getDepositHoldActionsState,
+} from '../utils/helpers';
 
 export function DepositHoldCard({
   hold,
@@ -13,6 +17,7 @@ export function DepositHoldCard({
   isReminding = false,
   onSendReminder,
   onConfirmPayment,
+  onOpenRejectReceipt,
   onOpenCancelHold,
   onActivateContract,
 }: DepositHoldCardProps) {
@@ -21,7 +26,19 @@ export function DepositHoldCard({
   const isPaid = hold.paymentStatus === 'paid';
   const isActivated = hold.paymentStatus === 'contract_activated';
   const isCancelled = hold.paymentStatus === 'cancelled';
+  const actions = getDepositHoldActionsState(hold);
   const clampedProgress = clampPercentage(hold.progressPercent);
+  const statusBadgeLabel = isActivated
+    ? 'Đã kích hoạt HĐ'
+    : isPaid
+      ? 'Đã xác nhận tiền cọc'
+      : isCancelled
+        ? 'Đã hủy giữ chỗ'
+        : hold.contractStatus === 'DRAFT'
+          ? 'Đang soạn nháp (48h)'
+          : hold.contractStatus === 'PENDING_TENANT_CONFIRMATION'
+            ? 'Chờ khách xác nhận (48h)'
+            : 'Chờ nộp cọc (72h)';
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -77,8 +94,8 @@ export function DepositHoldCard({
             </span>
           </div>
           <p className="text-[13px]/[18px] text-text-muted">
-            Khách giữ chỗ: <strong className="font-bold text-text-primary">{hold.tenantName}</strong>{' '}
-            <span>({hold.phone})</span>
+            Khách giữ chỗ: <strong className="font-bold text-text-primary">{hold.tenantName}</strong>
+            {hold.phone && hold.phone !== '—' ? <span> ({hold.phone})</span> : null}
           </p>
         </div>
 
@@ -96,15 +113,7 @@ export function DepositHoldCard({
             alt=""
             className="h-[12px] w-[9.5px] shrink-0"
           />
-          <span>
-            {isActivated
-              ? 'Đã kích hoạt HĐ'
-              : isPaid
-                ? 'Đã nhận tiền cọc'
-                : isCancelled
-                  ? 'Đã hủy giữ chỗ'
-                  : 'Đang giữ chỗ cọc (24h)'}
-          </span>
+          <span>{statusBadgeLabel}</span>
         </span>
       </div>
 
@@ -229,7 +238,7 @@ export function DepositHoldCard({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            disabled={isPending || hold.paymentStatus !== 'awaiting_payment'}
+            disabled={isPending || !actions.canSendReminder}
             onClick={() => onSendReminder(hold.id)}
             className="inline-flex h-[40px] flex-1 cursor-pointer items-center justify-center gap-1.5
               rounded-[12px] border border-brand-200 bg-surface-card px-3 text-[12px]/[16px] font-semibold
@@ -249,7 +258,9 @@ export function DepositHoldCard({
             type="button"
             aria-label="Tùy chọn xử lý giữ chỗ cọc"
             aria-expanded={menuOpen}
-            disabled={isPending || isActivated || isCancelled}
+            disabled={
+              isPending || (!actions.canReviewPendingReceipt && !actions.canCancelHold)
+            }
             onClick={() => setMenuOpen((prev) => !prev)}
             className="inline-flex size-[40px] cursor-pointer items-center justify-center rounded-[12px]
               border border-brand-200 bg-surface-card transition hover:bg-brand-50 focus-visible:outline-2
@@ -264,57 +275,82 @@ export function DepositHoldCard({
           </button>
         </div>
 
-        {menuOpen && !isActivated && !isCancelled && (
+        {menuOpen && (actions.canReviewPendingReceipt || actions.canCancelHold) && (
           <div
             className="flex flex-col gap-1 rounded-[12px] border border-border-subtle bg-surface-card p-1.5
               shadow-soft-md"
           >
-            {!isPaid && (
+            {actions.canReviewPendingReceipt && (
+              <>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onConfirmPayment(hold.id);
+                  }}
+                  className="cursor-pointer rounded-[8px] px-3 py-2 text-left text-xs font-semibold
+                    text-secondary-600 hover:bg-success-soft focus-visible:outline-2
+                    focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                >
+                  Xác nhận đã nhận tiền cọc (duyệt biên nhận)
+                </button>
+                {onOpenRejectReceipt && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenRejectReceipt(hold);
+                    }}
+                    className="cursor-pointer rounded-[8px] px-3 py-2 text-left text-xs font-semibold
+                      text-warning hover:bg-warning-soft focus-visible:outline-2
+                      focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                  >
+                    Từ chối biên nhận cọc (yêu cầu nộp lại)
+                  </button>
+                )}
+              </>
+            )}
+            {actions.canCancelHold && (
               <button
                 type="button"
                 disabled={isPending}
                 onClick={() => {
                   setMenuOpen(false);
-                  onConfirmPayment(hold.id);
+                  onOpenCancelHold(hold);
                 }}
                 className="cursor-pointer rounded-[8px] px-3 py-2 text-left text-xs font-semibold
-                  text-secondary-600 hover:bg-success-soft focus-visible:outline-2
-                  focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                  text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2
+                  focus-visible:outline-brand-500"
               >
-                Xác nhận đã nhận tiền cọc (đối soát thủ công)
+                Hủy giữ chỗ cọc &amp; mở lại phòng
               </button>
             )}
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => {
-                setMenuOpen(false);
-                onOpenCancelHold(hold);
-              }}
-              className="cursor-pointer rounded-[8px] px-3 py-2 text-left text-xs font-semibold
-                text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2
-                focus-visible:outline-brand-500"
-            >
-              Hủy giữ chỗ cọc &amp; mở lại phòng
-            </button>
           </div>
+        )}
+
+        {actions.needsHandoverBeforeActivate && (
+          <p className="rounded-[8px] border border-warning-border bg-warning-soft/70 px-3 py-2 text-[11px] font-medium text-warning">
+            Cần lập biên bản bàn giao E0/W0 tại trang Hợp đồng trước khi kích hoạt.
+          </p>
         )}
 
         <Button
           type="button"
-          variant={isPaid ? 'primary' : 'secondary'}
+          variant={actions.canActivateContract ? 'primary' : 'secondary'}
           isLoading={isActivating}
-          disabled={isPending || !isPaid || isActivated || isCancelled}
+          disabled={isPending || !actions.canActivateContract}
           onClick={() => onActivateContract(hold.id)}
           className={`h-[44px] w-full cursor-pointer rounded-[12px] text-[14px]/[20px] font-semibold tracking-[0.14px] ${
-            isPaid
+            actions.canActivateContract
               ? 'bg-brand-500 text-white'
               : 'bg-brand-100/70 text-text-disabled hover:translate-y-0 hover:bg-brand-100/70'
           }`}
         >
           <img
             src={
-              isPaid
+              actions.canActivateContract
                 ? landlordAppointmentAssets.checkCircleWhiteIcon
                 : landlordAppointmentAssets.lockDisabledIcon
             }

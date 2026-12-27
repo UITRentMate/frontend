@@ -22,6 +22,15 @@ export function AttachmentsPreviewModal({ request, onClose }: AttachmentsPreview
       }
     >
       <div className="flex flex-col gap-3">
+        {request && request.attachments.length === 0 && (
+          <div className="rounded-[12px] border border-border-subtle bg-canvas p-4 text-xs text-text-muted space-y-1.5">
+            <p className="font-semibold text-text-primary">
+              Hồ sơ chưa có tài liệu đính kèm trên hệ thống yêu cầu thuê.
+            </p>
+            <p>Hình thức: {request.occupation}</p>
+            {request.note && <p>Lời nhắn: {request.note}</p>}
+          </div>
+        )}
         {request?.attachments.map((file) => (
           <div
             key={file.id}

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Clock3, Info, Plus, Search, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Clock3, Info, Search, Wrench } from 'lucide-react';
 
 import { Button, EmptyState } from '@/components/ui';
 
@@ -12,7 +12,6 @@ function renderPrimaryAction(
   onOpenIntake: (ticketId: string) => void,
   onOpenComplete: (ticketId: string) => void,
   onOpenDetail: (ticketId: string) => void,
-  onRemindAcceptance: (ticketId: string) => void,
 ) {
   if (ticket.status === 'new') {
     return (
@@ -44,27 +43,15 @@ function renderPrimaryAction(
 
   if (ticket.status === 'awaiting_acceptance') {
     return (
-      <div className="flex items-center justify-end gap-1.5">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          disabled={isPending}
-          onClick={() => onRemindAcceptance(ticket.id)}
-          className="text-brand-600 hover:bg-brand-50 hover:text-brand-700"
-        >
-          Nhắc duyệt
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => onOpenDetail(ticket.id)}
-          className="text-text-secondary hover:bg-slate-100"
-        >
-          Xem
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={() => onOpenDetail(ticket.id)}
+        className="text-text-secondary hover:bg-slate-100 hover:text-text-primary"
+      >
+        Xem
+      </Button>
     );
   }
 
@@ -91,11 +78,9 @@ export function IncidentsDashboardView({
   onChangeTab,
   onChangeSearch,
   onResetFilters,
-  onOpenCreate,
   onOpenIntake,
   onOpenComplete,
   onOpenDetail,
-  onRemindAcceptance,
 }: IncidentsDashboardViewProps) {
   return (
     <div className="flex flex-col gap-5">
@@ -343,7 +328,6 @@ export function IncidentsDashboardView({
                           onOpenIntake,
                           onOpenComplete,
                           onOpenDetail,
-                          onRemindAcceptance,
                         )}
                       </td>
                     </tr>
@@ -354,27 +338,16 @@ export function IncidentsDashboardView({
           </div>
         )}
 
-        {/* UC-25 Footer Bar (Image #1) */}
-        <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        {/* UC-25 Footer Bar */}
+        <div className="flex flex-col gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="flex items-start gap-2 text-xs leading-relaxed text-text-secondary">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
             <span>
               <strong className="font-semibold text-text-primary">Quy tắc UC-25:</strong> Phiếu
-              sửa chữa ở trạng thái &ldquo;Chờ nghiệm thu&rdquo; quá 5 ngày sẽ tự động đóng và ghi
-              nhận chi phí vào kỳ bill kế tiếp.
+              sửa chữa ở trạng thái &ldquo;Chờ nghiệm thu&rdquo; quá 5 ngày sẽ tự động đóng.
+              Chỉ người thuê đang cư trú mới được tạo phiếu sự cố mới.
             </span>
           </p>
-
-          <Button
-            type="button"
-            variant="primary"
-            size="md"
-            onClick={onOpenCreate}
-            className="shrink-0 gap-1.5 whitespace-nowrap rounded-xl"
-          >
-            <Plus className="h-4 w-4" />
-            Tạo phiếu sửa chữa mới
-          </Button>
         </div>
       </section>
     </div>

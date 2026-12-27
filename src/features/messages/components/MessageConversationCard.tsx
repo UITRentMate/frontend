@@ -19,7 +19,11 @@ export const MessageConversationCard: React.FC<MessageConversationCardProps> = (
   const roomShortLabel = conversation.roomShortLabel?.trim() || '';
   const categoryBadgeLabel =
     conversation.categoryBadgeLabel?.trim() ||
-    (conversation.category === 'ROOM_TOUR' ? 'Lịch hẹn xem phòng' : '');
+    (conversation.category === 'ROOM_TOUR'
+      ? 'Lịch hẹn xem phòng'
+      : conversation.category === 'ROOMMATE'
+        ? 'Ở ghép'
+        : '');
   const contractCode = conversation.contractCode?.trim() || '';
 
   const showRoomPillInHeader = conversation.category !== 'ROOM_TOUR' && Boolean(roomShortLabel);

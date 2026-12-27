@@ -3,7 +3,6 @@ import { AlertTriangle, Eye, EyeOff } from 'lucide-react';
 
 import { Button, Modal } from '@/components/ui';
 
-import { MIN_LISTING_MODERATION_REASON_LENGTH } from '../constants';
 import type { AdminListingActionModalProps } from '../types';
 import { validateListingModerationInput } from '../utils/listingHelpers';
 
@@ -17,7 +16,6 @@ function AdminListingActionForm({
   listing: NonNullable<AdminListingActionModalProps['listing']>;
 }) {
   const [reason, setReason] = useState('');
-  const [notifyLandlord, setNotifyLandlord] = useState(true);
   const [error, setError] = useState('');
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -26,7 +24,7 @@ function AdminListingActionForm({
       listingId: listing.id,
       mode,
       reason: reason.trim(),
-      notifyLandlord,
+      notifyLandlord: true,
     };
     const validationError = validateListingModerationInput(payload);
     if (validationError) {
@@ -54,8 +52,8 @@ function AdminListingActionForm({
           htmlFor="admin-listing-moderation-reason"
           className="mb-1.5 block text-xs font-bold text-text-primary"
         >
-          {mode === 'force_hide' ? 'Lý do cưỡng chế ẩn tin' : 'Ghi chú khôi phục hiển thị'}{' '}
-          <span className="text-danger">*</span>
+          {mode === 'force_hide' ? 'Lý do khóa phòng vi phạm' : 'Ghi chú mở khóa phòng (tùy chọn)'}{' '}
+          {mode === 'force_hide' && <span className="text-danger">*</span>}
         </label>
         <textarea
           id="admin-listing-moderation-reason"
@@ -74,19 +72,16 @@ function AdminListingActionForm({
           className="w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs text-text-primary placeholder:text-text-disabled focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
         />
         <p className="mt-1 text-[11px] text-text-muted">
-          Tối thiểu {MIN_LISTING_MODERATION_REASON_LENGTH} ký tự. Quyết định sẽ được ghi vào lịch sử kiểm duyệt.
+          {mode === 'force_hide'
+            ? 'Tối thiểu 5 ký tự. Quyết định sẽ được ghi vào lịch sử kiểm duyệt.'
+            : 'Tùy chọn (tối đa 1000 ký tự). Quyết định sẽ được ghi vào lịch sử kiểm duyệt.'}
         </p>
       </div>
 
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle bg-canvas/60 px-3.5 py-2.5 text-xs text-text-secondary">
-        <input
-          type="checkbox"
-          checked={notifyLandlord}
-          onChange={(event) => setNotifyLandlord(event.target.checked)}
-          className="h-4 w-4 rounded border-border-subtle text-brand-500 focus:ring-brand-500"
-        />
-        <span>Gửi thông báo giải trình tới chủ trọ ({listing.landlord.fullName})</span>
-      </label>
+      <p className="rounded-xl border border-border-subtle bg-canvas/60 px-3.5 py-2.5 text-xs text-text-secondary">
+        Thao tác chỉ cập nhật cờ kiểm duyệt (<strong>adminLocked</strong>) và giữ nguyên trạng thái{' '}
+        <strong>visibilityStatus</strong> của phòng trên hệ thống.
+      </p>
 
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="outline" size="sm" onClick={onClose}>
@@ -106,7 +101,7 @@ function AdminListingActionForm({
           ) : (
             <Eye className="h-3.5 w-3.5" />
           )}
-          {mode === 'force_hide' ? 'Xác nhận ẩn tin đăng' : 'Xác nhận khôi phục'}
+          {mode === 'force_hide' ? 'Xác nhận khóa phòng' : 'Xác nhận mở khóa'}
         </Button>
       </div>
     </form>
@@ -127,13 +122,13 @@ export function AdminListingActionModal({
 
   const title =
     mode === 'force_hide'
-      ? `Cưỡng chế ẩn tin đăng ${listing.code}`
-      : `Khôi phục hiển thị tin đăng ${listing.code}`;
+      ? `Khóa phòng vi phạm ${listing.code}`
+      : `Mở khóa phòng ${listing.code}`;
 
   const description =
     mode === 'force_hide'
-      ? `Tin "${listing.title}" sẽ ngừng hiển thị ngay lập tức trên mục tìm phòng sinh viên.`
-      : `Tin "${listing.title}" sẽ được mở hiển thị lại cho người thuê.`;
+      ? `Phòng "${listing.title}" sẽ bị đánh dấu khóa kiểm duyệt (adminLocked = true).`
+      : `Phòng "${listing.title}" sẽ được gỡ khóa kiểm duyệt (adminLocked = false).`;
 
   return (
     <Modal

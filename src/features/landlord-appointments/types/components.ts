@@ -10,6 +10,7 @@ import type {
   RejectModalTarget,
   RentalRequestItem,
   RescheduleModalTarget,
+  RoomOption,
   TimelineMilestone,
   ViewingAppointmentItem,
 } from './models';
@@ -36,9 +37,11 @@ export interface AppointmentsSegmentedToolbarProps {
   searchQuery: string;
   roomFilter: string;
   rooms: string[];
+  roomOptions?: RoomOption[];
   propertyName: string;
   showAdvancedFilters: boolean;
   verifiedOnly: boolean;
+  verifiedFilterAvailable?: boolean;
   sourceFilter: AppointmentSource;
   showClosedHistory: boolean;
   onTabChange: (tab: AppointmentsTab) => void;
@@ -62,6 +65,7 @@ export interface RentalRequestsTabProps {
   onOpenAttachments: (request: RentalRequestItem) => void;
   onSendDepositReminder: (holdId: string) => void;
   onConfirmDepositPayment: (holdId: string) => void;
+  onOpenRejectReceipt?: (hold: DepositHoldItem) => void;
   onOpenCancelDeposit: (hold: DepositHoldItem) => void;
   onActivateContract: (holdId: string) => void;
   onClearFilters: () => void;
@@ -84,6 +88,7 @@ export interface DepositHoldCardProps {
   isReminding?: boolean;
   onSendReminder: (holdId: string) => void;
   onConfirmPayment: (holdId: string) => void;
+  onOpenRejectReceipt?: (hold: DepositHoldItem) => void;
   onOpenCancelHold: (hold: DepositHoldItem) => void;
   onActivateContract: (holdId: string) => void;
 }
@@ -148,6 +153,7 @@ export interface WeeklyScheduleViewProps {
 export interface CreateExternalAppointmentModalProps {
   isOpen: boolean;
   rooms: string[];
+  roomOptions?: RoomOption[];
   defaultDateIso: string;
   isPending: boolean;
   serverError: string;

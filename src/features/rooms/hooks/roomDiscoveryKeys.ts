@@ -7,4 +7,6 @@ export const roomDiscoveryKeys = {
     [...roomDiscoveryKeys.all, 'available', filters] as const,
   detail: (id: string) => [...roomDiscoveryKeys.all, 'detail', id] as const,
   buildings: () => [...roomDiscoveryKeys.all, 'buildings'] as const,
+  publicProperty: (propertyId: string) =>
+    [...roomDiscoveryKeys.all, 'public-property', propertyId] as const,
 };

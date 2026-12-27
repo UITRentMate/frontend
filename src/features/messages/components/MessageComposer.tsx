@@ -3,11 +3,15 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { Paperclip, SendHorizontal, X } from 'lucide-react';
 
 import type { ApiError } from '@/types/api.types';
+import { validateImageUploadFile } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 
-import { MESSAGE_ATTACHMENT_MAX_BYTES, MESSAGE_TEXT_MAX_LENGTH } from '../constants';
+import {
+  MESSAGE_ALLOWED_IMAGE_ACCEPT,
+  MESSAGE_TEXT_MAX_LENGTH,
+} from '../constants';
 import type { MessageComposerProps } from '../types';
 
 function resolveSendErrorMessage(err: unknown): string {
@@ -31,9 +35,10 @@ export const MessageComposer = ({ isSending, onSend }: MessageComposerProps) => 
     event.currentTarget.value = '';
     if (!file) return;
 
-    if (file.size > MESSAGE_ATTACHMENT_MAX_BYTES) {
+    const validationError = validateImageUploadFile(file, 'Ảnh đính kèm');
+    if (validationError) {
       setAttachment(undefined);
-      setError('Tệp đính kèm không được vượt quá 10 MB.');
+      setError(validationError);
       return;
     }
     setError('');
@@ -71,11 +76,17 @@ export const MessageComposer = ({ isSending, onSend }: MessageComposerProps) => 
       )}
       {error && <p id="message-composer-error" role="alert" className="text-xs text-danger">{error}</p>}
       <div className="flex items-center gap-2">
-        <input ref={attachmentInput} type="file" hidden onChange={handleSelectAttachment} />
+        <input
+          ref={attachmentInput}
+          type="file"
+          accept={MESSAGE_ALLOWED_IMAGE_ACCEPT}
+          hidden
+          onChange={handleSelectAttachment}
+        />
         <Button
           type="button"
           variant="ghost"
-          aria-label="Đính kèm tệp"
+          aria-label="Đính kèm ảnh (JPEG, PNG hoặc WebP tối đa 5 MB)"
           disabled={isSending}
           onClick={() => attachmentInput.current?.click()}
         >

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/hooks/useAuth';
@@ -56,6 +56,20 @@ export const ContractConfirmationFeature: React.FC = () => {
     useState<ContractConfirmationSubmissionResult | null>(null);
   const [isReviewingReadOnly, setIsReviewingReadOnly] = useState(false);
 
+  useEffect(() => {
+    submissionLocked.current = false;
+    setIsConfirmed(false);
+    setIsFullClausesExpanded(false);
+    setIsReportingIssue(false);
+    setRevisionNote('');
+    setHasTouchedRevisionNote(false);
+    setRevisionNoteError(null);
+    setActionNotice(null);
+    setErrorMessage(null);
+    setSubmissionResult(null);
+    setIsReviewingReadOnly(false);
+  }, [contractId]);
+
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -96,10 +110,7 @@ export const ContractConfirmationFeature: React.FC = () => {
   const handleMessageLandlord = () => {
     if (!data) return;
     setErrorMessage(null);
-    setActionNotice(
-      `Tính năng nhắn tin trực tuyến đang được hoàn thiện. Bạn đang trao đổi về bản nháp ${data.contractCode} với chủ trọ ${data.landlord.name}.`
-    );
-    scrollToTop();
+    navigate(ROUTES.MESSAGES);
   };
 
   const handleAcceptContract = () => {
@@ -359,6 +370,24 @@ export const ContractConfirmationFeature: React.FC = () => {
                 onClick={() => setIsReviewingReadOnly(false)}
               >
                 Quay lại kết quả xác nhận
+              </Button>
+            </div>
+          ) : data.status === 'AWAITING_DEPOSIT' && data.viewerRole === 'PRIMARY_TENANT' ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-brand-200 bg-brand-50 p-4 text-xs sm:text-sm">
+              <span className="font-medium text-brand-700">
+                Bạn đã chấp nhận điều khoản. Tiếp tục chuyển khoản và nộp biên nhận đặt cọc.
+              </span>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  navigate(
+                    `${ROUTES.ROOM_DEPOSIT_PAYMENT.replace(':id', encodeURIComponent(data.room.id))}?contractId=${encodeURIComponent(data.id)}`,
+                  )
+                }
+              >
+                Nộp biên nhận đặt cọc
               </Button>
             </div>
           ) : (

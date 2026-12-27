@@ -1,73 +1,164 @@
 import type { ReactNode } from 'react';
 
-import type { RoomStatus } from '@/features/rooms/types';
+export type LandlordOccupancyStatus = 'VACANT' | 'HELD' | 'RENTED' | 'MAINTENANCE';
 
-export type { RoomStatus } from '@/features/rooms/types';
+export interface LandlordDashboardAppliedFilters {
+  propertyId: string | null;
+  billingMonth: string;
+  todayDate: string;
+  timezone: 'Asia/Ho_Chi_Minh';
+}
 
-export interface DashboardStats {
-  roomCounts: Record<RoomStatus, number>;
+export interface LandlordDashboardPropertySummary {
+  id: string;
+  name: string;
+  totalRooms: number;
+}
+
+export interface LandlordDashboardRoomCounts {
+  vacant: number;
+  held: number;
+  rented: number;
+  maintenance: number;
+  adminLocked: number;
+  total: number;
+  occupancyRate: number;
+}
+
+export interface LandlordDashboardRevenue {
+  billingMonth: string;
   monthlyRevenue: number;
   receivedRevenue: number;
-  revenuePeriod: string;
-  utilityReadings: number;
-  utilityPeriod: string;
-  propertyLabel: string;
-  healthyMeters: number;
+  remainingRevenue: number;
 }
 
-export interface DashboardTask {
+export interface LandlordDashboardUtilityProgress {
+  billingMonth: string;
+  recordedCount: number;
+  totalActiveContracts: number;
+}
+
+export interface LandlordDashboardPriorityTasks {
+  pendingViewingAppointmentsCount: number;
+  pendingRentalRequestsCount: number;
+  openRepairTicketsCount: number;
+  urgentRepairTicketsCount: number;
+  overdueInvoicesCount: number;
+}
+
+export interface LandlordDepositPreviewDTO {
   id: string;
+  contractId: string;
+  roomCode: string;
+  tenantName: string;
+  amount: number;
+  proofUrl: string;
+  submittedAt: string;
+}
+
+export interface LandlordPaymentProofPreviewDTO {
+  id: string;
+  invoiceId: string;
+  roomCode: string;
+  tenantName: string;
+  amountReported: number;
+  proofUrl: string;
+  submittedAt: string;
+}
+
+export interface LandlordDashboardPendingReceipts {
+  depositCount: number;
+  paymentProofCount: number;
+  totalCount: number;
+  deposits: readonly LandlordDepositPreviewDTO[];
+  paymentProofs: readonly LandlordPaymentProofPreviewDTO[];
+}
+
+export interface LandlordTodayAppointmentDTO {
+  id: string;
+  roomId: string;
+  roomCode: string;
+  source: string;
+  status: string;
+  scheduledSlotId: string | null;
+  scheduledAt: string;
+  contactName: string;
+  contactPhone: string;
+}
+
+export interface LandlordRoomPreviewDTO {
+  id: string;
+  roomCode: string;
+  floor: number | null;
+  occupancyStatus: string;
+  adminLocked: boolean;
+  monthlyRent: number;
+}
+
+export interface LandlordPropertyPreviewDTO {
+  id: string;
+  name: string;
+  totalRooms: number;
+  rooms: readonly LandlordRoomPreviewDTO[];
+}
+
+export interface LandlordDashboardData {
+  appliedFilters: LandlordDashboardAppliedFilters;
+  properties: readonly LandlordDashboardPropertySummary[];
+  roomCounts: LandlordDashboardRoomCounts;
+  activeContractsCount: number;
+  revenue: LandlordDashboardRevenue;
+  utilityProgress: LandlordDashboardUtilityProgress;
+  priorityTasks: LandlordDashboardPriorityTasks;
+  pendingReceipts: LandlordDashboardPendingReceipts;
+  todayAppointments: readonly LandlordTodayAppointmentDTO[];
+  propertyPreview: LandlordPropertyPreviewDTO | null;
+  generatedAt: string;
+}
+
+export interface PendingReceiptRow {
+  kind: 'DEPOSIT' | 'PAYMENT_PROOF';
+  id: string;
+  parentId: string;
+  roomCode: string;
+  tenantName: string;
+  amount: number;
+  safeProofUrl: string | null;
+  submittedAt: string;
+}
+
+export interface DashboardPriorityTaskItem {
+  id: 'pending-appointments' | 'rental-requests' | 'open-repairs' | 'overdue-invoices';
   count: number;
   label: string;
+  subtitle?: string;
   tone: 'warning' | 'success' | 'danger';
   actionLabel: string;
-  href: string;
+  to: string;
 }
 
-export interface DashboardAppointment {
-  id: string;
+export interface RoomStatusBadgeInfo {
+  key: LandlordOccupancyStatus;
+  label: string;
+  className: string;
+  tileClassName: string;
+}
+
+export interface FormattedVietnamTime {
   time: string;
-  title: string;
-  detail: string;
-  status: 'completed' | 'upcoming' | 'scheduled';
-  kind: 'checkout' | 'viewing' | 'maintenance';
-  roomCode: string;
+  period: 'AM' | 'PM';
+  full: string;
+}
+
+export interface RescheduleDialogInput {
+  id: string;
+  slotStartAt: string;
   note?: string;
 }
 
-export interface DashboardReceipt {
+export interface ConfirmAppointmentInput {
   id: string;
-  tenantName: string;
-  roomCode: string;
-  detail: string;
-  amount: number;
-  thumbnail?: 'vcb' | 'mb' | 'techcom';
-}
-
-export interface DashboardRoom {
-  code: string;
-  status: RoomStatus;
-  detail: string;
-  caption?: string;
-  isCleaning?: boolean;
-  utilityReading?: UtilityReading;
-}
-
-export interface DashboardSummary {
-  appointments: readonly DashboardAppointment[];
-  receipts: readonly DashboardReceipt[];
-  property: {
-    name: string;
-    roomCount: number;
-    rooms: readonly DashboardRoom[];
-  };
-}
-
-export interface OwnerDashboardData {
-  date: string;
-  tasks: readonly DashboardTask[];
-  stats: DashboardStats;
-  summary: DashboardSummary;
+  selectedSlotId: string;
 }
 
 export interface MetricProgressProps {
@@ -77,40 +168,21 @@ export interface MetricProgressProps {
   remainderClassName?: string;
 }
 
-export interface UtilityReading {
-  electricity: number;
-  water: number;
-}
-
-export interface RescheduleAppointmentInput {
-  id: string;
-  time: string;
-}
-
-export interface SaveUtilitiesInput extends UtilityReading {
-  roomCode: string;
-}
-
-export interface CreateReceiptInput {
-  tenantName: string;
-  roomCode: string;
-  detail: string;
-  amount: number;
-}
-
-export interface CreateAppointmentInput {
-  time: string;
-  roomCode: string;
-  guestName: string;
-}
-
-export interface DashboardCardsProps extends DashboardStats {
-  onUtilities: () => void;
+export interface DashboardHeaderProps {
+  date?: string;
+  billingMonth?: string;
+  utilityProgress?: LandlordDashboardUtilityProgress;
 }
 
 export interface PriorityTasksProps {
-  tasks: readonly DashboardTask[];
-  onTaskAction: (id: string) => void;
+  tasks: LandlordDashboardPriorityTasks;
+}
+
+export interface DashboardCardsProps {
+  roomCounts: LandlordDashboardRoomCounts;
+  revenue: LandlordDashboardRevenue;
+  utilityProgress: LandlordDashboardUtilityProgress;
+  propertyLabel: string;
 }
 
 export interface OwnerChromeProps {
@@ -119,37 +191,23 @@ export interface OwnerChromeProps {
 }
 
 export type DashboardDialogSelection =
-  | { type: 'utilities' }
-  | { type: 'createReceipt' }
   | { type: 'reschedule'; id: string }
-  | { type: 'reconcile'; id: string }
-  | { type: 'room'; code: string }
-  | { type: 'appointment'; id: string }
-  | { type: 'createAppointment' }
-  | { type: 'appointments' }
-  | { type: 'ledger' }
-  | { type: 'task'; id: string };
+  | { type: 'reconcile'; kind: 'DEPOSIT' | 'PAYMENT_PROOF'; id: string }
+  | { type: 'room'; code: string };
 
-export interface DashboardHeaderProps {
-  date?: string;
-  disabled?: boolean;
-  onUtilities: () => void;
-  healthyMeters?: number;
-}
-
-export interface SummarySectionsProps extends DashboardSummary {
-  onViewAppointments: () => void;
+export interface SummarySectionsProps {
+  todayAppointments: readonly LandlordTodayAppointmentDTO[];
+  pendingReceipts: LandlordDashboardPendingReceipts;
+  propertyPreview: LandlordPropertyPreviewDTO | null;
   isPending: boolean;
+  onConfirmAppointment: (input: ConfirmAppointmentInput) => void;
   onRescheduleAppointment: (id: string) => void;
-  onReconcileReceipt: (id: string) => void;
+  onReconcileReceipt: (kind: 'DEPOSIT' | 'PAYMENT_PROOF', id: string) => void;
   onSelectRoom: (code: string) => void;
-  onCreateAppointment: () => void;
-  onOpenAppointment: (id: string) => void;
-  onCreateReceipt: () => void;
 }
 
 export interface DashboardWorkspaceProps {
-  data: OwnerDashboardData;
+  data: LandlordDashboardData;
 }
 
 export interface DashboardDialogShellProps {
@@ -163,22 +221,12 @@ export interface DashboardDialogShellProps {
 
 export interface DashboardDialogsProps {
   selection: DashboardDialogSelection;
-  data: OwnerDashboardData;
+  data: LandlordDashboardData;
   isPending: boolean;
   onClose: () => void;
-  onSaveUtilities: (input: SaveUtilitiesInput) => Promise<void>;
-  onCreateReceipt: (input: CreateReceiptInput) => Promise<void>;
-  onRescheduleAppointment: (input: RescheduleAppointmentInput) => Promise<void>;
-  onReconcileReceipt: (id: string) => Promise<void>;
-  onCreateAppointment: (input: CreateAppointmentInput) => Promise<void>;
-  onConfirmAppointment: (id: string) => Promise<void>;
-  onSelect: (selection: DashboardDialogSelection) => void;
-}
-
-export interface UtilityFormProps {
-  rooms: readonly DashboardRoom[];
-  isPending: boolean;
-  onSubmit: (input: SaveUtilitiesInput) => Promise<void>;
+  onRescheduleAppointment: (input: RescheduleDialogInput) => Promise<void>;
+  onConfirmDepositReceipt: (receiptId: string) => Promise<void>;
+  onConfirmPaymentProof: (proofId: string) => Promise<void>;
 }
 
 export interface DashboardFeedback {

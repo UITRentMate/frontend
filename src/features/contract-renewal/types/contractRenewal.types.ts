@@ -35,6 +35,7 @@ export interface ContractRenewalRoomSummary {
 
 export interface ExistingRenewalProposal {
   id: string;
+  requestedById?: string;
   status: RenewalRequestStatus;
   proposedEndDate: string;
   estimatedDurationLabel: string;

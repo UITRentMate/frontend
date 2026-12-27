@@ -86,7 +86,6 @@ export interface MeterReadingsBatchViewProps {
   onUpdateElectricNew: (roomCode: string, value: number | null) => void;
   onUpdateWaterNew: (roomCode: string, value: number | null) => void;
   onUploadMeterPhoto: (roomCode: string, dataUrl: string) => void;
-  onRunBatchOcr: () => void;
   onSaveDraft: () => void;
   onFinalizeAll: () => void;
 }

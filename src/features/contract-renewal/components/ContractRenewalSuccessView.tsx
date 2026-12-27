@@ -14,6 +14,10 @@ export const ContractRenewalSuccessView: React.FC<ContractRenewalSuccessViewProp
   contract,
   isCancelling,
   canCancel,
+  canRespond = false,
+  isResponding = false,
+  proposedByOtherParty = false,
+  onRespondRenewal,
   onReviewContract,
   onCancelRenewal,
 }) => {
@@ -49,17 +53,25 @@ export const ContractRenewalSuccessView: React.FC<ContractRenewalSuccessViewProp
               : 'bg-warning-soft border-warning-border text-warning-text'
           }`}
         >
-          {isAccepted ? 'Gia hạn thành công' : 'Đang chờ chủ trọ duyệt'}
+          {isAccepted
+            ? 'Gia hạn thành công'
+            : proposedByOtherParty
+              ? 'Chủ trọ đề xuất gia hạn'
+              : 'Đang chờ chủ trọ duyệt'}
         </span>
         <h2 className="text-xl sm:text-2xl font-heading font-bold text-text-primary pt-1">
           {isAccepted
             ? 'Hợp đồng đã được gia hạn thành công'
-            : 'Đã gửi đề nghị gia hạn hợp đồng'}
+            : proposedByOtherParty
+              ? 'Bạn nhận được đề xuất gia hạn từ chủ trọ'
+              : 'Đã gửi đề nghị gia hạn hợp đồng'}
         </h2>
         <p className="text-sm text-text-secondary leading-relaxed">
           {isAccepted
-            ? `Chủ trọ ${contract.landlord.name} đã chấp thuận đề nghị gia hạn. Tiền cọc bảo lưu được chuyển tiếp tự động sang kỳ hợp đồng mới.`
-            : `Đề nghị gia hạn hợp đồng ${contract.contractCode} đã được gửi tới chủ trọ ${contract.landlord.name}. Hệ thống sẽ thông báo ngay khi có phản hồi.`}
+            ? `Đề nghị gia hạn đã được chấp thuận. Tiền cọc bảo lưu được chuyển tiếp tự động sang kỳ hợp đồng mới.`
+            : proposedByOtherParty
+              ? `Chủ trọ ${contract.landlord.name} đã gửi đề xuất gia hạn hợp đồng ${contract.contractCode}. Vui lòng kiểm tra và phản hồi.`
+              : `Đề nghị gia hạn hợp đồng ${contract.contractCode} đã được gửi tới chủ trọ ${contract.landlord.name}. Hệ thống sẽ thông báo ngay khi có phản hồi.`}
         </p>
       </div>
 
@@ -101,6 +113,32 @@ export const ContractRenewalSuccessView: React.FC<ContractRenewalSuccessViewProp
         <Button type="button" variant="outline" size="md" onClick={onReviewContract}>
           Xem thông tin hợp đồng gốc
         </Button>
+
+        {canRespond && onRespondRenewal && (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              disabled={isResponding}
+              onClick={() => onRespondRenewal('REJECTED')}
+              className="border-danger-border text-danger hover:bg-danger-soft"
+            >
+              Từ chối đề xuất
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              isLoading={isResponding}
+              disabled={isResponding}
+              onClick={() => onRespondRenewal('ACCEPTED')}
+              className="bg-secondary-600 hover:bg-secondary-700 text-white"
+            >
+              Chấp thuận gia hạn
+            </Button>
+          </>
+        )}
 
         {canCancel && (
           <Button

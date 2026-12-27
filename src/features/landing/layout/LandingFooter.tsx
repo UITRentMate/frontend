@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom';
 import { Icon } from '@/components/ui/Icon';
 import { ROUTES } from '@/routes/paths';
 
-import { LANDING_POLICIES, useLandingDemo } from './LandingDemo';
+import { LANDING_POLICIES, useLandingPolicy } from './LandingPolicyProvider';
 import { LandingLogo } from './LandingLogo';
 import type { LandingPolicyTitle } from '../types';
 
 export function LandingFooter() {
-  const { open } = useLandingDemo();
+  const { openPolicy } = useLandingPolicy();
   return (
     <footer className="border-t border-line bg-white">
       <div className="shell grid gap-7 py-10 md:grid-cols-12 lg:gap-10 lg:py-14">
@@ -52,7 +52,7 @@ export function LandingFooter() {
             <button
               type="button"
               key={title}
-              onClick={() => open({ kind: 'policy', title })}
+              onClick={() => openPolicy(title)}
               className="flex min-h-11 items-center text-left text-muted hover:underline lg:min-h-[29px]"
             >
               {title}

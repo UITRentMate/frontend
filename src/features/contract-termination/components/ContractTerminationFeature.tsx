@@ -1,15 +1,30 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import {
+  getLiquidationActionState,
+  getLiquidationStatusLabelVi,
+} from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
+import { terminationLiquidationApi } from '@/features/termination-liquidation/api/terminationLiquidationApi';
+import { terminationLiquidationKeys } from '@/features/termination-liquidation/hooks/terminationLiquidationKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
+import { validateImageUploadFile } from '@/utils/contractValidators';
+import { formatCurrency } from '@/utils';
 
 import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
 import { AlertCircleIcon } from '@/components/ui/icons';
 
 import { TERMINATION_REASON_OPTIONS } from '../constants';
-import { useContractTerminationContext, useCreateTerminationNotice } from '../hooks';
+import {
+  useContractTerminationBundle,
+  useCreateTerminationNotice,
+} from '../hooks';
+import { contractTerminationKeys } from '../hooks/contractTerminationKeys';
 import {
   addDaysToDMY,
   formatTerminationDateToDMY,
@@ -27,19 +42,25 @@ import type { TerminationReasonCode } from '../types';
 export const ContractTerminationFeature: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
+  const userId = user?.id ?? 'anonymous';
 
   const contractId = id?.trim() || '';
   const {
-    data,
+    data: bundle,
     isLoading,
     isFetching,
     isError,
     refetch,
-  } = useContractTerminationContext(contractId);
+  } = useContractTerminationBundle(contractId);
+  const data = bundle?.context;
+  const liquidation = bundle?.liquidation ?? null;
+
   const { mutate: createNotice, isPending: isSubmitting } = useCreateTerminationNotice(contractId);
 
   const submissionLocked = useRef(false);
+  const disputeFileInputRef = useRef<HTMLInputElement>(null);
   const [plannedMoveout, setPlannedMoveout] = useState('');
   const [hasTouchedDate, setHasTouchedDate] = useState(false);
   const [dateError, setDateError] = useState<string | null>(null);
@@ -50,10 +71,102 @@ export const ContractTerminationFeature: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isInspectingOriginal, setIsInspectingOriginal] = useState(false);
 
+  const [showDisputeForm, setShowDisputeForm] = useState(false);
+  const [disputeReason, setDisputeReason] = useState('');
+  const [disputePhoto, setDisputePhoto] = useState<File | null>(null);
+  const [disputePreview, setDisputePreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    submissionLocked.current = false;
+    setShowDisputeForm(false);
+    setDisputeReason('');
+    setDisputePhoto(null);
+    setActionNotice(null);
+    setErrorMessage(null);
+    setIsInspectingOriginal(false);
+  }, [contractId]);
+
+  useEffect(() => {
+    if (!disputePhoto) {
+      setDisputePreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(disputePhoto);
+    setDisputePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [disputePhoto]);
+
+  const invalidateLiquidation = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: contractTerminationKeys.detail(contractId) }),
+      queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.detail(userId, contractId) }),
+      queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
+      queryClient.invalidateQueries({ queryKey: contractKeys.all }),
+      queryClient.invalidateQueries({
+        queryKey: terminationLiquidationKeys.liquidation(userId, contractId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: terminationLiquidationKeys.notices(userId, contractId),
+      }),
+    ]);
+  };
+
+  const confirmMutation = useMutation({
+    mutationFn: (liquidationId: string) =>
+      terminationLiquidationApi.confirmLiquidation(liquidationId),
+    onSuccess: async () => {
+      await invalidateLiquidation();
+      setErrorMessage(null);
+      setActionNotice('Đã xác nhận bảng thanh lý hợp đồng.');
+    },
+    onError: (err: Error) => {
+      setErrorMessage(err.message || 'Không thể xác nhận bảng thanh lý.');
+    },
+  });
+
+  const disputeMutation = useMutation({
+    mutationFn: async (liquidationId: string) => {
+      let evidenceUrl: string | undefined;
+      if (disputePhoto) {
+        const uploaded = await terminationLiquidationApi.uploadEvidence(contractId, disputePhoto);
+        evidenceUrl = uploaded.url;
+      }
+      return terminationLiquidationApi.disputeLiquidation(liquidationId, {
+        disputeReason: disputeReason.trim(),
+        ...(evidenceUrl ? { disputeEvidenceUrl: evidenceUrl } : {}),
+      });
+    },
+    onSuccess: async () => {
+      await invalidateLiquidation();
+      setShowDisputeForm(false);
+      setDisputeReason('');
+      setDisputePhoto(null);
+      if (disputeFileInputRef.current) disputeFileInputRef.current.value = '';
+      setErrorMessage(null);
+      setActionNotice('Đã gửi phản hồi tranh chấp bảng thanh lý tới chủ trọ.');
+    },
+    onError: (err: Error) => {
+      setErrorMessage(err.message || 'Không thể gửi tranh chấp bảng thanh lý.');
+    },
+  });
+
+  const confirmRefundMutation = useMutation({
+    mutationFn: (liquidationId: string) =>
+      terminationLiquidationApi.confirmRefund(liquidationId),
+    onSuccess: async () => {
+      await invalidateLiquidation();
+      setErrorMessage(null);
+      setActionNotice('Đã xác nhận nhận đủ tiền hoàn cọc. Hợp đồng đã hoàn tất thanh lý.');
+    },
+    onError: (err: Error) => {
+      setErrorMessage(err.message || 'Không thể xác nhận hoàn cọc.');
+    },
+  });
+
   const referenceToday = useMemo(() => new Date(), []);
   const todayFormatted = useMemo(
     () => formatTerminationDateToDMY(referenceToday),
-    [referenceToday]
+    [referenceToday],
   );
 
   const scrollToTop = () => {
@@ -67,7 +180,7 @@ export const ContractTerminationFeature: React.FC = () => {
     navigate(
       targetContractId
         ? ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(targetContractId))
-        : ROUTES.CONTRACTS
+        : ROUTES.CONTRACTS,
     );
   };
 
@@ -95,15 +208,6 @@ export const ContractTerminationFeature: React.FC = () => {
     setNoteError(validateTerminationNote(note));
   };
 
-  const handleViewLiquidation = () => {
-    if (!data?.hasLiquidationStatement) return;
-    setErrorMessage(null);
-    setActionNotice(
-      `Bảng quyết toán thanh lý cho hợp đồng ${data.contractCode} đang được đồng bộ chi tiết.`
-    );
-    scrollToTop();
-  };
-
   const handleSubmit = () => {
     if (!data || isSubmitting || data.activeNotice || submissionLocked.current) return;
 
@@ -122,7 +226,7 @@ export const ContractTerminationFeature: React.FC = () => {
     if (nextDateErr || nextNoteErr) return;
 
     const chosenOption = TERMINATION_REASON_OPTIONS.find(
-      (opt) => opt.value === selectedReason && opt.value !== ''
+      (opt) => opt.value === selectedReason && opt.value !== '',
     );
 
     submissionLocked.current = true;
@@ -138,17 +242,18 @@ export const ContractTerminationFeature: React.FC = () => {
       },
       {
         onSuccess: () => {
+          submissionLocked.current = false;
           setIsInspectingOriginal(false);
           scrollToTop();
         },
         onError: (err) => {
           submissionLocked.current = false;
           setErrorMessage(
-            err.message || 'Không thể gửi thông báo trả phòng lúc này. Vui lòng thử lại.'
+            err.message || 'Không thể gửi thông báo trả phòng lúc này. Vui lòng thử lại.',
           );
           scrollToTop();
         },
-      }
+      },
     );
   };
 
@@ -213,12 +318,16 @@ export const ContractTerminationFeature: React.FC = () => {
   const isShortNoticeWarning = isShortNoticeMoveout(
     plannedMoveout,
     data.minimumNoticeDays,
-    referenceToday
+    referenceToday,
   );
   const canSubmit =
     !ineligibleReason &&
     validatePlannedMoveoutDate(plannedMoveout, referenceToday) === null &&
     validateTerminationNote(note) === null;
+
+  const liqActions = getLiquidationActionState(data.status, liquidation, data.viewerRole);
+  const isLiqBusy =
+    confirmMutation.isPending || disputeMutation.isPending || confirmRefundMutation.isPending;
 
   return (
     <div className="w-full max-w-6xl mx-auto flex flex-col gap-6">
@@ -285,6 +394,272 @@ export const ContractTerminationFeature: React.FC = () => {
         </div>
       )}
 
+      {liquidation && (
+        <section
+          aria-labelledby="tenant-liquidation-heading"
+          className="rounded-xl border border-brand-200 bg-surface-card p-5 sm:p-6 shadow-soft-xs space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle pb-3">
+            <div>
+              <h2
+                id="tenant-liquidation-heading"
+                className="font-heading text-base sm:text-lg font-bold text-text-primary"
+              >
+                Bảng quyết toán thanh lý hợp đồng
+              </h2>
+              <p className="text-xs text-text-muted">
+                Ngày trả phòng thực tế: {liquidation.actualMoveout ?? 'Chưa cập nhật'}
+                {liquidation.responseDeadline
+                  ? ` • Hạn phản hồi: ${new Date(liquidation.responseDeadline).toLocaleString('vi-VN')}`
+                  : ''}
+              </p>
+            </div>
+            <span className="rounded-pill bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+              {getLiquidationStatusLabelVi(liquidation.status)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs sm:text-sm">
+            <div className="rounded-lg bg-canvas p-3">
+              <p className="text-text-muted">Tiền cọc đối trừ</p>
+              <p className="font-heading text-base font-bold text-text-primary tabular-nums">
+                {formatCurrency(Number(liquidation.depositCredit))}
+              </p>
+            </div>
+            <div className="rounded-lg bg-canvas p-3">
+              <p className="text-text-muted">Kết quả tất toán</p>
+              {liqActions.refundToTenantAmount > 0 ? (
+                <p className="font-heading text-base font-bold text-secondary-700 tabular-nums">
+                  Chủ trọ hoàn lại: {formatCurrency(liqActions.refundToTenantAmount)}
+                </p>
+              ) : liqActions.tenantOwesAmount > 0 ? (
+                <p className="font-heading text-base font-bold text-danger tabular-nums">
+                  Cần đóng bù: {formatCurrency(liqActions.tenantOwesAmount)}
+                </p>
+              ) : (
+                <p className="font-heading text-base font-bold text-text-primary">
+                  Hòa tiền (0 đ)
+                </p>
+              )}
+            </div>
+            <div className="rounded-lg bg-canvas p-3">
+              <p className="text-text-muted">Chứng từ hoàn cọc</p>
+              {liquidation.refundProofUrl ? (
+                <a
+                  href={liquidation.refundProofUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold text-brand-500 hover:underline"
+                >
+                  Xem ảnh hoàn tiền cọc
+                </a>
+              ) : (
+                <p className="text-text-muted">Chưa có</p>
+              )}
+            </div>
+          </div>
+
+          {liquidation.invoice && liquidation.invoice.items.length > 0 && (
+            <div className="rounded-lg border border-border-subtle overflow-x-auto">
+              <table className="w-full text-xs text-left">
+                <thead className="bg-canvas text-text-muted uppercase text-[11px]">
+                  <tr>
+                    <th className="px-3 py-2">Khoản mục</th>
+                    <th className="px-3 py-2 text-right">SL</th>
+                    <th className="px-3 py-2 text-right">Đơn giá</th>
+                    <th className="px-3 py-2 text-right">Thành tiền</th>
+                    <th className="px-3 py-2">Bằng chứng</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border-subtle">
+                  {liquidation.invoice.items.map((item) => (
+                    <tr key={item.id}>
+                      <td className="px-3 py-2">{item.description}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{item.quantity}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatCurrency(Number(item.unitPrice))}
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                        {formatCurrency(Number(item.amount))}
+                      </td>
+                      <td className="px-3 py-2">
+                        {item.evidenceUrl ? (
+                          <a
+                            href={item.evidenceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-semibold text-brand-500 hover:underline"
+                          >
+                            Xem ảnh
+                          </a>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {liquidation.status === 'AWAITING_PAYMENT' && liqActions.tenantOwesAmount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-soft px-4 py-3 text-xs sm:text-sm">
+              <span className="font-medium text-warning-text">
+                Bạn cần thanh toán bù{' '}
+                <strong>{formatCurrency(liqActions.tenantOwesAmount)}</strong>. Luồng nộp biên
+                nhận thanh toán hóa đơn sẽ hoàn thiện ở đợt 4.
+              </span>
+              <Link
+                to={ROUTES.INVOICE_DETAIL_BY_ID.replace(
+                  ':id',
+                  encodeURIComponent(liquidation.invoiceId),
+                )}
+                className="rounded-sm bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+              >
+                Xem hóa đơn thanh lý
+              </Link>
+            </div>
+          )}
+
+          {liquidation.disputeReason && (
+            <div className="rounded-lg border border-danger-border bg-danger-soft px-4 py-3 text-xs text-danger">
+              <strong>Nội dung tranh chấp gần nhất:</strong> {liquidation.disputeReason}{' '}
+              {liquidation.disputeEvidenceUrl && (
+                <a
+                  href={liquidation.disputeEvidenceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-2 underline font-semibold"
+                >
+                  Xem ảnh bằng chứng
+                </a>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {liqActions.canConfirm && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                isLoading={confirmMutation.isPending}
+                disabled={isLiqBusy}
+                onClick={() => confirmMutation.mutate(liquidation.id)}
+              >
+                Xác nhận đồng ý bảng thanh lý
+              </Button>
+            )}
+            {liqActions.canDispute && !showDisputeForm && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isLiqBusy}
+                onClick={() => setShowDisputeForm(true)}
+                className="border-danger-border text-danger hover:bg-danger-soft"
+              >
+                Khiếu nại / Tranh chấp số liệu
+              </Button>
+            )}
+            {liqActions.canConfirmRefund && (
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                isLoading={confirmRefundMutation.isPending}
+                disabled={isLiqBusy}
+                onClick={() => confirmRefundMutation.mutate(liquidation.id)}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                Xác nhận đã nhận đủ tiền hoàn cọc
+              </Button>
+            )}
+          </div>
+
+          {showDisputeForm && liqActions.canDispute && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (disputeReason.trim().length < 10) {
+                  setErrorMessage('Lý do tranh chấp phải từ 10 đến 1000 ký tự.');
+                  return;
+                }
+                setErrorMessage(null);
+                disputeMutation.mutate(liquidation.id);
+              }}
+              className="rounded-lg border border-danger-border bg-danger-soft/40 p-4 space-y-3 text-xs"
+              noValidate
+            >
+              <label htmlFor="dispute-reason-input" className="block font-semibold text-danger">
+                Lý do tranh chấp (10–1000 ký tự) *
+              </label>
+              <textarea
+                id="dispute-reason-input"
+                rows={3}
+                value={disputeReason}
+                onChange={(event) => setDisputeReason(event.target.value)}
+                className="w-full rounded-sm border border-danger-border bg-white px-3 py-2 text-xs text-text-primary"
+              />
+              <div className="space-y-1.5">
+                <p className="font-semibold text-text-primary">Ảnh bằng chứng (tùy chọn)</p>
+                <input
+                  ref={disputeFileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    if (!file) {
+                      setDisputePhoto(null);
+                      return;
+                    }
+                    const err = validateImageUploadFile(file, 'Ảnh bằng chứng tranh chấp');
+                    if (err) {
+                      setErrorMessage(err);
+                      event.target.value = '';
+                      return;
+                    }
+                    setDisputePhoto(file);
+                  }}
+                  className="text-xs"
+                />
+                {disputePreview && (
+                  <img
+                    src={disputePreview}
+                    alt="Xem trước bằng chứng tranh chấp"
+                    className="h-32 rounded-md border border-border-subtle object-cover"
+                  />
+                )}
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={disputeMutation.isPending}
+                  onClick={() => {
+                    setShowDisputeForm(false);
+                    setDisputePhoto(null);
+                  }}
+                >
+                  Hủy
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  isLoading={disputeMutation.isPending}
+                  className="bg-danger hover:bg-danger/90"
+                >
+                  Gửi tranh chấp
+                </Button>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+
       {data.activeNotice && !isInspectingOriginal ? (
         <ContractTerminationSuccessView
           notice={data.activeNotice}
@@ -343,7 +718,10 @@ export const ContractTerminationFeature: React.FC = () => {
                 onReasonChange={setSelectedReason}
                 onNoteChange={handleNoteChange}
                 onNoteBlur={handleNoteBlur}
-                onViewLiquidation={handleViewLiquidation}
+                onViewLiquidation={() => {
+                  const el = document.getElementById('tenant-liquidation-heading');
+                  el?.scrollIntoView({ behavior: 'smooth' });
+                }}
                 onSubmit={handleSubmit}
                 onBack={handleBack}
               />

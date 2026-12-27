@@ -28,8 +28,9 @@ export const ContractInitialMetersSidebar: React.FC<ContractInitialMetersSidebar
         </div>
 
         <p className="text-xs text-text-muted leading-relaxed">
-          Chủ trọ đã ghi nhận. Vui lòng đối chiếu chỉ số với thông tin ghi nhận thực tế tại thời
-          điểm bàn giao phòng.
+          {initialMeters.electricityInitialKwh !== null || initialMeters.waterInitialM3 !== null
+            ? 'Chủ trọ đã ghi nhận. Vui lòng đối chiếu chỉ số với thông tin ghi nhận thực tế tại thời điểm bàn giao phòng.'
+            : 'Chỉ số điện và nước đầu kỳ chưa được lập biên bản bàn giao. Chủ trọ sẽ chốt kèm ảnh chụp công tơ trước khi kích hoạt hợp đồng.'}
         </p>
 
         <div className="grid grid-cols-2 gap-3 py-1">
@@ -38,10 +39,16 @@ export const ContractInitialMetersSidebar: React.FC<ContractInitialMetersSidebar
               <img src={meterElectricitySvg} alt="" aria-hidden="true" className="shrink-0" />
               <span>Điện đầu kỳ (E0)</span>
             </div>
-            <strong className="text-xl font-bold text-text-primary pt-0.5">
+            <strong
+              className={`font-bold text-text-primary pt-0.5 ${
+                initialMeters.electricityInitialKwh === null ? 'text-sm' : 'text-xl'
+              }`}
+            >
               {formatConfirmationMeterReading(initialMeters.electricityInitialKwh)}
             </strong>
-            <span className="text-xs font-semibold text-text-muted">kWh</span>
+            {initialMeters.electricityInitialKwh !== null && (
+              <span className="text-xs font-semibold text-text-muted">kWh</span>
+            )}
           </div>
 
           <div className="bg-canvas/70 border border-border-subtle rounded-sm p-3.5 flex flex-col items-center justify-center text-center gap-1">
@@ -49,10 +56,16 @@ export const ContractInitialMetersSidebar: React.FC<ContractInitialMetersSidebar
               <img src={meterWaterSvg} alt="" aria-hidden="true" className="shrink-0" />
               <span>Nước đầu kỳ (W0)</span>
             </div>
-            <strong className="text-xl font-bold text-text-primary pt-0.5">
+            <strong
+              className={`font-bold text-text-primary pt-0.5 ${
+                initialMeters.waterInitialM3 === null ? 'text-sm' : 'text-xl'
+              }`}
+            >
               {formatConfirmationMeterReading(initialMeters.waterInitialM3)}
             </strong>
-            <span className="text-xs font-semibold text-text-muted">m³</span>
+            {initialMeters.waterInitialM3 !== null && (
+              <span className="text-xs font-semibold text-text-muted">m³</span>
+            )}
           </div>
         </div>
 

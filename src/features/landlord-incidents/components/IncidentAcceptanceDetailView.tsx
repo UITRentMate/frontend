@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Bell,
   CheckCircle2,
   Clock3,
   FileText,
@@ -22,7 +21,6 @@ export function IncidentAcceptanceDetailView({
   ticket,
   isPending,
   onBackToDashboard,
-  onRemindAcceptance,
   onCloseBySla,
 }: IncidentAcceptanceDetailViewProps) {
   const [zoomMedia, setZoomMedia] = useState<IncidentMediaAttachment | null>(null);
@@ -87,17 +85,6 @@ export function IncidentAcceptanceDetailView({
 
         {ticket.status === 'awaiting_acceptance' && (
           <div className="incidents-no-print flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              isLoading={isPending}
-              onClick={() => onRemindAcceptance(ticket.id)}
-              className="gap-1.5"
-            >
-              <Bell className="h-3.5 w-3.5" />
-              Nhắc khách duyệt
-            </Button>
             <Button
               type="button"
               variant="eco"

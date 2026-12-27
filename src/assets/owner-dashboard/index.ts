@@ -1,6 +1,3 @@
-export { default as receiptVcb } from './receipt-vcb.png';
-export { default as receiptMb } from './receipt-mb.png';
-export { default as receiptTechcom } from './receipt-techcom.png';
 export { default as iot } from './iot.svg';
 export { default as ocr } from './ocr.svg';
 export { default as appointmentTask } from './appointment-task.svg';

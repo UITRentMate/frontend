@@ -15,7 +15,6 @@ import {
   steps,
   tenantFeatures,
 } from './data';
-import { useLandingDemo } from './layout/LandingDemo';
 import { LandlordPreview, ProfilePreview, TenantPreview } from './LandingPreviews';
 import type {
   FeaturedRoomCardProps,
@@ -254,7 +253,7 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
                 onChange={(e) => setDistrict(e.target.value)}
               >
                 <option value="">Tất cả khu vực</option>
-                {[...new Set(all.map((r) => r.address.district))].map((d) => (
+                {[...new Set(all.map((r) => r.address.district).filter(Boolean))].map((d) => (
                   <option key={d}>{d}</option>
                 ))}
               </select>
@@ -306,7 +305,6 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
 }
 
 export function RoommateSection() {
-  const { open, invite } = useLandingDemo();
   return (
     <section id="o-ghep" className={section}>
       <div className={`${layout} ${split} lg:min-h-[552px]`}>
@@ -321,7 +319,7 @@ export function RoommateSection() {
             Khám phá tính năng ghép người ở ghép <Icon file="260c4.svg" />
           </Link>
         </div>
-        <ProfilePreview draft={invite} onInvite={() => open({ kind: 'invite' })} />
+        <ProfilePreview />
       </div>
     </section>
   );
@@ -347,7 +345,6 @@ export function TenantSection() {
 
 export function LandlordSection() {
   const { user } = useAuth();
-  const { open, water } = useLandingDemo();
   const landlordDestination =
     user?.role === 'landlord' ? ROUTES.LANDLORD_DASHBOARD : ROUTES.REGISTER;
 
@@ -365,12 +362,9 @@ export function LandlordSection() {
             <Link to={landlordDestination} className={primary}>
               Khám phá dành cho chủ trọ <Icon file="1f863.svg" />
             </Link>
-            <button type="button" className={secondary} onClick={() => open({ kind: 'landlord' })}>
-              Thử chốt số mẫu
-            </button>
           </div>
         </div>
-        <LandlordPreview water={water} />
+        <LandlordPreview />
       </div>
     </section>
   );

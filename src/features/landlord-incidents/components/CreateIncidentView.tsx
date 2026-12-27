@@ -54,7 +54,7 @@ export function CreateIncidentView({
 
     const pickedFiles = files.slice(0, remainingSlots);
     for (const file of pickedFiles) {
-      const fileError = validateIncidentMediaFile(file, true);
+      const fileError = validateIncidentMediaFile(file, false);
       if (fileError) {
         setUploadError(fileError);
         return;
@@ -68,7 +68,7 @@ export function CreateIncidentView({
           return {
             fileName: file.name,
             fileSizeLabel: formatFileSizeLabel(file.size),
-            kind: file.type.startsWith('video/') ? ('video' as const) : ('image' as const),
+            kind: 'image' as const,
             url,
           };
         }),
@@ -254,10 +254,10 @@ export function CreateIncidentView({
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-sm font-semibold text-text-primary">
-                Bằng chứng hiện trường (Hình ảnh / Video)
+                Bằng chứng hiện trường (Hình ảnh JPEG, PNG, WebP)
               </span>
               <span className="text-xs font-medium text-text-muted">
-                Đã tải {attachments.length}/{MAX_CREATE_ATTACHMENTS} tệp
+                Đã tải {attachments.length}/{MAX_CREATE_ATTACHMENTS} ảnh
               </span>
             </div>
 
@@ -266,16 +266,16 @@ export function CreateIncidentView({
                 <ImagePlus className="h-5 w-5" />
               </span>
               <span className="mt-2.5 text-sm font-medium text-text-primary">
-                Kéo thả ảnh/video vào đây hoặc{' '}
-                <span className="font-semibold text-brand-600 underline">bấm để chọn tệp</span>
+                Kéo thả ảnh vào đây hoặc{' '}
+                <span className="font-semibold text-brand-600 underline">bấm để chọn ảnh</span>
               </span>
               <span className="mt-1 text-xs text-text-muted">
-                Hỗ trợ định dạng JPG, PNG, MP4 (tối đa {MAX_CREATE_ATTACHMENTS} tệp)
+                Chỉ hỗ trợ JPG, PNG, WebP ≤ 5MB/ảnh (tối đa {MAX_CREATE_ATTACHMENTS} ảnh)
               </span>
               <input
                 type="file"
                 multiple
-                accept="image/*,video/*"
+                accept="image/jpeg,image/png,image/webp"
                 className="sr-only"
                 onChange={(event) => {
                   void handleFileChange(event);
@@ -292,7 +292,7 @@ export function CreateIncidentView({
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <img
-                        src={file.kind === 'video' ? '/assets/0ad3e.png' : file.url}
+                        src={file.url}
                         alt={file.fileName}
                         className="h-11 w-14 shrink-0 rounded-lg border border-slate-200 object-cover"
                       />
@@ -302,7 +302,7 @@ export function CreateIncidentView({
                             {file.fileName}
                           </span>
                           <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                            {file.kind === 'video' ? 'Video sẵn sàng' : 'Sẵn sàng'}
+                            Sẵn sàng
                           </span>
                         </div>
                         <p className="text-xs text-text-muted">

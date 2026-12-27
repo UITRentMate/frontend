@@ -371,7 +371,7 @@ export const BatchIssueInvoicesView: React.FC<BatchIssueInvoicesViewProps> = ({
             Hóa đơn sau khi phát hành sẽ mang trạng thái{' '}
             <strong className="text-text-primary">&quot;Chưa thanh toán&quot;</strong> (Hạn nộp:{' '}
             <strong className="text-text-primary">{overview.dueDateLabel}</strong>). Hệ thống tự
-            động gửi thông báo chi tiết qua App/SMS tới cả Chủ hợp đồng và Người ở cùng.
+            động gửi thông báo In-App tới cả Chủ hợp đồng và Người ở cùng.
           </span>
         </div>
 

@@ -17,6 +17,9 @@ export function RoomFilterToolbar({
   onStatusChange,
   onClearFilters,
   onOpenAddRoom,
+  viewMode = 'grid',
+  onViewModeChange,
+  onExportCsv,
   onUnsupported,
 }: RoomFilterToolbarProps) {
   return (
@@ -43,16 +46,29 @@ export function RoomFilterToolbar({
             [&_button]:text-text-muted [&_button[aria-pressed=true]]:bg-surface-card
             [&_button[aria-pressed=true]]:text-brand-500 [&_button[aria-pressed=true]]:shadow-soft-xs"
         >
-          <button type="button" aria-pressed="true">
+          <button
+            type="button"
+            aria-pressed={viewMode === 'grid'}
+            onClick={() => onViewModeChange?.('grid')}
+          >
             <img src={managementAssets.page.gridViewIcon} alt="" />
             Lưới
           </button>
-          <button type="button" onClick={onUnsupported}>
+          <button
+            type="button"
+            aria-pressed={viewMode === 'list'}
+            onClick={() => (onViewModeChange ? onViewModeChange('list') : onUnsupported())}
+          >
             <img src={managementAssets.page.listViewIcon} alt="" />
             Danh sách
           </button>
         </div>
-        <Button type="button" variant="outline" onClick={onUnsupported}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={rooms.length === 0}
+          onClick={() => (onExportCsv ? onExportCsv() : onUnsupported())}
+        >
           <img src={managementAssets.page.exportExcelIcon} alt="" />
           Xuất Excel
         </Button>

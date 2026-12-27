@@ -6,9 +6,8 @@ import AuthLayout from '@/layouts/AuthLayout';
 import {
   hasMinPasswordLength,
   hasPasswordNumberOrSpecial,
-  hasValidPasswordLength,
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
+  isStrongBackendPassword,
+  PASSWORD_RULE_MESSAGE,
 } from '@/utils';
 
 import { Button } from '@/components/ui/Button';
@@ -66,17 +65,11 @@ export const RentMateResetPassword: React.FC<RentMateResetPasswordProps> = ({
 
   const newPasswordError = useMemo<string | undefined>(() => {
     if (!hasSubmitted) return undefined;
-    if (newPassword.trim().length < PASSWORD_MIN_LENGTH) {
-      return `Mật khẩu mới phải có tối thiểu ${PASSWORD_MIN_LENGTH} ký tự.`;
-    }
-    if (newPassword.length > PASSWORD_MAX_LENGTH) {
-      return `Mật khẩu mới không được vượt quá ${PASSWORD_MAX_LENGTH} ký tự.`;
-    }
-    if (!hasNumberOrSpecial) {
-      return 'Mật khẩu mới cần chứa ít nhất một chữ số hoặc ký tự đặc biệt.';
+    if (!isStrongBackendPassword(newPassword)) {
+      return PASSWORD_RULE_MESSAGE;
     }
     return undefined;
-  }, [hasSubmitted, newPassword, hasNumberOrSpecial]);
+  }, [hasSubmitted, newPassword]);
 
   const confirmPasswordError = useMemo<string | undefined>(() => {
     if (!confirmPassword && hasSubmitted) {
@@ -102,10 +95,8 @@ export const RentMateResetPassword: React.FC<RentMateResetPasswordProps> = ({
       return;
     }
 
-    if (!hasValidPasswordLength(newPassword) || !hasNumberOrSpecial) {
-      setErrorMessage(
-        'Mật khẩu mới chưa đáp ứng đủ tiêu chí bảo mật. Vui lòng kiểm tra lại các yêu cầu bên dưới.'
-      );
+    if (!isStrongBackendPassword(newPassword)) {
+      setErrorMessage(PASSWORD_RULE_MESSAGE);
       return;
     }
 

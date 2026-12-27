@@ -1,6 +1,13 @@
 import React, { useMemo } from 'react';
 
-import { NUMBER_REGEX, SPECIAL_CHAR_REGEX } from '@/utils';
+import {
+  hasMinPasswordLength,
+  hasPasswordLowercase,
+  hasPasswordNumber,
+  hasPasswordSpecialChar,
+  hasPasswordUppercase,
+  hasValidMaxPasswordLength,
+} from '@/utils';
 
 import { CheckCircle2Icon, CircleIcon } from '@/components/ui/icons';
 
@@ -21,16 +28,19 @@ export function usePasswordStrength(
 ) {
   return useMemo(() => {
     if (!password) return STRENGTH_CONFIG[0];
+    const hasMax = hasValidMaxPasswordLength(password);
+    const hasLower = hasPasswordLowercase(password);
+    const hasUpper = hasPasswordUppercase(password);
+    const hasNum = hasPasswordNumber(password);
+    const hasSpec = hasPasswordSpecialChar(password);
+    if (!hasMax) return STRENGTH_CONFIG[1];
+
     let score = 0;
-    if (hasMinLength) score += 1;
-    if (hasNumberOrSpecial) score += 1;
-    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score += 1;
-    if (
-      password.length >= 12 ||
-      (NUMBER_REGEX.test(password) && SPECIAL_CHAR_REGEX.test(password))
-    ) {
-      score += 1;
-    }
+    if (hasMinLength && hasMinPasswordLength(password)) score += 1;
+    if (hasLower && hasUpper) score += 1;
+    if (hasNum) score += 1;
+    if (hasSpec && hasNumberOrSpecial) score += 1;
+
     const clampedScore = Math.max(1, Math.min(4, score));
     return STRENGTH_CONFIG[clampedScore];
   }, [password, hasMinLength, hasNumberOrSpecial]);
@@ -43,6 +53,14 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
 }) => {
   const strength = usePasswordStrength(password, hasMinLength, hasNumberOrSpecial);
   const strengthLevel = STRENGTH_CONFIG.indexOf(strength);
+
+  const criteria = [
+    { met: hasMinLength && hasValidMaxPasswordLength(password), label: '8–72 byte UTF-8' },
+    { met: hasPasswordLowercase(password), label: 'Có ít nhất 1 chữ thường (a-z)' },
+    { met: hasPasswordUppercase(password), label: 'Có ít nhất 1 chữ hoa (A-Z)' },
+    { met: hasPasswordNumber(password), label: 'Có ít nhất 1 chữ số (0-9)' },
+    { met: hasPasswordSpecialChar(password), label: 'Có ít nhất 1 ký tự đặc biệt' },
+  ];
 
   return (
     <>
@@ -58,31 +76,21 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
       </div>
 
       <div className="mt-3 p-3.5 rounded-sm bg-brand-50/70 border border-brand-100/80 flex flex-col gap-2 text-xs select-none">
-        <div
-          className={`flex items-center gap-2 transition-colors duration-200 ${
-            hasMinLength ? 'text-secondary-500 font-medium' : 'text-text-muted'
-          }`}
-        >
-          {hasMinLength ? (
-            <CheckCircle2Icon className="w-3.5 h-3.5 text-secondary-500 shrink-0" />
-          ) : (
-            <CircleIcon className="w-3.5 h-3.5 text-text-disabled shrink-0" />
-          )}
-          <span>Tối thiểu 8 ký tự (không tính khoảng trắng thừa)</span>
-        </div>
-
-        <div
-          className={`flex items-center gap-2 transition-colors duration-200 ${
-            hasNumberOrSpecial ? 'text-secondary-500 font-medium' : 'text-text-muted'
-          }`}
-        >
-          {hasNumberOrSpecial ? (
-            <CheckCircle2Icon className="w-3.5 h-3.5 text-secondary-500 shrink-0" />
-          ) : (
-            <CircleIcon className="w-3.5 h-3.5 text-text-disabled shrink-0" />
-          )}
-          <span>Chứa ít nhất một chữ số (0-9) hoặc ký tự đặc biệt (@, #, $, ...)</span>
-        </div>
+        {criteria.map((item) => (
+          <div
+            key={item.label}
+            className={`flex items-center gap-2 transition-colors duration-200 ${
+              item.met ? 'text-secondary-500 font-medium' : 'text-text-muted'
+            }`}
+          >
+            {item.met ? (
+              <CheckCircle2Icon className="w-3.5 h-3.5 text-secondary-500 shrink-0" />
+            ) : (
+              <CircleIcon className="w-3.5 h-3.5 text-text-disabled shrink-0" />
+            )}
+            <span>{item.label}</span>
+          </div>
+        ))}
       </div>
     </>
   );

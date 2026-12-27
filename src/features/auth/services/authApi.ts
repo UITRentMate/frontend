@@ -1,10 +1,16 @@
 // 2. Cấu hình, API client & endpoints toàn cục (@/)
 import { ENDPOINTS } from '@/api/endpoints';
 import apiClient from '@/lib/apiClient';
-import type { ApiError } from '@/types/api.types';
+import type { ApiError, User } from '@/types';
+import { tokenStorage } from '@/utils/tokenStorage';
 
-// 5. Types & mock nội bộ feature
+// 5. Types & mappers nội bộ feature
 import type {
+  BackendCurrentUserResponse,
+  BackendLoginResponse,
+  BackendLogoutResponse,
+  BackendRefreshResponse,
+  BackendRegisterResponse,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
   LoginCredentials,
@@ -15,89 +21,123 @@ import type {
   ResetPasswordResponse,
 } from '../types/auth.types';
 import {
-  authenticateMockUser,
-  delay,
-  forgotPasswordMock,
-  registerMockUser,
-  resetPasswordMock,
-} from './mockAuthData';
+  buildLoginRequest,
+  buildRegisterRequest,
+  buildResetPasswordRequest,
+  mapBackendRole,
+  mapCurrentUserToUser,
+} from '../utils/authMappers';
 
-function isNetworkOfflineError(apiErr: Partial<ApiError>): boolean {
-  const statusCode = apiErr?.statusCode;
-  return (
-    !statusCode ||
-    (statusCode === 500 &&
-      (!apiErr.message ||
-        apiErr.message.includes('Network Error') ||
-        apiErr.message.includes('An unexpected error')))
-  );
+function createDetailedApiError(apiErr: Partial<ApiError>, fallback: string): Error & Partial<ApiError> {
+  const detailed = new Error(apiErr.message || fallback) as Error & Partial<ApiError>;
+  if (typeof apiErr.statusCode === 'number') detailed.statusCode = apiErr.statusCode;
+  if (typeof apiErr.code === 'string') detailed.code = apiErr.code;
+  if (typeof apiErr.traceId === 'string') detailed.traceId = apiErr.traceId;
+  if (apiErr.errors && typeof apiErr.errors === 'object') {
+    detailed.errors = apiErr.errors;
+  }
+  return detailed;
 }
 
 export const authApi = {
   login: async (credentials: LoginCredentials): Promise<LoginResponseData> => {
     try {
-      const response = await apiClient.post<LoginResponseData>(ENDPOINTS.AUTH.LOGIN, {
-        email: credentials.email,
-        password: credentials.password,
-      });
-      return response.data;
+      const response = await apiClient.post<BackendLoginResponse>(
+        ENDPOINTS.AUTH.LOGIN,
+        buildLoginRequest(credentials),
+      );
+      const { user: loginUser, accessToken, expiresIn } = response.data;
+      const rememberMe = Boolean(credentials.rememberMe);
+
+      // Tạm lưu accessToken để gọi GET /users/me lấy đầy đủ hồ sơ cá nhân
+      tokenStorage.setAccessToken(accessToken, rememberMe);
+
+      let hydratedUser: User = {
+        id: loginUser.userId,
+        name: credentials.email.trim(),
+        email: credentials.email.trim(),
+        role: mapBackendRole(loginUser.role),
+        status: loginUser.status,
+      };
+
+      try {
+        const meResponse = await apiClient.get<BackendCurrentUserResponse>(
+          ENDPOINTS.AUTH.ME,
+        );
+        hydratedUser = mapCurrentUserToUser(meResponse.data);
+      } catch (meError) {
+        const meApiErr = meError as Partial<ApiError>;
+        if (meApiErr?.statusCode === 401 || meApiErr?.statusCode === 403) {
+          tokenStorage.clearAuth();
+          throw createDetailedApiError(
+            meApiErr,
+            'Không thể xác thực thông tin tài khoản. Vui lòng đăng nhập lại.',
+          );
+        }
+        // Giữ thông tin tối thiểu từ /auth/login nếu /users/me lỗi mạng/5xx tạm thời
+      }
+
+      return {
+        user: hydratedUser,
+        tokens: { accessToken },
+        expiresIn,
+      };
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
-      // Khi Backend phản hồi lỗi thật (400, 401 sai mật khẩu, 404...), ném lỗi để UI hiển thị thông báo thật
       if (apiErr?.statusCode && apiErr.statusCode < 500) {
-        throw new Error(apiErr.message || 'Email hoặc mật khẩu không chính xác.');
+        throw createDetailedApiError(apiErr, 'Email hoặc mật khẩu không chính xác.');
       }
-      if (
-        apiErr?.statusCode === 500 &&
-        apiErr.message &&
-        !apiErr.message.includes('Network Error') &&
-        !apiErr.message.includes('An unexpected error')
-      ) {
-        throw new Error(apiErr.message);
-      }
-      // Fallback về mock data chỉ khi backend offline / kết nối mạng thất bại trong môi trường dev
-      if (!import.meta.env.DEV) {
-        throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
-      }
-      await delay(500);
-      return authenticateMockUser(credentials);
+      throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
     }
   },
 
   register: async (credentials: RegisterCredentials): Promise<RegisterResponseData> => {
     try {
-      const response = await apiClient.post<RegisterResponseData>(
+      const payload = buildRegisterRequest(credentials);
+      const response = await apiClient.post<BackendRegisterResponse>(
         ENDPOINTS.AUTH.REGISTER,
-        credentials
+        payload,
       );
-      return response.data;
+      const created = response.data;
+      const mappedUser: User = {
+        id: created.userId,
+        name: created.fullName,
+        email: payload.email,
+        phoneNumber: payload.phone,
+        role: mapBackendRole(created.role),
+        status: created.status,
+      };
+      return {
+        user: mappedUser,
+        tokens: { accessToken: '' },
+        message: 'Đăng ký tài khoản thành công! Vui lòng đăng nhập để tiếp tục.',
+      };
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
-      // Khi Backend phản hồi lỗi thật (400 thiếu trường, 409 email trùng lặp...), ném lỗi để UI hiển thị thông báo thật
       if (apiErr?.statusCode && apiErr.statusCode < 500) {
-        throw new Error(apiErr.message || 'Đăng ký tài khoản không thành công.');
+        throw createDetailedApiError(apiErr, 'Đăng ký tài khoản không thành công.');
       }
-      if (
-        apiErr?.statusCode === 500 &&
-        apiErr.message &&
-        !apiErr.message.includes('Network Error') &&
-        !apiErr.message.includes('An unexpected error')
-      ) {
-        throw new Error(apiErr.message);
-      }
-      // Fallback về mock data chỉ khi backend offline trong môi trường dev
-      if (!import.meta.env.DEV) {
-        throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
-      }
-      await delay(500);
-      return registerMockUser(credentials);
+      throw new Error(apiErr?.message || 'Không thể kết nối máy chủ. Vui lòng thử lại sau.');
     }
   },
 
-  getCurrentUser: async (): Promise<LoginResponseData['user'] | null> => {
+  refresh: async (): Promise<BackendRefreshResponse> => {
+    const response = await apiClient.post<BackendRefreshResponse>(ENDPOINTS.AUTH.REFRESH);
+    return response.data;
+  },
+
+  logout: async (): Promise<void> => {
     try {
-      const response = await apiClient.get<LoginResponseData['user']>(ENDPOINTS.AUTH.ME);
-      return response.data;
+      await apiClient.post<BackendLogoutResponse>(ENDPOINTS.AUTH.LOGOUT);
+    } catch {
+      // Không chặn đăng xuất phía client nếu backend tạm thời offline
+    }
+  },
+
+  getCurrentUser: async (): Promise<User | null> => {
+    try {
+      const response = await apiClient.get<BackendCurrentUserResponse>(ENDPOINTS.AUTH.ME);
+      return mapCurrentUserToUser(response.data);
     } catch {
       return null;
     }
@@ -107,7 +147,7 @@ export const authApi = {
     try {
       const response = await apiClient.post<ForgotPasswordResponse>(
         ENDPOINTS.AUTH.FORGOT_PASSWORD,
-        payload
+        { email: payload.email.trim().toLowerCase() },
       );
       return response.data;
     } catch (error) {
@@ -118,11 +158,6 @@ export const authApi = {
         throw new Error(apiErr.message || 'Không thể gửi yêu cầu đặt lại mật khẩu.');
       }
 
-      // Chỉ fallback về mock data trong môi trường dev khi backend offline / lỗi mạng
-      if (import.meta.env.DEV && isNetworkOfflineError(apiErr)) {
-        return forgotPasswordMock(payload);
-      }
-
       throw new Error('Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau.');
     }
   },
@@ -131,31 +166,32 @@ export const authApi = {
     try {
       const response = await apiClient.post<ResetPasswordResponse>(
         ENDPOINTS.AUTH.RESET_PASSWORD,
-        payload
+        buildResetPasswordRequest(payload),
       );
       return response.data;
     } catch (error) {
       const apiErr = error as Partial<ApiError>;
       const statusCode = apiErr?.statusCode;
+      const errorCode = apiErr?.code;
 
-      // Map lỗi 4xx sang thông báo an toàn, không leak chi tiết nội bộ
-      if (statusCode === 401 || statusCode === 404 || statusCode === 410) {
+      if (
+        errorCode === 'INVALID_OR_EXPIRED_RESET_TOKEN' ||
+        statusCode === 401 ||
+        statusCode === 404 ||
+        statusCode === 410
+      ) {
         const tokenError = new Error(
-          'Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ. Vui lòng yêu cầu gửi lại email.'
+          'Liên kết đặt lại mật khẩu đã hết hạn hoặc không hợp lệ. Vui lòng yêu cầu gửi lại email.',
         );
         tokenError.name = 'ResetTokenError';
         throw tokenError;
       }
       if (statusCode && statusCode >= 400 && statusCode < 500) {
-        throw new Error('Thông tin đặt lại mật khẩu không hợp lệ. Vui lòng kiểm tra lại.');
+        throw new Error(
+          apiErr.message || 'Thông tin đặt lại mật khẩu không hợp lệ. Vui lòng kiểm tra lại.',
+        );
       }
 
-      // Chỉ fallback về mock data trong môi trường dev khi backend offline / lỗi mạng
-      if (import.meta.env.DEV && isNetworkOfflineError(apiErr)) {
-        return resetPasswordMock(payload);
-      }
-
-      // Không bao giờ trả raw HTTP 5xx hoặc Axios transport error lên UI
       throw new Error('Hệ thống đang gặp sự cố tạm thời. Vui lòng thử lại sau.');
     }
   },

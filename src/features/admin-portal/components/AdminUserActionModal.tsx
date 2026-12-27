@@ -3,11 +3,7 @@ import { AlertTriangle, Bell, Lock, Unlock } from 'lucide-react';
 
 import { Button, Modal } from '@/components/ui';
 
-import {
-  ADMIN_USER_LOCK_OPTIONS,
-  MIN_USER_ACTION_REASON_LENGTH,
-} from '../constants';
-import type { AdminUserActionModalProps, AdminUserLockType } from '../types';
+import type { AdminUserActionModalProps } from '../types';
 import { validateUserActionInput } from '../utils/userHelpers';
 
 function AdminUserActionForm({
@@ -19,7 +15,6 @@ function AdminUserActionForm({
 }: Omit<AdminUserActionModalProps, 'isOpen' | 'user'> & {
   user: NonNullable<AdminUserActionModalProps['user']>;
 }) {
-  const [lockType, setLockType] = useState<AdminUserLockType>('temp_locked_7d');
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
 
@@ -28,7 +23,7 @@ function AdminUserActionForm({
     const payload = {
       userId: user.id,
       mode,
-      lockType: mode === 'lock' ? lockType : undefined,
+      lockType: mode === 'lock' ? ('permanently_locked' as const) : undefined,
       reason: reason.trim(),
     };
     const validationError = validateUserActionInput(payload);
@@ -59,44 +54,10 @@ function AdminUserActionForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {mode === 'lock' && (
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-xs font-bold text-text-primary">
-            Hình thức khóa tài khoản
-          </legend>
-          {ADMIN_USER_LOCK_OPTIONS.map((option) => {
-            const isSelected = lockType === option.id;
-            return (
-              <button
-                key={option.id}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => setLockType(option.id)}
-                className={`flex flex-col items-start rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                  isSelected
-                    ? option.id === 'permanently_locked'
-                      ? 'border-danger bg-danger-soft/70'
-                      : 'border-brand-500 bg-brand-50/70'
-                    : 'border-border-subtle bg-white hover:bg-canvas/60'
-                }`}
-              >
-                <span
-                  className={`text-xs font-bold ${
-                    isSelected && option.id === 'permanently_locked'
-                      ? 'text-danger'
-                      : isSelected
-                        ? 'text-brand-700'
-                        : 'text-text-primary'
-                  }`}
-                >
-                  {option.label}
-                </span>
-                <span className="mt-0.5 text-[11px] text-text-muted">
-                  {option.description}
-                </span>
-              </button>
-            );
-          })}
-        </fieldset>
+        <p className="rounded-xl border border-warning-border bg-warning-soft/70 px-3.5 py-2.5 text-xs text-warning-text">
+          Hệ thống sẽ chuyển trạng thái tài khoản sang <strong>LOCKED</strong> và thu hồi toàn bộ
+          phiên đăng nhập (refresh sessions) đang hoạt động.
+        </p>
       )}
 
       {error && (
@@ -114,8 +75,8 @@ function AdminUserActionForm({
           htmlFor="admin-user-action-reason"
           className="mb-1.5 block text-xs font-bold text-text-primary"
         >
-          {mode === 'unlock' ? 'Ghi chú mở khóa' : 'Lý do xử lý'}{' '}
-          <span className="text-danger">*</span>
+          {mode === 'unlock' ? 'Ghi chú mở khóa (tùy chọn)' : 'Lý do xử lý'}{' '}
+          {mode !== 'unlock' && <span className="text-danger">*</span>}
         </label>
         <textarea
           id="admin-user-action-reason"
@@ -136,7 +97,9 @@ function AdminUserActionForm({
           className="w-full rounded-xl border border-border-subtle bg-white px-3.5 py-2.5 text-xs text-text-primary placeholder:text-text-disabled focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/15"
         />
         <p className="mt-1 text-[11px] text-text-muted">
-          Tối thiểu {MIN_USER_ACTION_REASON_LENGTH} ký tự. Thao tác sẽ được lưu vào nhật ký bất biến.
+          {mode === 'unlock'
+            ? 'Tùy chọn (tối đa 1000 ký tự). Thao tác sẽ được lưu vào nhật ký bất biến.'
+            : 'Tối thiểu 5 ký tự. Thao tác sẽ được lưu vào nhật ký bất biến.'}
         </p>
       </div>
 
@@ -182,9 +145,9 @@ export function AdminUserActionModal({
 
   const description =
     mode === 'lock'
-      ? `Mã tài khoản ${user.accountCode}. Chọn hình thức khóa và nhập lý do để ghi vào nhật ký kiểm toán.`
+      ? `Mã tài khoản ${user.accountCode}. Nhập lý do khóa để ghi vào nhật ký kiểm toán bất biến.`
       : mode === 'unlock'
-        ? `Tài khoản ${user.accountCode} sẽ được khôi phục quyền truy cập và hiển thị phòng trống.`
+        ? `Tài khoản ${user.accountCode} sẽ được khôi phục quyền truy cập (accountStatus = ACTIVE). Cờ hiển thị phòng (visibilityStatus/adminLocked) không tự động thay đổi.`
         : `Gửi thông báo nhắc nhở trực tiếp tới ${user.email} và lưu lịch sử vi phạm.`;
 
   return (

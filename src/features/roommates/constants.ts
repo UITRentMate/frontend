@@ -9,11 +9,10 @@ import type {
   RoommateAreaOption,
   RoommateHabit,
   RoommateLifestyleOption,
-  RoommateScenarioOption,
   RoommateSortSelectOption,
 } from './types';
 
-export const ROOMMATE_BIO_LIMIT = 300;
+export const ROOMMATE_BIO_LIMIT = 2000;
 export const ROOMMATE_HABITS: readonly RoommateHabit[] = ['SLEEP', 'SMOKING', 'COOKING', 'GUESTS', 'PETS', 'CLEANLINESS'];
 
 export const ROOMMATE_HABIT_LABELS: Readonly<Record<RoommateHabit, string>> = {
@@ -57,12 +56,4 @@ export const ROOMMATE_SORT_OPTIONS: readonly RoommateSortSelectOption[] = [
   { value: 'MATCH_DESC', label: 'Độ phù hợp (Cao - thấp)' },
   { value: 'MATCH_ASC', label: 'Độ phù hợp (Thấp - cao)' },
   { value: 'BUDGET_ASC', label: 'Ngân sách (Thấp - cao)' },
-];
-
-/** Dev-only mock scenario switcher options. */
-export const ROOMMATE_DEV_SCENARIO_OPTIONS: readonly RoommateScenarioOption[] = [
-  { value: 'DEFAULT', label: 'Có ứng viên' },
-  { value: 'NO_PROFILE', label: 'Chưa có hồ sơ' },
-  { value: 'MATCHING_DISABLED', label: 'Chưa bật tìm bạn' },
-  { value: 'EMPTY_RESULTS', label: 'Không có kết quả' },
 ];

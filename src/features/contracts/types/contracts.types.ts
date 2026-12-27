@@ -20,7 +20,8 @@ export type ContractDepositSummaryMode =
   | 'EXPECTED_CONFIRMATION'
   | 'CO_RESIDENT_NOTE'
   | 'SETTLED_NOTE'
-  | 'REFUNDED_CANCELLED_NOTE';
+  | 'REFUNDED_CANCELLED_NOTE'
+  | 'CLOSED_NO_DEPOSIT';
 
 export interface ContractStatusFilterOption {
   value: ContractFilterStatus;

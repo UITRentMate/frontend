@@ -36,14 +36,82 @@ function normalizeSearch(value: string): string {
   return value.trim().toLocaleLowerCase('vi');
 }
 
+const FILTER_UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface DepositHoldActionsState {
+  canSendReminder: boolean;
+  canReviewPendingReceipt: boolean;
+  canCancelHold: boolean;
+  canActivateContract: boolean;
+  needsHandoverBeforeActivate: boolean;
+}
+
+export function getDepositHoldActionsState(
+  hold: Pick<
+    DepositHoldItem,
+    'paymentStatus' | 'contractStatus' | 'hasHandoverRecord' | 'pendingReceiptId'
+  >,
+): DepositHoldActionsState {
+  if (hold.contractStatus) {
+    const isAwaitingDeposit = hold.contractStatus === 'AWAITING_DEPOSIT';
+    const isDepositConfirmed = hold.contractStatus === 'DEPOSIT_CONFIRMED';
+    const hasPendingReceipt = Boolean(hold.pendingReceiptId);
+    const hasHandover = Boolean(hold.hasHandoverRecord);
+    return {
+      canSendReminder: isAwaitingDeposit,
+      canReviewPendingReceipt: isAwaitingDeposit && hasPendingReceipt,
+      canCancelHold:
+        hold.contractStatus === 'DRAFT' ||
+        hold.contractStatus === 'PENDING_TENANT_CONFIRMATION' ||
+        isAwaitingDeposit,
+      canActivateContract: isDepositConfirmed && hasHandover,
+      needsHandoverBeforeActivate: isDepositConfirmed && !hasHandover,
+    };
+  }
+  return {
+    canSendReminder: hold.paymentStatus === 'awaiting_payment',
+    canReviewPendingReceipt: hold.paymentStatus === 'awaiting_payment',
+    canCancelHold: hold.paymentStatus === 'awaiting_payment',
+    canActivateContract: hold.paymentStatus === 'paid',
+    needsHandoverBeforeActivate: false,
+  };
+}
+
+export function buildReschedulePayload(
+  slotStartAt: string,
+  note: string,
+): { slotStartAt: string; note?: string } {
+  const trimmedNote = note.trim();
+  return trimmedNote ? { slotStartAt, note: trimmedNote } : { slotStartAt };
+}
+
+export function matchesRoomFilter(
+  roomFilter: string,
+  roomCode: string,
+  roomId?: string,
+): boolean {
+  if (roomFilter === 'all') {
+    return true;
+  }
+  if (roomId && roomId === roomFilter) {
+    return true;
+  }
+  if (roomId && FILTER_UUID_REGEX.test(roomFilter)) {
+    return false;
+  }
+  return roomCode === roomFilter;
+}
+
 function matchesSearchAndRoom(
   query: string,
   roomFilter: string,
   roomCode: string,
   personName: string,
   phone: string,
+  roomId?: string,
 ): boolean {
-  if (roomFilter !== 'all' && roomCode !== roomFilter) {
+  if (!matchesRoomFilter(roomFilter, roomCode, roomId)) {
     return false;
   }
   const normalized = normalizeSearch(query);
@@ -74,6 +142,7 @@ export function filterRentalRequests(
       item.roomCode,
       item.applicantName,
       item.phone,
+      item.roomId,
     );
   });
 }
@@ -94,6 +163,7 @@ export function filterDepositHolds(
       item.roomCode,
       item.tenantName,
       item.phone,
+      item.roomId,
     );
   });
 }
@@ -109,8 +179,15 @@ export function filterViewingAppointments(
 ): ViewingAppointmentItem[] {
   return items.filter((item) => {
     if (statusFilter !== 'all') {
-      if (item.status !== statusFilter) return false;
-    } else if (!showClosedHistory && (item.status === 'completed' || item.status === 'cancelled')) {
+      if (statusFilter === 'cancelled') {
+        if (item.status !== 'cancelled' && item.status !== 'rejected') return false;
+      } else if (item.status !== statusFilter) {
+        return false;
+      }
+    } else if (
+      !showClosedHistory &&
+      (item.status === 'completed' || item.status === 'cancelled' || item.status === 'rejected')
+    ) {
       return false;
     }
 
@@ -123,6 +200,7 @@ export function filterViewingAppointments(
       item.roomCode,
       item.guestName,
       item.phone,
+      item.roomId,
     );
   });
 }
@@ -138,7 +216,7 @@ export function validateExternalAppointment(
   if (!/^0\d{9}$/.test(cleanPhone)) {
     errors.phone = 'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng số 0.';
   }
-  if (!input.roomCode.trim()) {
+  if (!input.roomCode.trim() && !input.roomId?.trim()) {
     errors.roomCode = 'Vui lòng chọn phòng cần xem.';
   }
   if (!input.scheduledDateIso.trim()) {

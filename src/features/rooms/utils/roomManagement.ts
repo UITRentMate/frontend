@@ -19,7 +19,10 @@ export function filterManagedRooms(
   return rooms.filter(
     (room) =>
       (status === 'all' || room.status === status) &&
-      (floor === 'all' || room.floor === Number(floor)) &&
+      (floor === 'all' ||
+        (room.floorRaw !== undefined
+          ? room.floorRaw !== null && room.floorRaw === Number(floor)
+          : room.floor === Number(floor))) &&
       [room.code, room.guestName ?? ''].some((value) => normalizeRoomCode(value).includes(search)),
   );
 }

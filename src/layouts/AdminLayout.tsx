@@ -14,8 +14,10 @@ import {
 } from 'lucide-react';
 
 import { UserAvatar } from '@/components/ui';
-import { useAdminPortalOverview } from '@/features/admin-portal/hooks/useAdminPortalOverview';
-import { getKycTabCounts } from '@/features/admin-portal/utils/helpers';
+import { useAdminDashboardOverview } from '@/features/admin-api/hooks/useAdminApi';
+import { AiChatbotWidget } from '@/features/ai-assistant/components/AiChatbotWidget';
+import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
+import { NotificationBell } from './NotificationBell';
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { AdminLayoutProps, AdminSidebarContentProps } from '@/types';
@@ -185,12 +187,11 @@ function AdminSidebarContent({
 
 export function AdminLayout({ children, className = '' }: AdminLayoutProps) {
   const { user, logout } = useAuth();
-  const { overview } = useAdminPortalOverview();
+  const dashboardQuery = useAdminDashboardOverview();
   const menuRef = useRef<HTMLDialogElement>(null);
 
-  const pendingKycCount = overview
-    ? getKycTabCounts(overview.kycApplications).pending
-    : 0;
+  const pendingKycCount =
+    dashboardQuery.data?.workflowMetrics.pendingLandlordVerifications ?? 0;
   const userName = user?.name || 'Quản trị viên';
   const userEmail = user?.email || 'admin@rentmate.edu.vn';
 
@@ -247,20 +248,28 @@ export function AdminLayout({ children, className = '' }: AdminLayoutProps) {
             </span>
             <span>RentMate Quản trị</span>
           </Link>
-          <button
-            type="button"
-            onClick={() => menuRef.current?.showModal()}
-            aria-label="Mở menu điều hướng"
-            className="rounded-lg border border-border-subtle p-2 text-text-secondary hover:bg-canvas"
-          >
-            <Menu className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <button
+              type="button"
+              onClick={() => menuRef.current?.showModal()}
+              aria-label="Mở menu điều hướng"
+              className="rounded-lg border border-border-subtle p-2 text-text-secondary hover:bg-canvas"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+        <div className="hidden items-center justify-end border-b border-border-subtle bg-white px-6 py-2.5 lg:flex">
+          <NotificationBell />
+        </div>
+        <RealtimeNotificationHost />
 
         <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6 lg:p-7">
           {children ?? <Outlet />}
         </main>
       </div>
+      <AiChatbotWidget />
     </div>
   );
 }

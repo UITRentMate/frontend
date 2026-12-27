@@ -22,7 +22,6 @@ import {
 import { Button, Modal, UserAvatar } from '@/components/ui';
 
 import {
-  ADMIN_COMPLAINT_SANCTION_OPTIONS,
   ADMIN_COMPLAINT_STATUS_META,
   ADMIN_COMPLAINT_TARGET_META,
   MIN_COMPLAINT_CONCLUSION_LENGTH,
@@ -31,7 +30,6 @@ import type {
   AdminComplaintDecision,
   AdminComplaintDetailViewProps,
   AdminComplaintEvidence,
-  AdminComplaintSanctionId,
 } from '../types';
 import { validateComplaintActionInput } from '../utils/complaintAuditHelpers';
 import { maskPhoneNumber } from '../utils/listingHelpers';
@@ -49,9 +47,6 @@ export function AdminComplaintDetailView({
   const [decision, setDecision] = useState<AdminComplaintDecision>(
     complaint.resolution?.decision ?? 'resolve',
   );
-  const [sanctions, setSanctions] = useState<AdminComplaintSanctionId[]>(
-    complaint.resolution?.sanctions ?? [],
-  );
   const [conclusionNote, setConclusionNote] = useState(
     complaint.resolution?.conclusionNote ?? '',
   );
@@ -67,35 +62,16 @@ export function AdminComplaintDetailView({
   const currentStep =
     isClosed ? 3 : complaint.status === 'in_review' ? 2 : 1;
 
-  const toggleSanction = (id: AdminComplaintSanctionId) => {
-    setFormError('');
-    setSanctions((prev) => {
-      if (prev.includes(id)) {
-        return prev.filter((item) => item !== id);
-      }
-      if (id === 'temp_lock_account') {
-        return [...prev.filter((item) => item !== 'perm_lock_account'), id];
-      }
-      if (id === 'perm_lock_account') {
-        return [...prev.filter((item) => item !== 'temp_lock_account'), id];
-      }
-      return [...prev, id];
-    });
-  };
-
   const handleDecisionChange = (next: AdminComplaintDecision) => {
     setFormError('');
     setDecision(next);
-    if (next === 'reject') {
-      setSanctions([]);
-    }
   };
 
   const handleAction = async (isDraft: boolean) => {
     const payload = {
       complaintId: complaint.id,
       decision,
-      sanctions: decision === 'resolve' ? sanctions : [],
+      sanctions: [],
       conclusionNote,
       isDraft,
     };
@@ -496,7 +472,7 @@ export function AdminComplaintDetailView({
               {[
                 { step: 1, title: 'Tiếp nhận khiếu nại', desc: `Ghi nhận lúc ${complaint.submittedTimeLabel} (${complaint.submittedDateLabel})` },
                 { step: 2, title: 'Thẩm định & Đối chiếu', desc: 'Đối soát bằng chứng & hợp đồng liên quan' },
-                { step: 3, title: 'Ra kết luận & Chế tài', desc: isClosed ? 'Đã hoàn tất phê duyệt kết luận' : 'Chờ quản trị viên xác nhận' },
+                { step: 3, title: 'Ra kết luận xử lý', desc: isClosed ? 'Đã hoàn tất phê duyệt kết luận' : 'Chờ quản trị viên xác nhận' },
               ].map((item) => {
                 const isDone = currentStep > item.step || (isClosed && item.step === 3);
                 const isCurrent = !isClosed && currentStep === item.step;
@@ -529,7 +505,7 @@ export function AdminComplaintDetailView({
           <section className="rounded-2xl border border-border-subtle bg-white p-5 shadow-soft-sm">
             <h2 className="flex items-center gap-2 font-heading text-sm font-bold text-text-primary">
               <Scale className="h-4 w-4 text-brand-500" />
-              Kết luận xử lý & Chế tài
+              Kết luận xử lý
             </h2>
 
             {isClosed && complaint.resolution ? (
@@ -551,18 +527,6 @@ export function AdminComplaintDetailView({
                     {complaint.resolution.decidedBy} • {complaint.resolution.decidedAtLabel}
                   </p>
                 </div>
-                {complaint.resolution.sanctions.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {complaint.resolution.sanctions.map((id) => (
-                      <span
-                        key={id}
-                        className="rounded-full border border-danger-border bg-danger-soft px-2.5 py-0.5 text-[11px] font-semibold text-danger"
-                      >
-                        {ADMIN_COMPLAINT_SANCTION_OPTIONS.find((opt) => opt.id === id)?.label ?? id}
-                      </span>
-                    ))}
-                  </div>
-                )}
               </div>
             ) : (
               <div className="mt-4 flex flex-col gap-4 text-xs">
@@ -612,26 +576,11 @@ export function AdminComplaintDetailView({
                   </label>
                 </div>
 
-                {decision === 'resolve' && (
-                  <fieldset className="rounded-xl border border-warning-border bg-warning-soft/50 p-3">
-                    <legend className="px-1 text-[10px] font-bold uppercase tracking-wide text-warning-text">
-                      Biện pháp chế tài (tùy chọn)
-                    </legend>
-                    <div className="mt-1 flex flex-col gap-2">
-                      {ADMIN_COMPLAINT_SANCTION_OPTIONS.map((opt) => (
-                        <label key={opt.id} className="flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
-                          <input
-                            type="checkbox"
-                            checked={sanctions.includes(opt.id)}
-                            onChange={() => toggleSanction(opt.id)}
-                            className="h-3.5 w-3.5 rounded border-border-subtle text-brand-500"
-                          />
-                          <span>{opt.label}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                )}
+                <p className="rounded-xl border border-border-subtle bg-canvas/60 px-3 py-2.5 text-[11px] text-text-secondary">
+                  Chế tài khóa tài khoản hoặc ẩn tin đăng được thực hiện riêng tại mục{' '}
+                  <strong className="text-text-primary">Quản lý tài khoản</strong> /{' '}
+                  <strong className="text-text-primary">Quản lý tin đăng</strong>.
+                </p>
 
                 <div>
                   <label

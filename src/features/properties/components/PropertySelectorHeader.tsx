@@ -3,6 +3,7 @@ import { managementAssets } from '@/assets/property-management';
 import { Button } from '@/components/ui';
 
 import type { PropertySelectorHeaderProps } from '../types';
+import { buildAddressString } from '../utils/propertyManagementMappers';
 
 export function PropertySelectorHeader({
   property,
@@ -56,7 +57,7 @@ export function PropertySelectorHeader({
             >
               <span>
                 <img src={managementAssets.page.locationIcon} alt="" />
-                {property.street}, {property.ward}, {property.district}
+                {buildAddressString(property)}
               </span>
               <span
                 className={`inline-block whitespace-nowrap rounded-pill border px-[9px] py-1 font-sans text-[10px]/[15px] font-semibold aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-current ${

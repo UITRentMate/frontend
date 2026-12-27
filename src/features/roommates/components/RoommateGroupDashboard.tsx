@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, Copy, Crown, Flag, MapPin, MessagesSquare, Pencil, ShieldCheck, UserRoundCheck, Users, Wallet } from 'lucide-react';
+import { CalendarDays, Copy, Crown, Flag, MapPin, MessagesSquare, ShieldCheck, UserRoundCheck, Users, Wallet } from 'lucide-react';
 
 import { formatCurrency } from '@/utils/formatCurrency';
 
@@ -8,7 +8,6 @@ import Modal from '@/components/ui/Modal';
 
 import type { RoommateGroupDashboardProps, RoommateGroupMember } from '../types';
 import { RoommateGroupDiscussion } from './RoommateGroupDiscussion';
-import { RoommateGroupForm } from './RoommateGroupForm';
 
 const CARD_CLASS = 'min-w-0 rounded-lg border border-border-subtle bg-surface-card p-4 shadow-soft-xs sm:p-6';
 const GROUP_DATE = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -23,7 +22,6 @@ function formatGroupDate(value: string): string {
 }
 
 export function RoommateGroupDashboard({ group, userId, isPending, pendingAction, onSubmit, error, onClearError }: RoommateGroupDashboardProps) {
-  const [isEditing, setIsEditing] = useState(false);
   const [isDiscussing, setIsDiscussing] = useState(false);
   const [transferTarget, setTransferTarget] = useState<RoommateGroupMember | null>(null);
   const [copyMessage, setCopyMessage] = useState('');
@@ -52,11 +50,6 @@ export function RoommateGroupDashboard({ group, userId, isPending, pendingAction
               </span>
               <h2 className="mt-2 font-heading text-lg font-bold wrap-anywhere sm:text-xl">{group.name}</h2>
             </div>
-            {isLeader && (
-              <Button type="button" variant="outline" size="sm" disabled={isPending} onClick={() => setIsEditing(true)} className="min-h-9 gap-1.5">
-                <Pencil aria-hidden="true" className="size-3.5" /> Chỉnh sửa nhóm
-              </Button>
-            )}
           </div>
           <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-text-secondary">
             <Flag aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-500" />
@@ -163,15 +156,6 @@ export function RoommateGroupDashboard({ group, userId, isPending, pendingAction
         </section>
       </aside>
 
-      {isEditing && (
-        <Modal isOpen title="Chỉnh sửa nhóm" onClose={() => { if (!isPending) { onClearError?.(); setIsEditing(false); } }} size="lg">
-          <RoommateGroupForm initialFields={group} isPending={isPending}
-            error={pendingAction?.type === 'edit' ? error : undefined}
-            onClearError={onClearError}
-            onCancel={() => { onClearError?.(); setIsEditing(false); }}
-            onSave={(fields) => onSubmit({ type: 'edit', fields }, () => setIsEditing(false))} />
-        </Modal>
-      )}
       {transferTarget && (
         <Modal isOpen title="Chuyển vai trò trưởng nhóm" onClose={() => { if (!isPending) { onClearError?.(); setTransferTarget(null); } }}
           footer={(

@@ -14,7 +14,8 @@ export function ConfirmedAppointmentCard({
   onOpenCancel,
 }: ConfirmedAppointmentCardProps) {
   const isCompleted = appointment.status === 'completed';
-  const isCancelled = appointment.status === 'cancelled';
+  const isRejected = appointment.status === 'rejected';
+  const isCancelled = appointment.status === 'cancelled' || isRejected;
 
   return (
     <article
@@ -36,7 +37,13 @@ export function ConfirmedAppointmentCard({
               className="h-[13px] w-[13.5px] shrink-0"
             />
             <span>
-              {isCompleted ? 'Đã hoàn tất' : isCancelled ? 'Đã hủy' : 'Đã xác nhận'}
+              {isCompleted
+                ? 'Đã hoàn tất'
+                : isRejected
+                  ? 'Đã từ chối'
+                  : isCancelled
+                    ? 'Đã hủy'
+                    : 'Đã xác nhận'}
             </span>
           </span>
           <h3 className="font-heading text-[15px]/[22px] font-bold text-text-primary">
@@ -114,21 +121,23 @@ export function ConfirmedAppointmentCard({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onMessageGuest(appointment.guestName)}
-          className="inline-flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[12px] border
-            border-brand-200 bg-surface-card px-4 text-[12px]/[16px] font-semibold tracking-[0.18px]
-            text-brand-500 transition hover:bg-brand-50 focus-visible:outline-2
-            focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-        >
-          <img
-            src={landlordAppointmentAssets.chatBlueIcon}
-            alt=""
-            className="h-[13.5px] w-[13.5px] shrink-0"
-          />
-          <span>Nhắn tin trao đổi</span>
-        </button>
+        {appointment.source !== 'external' && (
+          <button
+            type="button"
+            onClick={() => onMessageGuest(appointment.guestName)}
+            className="inline-flex h-[36px] cursor-pointer items-center gap-1.5 rounded-[12px] border
+              border-brand-200 bg-surface-card px-4 text-[12px]/[16px] font-semibold tracking-[0.18px]
+              text-brand-500 transition hover:bg-brand-50 focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          >
+            <img
+              src={landlordAppointmentAssets.chatBlueIcon}
+              alt=""
+              className="h-[13.5px] w-[13.5px] shrink-0"
+            />
+            <span>Nhắn tin trao đổi</span>
+          </button>
+        )}
       </div>
 
       {appointment.infoNote && (
@@ -144,7 +153,7 @@ export function ConfirmedAppointmentCard({
 
       {appointment.cancelReason && (
         <div className="rounded-[8px] border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger">
-          <strong>Lý do hủy:</strong> {appointment.cancelReason}
+          <strong>{isRejected ? 'Lý do từ chối:' : 'Lý do hủy:'}</strong> {appointment.cancelReason}
         </div>
       )}
 

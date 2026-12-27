@@ -1,3 +1,5 @@
+import type { ContractLifecycleStatus } from '@/features/contracts-deposits/types';
+
 export type AppointmentsTab = 'requests' | 'appointments';
 
 export type AppointmentViewMode = 'list' | 'week';
@@ -7,6 +9,7 @@ export type AppointmentFilterStatus =
   | 'pending'
   | 'confirmed'
   | 'completed'
+  | 'rejected'
   | 'cancelled';
 
 export type AppointmentSource = 'all' | 'app' | 'external';
@@ -19,7 +22,12 @@ export type DepositPaymentStatus =
   | 'cancelled'
   | 'contract_activated';
 
-export type AppointmentStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
+export type AppointmentStatus = 'pending' | 'confirmed' | 'completed' | 'rejected' | 'cancelled';
+
+export interface RoomOption {
+  id: string;
+  label: string;
+}
 
 export type AvatarTone = 'brand' | 'indigo' | 'eco';
 
@@ -42,6 +50,7 @@ export interface RequestAttachment {
 
 export interface RentalRequestItem {
   id: string;
+  roomId?: string;
   roomCode: string;
   floorLabel: string;
   roomStatusLabel: string;
@@ -52,8 +61,8 @@ export interface RentalRequestItem {
   verifiedCccd: boolean;
   phone: string;
   occupation: string;
-  reliabilityScore: number;
-  occupantsCount: number;
+  reliabilityScore?: number | null;
+  occupantsCount?: number | null;
   occupantsNote: string;
   expectedMoveIn: string;
   leaseTermMonths: number;
@@ -66,6 +75,11 @@ export interface RentalRequestItem {
 export interface DepositHoldItem {
   id: string;
   requestId?: string;
+  roomId?: string;
+  contractStatus?: ContractLifecycleStatus;
+  hasHandoverRecord?: boolean;
+  pendingReceiptId?: string;
+  pendingReceiptAmount?: number;
   roomCode: string;
   floorDetail: string;
   tenantName: string;
@@ -86,6 +100,7 @@ export interface DepositHoldItem {
 
 export interface ViewingAppointmentItem {
   id: string;
+  roomId?: string;
   roomCode: string;
   floorLabel: string;
   monthlyRent: number;
@@ -150,6 +165,7 @@ export type LandlordMutationAction =
   | 'reject-request'
   | 'send-deposit-reminder'
   | 'confirm-deposit-payment'
+  | 'reject-deposit-receipt'
   | 'cancel-deposit-hold'
   | 'activate-contract'
   | 'create-external-appointment'
@@ -175,6 +191,7 @@ export interface CreateExternalAppointmentInput {
   guestName: string;
   phone: string;
   roomCode: string;
+  roomId?: string;
   scheduledDateIso: string;
   scheduledTime24: string;
   note: string;
@@ -198,10 +215,11 @@ export interface RejectActionInput {
 }
 
 export interface RejectModalTarget {
-  kind: 'request' | 'appointment' | 'deposit';
+  kind: 'request' | 'appointment' | 'deposit' | 'receipt';
   id: string;
   title: string;
   subtitle: string;
+  status?: AppointmentStatus;
 }
 
 export interface RescheduleModalTarget {

@@ -50,13 +50,13 @@ export const ProfileAvatarSection: React.FC<ProfileAvatarSectionProps> = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept="image/jpeg,image/png"
+          accept="image/jpeg,image/png,image/webp"
           onChange={onAvatarChange}
           className="hidden"
           aria-label="Tải lên ảnh đại diện mới"
         />
         <p className="text-xs text-text-muted mt-1.5">
-          Hỗ trợ định dạng JPG, PNG tối đa 5MB
+          Hỗ trợ định dạng JPG, PNG, WebP tối đa 5MB
         </p>
       </div>
     </div>

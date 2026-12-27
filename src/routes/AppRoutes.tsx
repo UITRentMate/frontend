@@ -21,6 +21,9 @@ const LandingPage = lazy(() => import('@/pages/LandingPage'));
 const DiscoveryHomePage = lazy(() => import('@/pages/HomePage'));
 const DiscoveryRoomDetailPage = lazy(() => import('@/pages/RoomDetailPage'));
 const ProfilePage = lazy(() => import('@/pages/profile/ProfilePage'));
+const LandlordVerificationPage = lazy(
+  () => import('@/pages/profile/LandlordVerificationPage'),
+);
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
@@ -72,6 +75,7 @@ const CoResidentsPage = lazy(() => import('@/pages/co-residents/CoResidentsPage'
 const CoResidentDetailPage = lazy(
   () => import('@/pages/co-resident-detail/CoResidentDetailPage'),
 );
+const ResidentInvitationsPage = lazy(() => import('@/pages/ResidentInvitationsPage'));
 const IncidentsPage = lazy(() => import('@/pages/incidents/IncidentsPage'));
 const IncidentReportPage = lazy(() => import('@/pages/incidents/IncidentReportPage'));
 const IncidentDetailPage = lazy(() => import('@/pages/incidents/IncidentDetailPage'));
@@ -365,6 +369,19 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            element: <ProtectedRoutes requiredRole="tenant" />,
+            children: [
+              {
+                path: 'profile/landlord-verification',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <LandlordVerificationPage />
+                  </Suspense>
+                ),
+              },
+            ],
+          },
+          {
             path: 'rental-request',
             element: (
               <Suspense fallback={routeFallback}>
@@ -515,6 +532,19 @@ export const router = createBrowserRouter([
                 <CoResidentDetailPage />
               </Suspense>
             ),
+          },
+          {
+            element: <ProtectedRoutes requiredRole="tenant" />,
+            children: [
+              {
+                path: 'resident-invitations',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <ResidentInvitationsPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
           {
             path: 'contracts',

@@ -1,4 +1,9 @@
 // Owner UI model only; deliberately separate from public Room and API contracts.
+import type {
+  LandlordRoomImageDTO,
+  RoomOccupancyStatus,
+  RoomVisibilityStatus,
+} from '@/features/landlord-rooms/types';
 import type { RoomStatus } from './roomStatus';
 
 export type WaterBillingMode = 'meter' | 'person';
@@ -16,11 +21,18 @@ export interface ManagedRoom {
   propertyId: string;
   code: string;
   floor: number;
+  floorRaw?: number | null;
   status: RoomStatus;
+  occupancyStatus?: RoomOccupancyStatus;
+  visibilityStatus?: RoomVisibilityStatus;
+  isArchived?: boolean;
   image?: string;
+  images?: LandlordRoomImageDTO[];
+  totalImages?: number;
   area: number;
   capacity: number;
   amenities: string[];
+  amenityIds?: string[];
   monthlyRent: number | null;
   depositAmount?: number | null;
   isPublished: boolean;
@@ -43,6 +55,12 @@ export interface RoomFormValues {
   area: string;
   capacity: string;
   amenities: string[];
+  amenityIds?: string[];
+  monthlyRent?: string;
+  depositRequired?: string;
+  electricityRate?: string;
+  waterRate?: string;
+  serviceFees?: RoomServiceFee[];
 }
 
 export type RoomFormErrors = Partial<Record<keyof RoomFormValues, string>>;
@@ -81,7 +99,12 @@ export interface UpdateRoomPricingInput {
 
 export interface RoomManagementCardProps {
   room: ManagedRoom;
+  isMutating?: boolean;
   onConfigurePrice: (room: ManagedRoom) => void;
+  onToggleVisibility?: (room: ManagedRoom) => void;
+  onToggleMaintenance?: (room: ManagedRoom) => void;
+  onManageImages?: (room: ManagedRoom) => void;
+  onNavigateContracts?: (room: ManagedRoom) => void;
   onUnsupported: () => void;
 }
 

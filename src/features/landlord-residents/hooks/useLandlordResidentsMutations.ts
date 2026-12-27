@@ -1,168 +1,137 @@
-import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { ownerDashboardKeys } from '@/features/ownerDashboard/hooks/ownerDashboardKeys';
-import type { ApiError } from '@/types/api.types';
-import { tokenStorage } from '@/utils/tokenStorage';
-
-import { landlordResidentsApi } from '../api/landlordResidentsApi';
+import { contractResidentsApi } from '@/features/contract-residents/api/contractResidentsApi';
+import { contractResidentKeys } from '@/features/contract-residents/hooks/contractResidentKeys';
+import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import {
+  residenceReportsApi,
+  triggerResidenceReportDownload,
+} from '@/features/residence-reports/api/residenceReportsApi';
+import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import type {
-  AddResidentToRoomInput,
-  LandlordResidentMutationAction,
-  LandlordResidentsOverview,
-  RemoveResidentInput,
-} from '../types';
-import { landlordResidentsKeys } from './landlordResidentsKeys';
+  ResidenceExportFormat,
+  ResidenceReportFilterInput,
+} from '@/features/residence-reports/types';
 
-interface UseLandlordResidentsMutationsOptions {
+export interface UseLiveResidentsMutationsParams {
   userId: string;
-  logout: () => void;
+  propertyId: string | null;
   onSuccessNotice: (message: string) => void;
-  onInlineError: (message: string) => void;
-  onModalError: (message: string) => void;
-  onAfterAddSuccess: () => void;
-  onAfterRemoveSuccess: (removedId: string) => void;
-}
-
-function extractErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  if (typeof error === 'object' && error !== null && 'message' in error) {
-    return String((error as { message: unknown }).message);
-  }
-  return 'Không thể xử lý yêu cầu cư dân. Vui lòng thử lại.';
+  onErrorNotice: (message: string) => void;
+  onAfterInviteSuccess: () => void;
+  onAfterRemoveSuccess: () => void;
 }
 
 export function useLandlordResidentsMutations({
   userId,
-  logout,
+  propertyId,
   onSuccessNotice,
-  onInlineError,
-  onModalError,
-  onAfterAddSuccess,
+  onErrorNotice,
+  onAfterInviteSuccess,
   onAfterRemoveSuccess,
-}: UseLandlordResidentsMutationsOptions) {
+}: UseLiveResidentsMutationsParams) {
   const queryClient = useQueryClient();
-  const [pendingActionsByTarget, setPendingActionsByTarget] = useState<
-    Record<string, LandlordResidentMutationAction>
-  >({});
 
-  const markTargetPending = (targetId: string, action: LandlordResidentMutationAction) => {
-    setPendingActionsByTarget((prev) => ({ ...prev, [targetId]: action }));
+  const invalidateResidenceData = async (contractId?: string) => {
+    const tasks: Promise<unknown>[] = [
+      queryClient.invalidateQueries({ queryKey: residenceReportKeys.user(userId) }),
+      queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
+    ];
+    if (contractId) {
+      tasks.push(
+        queryClient.invalidateQueries({
+          queryKey: contractResidentKeys.contract(userId, contractId),
+        }),
+      );
+    }
+    await Promise.all(tasks);
   };
 
-  const clearTargetPending = (targetId: string) => {
-    setPendingActionsByTarget((prev) => {
-      if (!(targetId in prev)) {
-        return prev;
+  const inviteMutation = useMutation({
+    mutationFn: (vars: { contractId: string; identifier: string }) =>
+      contractResidentsApi.inviteResident(vars.contractId, { identifier: vars.identifier }),
+    onSuccess: async (res, vars) => {
+      await invalidateResidenceData(vars.contractId);
+      onAfterInviteSuccess();
+      onSuccessNotice(
+        `Đã gửi lời mời ở cùng tới ${res.invitedUser.fullName}. Trạng thái: Chờ xác nhận trong 72 giờ.`,
+      );
+    },
+    onError: (err: Error) => {
+      onErrorNotice(err.message || 'Không thể gửi lời mời ở cùng.');
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: (vars: { contractId: string; residentUserId: string }) =>
+      contractResidentsApi.removeResident(vars.contractId, vars.residentUserId),
+    onSuccess: async (_res, vars) => {
+      await invalidateResidenceData(vars.contractId);
+      onAfterRemoveSuccess();
+      onSuccessNotice('Đã gỡ người ở cùng khỏi hợp đồng.');
+    },
+    onError: (err: Error) => {
+      onErrorNotice(err.message || 'Không thể gỡ người ở cùng khỏi hợp đồng.');
+    },
+  });
+
+  const remindMutation = useMutation({
+    mutationFn: (vars: { residentUserIds?: string[]; customMessage?: string }) => {
+      if (!propertyId) {
+        throw new Error('Vui lòng chọn khu trọ trước khi gửi nhắc bổ sung CCCD.');
       }
-      const next = { ...prev };
-      delete next[targetId];
-      return next;
-    });
-  };
-
-  const applySuccess = (data: LandlordResidentsOverview, message: string) => {
-    queryClient.setQueryData(landlordResidentsKeys.overview(userId), data);
-    void queryClient.invalidateQueries({ queryKey: ownerDashboardKeys.all });
-    onSuccessNotice(message);
-  };
-
-  const handleFailure = (error: unknown, channel: 'inline' | 'modal') => {
-    const statusCode = (error as Partial<ApiError> | null)?.statusCode;
-    if (statusCode === 401 && !tokenStorage.getAccessToken()) {
-      logout();
-      return;
-    }
-    const message = extractErrorMessage(error);
-    if (channel === 'modal') {
-      onModalError(message);
-      return;
-    }
-    onInlineError(message);
-  };
-
-  const addResidentMutation = useMutation({
-    mutationFn: (input: AddResidentToRoomInput) => landlordResidentsApi.addResident(input),
-    onMutate: (input) => {
-      markTargetPending(input.roomCode, 'add-resident');
+      return residenceReportsApi.remindMissingInfo(propertyId, vars);
     },
-    onSuccess: (response, input) => {
-      applySuccess(
-        response.data,
-        `Đã thêm ${input.fullName} vào phòng ${input.roomCode} & cập nhật sức chứa.`,
+    onSuccess: async (res) => {
+      await invalidateResidenceData();
+      onSuccessNotice(
+        `Đã gửi nhắc bổ sung thông tin tạm trú tới ${res.sentCount} cư dân (bỏ qua ${res.skippedCompleteCount} hồ sơ đã đủ).`,
       );
-      onAfterAddSuccess();
     },
-    onError: (err) => handleFailure(err, 'modal'),
-    onSettled: (_data, _err, input) => {
-      clearTargetPending(input.roomCode);
+    onError: (err: Error) => {
+      onErrorNotice(err.message || 'Không thể gửi nhắc bổ sung CCCD.');
     },
   });
 
-  const removeResidentMutation = useMutation({
-    mutationFn: (input: RemoveResidentInput) => landlordResidentsApi.removeResident(input),
-    onMutate: (input) => {
-      markTargetPending(input.residentId, 'remove-resident');
+  const exportMutation = useMutation({
+    mutationFn: (vars: {
+      format: ResidenceExportFormat;
+      filters?: ResidenceReportFilterInput;
+      residentUserIds?: string[];
+    }) => {
+      if (!propertyId) {
+        throw new Error('Vui lòng chọn khu trọ trước khi xuất danh sách tạm trú.');
+      }
+      return residenceReportsApi.exportReport(propertyId, {
+        format: vars.format,
+        ...(vars.filters?.newResidentsWithinDays
+          ? { newResidentsWithinDays: vars.filters.newResidentsWithinDays }
+          : {}),
+        ...(vars.residentUserIds && vars.residentUserIds.length > 0
+          ? { residentUserIds: vars.residentUserIds }
+          : {}),
+      });
     },
-    onSuccess: (response, input) => {
-      applySuccess(
-        response.data,
-        'Đã gỡ cư dân khỏi phòng & giải phóng 01 chỗ trống lưu trú.',
-      );
-      onAfterRemoveSuccess(input.residentId);
-    },
-    onError: (err) => handleFailure(err, 'modal'),
-    onSettled: (_data, _err, input) => {
-      clearTargetPending(input.residentId);
-    },
-  });
-
-  const remindCccdMutation = useMutation({
-    mutationFn: (residentId: string) => landlordResidentsApi.remindCccd(residentId),
-    onMutate: (residentId) => {
-      markTargetPending(residentId, 'remind-cccd');
-    },
-    onSuccess: (response) => {
-      applySuccess(
-        response.data,
-        'Đã gửi thông báo nhắc bổ sung CCCD 2 mặt tới người thuê qua App RentMate.',
+    onSuccess: (result) => {
+      triggerResidenceReportDownload(result);
+      onSuccessNotice(
+        `Đã tải xuống file ${result.filename}${result.rowCount !== null ? ` (${result.rowCount} dòng)` : ''}.`,
       );
     },
-    onError: (err) => handleFailure(err, 'inline'),
-    onSettled: (_data, _err, residentId) => {
-      clearTargetPending(residentId);
-    },
-  });
-
-  const markRegisteredMutation = useMutation({
-    mutationFn: (residentId: string) => landlordResidentsApi.markRegistered(residentId),
-    onMutate: (residentId) => {
-      markTargetPending(residentId, 'mark-registered');
-    },
-    onSuccess: (response) => {
-      applySuccess(
-        response.data,
-        'Đã cập nhật trạng thái hoàn tất khai báo tạm trú Công an (CT01).',
-      );
-    },
-    onError: (err) => handleFailure(err, 'modal'),
-    onSettled: (_data, _err, residentId) => {
-      clearTargetPending(residentId);
+    onError: (err: Error) => {
+      onErrorNotice(err.message || 'Không thể xuất file danh sách tạm trú.');
     },
   });
 
   return {
-    pendingActionsByTarget,
+    invite: inviteMutation,
+    remove: removeMutation,
+    remind: remindMutation,
+    exportReport: exportMutation,
     isAnyPending:
-      addResidentMutation.isPending ||
-      removeResidentMutation.isPending ||
-      remindCccdMutation.isPending ||
-      markRegisteredMutation.isPending,
-    addResident: addResidentMutation.mutate,
-    removeResident: removeResidentMutation.mutate,
-    remindCccd: remindCccdMutation.mutate,
-    markRegistered: markRegisteredMutation.mutate,
+      inviteMutation.isPending ||
+      removeMutation.isPending ||
+      remindMutation.isPending ||
+      exportMutation.isPending,
   };
 }

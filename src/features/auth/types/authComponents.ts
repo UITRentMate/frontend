@@ -42,6 +42,11 @@ export interface RoleSwitcherProps {
 export interface PasswordCriteriaProps {
   hasMinLength: boolean;
   hasLetterAndNumber: boolean;
+  hasValidMaxBytes?: boolean;
+  hasLowercase?: boolean;
+  hasUppercase?: boolean;
+  hasNumber?: boolean;
+  hasSpecialChar?: boolean;
   className?: string;
 }
 

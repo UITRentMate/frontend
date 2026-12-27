@@ -1,19 +1,112 @@
-import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, {
+  type AxiosError,
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 
+import { ENDPOINTS } from '@/api/endpoints';
 import type { ApiError } from '@/types/api.types';
+import { parseRetryAfterSeconds } from '@/utils/contractValidators';
 import { tokenStorage } from '@/utils/tokenStorage';
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+export const API_BASE_URL =
+  import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+
+export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+export const MULTIPART_UPLOAD_TIMEOUT_MS = 60_000;
+
+const AUTH_NO_REFRESH_PATHS = [
+  ENDPOINTS.AUTH.LOGIN,
+  ENDPOINTS.AUTH.REGISTER,
+  ENDPOINTS.AUTH.REFRESH,
+  ENDPOINTS.AUTH.LOGOUT,
+  ENDPOINTS.AUTH.FORGOT_PASSWORD,
+  ENDPOINTS.AUTH.RESET_PASSWORD,
+] as const;
+
+interface RetriableRequestConfig extends InternalAxiosRequestConfig {
+  _retry?: boolean;
+}
+
+interface RefreshResponseBody {
+  accessToken: string;
+  expiresIn: number;
+}
+
+interface BackendErrorBody {
+  success?: false;
+  code?: string;
+  message?: string;
+  traceId?: string;
+  errors?: Record<string, string[]>;
+}
+
+interface FailedQueueItem {
+  resolve: (token: string) => void;
+  reject: (reason: unknown) => void;
+}
+
+type UnauthorizedHandler = () => void;
+type TokenRefreshedHandler = (nextAccessToken: string) => void;
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: DEFAULT_REQUEST_TIMEOUT_MS,
+  withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Request Interceptor: Attach Auth Token từ tokenStorage
+let isRefreshing = false;
+let failedQueue: FailedQueueItem[] = [];
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+let tokenRefreshedHandler: TokenRefreshedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+export function setTokenRefreshedHandler(handler: TokenRefreshedHandler | null): void {
+  tokenRefreshedHandler = handler;
+}
+
+function clearAuthAndNotify(): void {
+  tokenStorage.clearAuth();
+  unauthorizedHandler?.();
+}
+
+function processQueue(error: ApiError | null, nextToken: string | null): void {
+  const queue = failedQueue;
+  failedQueue = [];
+  for (const item of queue) {
+    if (error || !nextToken) {
+      item.reject(error);
+    } else {
+      item.resolve(nextToken);
+    }
+  }
+}
+
+function shouldSkipRefresh(config?: AxiosRequestConfig): boolean {
+  const url = (config?.url ?? '').split('?')[0];
+  return AUTH_NO_REFRESH_PATHS.some((path) => url === path || url.endsWith(path));
+}
+
+function formatApiError(error: AxiosError<BackendErrorBody>): ApiError & { retryAfterSeconds?: number } {
+  const retryAfterSeconds = parseRetryAfterSeconds(error.response?.headers);
+  return {
+    statusCode: error.response?.status || 500,
+    code: error.response?.data?.code,
+    message: error.response?.data?.message || error.message || 'An unexpected error occurred',
+    traceId: error.response?.data?.traceId,
+    errors: error.response?.data?.errors,
+    timestamp: new Date().toISOString(),
+    ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+  };
+}
+
+// Request Interceptor: Attach Bearer Access Token từ tokenStorage
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = tokenStorage.getAccessToken();
@@ -22,25 +115,86 @@ apiClient.interceptors.request.use(
     }
     return config;
   },
-  (error: unknown) => Promise.reject(error)
+  (error: unknown) => Promise.reject(error),
 );
 
-// Response Interceptor: Format error và xử lý 401 Unauthorized
+// Response Interceptor: Silent refresh token qua HttpOnly cookie + chuẩn hóa lỗi
 apiClient.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiError>) => {
-    if (error.response?.status === 401) {
-      // Dọn sạch phiên đăng nhập khi token hết hạn hoặc không hợp lệ
-      tokenStorage.clearAuth();
+  async (error: AxiosError<BackendErrorBody>) => {
+    const originalRequest = error.config as RetriableRequestConfig | undefined;
+    const status = error.response?.status;
+
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !shouldSkipRefresh(originalRequest)
+    ) {
+      originalRequest._retry = true;
+
+      if (isRefreshing) {
+        return new Promise<string>((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then((newToken) => {
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          return apiClient(originalRequest);
+        });
+      }
+
+      isRefreshing = true;
+
+      try {
+        const refreshResponse = await axios.post<RefreshResponseBody>(
+          `${API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
+          undefined,
+          {
+            timeout: DEFAULT_REQUEST_TIMEOUT_MS,
+            withCredentials: true,
+          },
+        );
+        const newAccessToken = refreshResponse.data.accessToken;
+        if (!newAccessToken) {
+          throw new Error('Phiên đăng nhập đã hết hạn.');
+        }
+
+        tokenStorage.setAccessToken(newAccessToken, tokenStorage.isRemembered());
+        processQueue(null, newAccessToken);
+        try {
+          tokenRefreshedHandler?.(newAccessToken);
+        } catch {
+          // Không để lỗi callback phụ (vd: reconnect socket) làm hỏng các request HTTP đã retry
+        }
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        return apiClient(originalRequest);
+      } catch (refreshError) {
+        const isAxiosRefreshErr = axios.isAxiosError<BackendErrorBody>(refreshError);
+        const hasHttpResponse = isAxiosRefreshErr && Boolean(refreshError.response);
+        const isAuthFailure =
+          !isAxiosRefreshErr ||
+          refreshError.response?.status === 401 ||
+          refreshError.response?.status === 403;
+        const formattedRefreshError = formatApiError(
+          isAxiosRefreshErr ? refreshError : error,
+        );
+        processQueue(formattedRefreshError, null);
+        // Only clear session when server explicitly rejected refresh (or body missing accessToken),
+        // not on transient network/timeout errors.
+        if (hasHttpResponse ? isAuthFailure : !isAxiosRefreshErr) {
+          clearAuthAndNotify();
+        }
+        return Promise.reject(formattedRefreshError);
+      } finally {
+        isRefreshing = false;
+      }
     }
-    const formattedError: ApiError = {
-      statusCode: error.response?.status || 500,
-      message: error.response?.data?.message || error.message || 'An unexpected error occurred',
-      errors: error.response?.data?.errors,
-      timestamp: new Date().toISOString(),
-    };
-    return Promise.reject(formattedError);
-  }
+
+    if (status === 401 && !shouldSkipRefresh(originalRequest)) {
+      clearAuthAndNotify();
+    }
+
+    return Promise.reject(formatApiError(error));
+  },
 );
 
 export default apiClient;

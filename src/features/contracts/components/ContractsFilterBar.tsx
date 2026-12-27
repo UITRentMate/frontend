@@ -23,7 +23,7 @@ export const ContractsFilterBar: React.FC<ContractsFilterBarProps> = ({
       <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
         <div className="relative flex-1 min-w-0">
           <label htmlFor="contracts-search-input" className="sr-only">
-            Tìm theo mã hợp đồng hoặc tên phòng
+            Tìm theo mã phòng, tên khu trọ hoặc tên khách thuê
           </label>
           <span
             aria-hidden="true"
@@ -36,7 +36,7 @@ export const ContractsFilterBar: React.FC<ContractsFilterBarProps> = ({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Tìm theo mã hợp đồng hoặc tên phòng..."
+            placeholder="Tìm theo mã phòng, tên khu trọ hoặc tên khách thuê..."
             className="w-full h-11 pl-10 pr-4 rounded-sm bg-canvas border border-border-subtle text-sm text-text-primary placeholder:text-text-disabled transition-colors focus:bg-surface-card focus:border-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20"
           />
         </div>
