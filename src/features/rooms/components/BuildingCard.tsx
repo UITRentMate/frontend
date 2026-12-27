@@ -5,7 +5,7 @@ import type { BuildingCardProps } from '../types';
 
 export function BuildingCard({ building, onOpen }: BuildingCardProps) {
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line-strong/70 bg-white transition hover:shadow-md">
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line-strong/70 bg-white transition-shadow hover:shadow-md">
       <div className="relative aspect-[1.619] overflow-hidden bg-tint">
         <SafeImage src={building.image} alt={building.name} className="size-full object-cover" />
         <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg border border-line-strong/60 bg-white/95 px-[13px] py-[5px] text-xs font-bold text-brand shadow-sm">

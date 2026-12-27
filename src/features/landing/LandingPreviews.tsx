@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, CheckCircle2, FileText, Wrench } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
+import { EASE_SNAP, gsap, MOTION_NORMAL_QUERY, useGSAP } from '@/lib/gsap';
 import { ROUTES } from '@/routes/paths';
 
 import { billItems, habits, meterRows, profileRows } from './data';
@@ -104,8 +106,36 @@ const TENANT_CONTRACT_ROWS = [
 ] as const;
 
 export function TenantPreview({ activeTab }: TenantPreviewProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const prevTabRef = useRef(activeTab);
+
+  useGSAP(
+    () => {
+      if (prevTabRef.current === activeTab) {
+        return;
+      }
+      prevTabRef.current = activeTab;
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        gsap.fromTo(
+          '[data-gsap-tab-body]',
+          { autoAlpha: 0, y: 8 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.26,
+            ease: EASE_SNAP,
+            clearProps: 'transform,opacity,visibility',
+          },
+        );
+      });
+    },
+    { scope: panelRef, dependencies: [activeTab], revertOnUpdate: true },
+  );
+
   return (
     <div
+      ref={panelRef}
       id="tenant-preview-panel"
       role="tabpanel"
       aria-labelledby={`tenant-tab-${activeTab}`}
@@ -118,6 +148,7 @@ export function TenantPreview({ activeTab }: TenantPreviewProps) {
         <span className="shrink-0 font-mono-medium text-xs text-muted tabular-nums">P.204</span>
       </div>
 
+      <div key={activeTab} data-gsap-tab-body>
       {activeTab === 'invoices' && (
         <div className="divide-y divide-zinc-200">
           <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FAFAFA] px-5 py-4">
@@ -268,6 +299,7 @@ export function TenantPreview({ activeTab }: TenantPreviewProps) {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
@@ -296,7 +328,7 @@ export function LandlordPreview() {
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <div className="h-full w-3/4 bg-brand" />
+            <div data-gsap-progress className="h-full w-3/4 origin-left bg-brand" />
           </div>
           <div className="flex flex-wrap justify-between gap-1 text-xs">
             <p className="text-muted tabular-nums">Đã thu 6/8 phòng</p>

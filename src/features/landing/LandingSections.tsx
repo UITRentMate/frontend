@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 
@@ -7,6 +7,15 @@ import { SafeImage } from '@/components/ui/SafeImage';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { useAuth } from '@/hooks/useAuth';
 import { formatAddress, formatArea, formatVnd } from '@/lib/format';
+import {
+  EASE_OUT,
+  gsap,
+  MOTION_NORMAL_QUERY,
+  scheduleScrollTriggerRefresh,
+  ScrollTrigger,
+  useGSAP,
+  useScrollReveal,
+} from '@/lib/gsap';
 import { ROUTES } from '@/routes/paths';
 
 import {
@@ -60,17 +69,64 @@ function CompactHighlights({ items }: { items: readonly string[] }) {
 }
 
 export function HeroSection({ room }: HeroSectionProps) {
+  const heroRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const tl = gsap.timeline({ defaults: { ease: EASE_OUT } });
+        tl.fromTo(
+          '[data-gsap-hero-item]',
+          { autoAlpha: 0, y: 18 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.55,
+            stagger: 0.08,
+            clearProps: 'transform,opacity,visibility',
+          },
+        ).fromTo(
+          '[data-gsap-hero-media]',
+          { autoAlpha: 0, y: 20, scale: 0.98 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.65,
+            clearProps: 'transform,opacity,visibility',
+          },
+          '-=0.38',
+        ).fromTo(
+          '[data-gsap-hero-caption]',
+          { autoAlpha: 0, y: 10 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.4,
+            clearProps: 'transform,opacity,visibility',
+          },
+          '-=0.25',
+        );
+      });
+    },
+    { scope: heroRef },
+  );
+
   return (
-    <section className={section}>
+    <section ref={heroRef} className={section}>
       <div className={`${layout} ${split}`}>
         <div className="lg:pt-6">
-          <h1 className="text-[clamp(2rem,4.2vw,2.75rem)] leading-[1.2] font-bold tracking-[-1.1px]">
+          <h1
+            data-gsap-hero-item
+            className="text-[clamp(2rem,4.2vw,2.75rem)] leading-[1.2] font-bold tracking-[-1.1px]"
+          >
             Tìm chỗ ở phù hợp. An tâm trong từng bước thuê trọ.
           </h1>
-          <p className="mt-4 text-base leading-6 text-muted">
+          <p data-gsap-hero-item className="mt-4 text-base leading-6 text-muted">
             Tìm phòng, ghép người ở cùng và quản lý tiền trọ trên một nền tảng gọn gàng.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div data-gsap-hero-item className="mt-7 flex flex-wrap gap-3">
             <Link className={`${primary} sm:px-7`} to={ROUTES.ROOMS}>
               Tìm phòng trọ <Icon file="1f863.svg" />
             </Link>
@@ -78,16 +134,22 @@ export function HeroSection({ room }: HeroSectionProps) {
               Khám phá cách hoạt động
             </a>
           </div>
-          <dl className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6 sm:gap-x-8">
+          <dl
+            data-gsap-hero-item
+            className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6 sm:gap-x-8"
+          >
             {heroStats.map(([l, v], i) => (
               <div key={l} className={i ? 'border-l border-line-strong pl-5 sm:pl-8' : ''}>
                 <dt className="text-xs font-medium text-muted">{l}</dt>
-                <dd className="text-[15px] leading-[22.5px] font-bold">{v}</dd>
+                <dd className="text-[15px] leading-[22.5px] font-bold tabular-nums">{v}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <figure className="relative overflow-hidden rounded-2xl border border-line bg-wash p-px shadow-sm">
+        <figure
+          data-gsap-hero-media
+          className="relative overflow-hidden rounded-2xl border border-line bg-wash p-px shadow-sm"
+        >
           <div className="h-[300px] sm:h-[360px] lg:h-[427px]">
             {room && (
               <SafeImage
@@ -98,13 +160,18 @@ export function HeroSection({ room }: HeroSectionProps) {
               />
             )}
           </div>
-          <figcaption className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-line bg-white/95 px-3 py-[11px] shadow-xs backdrop-blur-xs sm:px-[17px]">
+          <figcaption
+            data-gsap-hero-caption
+            className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-line bg-white/95 px-3 py-[11px] shadow-xs backdrop-blur-xs sm:px-[17px]"
+          >
             <span className="flex items-center gap-2 text-[13px] leading-[19.5px] font-medium">
               <Icon file="9b2fe.svg" />
               Phòng studio thực tế tại TP. Hồ Chí Minh • Đầy đủ tiện nghi
             </span>
             {room && (
-              <span className="font-mono-bold text-sm text-brand">{formatVnd(room.priceVnd)}</span>
+              <span className="font-mono-bold text-sm text-brand tabular-nums">
+                {formatVnd(room.priceVnd)}
+              </span>
             )}
           </figcaption>
         </figure>
@@ -116,7 +183,10 @@ export function HeroSection({ room }: HeroSectionProps) {
 function FeaturedRoomCard({ room }: FeaturedRoomCardProps) {
   const detailPath = ROUTES.ROOM_DETAIL.replace(':id', room.id);
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-xs transition hover:shadow-md">
+    <article
+      data-gsap-room-card
+      className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-xs transition-shadow hover:shadow-md"
+    >
       <div className="relative">
         <SafeImage
           src={room.images[0]}
@@ -179,6 +249,49 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
   const [sort, setSort] = useState('');
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const hasAnimatedCardsRef = useRef(false);
+
+  useScrollReveal(sectionRef, { selector: '[data-gsap-reveal]', y: 16, duration: 0.5 });
+
+  useGSAP(
+    () => {
+      if (state.status !== 'success') return;
+      const cancelRefresh = scheduleScrollTriggerRefresh();
+      if (hasAnimatedCardsRef.current) return cancelRefresh;
+
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const cards = gsap.utils.toArray<HTMLElement>('[data-gsap-room-card]', sectionRef.current);
+        if (cards.length === 0) return;
+        hasAnimatedCardsRef.current = true;
+        gsap.set(cards, { autoAlpha: 0, y: 18 });
+        ScrollTrigger.batch(cards, {
+          start: 'top 90%',
+          once: true,
+          interval: 0.08,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.45,
+              stagger: 0.06,
+              ease: EASE_OUT,
+              overwrite: true,
+              clearProps: 'transform,opacity,visibility',
+            });
+          },
+        });
+      });
+      return cancelRefresh;
+    },
+    { scope: sectionRef, dependencies: [state.status] },
+  );
+
+  useEffect(
+    () => scheduleScrollTriggerRefresh(),
+    [catalog, district, sort, query, state.status],
+  );
 
   const all = state.status === 'success' ? state.data : [];
   const q = query.trim().toLocaleLowerCase('vi');
@@ -195,9 +308,12 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
   }
 
   return (
-    <section id="phong-tro" className={`${section} bg-wash`}>
+    <section ref={sectionRef} id="phong-tro" className={`${section} bg-wash`}>
       <div className={layout}>
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div
+          data-gsap-reveal
+          className="mb-10 flex flex-wrap items-end justify-between gap-x-4 gap-y-2"
+        >
           <Heading
             title="Khám phá phòng trọ phù hợp"
             description="Xem nhanh mức giá, khu vực và tiện ích xác thực trước khi tìm hiểu chi tiết."
@@ -297,10 +413,17 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
 }
 
 export function RoommateSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  useScrollReveal(sectionRef, { selector: '[data-gsap-reveal]', y: 20, duration: 0.55, start: 'top 85%' });
+
   return (
-    <section id="o-ghep" className="border-b border-zinc-200 bg-white py-14 lg:py-20">
+    <section
+      ref={sectionRef}
+      id="o-ghep"
+      className="border-b border-zinc-200 bg-white py-14 lg:py-20"
+    >
       <div className={`${layout} grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
-        <div>
+        <div data-gsap-reveal>
           <Heading
             title="Tìm người ở ghép hợp nếp sống"
             description="Lọc ứng viên tương thích trước khi gửi kết nối."
@@ -310,7 +433,9 @@ export function RoommateSection() {
             Khám phá ở ghép <Icon file="260c4.svg" />
           </Link>
         </div>
-        <ProfilePreview />
+        <div data-gsap-reveal>
+          <ProfilePreview />
+        </div>
       </div>
     </section>
   );
@@ -319,6 +444,8 @@ export function RoommateSection() {
 export function TenantSection() {
   const [activeTab, setActiveTab] = useState<TenantTabId>('invoices');
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const sectionRef = useRef<HTMLElement>(null);
+  useScrollReveal(sectionRef, { selector: '[data-gsap-reveal]', y: 18, duration: 0.5, stagger: 0.07, start: 'top 85%' });
 
   const handleTabKeyDown = (index: number, key: string) => {
     const count = tenantTabs.length;
@@ -338,9 +465,13 @@ export function TenantSection() {
   };
 
   return (
-    <section id="sinh-hoat" className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20">
+    <section
+      ref={sectionRef}
+      id="sinh-hoat"
+      className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20"
+    >
       <div className={layout}>
-        <div className="mb-8 max-w-xl">
+        <div data-gsap-reveal className="mb-8 max-w-xl">
           <Heading
             title="Thông tin thuê trọ rõ ràng"
             description="Chọn mục bên dưới để xem sổ sinh hoạt phòng."
@@ -349,6 +480,7 @@ export function TenantSection() {
 
         <div className="grid items-start gap-6 lg:grid-cols-[5fr_7fr] lg:gap-10">
           <div
+            data-gsap-reveal
             role="tablist"
             aria-label="Tính năng dành cho người thuê"
             aria-orientation="vertical"
@@ -405,7 +537,9 @@ export function TenantSection() {
             })}
           </div>
 
-          <TenantPreview activeTab={activeTab} />
+          <div data-gsap-reveal>
+            <TenantPreview activeTab={activeTab} />
+          </div>
         </div>
       </div>
     </section>
@@ -416,11 +550,54 @@ export function LandlordSection() {
   const { user } = useAuth();
   const landlordDestination =
     user?.role === 'landlord' ? ROUTES.LANDLORD_DASHBOARD : ROUTES.REGISTER;
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 85%',
+            once: true,
+          },
+        });
+        tl.fromTo(
+          '[data-gsap-reveal]',
+          { autoAlpha: 0, y: 20 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.52,
+            stagger: 0.08,
+            ease: EASE_OUT,
+            clearProps: 'transform,opacity,visibility',
+          },
+        ).fromTo(
+          '[data-gsap-progress]',
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.65,
+            ease: EASE_OUT,
+            clearProps: 'transform',
+          },
+          '-=0.28',
+        );
+      });
+    },
+    { scope: sectionRef },
+  );
 
   return (
-    <section id="chu-tro" className="border-b border-zinc-200 bg-white py-14 lg:py-20">
+    <section
+      ref={sectionRef}
+      id="chu-tro"
+      className="border-b border-zinc-200 bg-white py-14 lg:py-20"
+    >
       <div className={`${layout} grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
-        <div>
+        <div data-gsap-reveal>
           <Heading
             title="Quản lý phòng trọ gọn hơn"
             description="Theo dõi phòng, hợp đồng và điện nước tại một nơi."
@@ -432,25 +609,75 @@ export function LandlordSection() {
             </Link>
           </div>
         </div>
-        <LandlordPreview />
+        <div data-gsap-reveal>
+          <LandlordPreview />
+        </div>
       </div>
     </section>
   );
 }
 
 export function StepsSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 86%',
+            once: true,
+          },
+        });
+        tl.fromTo(
+          '[data-gsap-heading]',
+          { autoAlpha: 0, y: 14 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.45,
+            ease: EASE_OUT,
+            clearProps: 'transform,opacity,visibility',
+          },
+        ).fromTo(
+          '[data-gsap-step]',
+          { autoAlpha: 0, y: 18 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.48,
+            stagger: 0.09,
+            ease: EASE_OUT,
+            clearProps: 'transform,opacity,visibility',
+          },
+          '-=0.22',
+        );
+      });
+    },
+    { scope: sectionRef },
+  );
+
   return (
-    <section id="cach-hoat-dong" className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20">
+    <section
+      ref={sectionRef}
+      id="cach-hoat-dong"
+      className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20"
+    >
       <div className={layout}>
-        <Heading
-          title="3 bước đơn giản"
-          description="Từ tìm phòng đến quản lý chi phí hàng tháng."
-          className="mx-auto max-w-lg text-center"
-        />
+        <div data-gsap-heading>
+          <Heading
+            title="3 bước đơn giản"
+            description="Từ tìm phòng đến quản lý chi phí hàng tháng."
+            className="mx-auto max-w-lg text-center"
+          />
+        </div>
         <ol className="mt-10 grid gap-8 md:grid-cols-3 lg:gap-10">
           {steps.map((s, i) => (
             <li
               key={s.title}
+              data-gsap-step
               className="grid content-start gap-2 border-t-2 border-brand pt-5"
             >
               <span className="font-mono-bold text-2xl leading-none text-brand tabular-nums">
@@ -467,9 +694,15 @@ export function StepsSection() {
 }
 
 export function CtaSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  useScrollReveal(sectionRef, { selector: '[data-gsap-cta]', y: 16, duration: 0.5, start: 'top 90%' });
+
   return (
-    <section className={`${layout} py-14 lg:py-16`}>
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-6 rounded-lg border border-zinc-200 bg-[#FAFAFA] p-6 sm:px-8 sm:py-7">
+    <section ref={sectionRef} className={`${layout} py-14 lg:py-16`}>
+      <div
+        data-gsap-cta
+        className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-6 rounded-lg border border-zinc-200 bg-[#FAFAFA] p-6 sm:px-8 sm:py-7"
+      >
         <div>
           <h2 className="text-xl font-bold tracking-tight text-ink">
             Sẵn sàng tìm phòng phù hợp?
