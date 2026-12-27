@@ -32,7 +32,7 @@ export const DepositStatusCard: React.FC<DepositStatusCardProps> = ({ deposit })
 
       <div className="bg-canvas border border-border-subtle rounded-lg p-5 flex flex-col items-center justify-center gap-1 text-center">
         <span className="text-xs font-medium text-text-muted">Số tiền cọc cần thanh toán</span>
-        <strong className="text-3xl font-heading font-extrabold text-brand-500 tracking-tight my-0.5">
+        <strong className="text-3xl font-heading font-bold text-brand-500 tracking-tight tabular-nums my-0.5">
           {formatCurrency(deposit.depositAmount)}
         </strong>
         <span className="text-xs font-medium text-text-muted">

@@ -98,7 +98,7 @@ export const TimeSlotSelector: React.FC<TimeSlotSelectorProps> = ({
           </p>
         </div>
 
-        <div className="bg-brand-50 border border-brand-200 text-brand-600 font-bold text-xs px-3 py-1 rounded-pill">
+        <div className="bg-brand-50 border border-brand-200 text-brand-600 font-semibold tabular-nums text-xs px-3 py-1 rounded-pill">
           Đã chọn {selectedSlotIds.length}/{maxSlots}
         </div>
       </div>

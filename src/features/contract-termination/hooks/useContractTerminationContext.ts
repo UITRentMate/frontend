@@ -7,6 +7,7 @@ import {
   resolveContractViewerRole,
 } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import {
+  getLiquidationStatusLabelVi,
   isoDateToDmy,
   toIctDateIso,
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
@@ -90,8 +91,8 @@ export function useContractTerminationBundle(contractId: string) {
             name: contract.tenant?.fullName ?? 'Người thuê RentMate',
           },
           landlord: {
-            id: 'landlord',
-            name: 'Chủ trọ RentMate',
+            id: contract.landlord?.id ?? 'landlord',
+            name: contract.landlord?.fullName ?? 'Chủ trọ RentMate',
           },
           startDate: isoDateToDmy(contract.startDate),
           endDate: isoDateToDmy(contract.endDate),
@@ -103,7 +104,7 @@ export function useContractTerminationBundle(contractId: string) {
           depositAmount: Number(contract.depositSnapshot),
           hasLiquidationStatement: Boolean(liquidation),
           settlementStatusNote: liquidation
-            ? `Bảng thanh lý: ${liquidation.status}`
+            ? `Bảng thanh lý: ${getLiquidationStatusLabelVi(liquidation.status)}`
             : 'Chưa lập bảng thanh lý hợp đồng.',
           activeNotice,
         },

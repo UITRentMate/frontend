@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Heart, Menu, MessageSquare, User, X } from 'lucide-react';
+import { Bookmark, Menu, MessageSquare, User, X } from 'lucide-react';
 
 import { useSavedRooms } from '@/features/rooms/saved/SavedRoomsProvider';
 import { SavedRoomsDialog } from '@/features/rooms/layout/SavedRoomsDialog';
@@ -129,13 +129,15 @@ export const Navbar: React.FC = () => {
           >
             Tìm phòng
           </Link>
-          <Link
-            to={ROUTES.ROOMMATES}
-            aria-current={isRoommatesActive ? 'page' : undefined}
-            className={desktopNavClass(isRoommatesActive)}
-          >
-            Ghép người ở ghép
-          </Link>
+          {(!isAuthenticated || user?.role === 'tenant') && (
+            <Link
+              to={ROUTES.ROOMMATES}
+              aria-current={isRoommatesActive ? 'page' : undefined}
+              className={desktopNavClass(isRoommatesActive)}
+            >
+              Ghép người ở ghép
+            </Link>
+          )}
           {isAuthenticated && user?.role === 'tenant' && (
             <Link
               to={ROUTES.MY_REQUESTS}
@@ -171,11 +173,14 @@ export const Navbar: React.FC = () => {
                 type="button"
                 aria-label={`Phòng đã lưu (${saved.length})`}
                 onClick={() => setShowSaved(true)}
-                className="relative grid size-9 place-items-center rounded-full border border-line-strong bg-chip text-brand transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                className="relative grid size-9 cursor-pointer place-items-center rounded-lg border border-line-strong bg-chip text-brand transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
               >
-                <Heart className="size-4" aria-hidden="true" />
+                <Bookmark
+                  className={`size-4 ${saved.length > 0 ? 'fill-current' : ''}`}
+                  aria-hidden="true"
+                />
                 {saved.length > 0 && (
-                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold tabular-nums text-white">
                     {saved.length}
                   </span>
                 )}
@@ -197,7 +202,7 @@ export const Navbar: React.FC = () => {
                 <MessageSquare className="size-4 shrink-0" aria-hidden="true" />
                 {unreadBadgeLabel && (
                   <span
-                    className="absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] leading-none font-bold text-white ring-2 ring-surface-card"
+                    className="absolute -top-1.5 -right-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-pill bg-danger px-1 text-[10px] leading-none font-semibold tabular-nums text-white ring-2 ring-surface-card"
                     aria-hidden="true"
                   >
                     {unreadBadgeLabel}
@@ -249,7 +254,7 @@ export const Navbar: React.FC = () => {
               >
                 <User className="size-4" aria-hidden="true" />
                 {saved.length > 0 && (
-                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold tabular-nums text-white">
                     {saved.length}
                   </span>
                 )}
@@ -288,13 +293,15 @@ export const Navbar: React.FC = () => {
           <Link to={ROUTES.ROOMS} onClick={closeMobileMenu} className={mobileNavLinkClass(ROUTES.ROOMS)}>
             Tìm phòng
           </Link>
-          <Link
-            to={ROUTES.ROOMMATES}
-            onClick={closeMobileMenu}
-            className={mobileNavLinkClass(ROUTES.ROOMMATES)}
-          >
-            Ghép người ở ghép
-          </Link>
+          {(!isAuthenticated || user?.role === 'tenant') && (
+            <Link
+              to={ROUTES.ROOMMATES}
+              onClick={closeMobileMenu}
+              className={mobileNavLinkClass(ROUTES.ROOMMATES)}
+            >
+              Ghép người ở ghép
+            </Link>
+          )}
           <Link
             to={landlordTarget}
             onClick={closeMobileMenu}

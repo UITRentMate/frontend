@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { contractDetailKeys } from '@/features/contract-detail/hooks/contractDetailKeys';
 import { contractRenewalsApi } from '@/features/contract-renewals/api/contractRenewalsApi';
 import { contractRenewalKeys as sharedRenewalKeys } from '@/features/contract-renewals/hooks/contractRenewalKeys';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
@@ -51,17 +52,34 @@ export const ContractRenewalFeature: React.FC = () => {
   const { mutate: createRenewal, isPending: isCreating } = useCreateContractRenewal(contractId);
   const { mutate: cancelRenewal, isPending: isCancelling } = useCancelContractRenewal(contractId);
 
+  const submissionLocked = useRef(false);
+  const cancelLocked = useRef(false);
+  const [selectedPresetMonths, setSelectedPresetMonths] = useState<RenewalPresetMonths | null>(null);
+  const [proposedEndDate, setProposedEndDate] = useState('');
+  const [hasTouchedDate, setHasTouchedDate] = useState(false);
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [noteError, setNoteError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isInspectingOriginal, setIsInspectingOriginal] = useState(false);
+  const [newContractId, setNewContractId] = useState<string | null>(null);
+
   const respondMutation = useMutation({
     mutationFn: (vars: { renewalId: string; decision: 'ACCEPTED' | 'REJECTED' }) =>
       contractRenewalsApi.respond(contractId, vars.renewalId, { decision: vars.decision }),
-    onSuccess: async (_res, vars) => {
+    onSuccess: async (res, vars) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: contractRenewalKeys.detail(contractId) }),
         queryClient.invalidateQueries({ queryKey: sharedRenewalKeys.list(userId, contractId) }),
         queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.detail(userId, contractId) }),
         queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
         queryClient.invalidateQueries({ queryKey: contractKeys.all }),
+        queryClient.invalidateQueries({ queryKey: contractDetailKeys.all }),
       ]);
+      if (vars.decision === 'ACCEPTED' && res.newContract?.id) {
+        setNewContractId(res.newContract.id);
+      }
       setErrorMessage(null);
       setActionNotice(
         vars.decision === 'ACCEPTED'
@@ -76,18 +94,6 @@ export const ContractRenewalFeature: React.FC = () => {
       scrollToTop();
     },
   });
-
-  const submissionLocked = useRef(false);
-  const cancelLocked = useRef(false);
-  const [selectedPresetMonths, setSelectedPresetMonths] = useState<RenewalPresetMonths | null>(null);
-  const [proposedEndDate, setProposedEndDate] = useState('');
-  const [hasTouchedDate, setHasTouchedDate] = useState(false);
-  const [dateError, setDateError] = useState<string | null>(null);
-  const [note, setNote] = useState('');
-  const [noteError, setNoteError] = useState<string | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isInspectingOriginal, setIsInspectingOriginal] = useState(false);
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
@@ -374,6 +380,7 @@ export const ContractRenewalFeature: React.FC = () => {
         <ContractRenewalSuccessView
           renewal={blockingRenewal}
           contract={data}
+          newContractId={newContractId}
           isCancelling={isCancelling}
           canCancel={Boolean(
             data.viewerRole === 'PRIMARY_TENANT' &&

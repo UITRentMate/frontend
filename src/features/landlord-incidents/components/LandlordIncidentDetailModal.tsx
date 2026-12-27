@@ -23,6 +23,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
 import { isValidHttpUrl } from '@/utils/contractValidators';
+import { formatVndInput, sanitizeVndDigits } from '@/utils/formatCurrency';
 
 import { Button, useToast } from '@/components/ui';
 
@@ -380,10 +381,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                     </label>
                     <input
                       type="text"
-                      inputMode="decimal"
-                      value={repairCost}
-                      onChange={(e) => setRepairCost(e.target.value)}
-                      placeholder="Ví dụ: 250000"
+                      inputMode="numeric"
+                      maxLength={15}
+                      value={formatVndInput(repairCost)}
+                      onChange={(e) => setRepairCost(sanitizeVndDigits(e.target.value))}
+                      placeholder="Ví dụ: 250.000"
                       className="w-full rounded-lg border border-border-subtle px-3 py-2 text-xs"
                     />
                   </div>

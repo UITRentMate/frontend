@@ -118,7 +118,7 @@ export function AdminUserDetailView({
                 </span>
               )}
               {user.isReported && user.reportCount > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-danger-border bg-danger-soft px-2.5 py-0.5 text-[11px] font-bold text-danger">
+                <span className="inline-flex items-center gap-1 rounded-full border border-danger-border bg-danger-soft px-2.5 py-0.5 text-[11px] font-semibold text-danger">
                   <AlertTriangle className="h-3 w-3" />
                   Bị báo cáo ({user.reportCount})
                 </span>

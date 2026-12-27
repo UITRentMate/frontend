@@ -1,6 +1,6 @@
 // 1. Thư viện bên ngoài (React, Router)
 import React, { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 // 2. Cấu hình, hằng số & tiện ích toàn cục (@/)
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +10,7 @@ import {
   isStrongBackendPassword,
   validateChangePasswordRules,
 } from '@/utils';
+import { broadcastAuthEvent } from '@/utils/authSessionSync';
 
 // 3. Components & Icons dùng chung (@/components)
 import { Button } from '@/components/ui/Button';
@@ -132,6 +133,7 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
           : 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.';
       navigate(ROUTES.LOGIN, { replace: true, state: { message: nextMessage } });
       setUser(null);
+      broadcastAuthEvent({ type: 'logout' });
     } catch (err: unknown) {
       const message =
         err instanceof Error
@@ -166,20 +168,7 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
       className={`mt-6 bg-surface-card rounded-xl border border-border-subtle shadow-soft-sm p-6 sm:p-8 ${className}`}
     >
       {/* 1. Tiêu đề khối */}
-      <h2 className="text-lg font-bold font-heading text-text-primary">Đổi mật khẩu</h2>
-
-      {/* 2. Hộp thông báo liên kết Google */}
-      <div className="mt-4 mb-6 flex items-start gap-2.5 p-3.5 rounded-lg bg-brand-50/70 border border-brand-100 text-xs text-text-secondary leading-relaxed">
-        <AlertCircleIcon className="w-4 h-4 text-brand-500 shrink-0 mt-0.5" />
-        <p>
-          Nếu tài khoản được liên kết qua Google và chưa thiết lập mật khẩu riêng, vui lòng đăng
-          nhập bằng Google hoặc tạo mật khẩu qua luồng{' '}
-          <Link to={ROUTES.FORGOT_PASSWORD} className="font-semibold text-brand-500 hover:underline">
-            Quên mật khẩu
-          </Link>
-          .
-        </p>
-      </div>
+      <h2 className="text-lg font-bold font-heading text-text-primary mb-6">Đổi mật khẩu</h2>
 
       {/* Phản hồi lỗi validation / API */}
       {formError && (

@@ -95,10 +95,21 @@ export function parseSseEventsFromBuffer(buffer: string): {
 }
 
 export const OPEN_AI_CHATBOT_EVENT = 'rentmate:open-ai-chatbot';
+export const LANDLORD_CHAT_VISIBILITY_EVENT = 'rentmate:landlord-chat-visibility';
 
 export function dispatchOpenAiChatbot(): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(OPEN_AI_CHATBOT_EVENT));
+  }
+}
+
+export function dispatchLandlordChatVisibility(open: boolean): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent<{ open: boolean }>(LANDLORD_CHAT_VISIBILITY_EVENT, {
+        detail: { open },
+      }),
+    );
   }
 }
 

@@ -202,6 +202,22 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
       return;
     }
 
+    if (targetMode === 'ticket' && reason === 'UNRESOLVED_REPAIR_72H') {
+      const selectedTicket = (ticketsQuery.data?.items ?? []).find((t) => t.id === originTicketId);
+      if (selectedTicket && selectedTicket.status !== 'OPEN') {
+        setFormError('Chỉ có thể khiếu nại quá hạn 72 giờ cho phiếu sự cố đang chờ tiếp nhận.');
+        return;
+      }
+      if (
+        selectedTicket &&
+        !selectedTicket.canEscalateToComplaint &&
+        Date.now() - Date.parse(selectedTicket.createdAt) < 72 * 3600_000
+      ) {
+        setFormError('Phiếu sự cố chưa đủ 72 giờ chờ tiếp nhận để leo thang khiếu nại.');
+        return;
+      }
+    }
+
     const err = validateCreateComplaintForm({
       ...(targetMode === 'ticket' ? { originTicketId } : {}),
       ...(targetMode === 'contract' ? { contractId } : {}),
@@ -217,6 +233,17 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
     }
     createMutation.mutate();
   };
+
+  const filteredContracts = (contractsQuery.data?.items ?? []).filter(
+    (c) => c.status !== 'DRAFT' && (isTenant ? c.tenantId === userId : true),
+  );
+  const filteredTickets = (ticketsQuery.data?.items ?? []).filter((t) =>
+    reason === 'UNRESOLVED_REPAIR_72H'
+      ? t.status === 'OPEN' &&
+        (t.canEscalateToComplaint ||
+          Date.now() - Date.parse(t.createdAt) >= 72 * 3600_000)
+      : true,
+  );
 
   return (
     <div
@@ -297,21 +324,16 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
               className="w-full rounded-lg border border-border-subtle px-3 py-2 text-xs"
             >
               <option value="">-- Chọn hợp đồng liên quan --</option>
-              {contractId &&
-                !(contractsQuery.data?.items ?? []).some(
-                  (c) => c.status !== 'DRAFT' && c.id === contractId,
-                ) && (
-                  <option value={contractId}>
-                    Hợp đồng đã chọn ({contractId.slice(0, 8)}…)
-                  </option>
-                )}
-              {(contractsQuery.data?.items ?? [])
-                .filter((c) => c.status !== 'DRAFT')
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    Phòng {c.room.roomCode} · {c.room.property.name} ({getContractStatusLabelVi(c.status)})
-                  </option>
-                ))}
+              {contractId && !filteredContracts.some((c) => c.id === contractId) && (
+                <option value={contractId}>
+                  Hợp đồng đã chọn ({contractId.slice(0, 8)}…)
+                </option>
+              )}
+              {filteredContracts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Phòng {c.room?.roomCode ?? '—'} · {c.room?.property?.name ?? 'Khu trọ RentMate'} ({getContractStatusLabelVi(c.status)})
+                </option>
+              ))}
             </select>
             {contractsQuery.isError && (
               <p className="text-[11px] text-danger">Không thể tải danh sách hợp đồng.</p>
@@ -328,13 +350,12 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
               className="w-full rounded-lg border border-border-subtle px-3 py-2 text-xs"
             >
               <option value="">-- Chọn phiếu sự cố --</option>
-              {originTicketId &&
-                !(ticketsQuery.data?.items ?? []).some((t) => t.id === originTicketId) && (
-                  <option value={originTicketId}>
-                    Phiếu sự cố đã chọn ({originTicketId.slice(0, 8)}…)
-                  </option>
-                )}
-              {(ticketsQuery.data?.items ?? []).map((t) => (
+              {originTicketId && !filteredTickets.some((t) => t.id === originTicketId) && (
+                <option value={originTicketId}>
+                  Phiếu sự cố đã chọn ({originTicketId.slice(0, 8)}…)
+                </option>
+              )}
+              {filteredTickets.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.title} ({getRepairStatusLabelVi(t.status)})
                 </option>
@@ -366,7 +387,23 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
             <label className="block text-xs font-semibold text-text-primary">Lý do khiếu nại</label>
             <select
               value={reason}
-              onChange={(e) => setReason(e.target.value as ComplaintReasonCode)}
+              onChange={(e) => {
+                const nextReason = e.target.value as ComplaintReasonCode;
+                setReason(nextReason);
+                if (nextReason === 'UNRESOLVED_REPAIR_72H' && originTicketId) {
+                  const selectedTicket = (ticketsQuery.data?.items ?? []).find(
+                    (t) => t.id === originTicketId,
+                  );
+                  const isEligible =
+                    !selectedTicket ||
+                    (selectedTicket.status === 'OPEN' &&
+                      (selectedTicket.canEscalateToComplaint ||
+                        Date.now() - Date.parse(selectedTicket.createdAt) >= 72 * 3600_000));
+                  if (!isEligible) {
+                    setOriginTicketId('');
+                  }
+                }
+              }}
               className="w-full rounded-lg border border-border-subtle px-3 py-2 text-xs"
             >
               {availableReasons.map((code) => (

@@ -12,6 +12,7 @@ import type { ContractRenewalSuccessViewProps } from '../types';
 export const ContractRenewalSuccessView: React.FC<ContractRenewalSuccessViewProps> = ({
   renewal,
   contract,
+  newContractId,
   isCancelling,
   canCancel,
   canRespond = false,
@@ -25,6 +26,9 @@ export const ContractRenewalSuccessView: React.FC<ContractRenewalSuccessViewProp
   const contractDetailPath = contract.id
     ? ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(contract.id))
     : ROUTES.CONTRACTS;
+  const newContractDetailPath = newContractId
+    ? ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(newContractId))
+    : null;
 
   return (
     <section
@@ -88,6 +92,14 @@ export const ContractRenewalSuccessView: React.FC<ContractRenewalSuccessViewProp
           <dt className="text-text-muted">Thời gian gia hạn dự kiến</dt>
           <dd className="font-semibold text-text-primary">{renewal.estimatedDurationLabel}</dd>
         </div>
+        {renewal.proposedRent !== undefined && renewal.proposedRent !== null && (
+          <div className="py-2 flex items-center justify-between gap-3">
+            <dt className="text-text-muted">Giá thuê đề xuất</dt>
+            <dd className="font-semibold text-brand-600 tabular-nums">
+              {formatCurrency(Number(renewal.proposedRent))} / tháng
+            </dd>
+          </div>
+        )}
         <div className="py-2 flex items-center justify-between gap-3">
           <dt className="text-text-muted">Tiền cọc chuyển tiếp</dt>
           <dd className="font-semibold text-secondary-700">
@@ -96,13 +108,23 @@ export const ContractRenewalSuccessView: React.FC<ContractRenewalSuccessViewProp
         </div>
         {renewal.note && (
           <div className="py-2 flex flex-col gap-1">
-            <dt className="text-text-muted">Lời nhắn gửi chủ trọ</dt>
+            <dt className="text-text-muted">
+              {proposedByOtherParty ? 'Ghi chú từ chủ trọ' : 'Ghi chú đề xuất'}
+            </dt>
             <dd className="font-medium text-text-primary">{renewal.note}</dd>
           </div>
         )}
       </dl>
 
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2 w-full">
+        {newContractDetailPath && (
+          <Link
+            to={newContractDetailPath}
+            className="h-10 px-5 rounded-sm bg-secondary-600 hover:bg-secondary-700 text-white text-sm font-semibold inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary-600"
+          >
+            Xem hợp đồng mới
+          </Link>
+        )}
         <Link
           to={contractDetailPath}
           className="h-10 px-5 rounded-sm bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"

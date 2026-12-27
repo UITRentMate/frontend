@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { MULTIPART_UPLOAD_TIMEOUT_MS, apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
   mapContractApiError,
@@ -33,7 +33,7 @@ const PAYMENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   PENDING_PAYMENT_PROOF_EXISTS:
     'Hóa đơn đang có một chứng từ thanh toán chờ chủ trọ xác nhận.',
   INVALID_PAYMENT_PROOF_STATUS:
-    'Chứng từ thanh toán không còn ở trạng thái PENDING.',
+    'Chứng từ thanh toán không còn ở trạng thái chờ đối soát.',
   FILE_TOO_LARGE: 'Dung lượng ảnh chứng từ không được vượt quá 5MB.',
   CLOUDINARY_UPLOAD_FAILED: 'Tải ảnh chứng từ lên thất bại. Vui lòng thử lại.',
   VALIDATION_ERROR: 'Dữ liệu thanh toán hoặc công nợ không hợp lệ.',
@@ -56,7 +56,10 @@ export const invoicePaymentsDebtsApi = {
       const response = await apiClient.post<InvoicePaymentProofDTO>(
         ENDPOINTS.INVOICE_PAYMENTS_DEBTS.PAYMENT_PROOFS(id),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {

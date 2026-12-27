@@ -254,7 +254,7 @@ export const InvoicesFeature: React.FC = () => {
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm theo mã phòng, tên người thuê hoặc mã HĐ..."
+            placeholder="Tìm theo mã phòng, tên người thuê hoặc khu trọ..."
             aria-label="Tìm kiếm hóa đơn"
             maxLength={100}
             className="sm:col-span-2 rounded-md border border-border-subtle bg-surface-card px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-brand-500"

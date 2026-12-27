@@ -36,11 +36,11 @@ export function validateLiquidationInput(
   if (!isValidIsoDate(payload.actualMoveout)) {
     return 'Ngày trả phòng thực tế phải đúng định dạng YYYY-MM-DD.';
   }
-  if (!Number.isFinite(payload.finalElectricity) || payload.finalElectricity < 0) {
-    return 'Chỉ số điện cuối kỳ phải lớn hơn hoặc bằng 0.';
+  if (!Number.isFinite(payload.finalElectricity) || payload.finalElectricity < 0 || payload.finalElectricity > 999_999_999) {
+    return 'Chỉ số điện cuối kỳ phải từ 0 đến 999.999.999.';
   }
-  if (!Number.isFinite(payload.finalWater) || payload.finalWater < 0) {
-    return 'Chỉ số nước cuối kỳ phải lớn hơn hoặc bằng 0.';
+  if (!Number.isFinite(payload.finalWater) || payload.finalWater < 0 || payload.finalWater > 999_999_999) {
+    return 'Chỉ số nước cuối kỳ phải từ 0 đến 999.999.999.';
   }
   if (!isValidHttpUrl(payload.finalElectricPhotoUrl)) {
     return 'URL ảnh công tơ điện cuối kỳ không hợp lệ.';
@@ -56,13 +56,16 @@ export function validateLiquidationInput(
     return 'Trạng thái phòng sau thanh lý chỉ chấp nhận Đang trống hoặc Bảo trì.';
   }
   if (payload.deductions) {
+    if (payload.deductions.length > 50) {
+      return 'Chỉ được thêm tối đa 50 khoản khấu trừ.';
+    }
     for (const item of payload.deductions) {
       const desc = item.description.trim();
       if (desc.length < 3 || desc.length > 500) {
         return 'Mô tả khoản khấu trừ phải từ 3 đến 500 ký tự.';
       }
-      if (!Number.isFinite(item.amount) || item.amount <= 0) {
-        return 'Số tiền khấu trừ phải lớn hơn 0.';
+      if (!Number.isFinite(item.amount) || item.amount <= 0 || item.amount > 999_999_999_999.99) {
+        return 'Số tiền khấu trừ phải lớn hơn 0 và không vượt quá 999.999.999.999,99 đ.';
       }
       if (!isValidHttpUrl(item.evidenceUrl)) {
         return 'URL bằng chứng khấu trừ không hợp lệ.';

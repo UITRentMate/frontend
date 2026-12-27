@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { MULTIPART_UPLOAD_TIMEOUT_MS, apiClient } from '@/lib/apiClient';
 import { assertUuid, mapContractApiError } from '@/utils/contractValidators';
 
 import type {
@@ -133,7 +133,10 @@ export const conversationsApi = {
         const response = await apiClient.post<ConversationMessage>(
           ENDPOINTS.CONVERSATIONS.SEND_MESSAGE(id),
           formData,
-          { headers: { 'Content-Type': undefined } },
+          {
+            headers: { 'Content-Type': undefined },
+            timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+          },
         );
         return response.data;
       }

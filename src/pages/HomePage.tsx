@@ -70,6 +70,7 @@ export default function HomePage() {
     query: string;
     response: AiRoomSearchResponse;
   } | null>(null);
+  const [aiPage, setAiPage] = useState(1);
   const [mobileMapPane, setMobileMapPane] = useState<'list' | 'map'>('list');
   const [hoveredPropertyId, setHoveredPropertyId] = useState<string | null>(null);
   const isMapView = searchParams.get('view') === 'map';
@@ -93,6 +94,7 @@ export default function HomePage() {
       if (
         prev.keyword === next.keyword &&
         prev.district === next.district &&
+        prev.amenity === next.amenity &&
         prev.minPrice === next.minPrice &&
         prev.maxPrice === next.maxPrice &&
         prev.minArea === next.minArea &&
@@ -124,6 +126,7 @@ export default function HomePage() {
 
   const apply = (next: RoomFilters) => {
     setAiSearchState(null);
+    setAiPage(1);
     setFilters(next);
     setPage(1);
     const updated = applyPageToSearchParams(
@@ -135,7 +138,12 @@ export default function HomePage() {
   };
 
   const goToPage = (nextPage: number) => {
-    setAiSearchState(null);
+    if (aiSearchState) {
+      const safeAiTotal = Math.max(1, Math.ceil(aiRooms.length / 12));
+      setAiPage(Math.max(1, Math.min(safeAiTotal, nextPage)));
+      scrollToResults();
+      return;
+    }
     const safeTotal = roomsQuery.data?.totalPages ?? 1;
     const clamped = Math.max(1, Math.min(safeTotal, nextPage));
     setPage(clamped);
@@ -190,11 +198,18 @@ export default function HomePage() {
     return tags;
   }, [aiSearchState]);
 
-  const rooms = isAiActive ? aiRooms : (roomsQuery.data?.rooms ?? []);
+  const aiTotalPages = Math.max(1, Math.ceil(aiRooms.length / 12));
+  const currentPage = isAiActive ? Math.min(aiPage, aiTotalPages) : page;
+  const paginatedAiRooms = useMemo(() => {
+    const start = (currentPage - 1) * 12;
+    return aiRooms.slice(start, start + 12);
+  }, [aiRooms, currentPage]);
+
+  const rooms = isAiActive ? paginatedAiRooms : (roomsQuery.data?.rooms ?? []);
   const totalItems = isAiActive
     ? (aiSearchState?.response.pagination.totalItems ?? aiRooms.length)
     : (roomsQuery.data?.totalItems ?? rooms.length);
-  const totalPages = isAiActive ? 1 : (roomsQuery.data?.totalPages ?? 1);
+  const totalPages = isAiActive ? aiTotalPages : (roomsQuery.data?.totalPages ?? 1);
   const mapPoints = useMemo(
     () =>
       groupRoomsByPropertyForMap(
@@ -249,11 +264,11 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    if (roomsQuery.isSuccess && totalPages > 0 && page > totalPages) {
+    if (!isAiActive && roomsQuery.isSuccess && totalPages > 0 && page > totalPages) {
       setPage(totalPages);
       setSearchParams(applyPageToSearchParams(searchParams, totalPages), { replace: true });
     }
-  }, [roomsQuery.isSuccess, totalPages, page, searchParams, setSearchParams]);
+  }, [isAiActive, roomsQuery.isSuccess, totalPages, page, searchParams, setSearchParams]);
   const buildings = catalogQuery.data?.buildings ?? [];
   const districtCounts = catalogQuery.data?.districtCounts ?? [];
   const totalCatalogRooms = catalogQuery.data?.totalRooms ?? totalItems;
@@ -269,7 +284,7 @@ export default function HomePage() {
 
   const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
   const roomsAnimKey = roomsQuery.isSuccess
-    ? `${page}|${filters.district}|${filters.keyword}|${filters.minPrice}|${filters.maxPrice}|${filters.minArea}|${filters.capacity}|${rooms.map((r) => r.id).join(',')}`
+    ? `${page}|${filters.district}|${filters.keyword}|${filters.minPrice}|${filters.maxPrice}|${filters.minArea}|${filters.capacity}|${filters.amenity}|${rooms.map((r) => r.id).join(',')}`
     : '';
 
   useGSAP(
@@ -490,6 +505,7 @@ export default function HomePage() {
               <AiRoomSearchPanel
                 onResults={(submittedQuery, response) => {
                   setAiSearchState({ query: submittedQuery, response });
+                  setAiPage(1);
                   scrollToResults();
                 }}
                 onClear={() => setAiSearchState(null)}
@@ -522,9 +538,9 @@ export default function HomePage() {
               </h2>
               <p className="mt-1 text-sm text-muted">
                 {LISTING_DESCRIPTION}{' '}
-                {roomsQuery.isSuccess && (
-                  <span className="font-medium text-ink tabular-nums">
-                    ({totalItems} phòng{totalPages > 1 ? ` · Trang ${page}/${totalPages}` : ''})
+                {(isAiActive || roomsQuery.isSuccess) && (
+                    <span className="font-medium text-ink tabular-nums">
+                    ({totalItems} phòng{totalPages > 1 ? ` · Trang ${currentPage}/${totalPages}` : ''})
                   </span>
                 )}
               </p>
@@ -742,21 +758,21 @@ export default function HomePage() {
                     className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-5"
                   >
                     <p className="text-xs text-muted tabular-nums">
-                      Trang <strong className="text-ink">{page}</strong> / {totalPages} ·{' '}
+                      Trang <strong className="text-ink">{currentPage}</strong> / {totalPages} ·{' '}
                       {totalItems} phòng
                     </p>
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        disabled={page <= 1}
-                        onClick={() => goToPage(page - 1)}
+                        disabled={currentPage <= 1}
+                        onClick={() => goToPage(currentPage - 1)}
                         className="inline-flex min-h-9 items-center gap-1 rounded-md border border-zinc-200 bg-white px-3 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <ChevronLeft className="size-3.5" aria-hidden="true" />
                         Trước
                       </button>
                       {pageNumbers.map((num) => {
-                        const active = num === page;
+                        const active = num === currentPage;
                         return (
                           <button
                             key={num}
@@ -775,8 +791,8 @@ export default function HomePage() {
                       })}
                       <button
                         type="button"
-                        disabled={page >= totalPages}
-                        onClick={() => goToPage(page + 1)}
+                        disabled={currentPage >= totalPages}
+                        onClick={() => goToPage(currentPage + 1)}
                         className="inline-flex min-h-9 items-center gap-1 rounded-md border border-zinc-200 bg-white px-3 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         Sau
@@ -839,13 +855,13 @@ export default function HomePage() {
                           className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-4 pb-2"
                         >
                           <p className="text-xs text-muted tabular-nums">
-                            Trang <strong className="text-ink">{page}</strong> / {totalPages}
+                            Trang <strong className="text-ink">{currentPage}</strong> / {totalPages}
                           </p>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              disabled={page <= 1}
-                              onClick={() => goToPage(page - 1)}
+                              disabled={currentPage <= 1}
+                              onClick={() => goToPage(currentPage - 1)}
                               className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:opacity-45"
                             >
                               <ChevronLeft className="size-3.5" aria-hidden="true" />
@@ -853,8 +869,8 @@ export default function HomePage() {
                             </button>
                             <button
                               type="button"
-                              disabled={page >= totalPages}
-                              onClick={() => goToPage(page + 1)}
+                              disabled={currentPage >= totalPages}
+                              onClick={() => goToPage(currentPage + 1)}
                               className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:opacity-45"
                             >
                               Sau
@@ -868,10 +884,25 @@ export default function HomePage() {
               </div>
 
               <div
-                className={`lg:sticky lg:top-24 ${
+                className={`space-y-3 lg:sticky lg:top-24 ${
                   mobileMapPane === 'list' ? 'hidden lg:block' : 'block'
                 }`}
               >
+                {!isAiActive && mapRoomsQuery.isError && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+                  >
+                    <span>Không thể tải đầy đủ điểm ghim trên bản đồ. Đang hiển thị dữ liệu trang hiện tại.</span>
+                    <button
+                      type="button"
+                      onClick={() => void mapRoomsQuery.refetch()}
+                      className="cursor-pointer font-semibold underline"
+                    >
+                      Thử lại
+                    </button>
+                  </div>
+                )}
                 <RoomDiscoveryMap
                   points={mapPoints}
                   highlightedPropertyId={hoveredPropertyId}

@@ -383,116 +383,121 @@ export const router = createBrowserRouter([
             ],
           },
           {
-            path: 'rental-request',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <RentalRequestPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'rooms/:id/rental-request',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <RentalRequestPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'schedule-tour',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <ScheduleTourPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'rooms/:id/schedule-tour',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <ScheduleTourPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'my-requests',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <MyRequestsPage defaultTab="viewings" />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'viewing-appointments',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <MyRequestsPage defaultTab="viewings" />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'viewing-appointments/:id',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <MyRequestsPage defaultTab="viewings" />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'rental-requests',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <MyRequestsPage defaultTab="rentals" />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'rental-requests/:id',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <MyRequestsPage defaultTab="rentals" />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'rooms/:id/booking-confirmation',
-            element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
-                <BookingConfirmationPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'booking-detail',
-            element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
-                <BookingDetailPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'rooms/:id/booking-detail',
-            element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
-                <BookingDetailPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'deposit-payment',
-            element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
-                <DepositPaymentPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'rooms/:id/deposit-payment',
-            element: (
-              <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
-                <DepositPaymentPage />
-              </Suspense>
-            ),
+            element: <ProtectedRoutes requiredRole="tenant" />,
+            children: [
+              {
+                path: 'rental-request',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <RentalRequestPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'rooms/:id/rental-request',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <RentalRequestPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'schedule-tour',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <ScheduleTourPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'rooms/:id/schedule-tour',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <ScheduleTourPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'my-requests',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <MyRequestsPage defaultTab="viewings" />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'viewing-appointments',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <MyRequestsPage defaultTab="viewings" />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'viewing-appointments/:id',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <MyRequestsPage defaultTab="viewings" />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'rental-requests',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <MyRequestsPage defaultTab="rentals" />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'rental-requests/:id',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <MyRequestsPage defaultTab="rentals" />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'rooms/:id/booking-confirmation',
+                element: (
+                  <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                    <BookingConfirmationPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'booking-detail',
+                element: (
+                  <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                    <BookingDetailPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'rooms/:id/booking-detail',
+                element: (
+                  <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                    <BookingDetailPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'deposit-payment',
+                element: (
+                  <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                    <DepositPaymentPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'rooms/:id/deposit-payment',
+                element: (
+                  <Suspense fallback={<Loading message="Đang tải trang..." fullScreen />}>
+                    <DepositPaymentPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
           {
             path: 'contract-confirmation',
@@ -740,36 +745,41 @@ export const router = createBrowserRouter([
             ),
           },
           {
-            path: 'roommates',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <RoommatesPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'roommates/me',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <RoommateProfilePage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'roommates/groups',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <RoommateGroupsPage />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'roommates/:candidateId',
-            element: (
-              <Suspense fallback={routeFallback}>
-                <RoommateDetailPage />
-              </Suspense>
-            ),
+            element: <ProtectedRoutes requiredRole="tenant" />,
+            children: [
+              {
+                path: 'roommates',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <RoommatesPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'roommates/me',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <RoommateProfilePage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'roommates/groups',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <RoommateGroupsPage />
+                  </Suspense>
+                ),
+              },
+              {
+                path: 'roommates/:candidateId',
+                element: (
+                  <Suspense fallback={routeFallback}>
+                    <RoommateDetailPage />
+                  </Suspense>
+                ),
+              },
+            ],
           },
         ],
       },

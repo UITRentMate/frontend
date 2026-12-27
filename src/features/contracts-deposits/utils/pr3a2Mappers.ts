@@ -7,6 +7,7 @@ import type {
   ContractLifecycleStatus,
   DepositReceiptDTO,
 } from '../types';
+import { isoDateToDmy } from './pr3bLifecycleMappers';
 import { validateHandoverInput } from './validation';
 
 const DEPOSIT_AMOUNT_REGEX = /^[0-9]{1,12}(\.[0-9]{1,2})?$/;
@@ -208,7 +209,7 @@ export function mapContractDtoToListItem(
     depositSummaryMode = 'PRESERVED_PENDING_SIGN';
   } else if (dto.status === 'CANCELLED' || dto.status === 'EXPIRED') {
     depositSummaryMode = hasConfirmedDeposit ? 'REFUNDED_CANCELLED_NOTE' : 'CLOSED_NO_DEPOSIT';
-  } else if (dto.status === 'TERMINATED') {
+  } else if (dto.status === 'TERMINATED' || dto.status === 'LIQUIDATING') {
     depositSummaryMode = hasConfirmedDeposit ? 'SETTLED_NOTE' : 'CLOSED_NO_DEPOSIT';
   }
 
@@ -218,7 +219,7 @@ export function mapContractDtoToListItem(
     roomId: dto.roomId,
     roomTitle: `Phòng ${roomCode}`,
     address: propertyName,
-    landlordName: 'Chủ trọ RentMate',
+    landlordName: dto.landlord?.fullName ?? 'Chủ trọ RentMate',
     viewerRole,
     status: dto.status,
     requiresTenantReview:
@@ -251,7 +252,7 @@ function buildClausesFromContract(dto: ContractDetailDTO): {
 
   const fullClauses = [
     ...summaryClauses,
-    `Thời hạn hợp đồng từ ${dto.startDate} đến ${dto.endDate}.`,
+    `Thời hạn hợp đồng từ ${isoDateToDmy(dto.startDate)} đến ${isoDateToDmy(dto.endDate)}.`,
     'Chỉ số điện/nước ban đầu (E0/W0) được khóa theo biên bản bàn giao kèm ảnh công tơ do chủ trọ lập trước khi kích hoạt.',
     ...(dto.tenantNote ? [`Ghi chú yêu cầu chỉnh sửa gần nhất: ${dto.tenantNote}`] : []),
     ...(dto.cancellationReason ? [`Lý do hủy/đóng giữ chỗ: ${dto.cancellationReason}`] : []),
@@ -291,8 +292,8 @@ export function mapContractDetailToConfirmation(
       readinessLabel: dto.handoverRecord ? 'Đã lập biên bản bàn giao E0/W0' : 'Chờ lập biên bản bàn giao',
     },
     landlord: {
-      id: 'landlord',
-      name: 'Chủ trọ RentMate',
+      id: dto.landlord?.id ?? 'landlord',
+      name: dto.landlord?.fullName ?? 'Chủ trọ RentMate',
     },
     primaryTenantName: dto.tenant?.fullName ?? 'Người thuê RentMate',
     leaseSummary: {
@@ -335,7 +336,7 @@ export function mapContractDetailToView(
   const propertyName = dto.room?.property?.name ?? 'Khu trọ RentMate';
   const endMs = Date.parse(`${dto.endDate}T23:59:59+07:00`);
   const daysRemaining = Number.isFinite(endMs)
-    ? Math.max(0, Math.ceil((endMs - now.getTime()) / 86_400_000))
+    ? Math.ceil((endMs - now.getTime()) / 86_400_000)
     : null;
   const { summaryClauses, fullClauses } = buildClausesFromContract(dto);
 
@@ -345,9 +346,14 @@ export function mapContractDetailToView(
     .map((member) => ({
       id: member.id,
       name: member.fullName,
-      joinedDate: member.joinedAt ?? dto.startDate,
+      joinedDate: isoDateToDmy(member.joinedAt ?? dto.startDate),
       relationshipLabel: 'Người ở cùng',
     }));
+  const currentOccupants = 1 + coResidents.length;
+  const maxOccupants = Math.max(
+    currentOccupants,
+    dto.room?.maxOccupants ?? currentOccupants,
+  );
 
   const hasConfirmedDeposit = (dto.depositReceipts ?? []).some(
     (receipt) => receipt.status === 'CONFIRMED',
@@ -389,12 +395,12 @@ export function mapContractDetailToView(
       roomCode,
       title: `Phòng ${roomCode}`,
       address: propertyName,
-      maxOccupants: Math.max(1, dto.residents?.length ?? 1),
-      currentOccupants: Math.max(1, dto.residents?.length ?? 1),
+      maxOccupants,
+      currentOccupants,
     },
     landlord: {
-      id: 'landlord',
-      name: 'Chủ trọ RentMate',
+      id: dto.landlord?.id ?? 'landlord',
+      name: dto.landlord?.fullName ?? 'Chủ trọ RentMate',
       isIdentityVerified: false,
     },
     primaryTenant: {
@@ -405,10 +411,10 @@ export function mapContractDetailToView(
     },
     coResidents,
     leaseTerms: {
-      startDate: dto.startDate,
-      endDate: dto.endDate,
+      startDate: isoDateToDmy(dto.startDate),
+      endDate: isoDateToDmy(dto.endDate),
       durationMonths: calculateDurationMonths(dto.startDate, dto.endDate),
-      paperSignedDate: dto.activatedAt ? toVietnamDateIso(dto.activatedAt) : null,
+      paperSignedDate: dto.activatedAt ? isoDateToDmy(toVietnamDateIso(dto.activatedAt)) : null,
       billingCycleLabel: 'Thanh toán định kỳ hàng tháng',
       summaryClauses,
       fullClauses,
@@ -417,7 +423,7 @@ export function mapContractDetailToView(
       ? {
           electricityInitialKwh: dto.handoverRecord.electricityE0,
           waterInitialM3: dto.handoverRecord.waterW0,
-          recordedDate: toVietnamDateIso(dto.handoverRecord.handoverAt),
+          recordedDate: isoDateToDmy(toVietnamDateIso(dto.handoverRecord.handoverAt)),
           note: 'Đã đối soát kèm ảnh chụp công tơ điện và đồng hồ nước.',
         }
       : null,

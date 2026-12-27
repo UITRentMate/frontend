@@ -17,15 +17,11 @@ export interface TenantInfoCardProps {
 export interface RentalPlanCardProps {
   moveInDate: string;
   onMoveInDateChange: (val: string) => void;
-  tenantCount: number;
-  onTenantCountChange: (val: number) => void;
-  maxTenants: number;
   contractDuration: ContractDurationOption;
   onContractDurationChange: (val: ContractDurationOption) => void;
   note: string;
   onNoteChange: (val: string) => void;
   dateError?: string | null;
-  tenantCountError?: string | null;
 }
 
 export interface ActionCardProps {
@@ -44,8 +40,6 @@ export interface RoomSummarySidebarProps {
 export interface RentalRequestSuccessViewProps {
   room: RentalRoomDetail;
   moveInDate: string;
-  tenantCount: number;
   contractDuration: ContractDurationOption;
-  onReset: () => void;
   onBack: () => void;
 }

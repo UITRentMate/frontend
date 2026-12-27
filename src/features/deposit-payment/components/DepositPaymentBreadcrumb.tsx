@@ -7,13 +7,18 @@ import { ChevronRightIcon } from '@/components/ui/icons';
 
 import type { DepositPaymentBreadcrumbProps } from '../types';
 
-export const DepositPaymentBreadcrumb: React.FC<DepositPaymentBreadcrumbProps> = ({
+export const DepositPaymentBreadcrumb: React.FC<
+  DepositPaymentBreadcrumbProps & { contractId?: string }
+> = ({
   roomId,
   buildingName,
   roomTitle,
+  contractId,
 }) => {
   const roomDetailPath = ROUTES.ROOM_DETAIL.replace(':id', roomId);
-  const bookingConfirmationPath = ROUTES.ROOM_BOOKING_CONFIRMATION.replace(':id', roomId);
+  const bookingConfirmationPath = `${ROUTES.ROOM_BOOKING_CONFIRMATION.replace(':id', roomId)}${
+    contractId ? `?contractId=${encodeURIComponent(contractId)}` : ''
+  }`;
 
   return (
     <nav aria-label="Breadcrumb" className="flex items-center flex-wrap gap-2 text-xs sm:text-sm">

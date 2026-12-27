@@ -11,7 +11,6 @@ export const ScheduleTourSuccessView: React.FC<ScheduleTourSuccessViewProps> = (
   room,
   selectedDate,
   selectedSlotCount,
-  onEditBooking,
   onBackToDetail,
 }) => {
   return (
@@ -38,15 +37,6 @@ export const ScheduleTourSuccessView: React.FC<ScheduleTourSuccessViewProps> = (
         >
           Xem lịch sử đặt lịch
         </Link>
-        <Button
-          type="button"
-          variant="outline"
-          size="md"
-          onClick={onEditBooking}
-          className="w-full sm:w-auto"
-        >
-          Đặt thêm lịch khác
-        </Button>
         <Button
           type="button"
           variant="outline"

@@ -300,5 +300,5 @@ test('contract mappers populate real room, tenant, service fees, handover, and c
     TENANT_ID,
     'tenant',
   );
-  assert.equal(tzView.leaseTerms.paperSignedDate, '2027-01-01');
+  assert.equal(tzView.leaseTerms.paperSignedDate, '01/01/2027');
 });

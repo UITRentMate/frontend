@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { contractResidentKeys } from '@/features/contract-residents/hooks/contractResidentKeys';
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
@@ -73,6 +74,9 @@ export function useRespondContractRenewal() {
       });
       void queryClient.invalidateQueries({
         queryKey: contractsDepositsKeys.lists(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: contractKeys.all,
       });
       if (result.newContract) {
         void queryClient.invalidateQueries({

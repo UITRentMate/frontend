@@ -229,7 +229,7 @@ export const ResidentInvitationsFeature: React.FC = () => {
               >
                 <div className="space-y-1.5 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-bold text-brand-600">
+                    <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-semibold text-brand-600">
                       Phòng {inv.room.roomCode}
                     </span>
                     <span

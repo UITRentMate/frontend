@@ -11,6 +11,11 @@ const {
   sanitizeVndDigits,
 } = await import('../src/utils/formatCurrency.ts');
 const {
+  formatMeterReadingInput,
+  normalizeMeterReadingForSubmit,
+  sanitizeMeterReadingInput,
+} = await import('../src/utils/formatMeterReading.ts');
+const {
   decodeJwtIdentity,
   isJwtMatchingUser,
 } = await import('../src/utils/authSessionSync.ts');
@@ -44,7 +49,34 @@ test('VND input helpers format thousands with dots and sanitize cleanly', () => 
   assert.equal(Number.isNaN(parseVndInput('')), true);
 });
 
-test('authSessionSync detects cross-tab user and role mismatches from JWT payload', () => {
+test('meter reading helpers strip leading zeros and format thousands with dots', () => {
+  assert.equal(sanitizeMeterReadingInput('05'), '5');
+  assert.equal(sanitizeMeterReadingInput('001234'), '1234');
+  assert.equal(sanitizeMeterReadingInput('000'), '0');
+  assert.equal(sanitizeMeterReadingInput('1.2345'), '12345');
+  assert.equal(sanitizeMeterReadingInput('0,5'), '0.5');
+  assert.equal(sanitizeMeterReadingInput(',5'), '0.5');
+  assert.equal(sanitizeMeterReadingInput('00,5'), '0.5');
+  assert.equal(sanitizeMeterReadingInput('1.234,'), '1234.');
+  assert.equal(sanitizeMeterReadingInput('1.234,5678'), '1234.567');
+  assert.equal(sanitizeMeterReadingInput('1.234,5,6'), '1234.56');
+  assert.equal(sanitizeMeterReadingInput('12345678901'), '123456789');
+  assert.equal(sanitizeMeterReadingInput(''), '');
+
+  assert.equal(formatMeterReadingInput(''), '');
+  assert.equal(formatMeterReadingInput('0'), '0');
+  assert.equal(formatMeterReadingInput('1234'), '1.234');
+  assert.equal(formatMeterReadingInput('1234567'), '1.234.567');
+  assert.equal(formatMeterReadingInput('1234.'), '1.234,');
+  assert.equal(formatMeterReadingInput('1234.5'), '1.234,5');
+  assert.equal(formatMeterReadingInput('0.5'), '0,5');
+
+  assert.equal(normalizeMeterReadingForSubmit('1234.'), '1234');
+  assert.equal(normalizeMeterReadingForSubmit(' 1234.5 '), '1234.5');
+  assert.equal(normalizeMeterReadingForSubmit(''), '');
+});
+
+test('authSessionSync detects cross-tab user mismatches while allowing same-user role upgrades', () => {
   const landlordJwt = makeFakeJwt({ sub: 'user-landlord-1', role: 'LANDLORD' });
   const adminJwt = makeFakeJwt({ sub: 'user-admin-1', role: 'ADMIN' });
 
@@ -64,10 +96,10 @@ test('authSessionSync detects cross-tab user and role mismatches from JWT payloa
   );
   assert.equal(
     isJwtMatchingUser(
-      makeFakeJwt({ sub: 'user-landlord-1', role: 'TENANT' }),
-      { id: 'user-landlord-1', role: 'landlord' },
+      makeFakeJwt({ sub: 'user-landlord-1', role: 'LANDLORD' }),
+      { id: 'user-landlord-1', role: 'tenant' },
     ),
-    false,
+    true,
   );
   assert.equal(isJwtMatchingUser(adminJwt, null), true);
 });

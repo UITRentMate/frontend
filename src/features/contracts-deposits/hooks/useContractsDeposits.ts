@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { contractResidentKeys } from '@/features/contract-residents/hooks/contractResidentKeys';
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { isValidUuid } from '@/utils/contractValidators';
@@ -28,6 +29,9 @@ function invalidateContract(
   });
   void queryClient.invalidateQueries({
     queryKey: contractsDepositsKeys.lists(userId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: contractKeys.all,
   });
   if (includeResidence) {
     void queryClient.invalidateQueries({

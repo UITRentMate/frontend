@@ -67,7 +67,7 @@ export const Ct01FormPreviewModal: React.FC<LiveCt01FormPreviewModalProps> = ({
             <div className="italic underline underline-offset-4 text-slate-700">
               Độc lập – Tự do – Hạnh phúc
             </div>
-            <h3 className="pt-2 font-heading text-sm font-extrabold uppercase text-slate-900">
+            <h3 className="pt-2 font-heading text-sm font-bold uppercase text-slate-900">
               TỜ KHAI THAY ĐỔI THÔNG TIN CƯ TRÚ (MẪU CT01)
             </h3>
             <p className="text-[11px] text-text-muted">

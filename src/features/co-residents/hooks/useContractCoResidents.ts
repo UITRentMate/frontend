@@ -10,6 +10,7 @@ import {
   resolveContractViewerRole,
 } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { useAuth } from '@/hooks/useAuth';
+import { isValidUuid } from '@/utils/contractValidators';
 
 import type { CoResidentItem, ContractCoResidentsOverview } from '../types';
 
@@ -62,7 +63,7 @@ export function useContractCoResidents(contractId: string) {
             title: `Phòng ${raw.room.roomCode} — ${raw.room.property.name}`,
             address: raw.room.property.name,
             maxOccupants: raw.maxOccupants,
-            currentOccupants: raw.currentOccupants,
+            currentOccupants: Math.max(1 + coResidents.length, raw.currentOccupants),
           },
           primaryTenant: {
             id: primary?.userId ?? contract.tenantId,
@@ -72,7 +73,7 @@ export function useContractCoResidents(contractId: string) {
         },
       };
     },
-    enabled: Boolean(cleanId),
+    enabled: Boolean(cleanId) && isValidUuid(cleanId),
     staleTime: 60 * 1000,
   });
 }

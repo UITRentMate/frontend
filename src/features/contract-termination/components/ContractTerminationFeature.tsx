@@ -5,9 +5,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   getLiquidationActionState,
   getLiquidationStatusLabelVi,
+  isoDateToDmy,
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { contractKeys } from '@/features/contracts/hooks/contractKeys';
+import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import { terminationLiquidationApi } from '@/features/termination-liquidation/api/terminationLiquidationApi';
 import { terminationLiquidationKeys } from '@/features/termination-liquidation/hooks/terminationLiquidationKeys';
 import { useAuth } from '@/hooks/useAuth';
@@ -96,12 +99,24 @@ export const ContractTerminationFeature: React.FC = () => {
     return () => URL.revokeObjectURL(url);
   }, [disputePhoto]);
 
-  const invalidateLiquidation = async () => {
+  const invalidateLiquidation = async (invoiceId?: string | null) => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: contractTerminationKeys.detail(contractId) }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.detail(userId, contractId) }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
       queryClient.invalidateQueries({ queryKey: contractKeys.all }),
+      queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) }),
+      queryClient.invalidateQueries({ queryKey: invoicePaymentsDebtsKeys.debts(userId) }),
+      ...(invoiceId
+        ? [
+            queryClient.invalidateQueries({
+              queryKey: metersInvoicesKeys.invoiceDetail(userId, invoiceId),
+            }),
+            queryClient.invalidateQueries({
+              queryKey: invoicePaymentsDebtsKeys.debtDetail(userId, invoiceId),
+            }),
+          ]
+        : []),
       queryClient.invalidateQueries({
         queryKey: terminationLiquidationKeys.liquidation(userId, contractId),
       }),
@@ -114,8 +129,8 @@ export const ContractTerminationFeature: React.FC = () => {
   const confirmMutation = useMutation({
     mutationFn: (liquidationId: string) =>
       terminationLiquidationApi.confirmLiquidation(liquidationId),
-    onSuccess: async () => {
-      await invalidateLiquidation();
+    onSuccess: async (updated) => {
+      await invalidateLiquidation(updated.invoiceId);
       setErrorMessage(null);
       setActionNotice('Đã xác nhận bảng thanh lý hợp đồng.');
     },
@@ -136,8 +151,8 @@ export const ContractTerminationFeature: React.FC = () => {
         ...(evidenceUrl ? { disputeEvidenceUrl: evidenceUrl } : {}),
       });
     },
-    onSuccess: async () => {
-      await invalidateLiquidation();
+    onSuccess: async (updated) => {
+      await invalidateLiquidation(updated.invoiceId);
       setShowDisputeForm(false);
       setDisputeReason('');
       setDisputePhoto(null);
@@ -153,8 +168,8 @@ export const ContractTerminationFeature: React.FC = () => {
   const confirmRefundMutation = useMutation({
     mutationFn: (liquidationId: string) =>
       terminationLiquidationApi.confirmRefund(liquidationId),
-    onSuccess: async () => {
-      await invalidateLiquidation();
+    onSuccess: async (updated) => {
+      await invalidateLiquidation(updated.invoiceId);
       setErrorMessage(null);
       setActionNotice('Đã xác nhận nhận đủ tiền hoàn cọc. Hợp đồng đã hoàn tất thanh lý.');
     },
@@ -408,9 +423,10 @@ export const ContractTerminationFeature: React.FC = () => {
                 Bảng quyết toán thanh lý hợp đồng
               </h2>
               <p className="text-xs text-text-muted">
-                Ngày trả phòng thực tế: {liquidation.actualMoveout ?? 'Chưa cập nhật'}
+                Ngày trả phòng thực tế:{' '}
+                {liquidation.actualMoveout ? isoDateToDmy(liquidation.actualMoveout) : 'Chưa cập nhật'}
                 {liquidation.responseDeadline
-                  ? ` • Hạn phản hồi: ${new Date(liquidation.responseDeadline).toLocaleString('vi-VN')}`
+                  ? ` • Hạn phản hồi: ${new Date(liquidation.responseDeadline).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`
                   : ''}
               </p>
             </div>
@@ -507,18 +523,29 @@ export const ContractTerminationFeature: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-soft px-4 py-3 text-xs sm:text-sm">
               <span className="font-medium text-warning-text">
                 Bạn cần thanh toán bù{' '}
-                <strong>{formatCurrency(liqActions.tenantOwesAmount)}</strong>. Luồng nộp biên
-                nhận thanh toán hóa đơn sẽ hoàn thiện ở đợt 4.
+                <strong>{formatCurrency(liqActions.tenantOwesAmount)}</strong> và nộp biên nhận
+                thanh toán hóa đơn để chủ trọ xác nhận tất toán.
               </span>
-              <Link
-                to={ROUTES.INVOICE_DETAIL_BY_ID.replace(
-                  ':id',
-                  encodeURIComponent(liquidation.invoiceId),
-                )}
-                className="rounded-sm bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600"
-              >
-                Xem hóa đơn thanh lý
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link
+                  to={ROUTES.INVOICE_PAYMENT_BY_ID.replace(
+                    ':id',
+                    encodeURIComponent(liquidation.invoiceId),
+                  )}
+                  className="rounded-sm bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+                >
+                  Nộp biên nhận thanh toán
+                </Link>
+                <Link
+                  to={ROUTES.INVOICE_DETAIL_BY_ID.replace(
+                    ':id',
+                    encodeURIComponent(liquidation.invoiceId),
+                  )}
+                  className="rounded-sm border border-warning-border bg-white px-3.5 py-2 text-xs font-semibold text-ink hover:bg-canvas"
+                >
+                  Xem hóa đơn
+                </Link>
+              </div>
             </div>
           )}
 

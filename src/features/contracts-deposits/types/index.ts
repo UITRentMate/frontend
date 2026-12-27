@@ -37,10 +37,15 @@ export interface ContractDTO {
   room?: {
     id: string;
     roomCode: string;
+    maxOccupants?: number;
     property: {
       id: string;
       name: string;
     };
+  };
+  landlord?: {
+    id: string;
+    fullName: string;
   };
   tenant?: {
     id: string;
@@ -92,6 +97,7 @@ export interface ContractDetailDTO extends ContractDTO {
   room: {
     id: string;
     roomCode: string;
+    maxOccupants?: number;
     property: {
       id: string;
       name: string;

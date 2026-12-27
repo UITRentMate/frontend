@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { MULTIPART_UPLOAD_TIMEOUT_MS, apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
   mapContractApiError,
@@ -211,7 +211,10 @@ export const terminationLiquidationApi = {
       const response = await apiClient.post<LiquidationDTO>(
         ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.REFUND_PROOF(id),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {
@@ -246,7 +249,10 @@ export const terminationLiquidationApi = {
       const response = await apiClient.post<{ url: string; publicId: string }>(
         ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.UPLOAD_EVIDENCE(id),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {
@@ -277,7 +283,10 @@ export const terminationLiquidationApi = {
       const response = await apiClient.post<LiquidationDTO>(
         ENDPOINTS.CONTRACT_TERMINATION_LIQUIDATION.UNILATERAL_LIQUIDATION(id),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {

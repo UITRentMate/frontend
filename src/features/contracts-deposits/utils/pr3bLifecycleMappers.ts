@@ -111,7 +111,12 @@ export function canUnilateralLiquidate(
   now: Date = new Date(),
 ): boolean {
   if (!liquidation) return false;
-  if (liquidation.status !== 'PENDING_TENANT_CONFIRMATION') return false;
+  if (
+    liquidation.status !== 'PENDING_TENANT_CONFIRMATION' &&
+    liquidation.status !== 'AWAITING_PAYMENT'
+  ) {
+    return false;
+  }
   if (!liquidation.responseDeadline) return false;
   const deadlineMs = Date.parse(liquidation.responseDeadline);
   return Number.isFinite(deadlineMs) && now.getTime() >= deadlineMs;

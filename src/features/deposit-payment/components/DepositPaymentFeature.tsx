@@ -25,6 +25,8 @@ import { findActiveHoldContract } from '@/features/viewing-appointments/utils/pr
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 import { isValidUuid } from '@/utils/contractValidators';
+import { isoDateToDmy } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+
 import { formatCurrency } from '@/utils';
 
 import { DepositPaymentBreadcrumb } from './DepositPaymentBreadcrumb';
@@ -63,7 +65,7 @@ export const DepositPaymentFeature: React.FC = () => {
     },
     enabled:
       isAuthenticated &&
-      (user?.role === 'tenant' || user?.role === 'landlord') &&
+      user?.role === 'tenant' &&
       Boolean(hasExplicitContractId ? explicitContractIdValid : isValidUuid(roomId)),
     staleTime: 30_000,
   });
@@ -186,6 +188,7 @@ export const DepositPaymentFeature: React.FC = () => {
         roomId={resolvedContract.roomId}
         buildingName={propertyName}
         roomTitle={`Phòng ${roomCode}`}
+        contractId={resolvedContract.id}
       />
 
       <div className="flex flex-col gap-1">
@@ -257,11 +260,11 @@ export const DepositPaymentFeature: React.FC = () => {
                         {formatCurrency(Number(receipt.amount))}
                       </p>
                       <p className="text-xs text-text-muted">
-                        Nộp lúc: {new Date(receipt.submittedAt).toLocaleString('vi-VN')}
+                        Nộp lúc: {new Date(receipt.submittedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
                       </p>
                       {receipt.confirmedAt && (
                         <p className="text-xs text-text-muted">
-                          Xử lý lúc: {new Date(receipt.confirmedAt).toLocaleString('vi-VN')}
+                          Xử lý lúc: {new Date(receipt.confirmedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
                         </p>
                       )}
                       {receipt.rejectionReason && (
@@ -332,14 +335,14 @@ export const DepositPaymentFeature: React.FC = () => {
               <dt className="text-text-muted">Hạn nộp cọc</dt>
               <dd className="font-semibold text-warning-text text-right">
                 {resolvedContract.depositDeadlineAt
-                  ? new Date(resolvedContract.depositDeadlineAt).toLocaleString('vi-VN')
+                  ? new Date(resolvedContract.depositDeadlineAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                   : 'Chưa xác định'}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
               <dt className="text-text-muted">Thời hạn thuê</dt>
-              <dd className="font-medium text-text-primary">
-                {resolvedContract.startDate} → {resolvedContract.endDate}
+              <dd className="font-medium text-text-primary tabular-nums">
+                {isoDateToDmy(resolvedContract.startDate)} → {isoDateToDmy(resolvedContract.endDate)}
               </dd>
             </div>
           </dl>

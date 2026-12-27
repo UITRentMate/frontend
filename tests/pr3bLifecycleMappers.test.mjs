@@ -8,6 +8,7 @@ const {
   dmyToIsoDate,
   formatResidenceMissingFieldLabel,
   getLiquidationActionState,
+  getLiquidationStatusLabelVi,
   getRenewalActionState,
   isoDateToDmy,
   mapResidenceRowToCt01Preview,
@@ -131,8 +132,12 @@ test('getLiquidationActionState pins finalBalance sign convention, 5-day unilate
     before5Days,
   );
   assert.equal(owedState.canUploadRefundProof, false);
+  assert.equal(owedState.canConfirm, false);
+  assert.equal(owedState.canDispute, false);
+  assert.equal(owedState.canConfirmRefund, false);
   assert.equal(owedState.tenantOwesAmount, 800000);
   assert.equal(owedState.refundToTenantAmount, 0);
+  assert.equal(getLiquidationStatusLabelVi('AWAITING_PAYMENT'), 'Chờ người thuê thanh toán bù');
 
   // AWAITING_REFUND_CONFIRMATION -> tenant confirms refund received
   const tenantConfirmRefund = getLiquidationActionState(
