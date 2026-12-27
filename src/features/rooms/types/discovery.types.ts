@@ -63,6 +63,7 @@ export interface RoomInfoSectionProps {
 export interface RoomPricingCardProps {
   room: Room;
   onOpenChat?: () => void;
+  onOpenScheduleTour?: () => void;
 }
 
 export interface AmenityListProps {

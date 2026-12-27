@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
+import { useToast } from '@/components/ui/ToastProvider';
 import { LandlordChatDrawer } from '@/features/messages/components/LandlordChatDrawer';
+import { ScheduleTourModal } from '@/features/schedule-tour/components/ScheduleTourModal';
 import { useAuth } from '@/hooks/useAuth';
+import { ROUTES } from '@/routes/paths';
 
 import type { RoomDetailViewProps } from '../types';
 import { AmenityList } from './AmenityList';
@@ -15,9 +19,13 @@ import { RoomMonthlyFeesSection } from './RoomMonthlyFeesSection';
 import { RoomPricingCard } from './RoomPricingCard';
 
 export function RoomDetailView({ room }: RoomDetailViewProps) {
-  const { user } = useAuth();
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const toast = useToast();
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isScheduleOpen, setIsScheduleOpen] = useState(false);
   const lastChatTriggerRef = useRef<HTMLElement | null>(null);
+  const lastScheduleTriggerRef = useRef<HTMLElement | null>(null);
   const combinedAmenities = [...room.roomAmenities, ...room.propertyAmenities];
 
   const openChat = () => {
@@ -34,6 +42,31 @@ export function RoomDetailView({ room }: RoomDetailViewProps) {
         lastChatTriggerRef.current.focus();
       }
       lastChatTriggerRef.current = null;
+    });
+  };
+
+  const openScheduleTour = () => {
+    if (!isAuthenticated || !user) {
+      navigate(ROUTES.LOGIN, { state: { from: `/rooms/${room.id}` } });
+      return;
+    }
+    if (user.role !== 'tenant') {
+      toast.info('Chỉ tài khoản người thuê mới có thể đặt lịch xem phòng.');
+      return;
+    }
+    if (document.activeElement instanceof HTMLElement) {
+      lastScheduleTriggerRef.current = document.activeElement;
+    }
+    setIsScheduleOpen(true);
+  };
+
+  const closeScheduleTour = () => {
+    setIsScheduleOpen(false);
+    requestAnimationFrame(() => {
+      if (lastScheduleTriggerRef.current?.isConnected) {
+        lastScheduleTriggerRef.current.focus();
+      }
+      lastScheduleTriggerRef.current = null;
     });
   };
 
@@ -79,8 +112,18 @@ export function RoomDetailView({ room }: RoomDetailViewProps) {
         <RoomPricingCard
           room={room}
           onOpenChat={room.landlordSummary ? openChat : undefined}
+          onOpenScheduleTour={openScheduleTour}
         />
       </div>
+
+      {isScheduleOpen && (
+        <ScheduleTourModal
+          roomId={room.id}
+          roomCode={room.roomCode}
+          propertyName={room.propertyName}
+          onClose={closeScheduleTour}
+        />
+      )}
 
       {isChatOpen && room.landlordSummary && (
         <LandlordChatDrawer
