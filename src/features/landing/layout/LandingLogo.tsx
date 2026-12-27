@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 
-import { Icon } from '@/components/ui/Icon';
 import { ROUTES } from '@/routes/paths';
 
 import type { LandingLogoProps } from '../types';
@@ -12,9 +11,12 @@ export function LandingLogo({ subtitle = false }: LandingLogoProps) {
       className="inline-flex min-h-11 items-center gap-2.5"
       aria-label="RentMate – Trang chủ"
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand">
-        <Icon file="87a5a.svg" />
-      </span>
+      <img
+        src="/favicon.png"
+        alt=""
+        aria-hidden="true"
+        className="size-9 shrink-0 rounded-lg border border-line-strong/70 bg-white object-cover"
+      />
       <span>
         <strong className={`block text-lg tracking-[-.45px] ${subtitle ? 'leading-none' : ''}`}>
           RentMate

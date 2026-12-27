@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/routes/paths';
-import { Building2Icon, ExternalLinkIcon } from '@/components/ui/icons';
+import { ExternalLinkIcon } from '@/components/ui/icons';
 import type { RegisterSubHeaderProps } from '../types';
 
 export const RegisterSubHeader: React.FC<RegisterSubHeaderProps> = ({ className = '' }) => {
@@ -9,9 +9,12 @@ export const RegisterSubHeader: React.FC<RegisterSubHeaderProps> = ({ className 
     <header className={`flex items-center justify-between select-none ${className}`}>
       {/* Cụm bên trái: Logo RentMate */}
       <Link to={ROUTES.HOME} className="flex items-center gap-2 group transition">
-        <div className="text-[#1B2CC1] group-hover:scale-105 transition-transform">
-          <Building2Icon className="w-6 h-6 text-[#1B2CC1]" />
-        </div>
+        <img
+          src="/favicon.png"
+          alt=""
+          aria-hidden="true"
+          className="size-8 shrink-0 rounded-lg border border-line-strong/70 bg-white object-cover transition-transform group-hover:scale-105"
+        />
         <span className="font-heading font-bold text-lg text-[#091540] tracking-tight">
           Rent<span className="text-[#1B2CC1]">Mate</span>
         </span>
