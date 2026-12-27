@@ -199,7 +199,7 @@ export function ConfirmedAppointmentCard({
                 alt=""
                 className="mr-2 h-[15px] w-[15px] shrink-0"
               />
-              <span>✓ Xác nhận đã xem phòng xong</span>
+              <span>Xác nhận đã xem phòng xong</span>
             </Button>
           </div>
         )}
