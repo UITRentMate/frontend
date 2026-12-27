@@ -15,6 +15,7 @@ import {
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { useAuth } from '@/hooks/useAuth';
 import { formatCurrency } from '@/utils';
+import { formatVndInput, parseVndInput, sanitizeVndDigits } from '@/utils/formatCurrency';
 
 import type { ContractRenewalModalLiveProps } from '../types';
 
@@ -53,7 +54,7 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
   const createMutation = useMutation({
     mutationFn: () => {
       const rentRaw = proposedRentInput.trim();
-      const parsedRent = rentRaw ? Number(rentRaw) : undefined;
+      const parsedRent = rentRaw ? parseVndInput(rentRaw) : undefined;
       return contractRenewalsApi.create(contract!.id, {
         proposedEndDate: proposedEndDate.trim(),
         ...(parsedRent !== undefined && Number.isFinite(parsedRent) && parsedRent > 0
@@ -138,7 +139,11 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
       return;
     }
     const rentRaw = proposedRentInput.trim();
-    if (rentRaw && (!Number.isFinite(Number(rentRaw)) || Number(rentRaw) <= 0)) {
+    const parsedRent = rentRaw ? parseVndInput(rentRaw) : undefined;
+    if (
+      rentRaw &&
+      (parsedRent === undefined || !Number.isFinite(parsedRent) || parsedRent <= 0)
+    ) {
       setLocalError('Giá thuê đề xuất phải là số dương hợp lệ.');
       return;
     }
@@ -352,12 +357,14 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
                 </label>
                 <input
                   id="lc-renewal-rent"
-                  type="number"
-                  min={0}
-                  step={100000}
-                  value={proposedRentInput}
-                  onChange={(event) => setProposedRentInput(event.target.value)}
-                  placeholder={String(contract.rentSnapshot)}
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={15}
+                  value={formatVndInput(proposedRentInput)}
+                  onChange={(event) =>
+                    setProposedRentInput(sanitizeVndDigits(event.target.value))
+                  }
+                  placeholder={formatVndInput(Number(contract.rentSnapshot))}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs tabular-nums"
                 />
               </div>

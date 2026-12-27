@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 import { Button, Input, Modal } from '@/components/ui';
+import { formatVndInput, sanitizeVndDigits } from '@/utils/formatCurrency';
 
 import { MAX_DESCRIPTION_LENGTH } from '../constants';
 import type {
@@ -351,10 +352,12 @@ export function IncidentCompletionView({
                 id="completion-cost-input"
                 type="text"
                 inputMode="numeric"
-                value={costInput}
+                maxLength={15}
+                placeholder="Ví dụ: 250.000"
+                value={formatVndInput(costInput)}
                 onChange={(event) => {
                   onClearError();
-                  setCostInput(event.target.value.replace(/\D/g, ''));
+                  setCostInput(sanitizeVndDigits(event.target.value));
                 }}
                 rightElement={<span className="text-xs font-bold text-brand-600">VNĐ</span>}
               />
