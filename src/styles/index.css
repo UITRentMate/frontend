@@ -235,12 +235,14 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: var(--shadow-soft-md);
 }
 
-.button-press {
-  transition: transform 150ms ease-out;
-}
+@layer components {
+  .button-press {
+    transition: transform 150ms ease-out;
+  }
 
-.button-press:active {
-  transform: scale(0.98);
+  .button-press:active {
+    transform: scale(0.98);
+  }
 }
 
 @keyframes fadeIn {

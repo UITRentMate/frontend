@@ -130,8 +130,8 @@ export const ComplaintsFeature: React.FC = () => {
             Gửi khiếu nại lên quản trị viên, theo dõi quá trình xác minh và bổ sung bằng chứng.
           </p>
         </div>
-        <Button type="button" variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" aria-hidden="true" />
+        <Button type="button" variant="primary" size="md" className="gap-1.5" onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
           Gửi khiếu nại mới
         </Button>
       </header>

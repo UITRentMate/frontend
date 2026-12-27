@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, buttonClassName, EmptyState, Loading, UserAvatar } from '@/components/ui';
 import {
   useMyRoommateGroupApi,
   useMyRoommateProfileApi,
@@ -337,9 +337,9 @@ export function RoommateGroupsFeature() {
                     ':id',
                     encodeURIComponent(group.conversationId),
                   )}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+                  className={buttonClassName({ variant: 'primary', size: 'md', className: 'gap-1.5' })}
                 >
-                  <MessageSquare className="h-4 w-4" />
+                  <MessageSquare className="h-4 w-4 shrink-0" aria-hidden="true" />
                   Mở chat nhóm
                 </Link>
               )}

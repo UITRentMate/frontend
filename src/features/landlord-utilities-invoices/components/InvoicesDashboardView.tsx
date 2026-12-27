@@ -604,6 +604,7 @@ export const InvoicesDashboardView: React.FC<InvoicesDashboardViewProps> = ({
               <Button
                 type="button"
                 variant="primary"
+                size="sm"
                 onClick={onBatchApproveSelected}
                 className="h-9 rounded-xl bg-brand-500 px-4 text-xs font-semibold text-white hover:bg-brand-600 shadow-soft-sm whitespace-nowrap"
               >
