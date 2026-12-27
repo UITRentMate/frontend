@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Heart, Menu, MessageSquare, User, X } from 'lucide-react';
+import { Bookmark, Menu, MessageSquare, User, X } from 'lucide-react';
 
 import { useSavedRooms } from '@/features/rooms/saved/SavedRoomsProvider';
 import { SavedRoomsDialog } from '@/features/rooms/layout/SavedRoomsDialog';
@@ -173,9 +173,12 @@ export const Navbar: React.FC = () => {
                 type="button"
                 aria-label={`Phòng đã lưu (${saved.length})`}
                 onClick={() => setShowSaved(true)}
-                className="relative grid size-9 place-items-center rounded-full border border-line-strong bg-chip text-brand transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                className="relative grid size-9 cursor-pointer place-items-center rounded-lg border border-line-strong bg-chip text-brand transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
               >
-                <Heart className="size-4" aria-hidden="true" />
+                <Bookmark
+                  className={`size-4 ${saved.length > 0 ? 'fill-current' : ''}`}
+                  aria-hidden="true"
+                />
                 {saved.length > 0 && (
                   <span className="absolute -top-1 -right-1 inline-flex min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-semibold tabular-nums text-white">
                     {saved.length}

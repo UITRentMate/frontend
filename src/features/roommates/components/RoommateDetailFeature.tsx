@@ -132,60 +132,66 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-border-subtle bg-white p-5 shadow-soft-xs space-y-3 text-xs">
-          <h2 className="text-sm font-bold text-text-primary">Tiêu chí & Thói quen</h2>
-          <dl className="space-y-2">
-            <div className="flex justify-between">
+        <section className="flex flex-col rounded-xl border border-border-subtle bg-white p-6 shadow-soft-xs">
+          <h2 className="mb-4 text-base font-semibold tracking-tight text-text-primary">
+            Tiêu chí & Thói quen
+          </h2>
+          <dl className="flex flex-1 flex-col justify-between divide-y divide-border-subtle/70 text-sm">
+            <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
               <dt className="text-text-muted">Giới tính / Mong muốn</dt>
-              <dd className="font-semibold">
+              <dd className="text-right font-semibold text-text-primary">
                 {getGenderLabel(candidate.gender)} / {getGenderLabel(candidate.preferredGender)}
               </dd>
             </div>
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
               <dt className="text-text-muted">Khu vực ưu tiên</dt>
-              <dd className="font-semibold">{candidate.districtKeyword}</dd>
+              <dd className="text-right font-semibold text-text-primary">{candidate.districtKeyword}</dd>
             </div>
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
               <dt className="text-text-muted">Ngân sách tối đa</dt>
-              <dd className="font-semibold">{formatBudgetVnd(candidate.maxBudget)}</dd>
+              <dd className="text-right font-semibold tabular-nums text-text-primary">
+                {formatBudgetVnd(candidate.maxBudget)}
+              </dd>
             </div>
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
               <dt className="text-text-muted">Giờ giấc sinh hoạt</dt>
-              <dd className="font-semibold">{getSleepLabel(candidate.sleepSchedule)}</dd>
+              <dd className="text-right font-semibold text-text-primary">
+                {getSleepLabel(candidate.sleepSchedule)}
+              </dd>
             </div>
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
               <dt className="text-text-muted">Nấu ăn / Độ ồn</dt>
-              <dd className="font-semibold">
+              <dd className="text-right font-semibold text-text-primary">
                 {getCookingLabel(candidate.cookingFrequency)} / {getNoiseLabel(candidate.noiseLevel)}
               </dd>
             </div>
-            <div className="flex justify-between">
+            <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
               <dt className="text-text-muted">Hút thuốc / Thú cưng</dt>
-              <dd className="font-semibold">
+              <dd className="text-right font-semibold text-text-primary">
                 {candidate.smoking ? 'Có hút thuốc' : 'Không hút thuốc'} /{' '}
                 {candidate.hasPets ? 'Có thú cưng' : 'Không nuôi thú'}
               </dd>
             </div>
           </dl>
           {candidate.bio && (
-            <div className="border-t border-border-subtle pt-3">
+            <div className="mt-4 border-t border-border-subtle pt-4 text-sm">
               <p className="text-text-muted">Giới thiệu bản thân</p>
               <p className="mt-1 whitespace-pre-wrap text-text-primary">{candidate.bio}</p>
             </div>
           )}
         </section>
 
-        <section className="rounded-xl border border-border-subtle bg-white p-5 shadow-soft-xs space-y-3">
-          <h2 className="text-sm font-bold text-text-primary">
+        <section className="flex flex-col rounded-xl border border-border-subtle bg-white p-6 shadow-soft-xs">
+          <h2 className="mb-4 text-base font-semibold tracking-tight text-text-primary">
             Điểm tương thích chi tiết ({candidate.matchScore}%)
           </h2>
-          <div className="space-y-2.5 text-xs">
+          <div className="flex flex-1 flex-col justify-between gap-3 text-sm">
             {candidate.factors.map((factor) => (
-              <div key={factor.key} className="space-y-1">
+              <div key={factor.key} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 font-medium text-text-primary">
                     {factor.matched && (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-secondary-500" />
+                      <CheckCircle2 className="h-4 w-4 text-secondary-500" />
                     )}
                     {factor.label}
                   </span>
@@ -193,7 +199,7 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
                     {factor.score}/{factor.maxScore}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-border-subtle">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-border-subtle">
                   <div
                     className={`h-full rounded-full ${
                       factor.matched ? 'bg-secondary-500' : 'bg-brand-400'

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 
 import { Button, EmptyState, Loading, useToast } from '@/components/ui';
@@ -19,6 +19,7 @@ import { ROUTES } from '@/routes/paths';
 import { isApiNotFoundError } from '@/utils/contractValidators';
 
 export function RoommateProfileFeature() {
+  const navigate = useNavigate();
   const profileQuery = useMyRoommateProfileApi();
   const { upsertProfile, updateVisibility } = useRoommateProfileMutations();
 
@@ -101,6 +102,7 @@ export function RoommateProfileFeature() {
         status,
       });
       toast.success('Đã lưu hồ sơ ở ghép thành công.');
+      navigate(ROUTES.ROOMMATES);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Không thể lưu hồ sơ ở ghép.');
     }
