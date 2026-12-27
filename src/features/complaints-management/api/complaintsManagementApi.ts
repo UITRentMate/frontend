@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { MULTIPART_UPLOAD_TIMEOUT_MS, apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
   mapContractApiError,
@@ -37,11 +37,11 @@ const COMPLAINT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'Trạng thái hiện tại của khiếu nại không cho phép thực hiện thao tác này.',
   COMPLAINT_ALREADY_CLOSED: 'Khiếu nại đã được đóng trước đó.',
   REPAIR_ESCALATION_TOO_EARLY:
-    'Chỉ có thể leo thang khiếu nại khi phiếu sự cố OPEN quá 72 giờ chưa được tiếp nhận.',
+    'Chỉ có thể khiếu nại khi phiếu sự cố đang chờ tiếp nhận quá 72 giờ.',
   REPAIR_TICKET_NOT_ESCALATABLE:
-    'Phiếu sự cố không còn ở trạng thái OPEN để leo thang khiếu nại.',
+    'Phiếu sự cố không còn ở trạng thái chờ tiếp nhận để khiếu nại.',
   INVALID_CONTRACT_STATUS:
-    'Không thể gửi khiếu nại cho hợp đồng đang ở trạng thái nháp (DRAFT).',
+    'Không thể gửi khiếu nại cho hợp đồng đang ở bản nháp.',
   CANNOT_COMPLAINT_SELF:
     'Không thể gửi khiếu nại đối với chính tài khoản hoặc phòng trọ của mình.',
   CANNOT_COMPLAINT_ADMIN:
@@ -50,7 +50,7 @@ const COMPLAINT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'Người nhận yêu cầu bổ sung bằng chứng phải là người gửi hoặc bên bị khiếu nại.',
   EVIDENCE_LIMIT_EXCEEDED:
     'Chỉ được tải lên tối đa 1 ảnh bằng chứng trong mỗi lần gửi.',
-  INVALID_FILE_UPLOAD: 'Tên trường dữ liệu file không hợp lệ (cần "evidence").',
+  INVALID_FILE_UPLOAD: 'Tệp ảnh bằng chứng không hợp lệ.',
   FILE_TOO_LARGE: 'Dung lượng file ảnh bằng chứng vượt quá giới hạn 5MB.',
   UNSUPPORTED_MEDIA_TYPE:
     'Định dạng file không hợp lệ (chỉ hỗ trợ JPEG, PNG, WebP).',
@@ -90,7 +90,10 @@ export const complaintsManagementApi = {
         const response = await apiClient.post<ManagedComplaintDetailDTO>(
           ENDPOINTS.COMPLAINTS_MANAGEMENT.CREATE,
           formData,
-          { headers: { 'Content-Type': undefined } },
+          {
+            headers: { 'Content-Type': undefined },
+            timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+          },
         );
         return response.data;
       }
@@ -170,7 +173,10 @@ export const complaintsManagementApi = {
         const response = await apiClient.post<ManagedComplaintDetailDTO>(
           ENDPOINTS.COMPLAINTS_MANAGEMENT.EVIDENCE(id),
           formData,
-          { headers: { 'Content-Type': undefined } },
+          {
+            headers: { 'Content-Type': undefined },
+            timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+          },
         );
         return response.data;
       }

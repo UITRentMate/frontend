@@ -1,6 +1,7 @@
 import type { ContractRenewalContext } from '../types';
 
-export const RENEWAL_NOTE_MAX_LENGTH = 500;
+export const RENEWAL_NOTE_MAX_LENGTH = 1000;
+export const RENEWAL_MIN_EXTENSION_MONTHS = 1;
 export const RENEWAL_MAX_EXTENSION_MONTHS = 36;
 
 export function parseRenewalDMYDate(dateStr: string): Date | null {
@@ -17,27 +18,26 @@ export function parseRenewalDMYDate(dateStr: string): Date | null {
     return null;
   }
 
-  const parsed = new Date(year, month, day);
+  const parsed = new Date(Date.UTC(year, month, day));
   if (
-    parsed.getFullYear() !== year ||
-    parsed.getMonth() !== month ||
-    parsed.getDate() !== day
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month ||
+    parsed.getUTCDate() !== day
   ) {
     return null;
   }
-  parsed.setHours(0, 0, 0, 0);
   return parsed;
 }
 
 export function formatRenewalDateToDMY(date: Date): string {
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const year = date.getUTCFullYear();
   return `${day}/${month}/${year}`;
 }
 
 function getDaysInMonth(year: number, monthIndexZeroBased: number): number {
-  return new Date(year, monthIndexZeroBased + 1, 0).getDate();
+  return new Date(Date.UTC(year, monthIndexZeroBased + 1, 0)).getUTCDate();
 }
 
 export function addMonthsToDMYDate(baseDateStr: string, monthsToAdd: number): string | null {
@@ -46,18 +46,17 @@ export function addMonthsToDMYDate(baseDateStr: string, monthsToAdd: number): st
     return null;
   }
 
-  const totalMonths = baseDate.getFullYear() * 12 + baseDate.getMonth() + monthsToAdd;
+  const totalMonths = baseDate.getUTCFullYear() * 12 + baseDate.getUTCMonth() + monthsToAdd;
   const targetYear = Math.floor(totalMonths / 12);
   const targetMonth = totalMonths % 12;
   const maxDayInTarget = getDaysInMonth(targetYear, targetMonth);
   const isBaseLastDayOfMonth =
-    baseDate.getDate() === getDaysInMonth(baseDate.getFullYear(), baseDate.getMonth());
+    baseDate.getUTCDate() === getDaysInMonth(baseDate.getUTCFullYear(), baseDate.getUTCMonth());
   const targetDay = isBaseLastDayOfMonth
     ? maxDayInTarget
-    : Math.min(baseDate.getDate(), maxDayInTarget);
+    : Math.min(baseDate.getUTCDate(), maxDayInTarget);
 
-  const result = new Date(targetYear, targetMonth, targetDay);
-  result.setHours(0, 0, 0, 0);
+  const result = new Date(Date.UTC(targetYear, targetMonth, targetDay));
   return formatRenewalDateToDMY(result);
 }
 
@@ -83,6 +82,12 @@ export function validateProposedRenewalEndDate(
     return `Ngày kết thúc mới phải sau ngày kết thúc hiện tại (${currentEndDateStr}).`;
   }
 
+  const minAllowedStr = addMonthsToDMYDate(currentEndDateStr, RENEWAL_MIN_EXTENSION_MONTHS);
+  const minAllowedDate = minAllowedStr ? parseRenewalDMYDate(minAllowedStr) : null;
+  if (minAllowedDate && proposedDate.getTime() < minAllowedDate.getTime()) {
+    return `Thời gian gia hạn tối thiểu là ${RENEWAL_MIN_EXTENSION_MONTHS} tháng (từ ${minAllowedStr} trở đi).`;
+  }
+
   const maxAllowedStr = addMonthsToDMYDate(currentEndDateStr, RENEWAL_MAX_EXTENSION_MONTHS);
   const maxAllowedDate = maxAllowedStr ? parseRenewalDMYDate(maxAllowedStr) : null;
   if (maxAllowedDate && proposedDate.getTime() > maxAllowedDate.getTime()) {
@@ -106,8 +111,8 @@ export function calculateEstimatedRenewalDuration(
 
   const formattedProposed = formatRenewalDateToDMY(proposedDate);
   const rawMonthDiff =
-    (proposedDate.getFullYear() - currentDate.getFullYear()) * 12 +
-    (proposedDate.getMonth() - currentDate.getMonth());
+    (proposedDate.getUTCFullYear() - currentDate.getUTCFullYear()) * 12 +
+    (proposedDate.getUTCMonth() - currentDate.getUTCMonth());
 
   if (rawMonthDiff > 0) {
     const exactCandidate = addMonthsToDMYDate(currentEndDateStr, rawMonthDiff);

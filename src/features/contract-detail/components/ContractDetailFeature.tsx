@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useCancelContractHold } from '@/features/contracts-deposits/hooks/useContractsDeposits';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { conversationsApi } from '@/features/conversations-api/api/conversationsApi';
 import {
   getDepositReceiptStatusLabelVi,
   mapContractDetailToView,
@@ -57,6 +58,7 @@ export const ContractDetailFeature: React.FC = () => {
   const [showCancelHoldForm, setShowCancelHoldForm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const openingChatRef = useRef(false);
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
@@ -64,10 +66,26 @@ export const ContractDetailFeature: React.FC = () => {
     }
   };
 
-  const handleMessageLandlord = () => {
-    if (!data) return;
+  const handleMessageLandlord = async () => {
+    if (!rawDto || openingChatRef.current) return;
+    openingChatRef.current = true;
     setErrorMessage(null);
-    navigate(ROUTES.MESSAGES);
+    try {
+      const conv = await conversationsApi.openConversation({
+        relatedType: 'CONTRACT',
+        relatedId: rawDto.id,
+      });
+      navigate(ROUTES.MESSAGE_DETAIL.replace(':id', encodeURIComponent(conv.id)));
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Không thể mở cuộc trò chuyện với chủ trọ lúc này.',
+      );
+      scrollToTop();
+    } finally {
+      openingChatRef.current = false;
+    }
   };
 
   const handleSubmitCancelHold = (event: React.FormEvent<HTMLFormElement>) => {
@@ -90,6 +108,9 @@ export const ContractDetailFeature: React.FC = () => {
           void queryClient.invalidateQueries({ queryKey: contractKeys.all });
           void queryClient.invalidateQueries({
             queryKey: contractsDepositsKeys.detail(user?.id ?? 'anonymous', rawDto.id),
+          });
+          void queryClient.invalidateQueries({
+            queryKey: contractsDepositsKeys.lists(user?.id ?? 'anonymous'),
           });
           scrollToTop();
         },
@@ -118,7 +139,7 @@ export const ContractDetailFeature: React.FC = () => {
     if (!data) return;
     if (!canRequestContractTermination(data.viewerRole, data.status)) {
       setErrorMessage(
-        'Chỉ chủ hợp đồng chính của hợp đồng đang hiệu lực hoặc vừa hết hạn mới có thể gửi yêu cầu trả phòng.'
+        'Chỉ chủ hợp đồng chính mới có thể gửi yêu cầu trả phòng hoặc xem thanh lý hợp đồng.'
       );
       scrollToTop();
       return;
@@ -296,7 +317,10 @@ export const ContractDetailFeature: React.FC = () => {
                         {formatCurrency(Number(receipt.amount))}
                       </p>
                       <p className="text-text-muted">
-                        Gửi lúc: {new Date(receipt.submittedAt).toLocaleString('vi-VN')}
+                        Gửi lúc:{' '}
+                        {new Date(receipt.submittedAt).toLocaleString('vi-VN', {
+                          timeZone: 'Asia/Ho_Chi_Minh',
+                        })}
                       </p>
                       {receipt.rejectionReason && (
                         <p className="text-danger font-medium">

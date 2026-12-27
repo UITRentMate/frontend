@@ -92,14 +92,19 @@ export function getPaymentProofStatusLabelVi(status: PaymentProofStatus): string
 }
 
 export function computeInvoiceBreakdown(
-  invoice: Pick<InvoiceDTO, 'baseAmount' | 'oldDebt' | 'lateFee' | 'paidAmount' | 'totalAmount'>,
+  invoice: Pick<InvoiceDTO, 'baseAmount' | 'oldDebt' | 'lateFee' | 'paidAmount' | 'totalAmount'> & {
+    status?: InvoiceStatus;
+  },
 ): InvoiceBreakdown {
   const baseAmount = Number(invoice.baseAmount || 0);
   const oldDebt = Number(invoice.oldDebt || 0);
   const lateFee = Math.max(0, Number(invoice.lateFee || 0));
   const paidAmount = Math.max(0, Number(invoice.paidAmount || 0));
   const totalWithLateFee = Number((Number(invoice.totalAmount || 0) + lateFee).toFixed(2));
-  const remainingAmount = Math.max(0, Number((totalWithLateFee - paidAmount).toFixed(2)));
+  const isClosed = invoice.status === 'CANCELLED' || invoice.status === 'PAID';
+  const remainingAmount = isClosed
+    ? 0
+    : Math.max(0, Number((totalWithLateFee - paidAmount).toFixed(2)));
 
   return {
     baseAmount,

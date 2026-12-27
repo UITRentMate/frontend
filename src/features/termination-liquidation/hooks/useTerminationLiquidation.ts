@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { isValidUuid } from '@/utils/contractValidators';
@@ -20,6 +23,7 @@ function invalidateAfterLiquidation(
   queryClient: ReturnType<typeof useQueryClient>,
   userId: string,
   contractId: string,
+  invoiceId?: string | null,
 ): void {
   void queryClient.invalidateQueries({
     queryKey: terminationLiquidationKeys.liquidation(userId, contractId),
@@ -30,6 +34,23 @@ function invalidateAfterLiquidation(
   void queryClient.invalidateQueries({
     queryKey: contractsDepositsKeys.lists(userId),
   });
+  void queryClient.invalidateQueries({
+    queryKey: contractKeys.all,
+  });
+  void queryClient.invalidateQueries({
+    queryKey: metersInvoicesKeys.invoices(userId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: invoicePaymentsDebtsKeys.debts(userId),
+  });
+  if (invoiceId) {
+    void queryClient.invalidateQueries({
+      queryKey: metersInvoicesKeys.invoiceDetail(userId, invoiceId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: invoicePaymentsDebtsKeys.debtDetail(userId, invoiceId),
+    });
+  }
   void queryClient.invalidateQueries({
     queryKey: residenceReportKeys.user(userId),
   });
@@ -117,7 +138,7 @@ export function useCreateLiquidation() {
       payload: LiquidationInputPayload;
     }) => terminationLiquidationApi.createLiquidation(contractId, payload),
     onSuccess: (created) =>
-      invalidateAfterLiquidation(queryClient, userId, created.contractId),
+      invalidateAfterLiquidation(queryClient, userId, created.contractId, created.invoiceId),
   });
 }
 
@@ -136,7 +157,7 @@ export function useUpdateDisputedLiquidation() {
       payload: LiquidationInputPayload;
     }) => terminationLiquidationApi.updateDisputedLiquidation(liquidationId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -153,7 +174,7 @@ export function useConfirmLiquidation() {
       contractId: string;
     }) => terminationLiquidationApi.confirmLiquidation(liquidationId),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -172,7 +193,7 @@ export function useDisputeLiquidation() {
       payload: DisputeLiquidationPayload;
     }) => terminationLiquidationApi.disputeLiquidation(liquidationId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -191,7 +212,7 @@ export function useUploadLiquidationRefundProof() {
       payload: UploadRefundProofPayload;
     }) => terminationLiquidationApi.uploadRefundProof(liquidationId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -208,7 +229,7 @@ export function useConfirmLiquidationRefund() {
       contractId: string;
     }) => terminationLiquidationApi.confirmRefund(liquidationId),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -226,6 +247,6 @@ export function useUnilateralLiquidation() {
       payload: UnilateralLiquidationPayload;
     }) => terminationLiquidationApi.unilateralLiquidate(contractId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }

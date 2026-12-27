@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
@@ -83,6 +84,9 @@ export function useAcceptResidentInvitation() {
         queryKey: contractsDepositsKeys.detail(userId, accepted.contractId),
       });
       void queryClient.invalidateQueries({
+        queryKey: contractKeys.all,
+      });
+      void queryClient.invalidateQueries({
         queryKey: residenceReportKeys.user(userId),
       });
     },
@@ -149,6 +153,9 @@ export function useRemoveContractResident() {
       });
       void queryClient.invalidateQueries({
         queryKey: contractsDepositsKeys.detail(userId, removed.contractId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: contractKeys.all,
       });
       void queryClient.invalidateQueries({
         queryKey: residenceReportKeys.user(userId),

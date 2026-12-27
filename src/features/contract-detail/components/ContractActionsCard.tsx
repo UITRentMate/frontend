@@ -78,10 +78,14 @@ export const ContractActionsCard: React.FC<ContractActionsCardProps> = ({
           onClick={onRequestTermination}
           className="w-full min-h-10 rounded-lg border border-zinc-300 bg-white hover:border-brand hover:text-brand disabled:opacity-50 disabled:cursor-not-allowed text-ink text-sm font-semibold px-4 transition cursor-pointer"
         >
-          Yêu cầu trả phòng
+          {contract.status === 'LIQUIDATING' || contract.status === 'TERMINATED'
+            ? 'Xem thanh lý hợp đồng'
+            : 'Yêu cầu trả phòng'}
         </button>
         <p className="text-xs text-muted">
-          Báo trước ít nhất {contract.terminationNoticeDays} ngày.
+          {contract.status === 'LIQUIDATING' || contract.status === 'TERMINATED'
+            ? 'Theo dõi biên bản quyết toán và hoàn cọc.'
+            : `Báo trước ít nhất ${contract.terminationNoticeDays} ngày.`}
         </p>
       </div>
     </section>
