@@ -197,10 +197,19 @@ export const ContractsFeature: React.FC = () => {
         <section
           aria-label="Danh sách hợp đồng của tôi"
           aria-busy={isFetching}
-          className={`flex flex-col gap-4 py-1 transition-opacity ${
+          className={`overflow-hidden rounded-xl border border-zinc-200 bg-white divide-y divide-zinc-200 transition-opacity ${
             isFetching ? 'opacity-60' : ''
           }`}
         >
+          <div
+            aria-hidden="true"
+            className="hidden lg:grid lg:grid-cols-[minmax(0,1.8fr)_minmax(190px,1fr)_minmax(130px,0.75fr)_minmax(230px,1fr)] lg:gap-4 bg-zinc-50/80 px-5 py-2.5 text-xs font-medium text-text-muted"
+          >
+            <span>Phòng &amp; khu trọ</span>
+            <span>Thời hạn thuê</span>
+            <span className="text-right">Giá thuê / tháng</span>
+            <span className="text-right">Trạng thái</span>
+          </div>
           {data.items.map((contract) => (
             <ContractCard
               key={contract.id}
