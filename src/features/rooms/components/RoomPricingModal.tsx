@@ -197,6 +197,7 @@ export function RoomPricingModal({
                     name="monthlyRent"
                     type="text"
                     inputMode="numeric"
+                    maxLength={15}
                     placeholder="VD: 3.500.000"
                     value={formatVndInput(values.monthlyRent)}
                     aria-invalid={Boolean(errors.monthlyRent)}
@@ -237,6 +238,7 @@ export function RoomPricingModal({
                     name="depositAmount"
                     type="text"
                     inputMode="numeric"
+                    maxLength={15}
                     placeholder="VD: 3.500.000"
                     value={formatVndInput(values.depositAmount)}
                     aria-invalid={Boolean(errors.depositAmount)}
@@ -279,6 +281,7 @@ export function RoomPricingModal({
                     name="electricityRate"
                     type="text"
                     inputMode="numeric"
+                    maxLength={13}
                     placeholder="VD: 3.500"
                     value={formatVndInput(values.electricityRate)}
                     aria-invalid={Boolean(errors.electricityRate)}
@@ -313,6 +316,7 @@ export function RoomPricingModal({
                     name="waterRate"
                     type="text"
                     inputMode="numeric"
+                    maxLength={13}
                     placeholder="VD: 20.000"
                     value={formatVndInput(values.waterRate)}
                     aria-invalid={Boolean(errors.waterRate)}

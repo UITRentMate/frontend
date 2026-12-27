@@ -14,6 +14,9 @@ const {
   decodeJwtIdentity,
   isJwtMatchingUser,
 } = await import('../src/utils/authSessionSync.ts');
+const { validateRoomPayload } = await import(
+  '../src/features/landlord-rooms/utils/validation.ts'
+);
 
 function makeFakeJwt(payload) {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -67,4 +70,40 @@ test('authSessionSync detects cross-tab user and role mismatches from JWT payloa
     false,
   );
   assert.equal(isJwtMatchingUser(adminJwt, null), true);
+});
+
+test('validateRoomPayload enforces Postgres Decimal(14,2) and Decimal(12,2) upper bounds', () => {
+  const validPayload = {
+    roomCode: 'P.201',
+    floor: 2,
+    areaM2: 25,
+    maxOccupants: 2,
+    monthlyRent: 999_999_999_999,
+    depositRequired: 999_999_999_999,
+    electricityRate: 9_999_999_999,
+    waterRate: 9_999_999_999,
+    amenityIds: [],
+    serviceFees: [{ feeName: 'Wifi', monthlyAmount: 999_999_999_999, isRequired: true }],
+  };
+  assert.equal(validateRoomPayload(validPayload), null);
+
+  assert.match(
+    validateRoomPayload({ ...validPayload, monthlyRent: 2_384_902_384_092 }) ?? '',
+    /Giá thuê hàng tháng/,
+  );
+  assert.match(
+    validateRoomPayload({ ...validPayload, depositRequired: 84_293_029_384_209 }) ?? '',
+    /Tiền đặt cọc/,
+  );
+  assert.match(
+    validateRoomPayload({ ...validPayload, electricityRate: 10_000_000_000 }) ?? '',
+    /Đơn giá điện/,
+  );
+  assert.match(
+    validateRoomPayload({
+      ...validPayload,
+      serviceFees: [{ feeName: 'Wifi', monthlyAmount: 1_000_000_000_000, isRequired: true }],
+    }) ?? '',
+    /phí dịch vụ/,
+  );
 });

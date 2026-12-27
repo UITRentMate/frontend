@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { Button, XIcon } from '@/components/ui';
+import { MAX_ROOM_MONEY_AMOUNT } from '@/features/properties/utils/propertyManagementMappers';
 import { formatVndInput, parseVndInput, sanitizeVndDigits } from '@/utils/formatCurrency';
 
 import type { RoomServiceFeesSectionProps } from '../types';
@@ -23,8 +24,13 @@ export function RoomServiceFeesSection({
   const handleAddCustomFee = () => {
     const trimmedName = newFeeName.trim();
     const parsedAmount = parseVndInput(newFeeAmount);
-    if (!trimmedName || !Number.isFinite(parsedAmount) || parsedAmount < 0) {
-      onValidationError('Nhập tên phụ phí và đơn giá hợp lệ (>= 0).');
+    if (
+      !trimmedName ||
+      !Number.isFinite(parsedAmount) ||
+      parsedAmount < 0 ||
+      parsedAmount > MAX_ROOM_MONEY_AMOUNT
+    ) {
+      onValidationError('Nhập tên phụ phí và đơn giá hợp lệ (0 – 999.999.999.999 đ).');
       return;
     }
 
@@ -63,6 +69,7 @@ export function RoomServiceFeesSection({
           <input
             type="text"
             inputMode="numeric"
+            maxLength={15}
             placeholder="Đơn giá (VD: 50.000)"
             value={formatVndInput(newFeeAmount)}
             onChange={(e) => setNewFeeAmount(sanitizeVndDigits(e.target.value))}
@@ -116,6 +123,7 @@ export function RoomServiceFeesSection({
               <input
                 type="text"
                 inputMode="numeric"
+                maxLength={15}
                 aria-label={`Đơn giá ${fee.name}`}
                 disabled={!fee.enabled}
                 value={formatVndInput(feeAmountInputs[fee.id] ?? String(fee.amount))}

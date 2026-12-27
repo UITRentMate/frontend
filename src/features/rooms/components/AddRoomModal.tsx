@@ -6,6 +6,7 @@ import { Button, Input, Modal } from '@/components/ui';
 import { useAmenitiesQuery } from '@/features/amenities';
 import { validateRoomImageBatch } from '@/features/media-uploads/utils/validation';
 import {
+  MAX_ROOM_MONEY_AMOUNT,
   validateLiveRoomForm,
   type LiveRoomFormErrors,
 } from '@/features/properties/utils/propertyManagementMappers';
@@ -171,10 +172,16 @@ export function AddRoomModal({
       propertyId,
     );
     const invalidFee = (values.serviceFees ?? []).find(
-      (fee) => fee.enabled && (!fee.name.trim() || !Number.isFinite(fee.amount) || fee.amount < 0),
+      (fee) =>
+        fee.enabled &&
+        (!fee.name.trim() ||
+          !Number.isFinite(fee.amount) ||
+          fee.amount < 0 ||
+          fee.amount > MAX_ROOM_MONEY_AMOUNT),
     );
     if (invalidFee) {
-      nextErrors.serviceFees = 'Phụ phí được bật phải có tên và số tiền hợp lệ (>= 0).';
+      nextErrors.serviceFees =
+        'Phụ phí được bật phải có tên và số tiền hợp lệ (0 – 999.999.999.999 đ).';
     }
     setErrors(nextErrors);
     const firstErrorField = Object.keys(nextErrors)[0];
@@ -315,6 +322,7 @@ export function AddRoomModal({
               label="Giá thuê (đ/tháng) *"
               type="text"
               inputMode="numeric"
+              maxLength={15}
               placeholder="VD: 3.500.000"
               value={formatVndInput(values.monthlyRent)}
               onChange={(e) => updateMoney('monthlyRent', e.target.value)}
@@ -327,6 +335,7 @@ export function AddRoomModal({
               label="Tiền cọc (đ) *"
               type="text"
               inputMode="numeric"
+              maxLength={15}
               placeholder="VD: 3.500.000"
               value={formatVndInput(values.depositRequired)}
               onChange={(e) => updateMoney('depositRequired', e.target.value)}
@@ -339,6 +348,7 @@ export function AddRoomModal({
               label="Giá điện (đ/kWh) *"
               type="text"
               inputMode="numeric"
+              maxLength={13}
               placeholder="VD: 3.500"
               value={formatVndInput(values.electricityRate)}
               onChange={(e) => updateMoney('electricityRate', e.target.value)}
@@ -351,6 +361,7 @@ export function AddRoomModal({
               label="Giá nước (đ/m³) *"
               type="text"
               inputMode="numeric"
+              maxLength={13}
               placeholder="VD: 20.000"
               value={formatVndInput(values.waterRate)}
               onChange={(e) => updateMoney('waterRate', e.target.value)}
