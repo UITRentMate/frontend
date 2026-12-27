@@ -3,13 +3,14 @@ import { DiscoveryRoomCard } from './DiscoveryRoomCard';
 
 export function RoomGrid({ rooms, onHoverRoom, compact = false }: RoomGridProps) {
   return (
-    <div
-      className={
-        compact ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2' : 'listing-grid'
-      }
-    >
+    <div className={compact ? 'flex flex-col gap-3' : 'listing-grid'}>
       {rooms.map((r) => (
-        <DiscoveryRoomCard key={r.id} room={r} onHoverChange={onHoverRoom} />
+        <DiscoveryRoomCard
+          key={r.id}
+          room={r}
+          compact={compact}
+          onHoverChange={onHoverRoom}
+        />
       ))}
     </div>
   );

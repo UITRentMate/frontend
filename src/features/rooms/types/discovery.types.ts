@@ -27,6 +27,7 @@ export interface SearchBarProps {
 
 export interface DiscoveryRoomCardProps {
   room: Room;
+  compact?: boolean;
   onHoverChange?: (room: Room | null) => void;
 }
 

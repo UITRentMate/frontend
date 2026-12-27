@@ -11,11 +11,58 @@ import type { DiscoveryRoomCardProps } from '../types';
 import { RoomStatusBadge } from './RoomStatusBadge';
 
 /** Thẻ phòng (Homepage /rooms). Bấm vào tiêu đề/thẻ → chi tiết; nút Đặt lịch → đặt lịch xem. */
-export function DiscoveryRoomCard({ room, onHoverChange }: DiscoveryRoomCardProps) {
+export function DiscoveryRoomCard({
+  room,
+  compact = false,
+  onHoverChange,
+}: DiscoveryRoomCardProps) {
   const { isSaved, toggle } = useSavedRooms();
   const saved = isSaved(room.id);
   const detailPath = ROUTES.ROOM_DETAIL.replace(':id', room.id);
   const schedulePath = ROUTES.ROOM_SCHEDULE_TOUR.replace(':id', room.id);
+
+  if (compact) {
+    const compactAddress =
+      [room.address.street, room.address.ward, room.address.district]
+        .filter(Boolean)
+        .join(', ') || formatShortAddress(room);
+
+    return (
+      <article
+        onMouseEnter={onHoverChange ? () => onHoverChange(room) : undefined}
+        onMouseLeave={onHoverChange ? () => onHoverChange(null) : undefined}
+        className="relative flex min-w-0 items-center gap-3.5 rounded-xl border border-zinc-200 bg-white p-2.5 transition hover:border-brand/40 hover:shadow-soft-sm sm:gap-4 sm:p-3"
+      >
+        <div className="h-[88px] w-[124px] shrink-0 overflow-hidden rounded-lg bg-[#FAFAFA] sm:h-[96px] sm:w-[144px]">
+          <SafeImage
+            src={room.images[0]}
+            alt={room.name}
+            className="size-full object-cover"
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 pr-1">
+          <p className="truncate text-ink">
+            <span className="text-[19px] leading-6 font-medium tracking-tight tabular-nums">
+              {formatVnd(room.priceVnd)}
+            </span>{' '}
+            <span className="text-sm font-normal text-muted">/ tháng</span>
+          </p>
+          <h3 className="min-w-0 text-[15px] leading-5 font-bold tracking-tight text-ink">
+            <Link
+              to={detailPath}
+              title={room.name}
+              className="block truncate hover:text-brand after:absolute after:inset-0 after:content-['']"
+            >
+              {room.name}
+            </Link>
+          </h3>
+          <p title={compactAddress} className="truncate text-xs leading-5 text-muted sm:text-[13px]">
+            {compactAddress}
+          </p>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article
