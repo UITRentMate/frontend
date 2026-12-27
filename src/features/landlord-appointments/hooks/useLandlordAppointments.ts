@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { useToast } from '@/components/ui/ToastProvider';
 import { ROUTES } from '@/routes/paths';
 import type {
   AppointmentFilterStatus,
@@ -24,6 +25,7 @@ import { useLandlordAppointmentsOverview } from './useLandlordAppointmentsOvervi
 
 export function useLandlordAppointments() {
   const navigate = useNavigate();
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialTab: AppointmentsTab =
@@ -45,8 +47,6 @@ export function useLandlordAppointments() {
   const [attachmentsTarget, setAttachmentsTarget] = useState<RentalRequestItem | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<RescheduleModalTarget | null>(null);
   const [rejectTarget, setRejectTarget] = useState<RejectModalTarget | null>(null);
-  const [notice, setNotice] = useState('');
-  const [errorNotice, setErrorNotice] = useState('');
   const [modalError, setModalError] = useState('');
 
   const { query, userId, logout } = useLandlordAppointmentsOverview();
@@ -64,15 +64,13 @@ export function useLandlordAppointments() {
     pendingReceiptIdByContract: query.data?.pendingReceiptIdByContract ?? {},
     logout,
     onInlineSuccess: (message) => {
-      setErrorNotice('');
       setModalError('');
       if (message) {
-        setNotice(message);
+        toast.success(message);
       }
     },
     onInlineError: (message) => {
-      setNotice('');
-      setErrorNotice(message);
+      toast.error(message);
     },
     onModalError: (message) => {
       setModalError(message);
@@ -227,7 +225,6 @@ export function useLandlordAppointments() {
   };
 
   const messageApplicantOrGuest = (_name: string) => {
-    setErrorNotice('');
     navigate(ROUTES.MESSAGES);
   };
 
@@ -272,13 +269,7 @@ export function useLandlordAppointments() {
     isCreateExternalPending: mutations.isCreateExternalPending,
     isReschedulePending: mutations.isReschedulePending,
     isRejectModalPending: mutations.isRejectModalPending,
-    notice,
-    errorNotice,
     modalError,
-    clearNotice: () => {
-      setNotice('');
-      setErrorNotice('');
-    },
     resetFilters,
     isHistoryOpen,
     setIsHistoryOpen,

@@ -48,7 +48,6 @@ export function PropertySettingsModal({
   });
   const [errors, setErrors] = useState<LivePropertyFormErrors>({});
   const [isEditingAddress, setIsEditingAddress] = useState(false);
-  const [coverNotice, setCoverNotice] = useState('');
   const [coverError, setCoverError] = useState('');
   const [archiveError, setArchiveError] = useState('');
 
@@ -96,7 +95,6 @@ export function PropertySettingsModal({
 
   const handleCoverFileChange = async (file: File | undefined) => {
     setCoverError('');
-    setCoverNotice('');
     if (!file || !onUploadCoverImage) return;
     const validationErr = validateMediaImageFile(file, 'Ảnh bìa khu trọ');
     if (validationErr) {
@@ -106,7 +104,6 @@ export function PropertySettingsModal({
     }
     try {
       await onUploadCoverImage(file);
-      setCoverNotice('Tải ảnh bìa khu trọ thành công.');
     } catch (err) {
       setCoverError(err instanceof Error ? err.message : 'Không thể tải ảnh bìa khu trọ.');
     } finally {
@@ -255,11 +252,6 @@ export function PropertySettingsModal({
                 )}
               </div>
 
-              {coverNotice && (
-                <p role="status" className="mt-2 text-[11px] text-secondary-600">
-                  {coverNotice}
-                </p>
-              )}
               {coverError && (
                 <p role="alert" className="mt-2 text-[11px] text-danger">
                   {coverError}

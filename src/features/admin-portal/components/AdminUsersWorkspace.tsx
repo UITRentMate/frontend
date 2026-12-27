@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Eye, Lock, RefreshCw, Search, Unlock } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, UserAvatar, useToast } from '@/components/ui';
 import {
   useAdminOperationsUsers,
   useLockAdminUser,
@@ -44,9 +44,7 @@ export function AdminUsersWorkspace() {
     user: AdminUserSummaryDTO;
   } | null>(null);
   const [modalError, setModalError] = useState('');
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   const query = useAdminOperationsUsers({
     role: roleFilter === 'ALL' ? undefined : roleFilter,
@@ -73,26 +71,25 @@ export function AdminUsersWorkspace() {
   const handleSubmitModal = async (value: string) => {
     if (!modalState) return;
     setModalError('');
-    setFeedback(null);
     try {
       if (modalState.kind === 'lock-user') {
         await lockMutation.mutateAsync({
           targetUserId: modalState.user.id,
           payload: { reason: value },
         });
-        setFeedback({ tone: 'success', message: `Đã khóa tài khoản ${modalState.user.fullName}.` });
+        toast.success(`Đã khóa tài khoản ${modalState.user.fullName}.`);
       } else if (modalState.kind === 'unlock-user') {
         await unlockMutation.mutateAsync({
           targetUserId: modalState.user.id,
           payload: value ? { reason: value } : undefined,
         });
-        setFeedback({ tone: 'success', message: `Đã mở khóa tài khoản ${modalState.user.fullName}.` });
+        toast.success(`Đã mở khóa tài khoản ${modalState.user.fullName}.`);
       } else if (modalState.kind === 'warn-user') {
         await warnMutation.mutateAsync({
           targetUserId: modalState.user.id,
           payload: { message: value },
         });
-        setFeedback({ tone: 'success', message: `Đã gửi cảnh báo tới ${modalState.user.fullName}.` });
+        toast.success(`Đã gửi cảnh báo tới ${modalState.user.fullName}.`);
       }
       setModalState(null);
     } catch (error) {
@@ -127,14 +124,6 @@ export function AdminUsersWorkspace() {
           Làm mới
         </Button>
       </div>
-
-      {feedback && (
-        <AdminStatusBanner
-          tone={feedback.tone}
-          message={feedback.message}
-          onDismiss={() => setFeedback(null)}
-        />
-      )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs">
         <form onSubmit={handleSearch} className="flex min-w-[240px] flex-1 items-center gap-2">

@@ -22,7 +22,7 @@ import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
 import { isValidHttpUrl } from '@/utils/contractValidators';
 
-import { Button, EmptyState } from '@/components/ui';
+import { Button, EmptyState, useToast } from '@/components/ui';
 
 import type { IncidentDetailProps, IncidentPreviewItem } from '../types';
 
@@ -61,6 +61,7 @@ function renderGallery(items: readonly RepairAttachmentItemDTO[], emptyText: str
 
 export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentId }) => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
   const cleanId = incidentId.trim();
   const queryClient = useQueryClient();
@@ -123,7 +124,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
     mutationFn: () => repairTicketsApi.confirmCompletion(cleanId),
     onSuccess: async () => {
       setConfirmOpen(false);
-      setFeedback({ kind: 'ok', text: 'Đã xác nhận nghiệm thu đạt và đóng phiếu sự cố.' });
+      toast.success('Đã xác nhận nghiệm thu đạt và đóng phiếu sự cố.');
       await invalidateTicket();
     },
     onError: async (err: unknown) => {
@@ -158,7 +159,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
       if (fileInputRef.current) fileInputRef.current.value = '';
       setRejectOpen(false);
       setRejectReason('');
-      setFeedback({ kind: 'ok', text: 'Đã gửi phản hồi chưa đạt và mở lại phiếu sự cố.' });
+      toast.success('Đã gửi phản hồi chưa đạt và mở lại phiếu sự cố.');
       await invalidateTicket();
     },
     onError: async (err: unknown) => {
@@ -245,14 +246,10 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
         </Link>
       </div>
 
-      {feedback && (
+      {feedback && feedback.kind === 'err' && (
         <div
-          role={feedback.kind === 'err' ? 'alert' : 'status'}
-          className={`rounded-lg border p-3.5 text-xs sm:text-sm font-medium ${
-            feedback.kind === 'ok'
-              ? 'border-success-border bg-success-soft text-success-text'
-              : 'border-danger-border bg-danger-soft text-danger'
-          }`}
+          role="alert"
+          className="rounded-lg border border-danger-border bg-danger-soft p-3.5 text-xs sm:text-sm font-medium text-danger"
         >
           {feedback.text}
         </div>

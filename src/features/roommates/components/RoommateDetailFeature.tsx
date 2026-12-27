@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Phone, UserPlus } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, UserAvatar, useToast } from '@/components/ui';
 import {
   useRoommateCandidateDetailApi,
   useRoommateConnectionMutations,
@@ -21,9 +20,7 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
   const navigate = useNavigate();
   const detailQuery = useRoommateCandidateDetailApi(candidateId);
   const { createConnection } = useRoommateConnectionMutations();
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   if (detailQuery.isLoading && !detailQuery.data) {
     return <Loading message="Đang tải thông tin ứng viên ở ghép..." />;
@@ -47,15 +44,13 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
   const candidate = detailQuery.data;
 
   const handleConnect = async () => {
-    setFeedback(null);
     try {
       await createConnection.mutateAsync({ receiverProfileId: candidate.id });
-      setFeedback({ tone: 'success', message: 'Đã gửi lời mời kết nối tới ứng viên.' });
+      toast.success('Đã gửi lời mời kết nối tới ứng viên.');
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
+      );
     }
   };
 
@@ -68,19 +63,6 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
         <ArrowLeft className="h-3.5 w-3.5" />
         Quay lại danh sách ở ghép
       </Link>
-
-      {feedback && (
-        <div
-          role={feedback.tone === 'error' ? 'alert' : 'status'}
-          className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
-            feedback.tone === 'error'
-              ? 'border-danger-border bg-danger-soft text-danger'
-              : 'border-success-border bg-success-soft text-secondary-700'
-          }`}
-        >
-          {feedback.message}
-        </div>
-      )}
 
       <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-border-subtle bg-white p-6 shadow-soft-xs">
         <div className="flex items-center gap-4">

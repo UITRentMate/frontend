@@ -17,8 +17,9 @@ import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
 import Button from '@/components/ui/Button';
+import { useToast } from '@/components/ui/ToastProvider';
 
-import type { DebtLedgerFeedback, DebtLedgerFilterValue } from '../types';
+import type { DebtLedgerFilterValue } from '../types';
 
 const STATUS_TABS: ReadonlyArray<{ value: DebtLedgerFilterValue; label: string }> = [
   { value: 'ALL', label: 'Tất cả nợ mở' },
@@ -50,13 +51,13 @@ const PAGE_SIZE = 20;
 
 export const LandlordDebtWorkspace: React.FC = () => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
 
   const [statusFilter, setStatusFilter] = useState<DebtLedgerFilterValue>('ALL');
   const [page, setPage] = useState(1);
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [remindingInvoiceId, setRemindingInvoiceId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<DebtLedgerFeedback | null>(null);
 
   const queryParams = useMemo(
     () => ({
@@ -79,19 +80,12 @@ export const LandlordDebtWorkspace: React.FC = () => {
     mutationFn: (invoiceId: string) => invoicePaymentsDebtsApi.remindDebt(invoiceId),
     onMutate: (invoiceId: string) => {
       setRemindingInvoiceId(invoiceId);
-      setFeedback(null);
     },
     onSuccess: () => {
-      setFeedback({
-        kind: 'ok',
-        text: 'Đã gửi thông báo nhắc thanh toán tới người thuê đại diện.',
-      });
+      toast.success('Đã gửi thông báo nhắc thanh toán tới người thuê đại diện.');
     },
     onError: (err: Error) => {
-      setFeedback({
-        kind: 'err',
-        text: err.message || 'Không thể gửi nhắc thanh toán.',
-      });
+      toast.error(err.message || 'Không thể gửi nhắc thanh toán.');
     },
     onSettled: () => {
       setRemindingInvoiceId(null);
@@ -139,27 +133,6 @@ export const LandlordDebtWorkspace: React.FC = () => {
           Khoản nợ mở: <strong className="text-text-primary">{data?.totalItems ?? 0}</strong>
         </p>
       </div>
-
-      {feedback && (
-        <div
-          role={feedback.kind === 'err' ? 'alert' : 'status'}
-          className={`rounded-xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-3 ${
-            feedback.kind === 'ok'
-              ? 'border-success-border bg-success-soft text-success-text'
-              : 'border-danger-border bg-danger-soft text-danger'
-          }`}
-        >
-          <span>{feedback.text}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback(null)}
-            aria-label="Đóng thông báo"
-            className="font-bold cursor-pointer"
-          >
-            ×
-          </button>
-        </div>
-      )}
 
       {debtsQuery.isError && data && (
         <div

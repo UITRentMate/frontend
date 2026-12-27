@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Maximize2, XCircle } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading, Modal } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, Modal, useToast } from '@/components/ui';
 import {
   useAdminLandlordVerificationDetail,
   useApproveLandlordVerification,
@@ -34,12 +34,9 @@ export function AdminKycDetailWorkspace() {
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
   const [rejectError, setRejectError] = useState('');
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   useEffect(() => {
-    setFeedback(null);
     setIsApproveConfirmOpen(false);
     setIsRejectOpen(false);
     setRejectReason('');
@@ -77,19 +74,12 @@ export function AdminKycDetailWorkspace() {
   ];
 
   const handleApprove = async () => {
-    setFeedback(null);
     try {
       await approveMutation.mutateAsync(app.id);
       setIsApproveConfirmOpen(false);
-      setFeedback({
-        tone: 'success',
-        message: 'Đã phê duyệt hồ sơ và nâng quyền tài khoản lên Chủ trọ (LANDLORD).',
-      });
+      toast.success('Đã phê duyệt hồ sơ và nâng quyền tài khoản lên Chủ trọ.');
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: extractAdminErrorMessage(error, 'Không thể phê duyệt hồ sơ.'),
-      });
+      toast.error(extractAdminErrorMessage(error, 'Không thể phê duyệt hồ sơ.'));
     }
   };
 
@@ -101,7 +91,6 @@ export function AdminKycDetailWorkspace() {
       return;
     }
     setRejectError('');
-    setFeedback(null);
     try {
       await rejectMutation.mutateAsync({
         applicationId: app.id,
@@ -109,10 +98,7 @@ export function AdminKycDetailWorkspace() {
       });
       setIsRejectOpen(false);
       setRejectReason('');
-      setFeedback({
-        tone: 'success',
-        message: 'Đã từ chối hồ sơ xác minh và ghi nhận lý do.',
-      });
+      toast.success('Đã từ chối hồ sơ xác minh và ghi nhận lý do.');
     } catch (error) {
       setRejectError(extractAdminErrorMessage(error, 'Không thể từ chối hồ sơ.'));
     }
@@ -210,14 +196,6 @@ export function AdminKycDetailWorkspace() {
             </Button>
           </div>
         </div>
-      )}
-
-      {feedback && (
-        <AdminStatusBanner
-          tone={feedback.tone}
-          message={feedback.message}
-          onDismiss={() => setFeedback(null)}
-        />
       )}
 
       <div className="grid grid-cols-1 gap-4 rounded-xl border border-border-subtle bg-white p-5 shadow-soft-xs sm:grid-cols-2 lg:grid-cols-4 text-xs">

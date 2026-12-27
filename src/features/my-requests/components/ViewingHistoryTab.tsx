@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Calendar, ChevronLeft, ChevronRight, MapPin, Phone, XCircle } from 'lucide-react';
 
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/States';
+import { useToast } from '@/components/ui/ToastProvider';
 import {
   useCancelViewingAppointment,
   useViewingAppointmentDetail,
@@ -33,10 +34,10 @@ const PAGE_SIZE = 10;
 
 export function ViewingHistoryTab({ highlightId = '' }: ViewingHistoryTabProps) {
   const navigate = useNavigate();
+  const toast = useToast();
   const [statusFilter, setStatusFilter] = useState<ViewingFilterStatus>('ALL');
   const [page, setPage] = useState(1);
   const [cancelTarget, setCancelTarget] = useState<ViewingAppointmentListItemDTO | null>(null);
-  const [notice, setNotice] = useState('');
 
   const listQuery = useViewingAppointments({
     ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
@@ -64,7 +65,7 @@ export function ViewingHistoryTab({ highlightId = '' }: ViewingHistoryTabProps) 
       { appointmentId: cancelTarget.appointmentId, payload: { reason } },
       {
         onSuccess: () => {
-          setNotice(
+          toast.success(
             `Đã hủy lịch xem phòng ${cancelTarget.room?.roomCode ?? ''}.`.trim(),
           );
           if (items.length === 1 && page > 1) {
@@ -110,15 +111,6 @@ export function ViewingHistoryTab({ highlightId = '' }: ViewingHistoryTabProps) 
           <p className="text-xs text-muted tabular-nums">{total} lịch hẹn</p>
         )}
       </div>
-
-      {notice && (
-        <p
-          role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800"
-        >
-          {notice}
-        </p>
-      )}
 
       {highlightId && detailQuery.isError && (
         <p

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, CheckCircle2, RefreshCw, Search, X } from 'lucide-react';
+import { AlertCircle, RefreshCw, Search } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 
@@ -95,34 +95,6 @@ export const LandlordContractsWorkspace: React.FC = () => {
         </div>
       )}
 
-      {(vm.notice || vm.actionError) && (
-        <div
-          role={vm.actionError ? 'alert' : 'status'}
-          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
-            vm.actionError
-              ? 'border-rose-200 bg-rose-50 text-rose-800'
-              : 'border-emerald-200 bg-emerald-50/90 text-emerald-800'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {vm.actionError ? (
-              <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
-            )}
-            <span>{vm.actionError || vm.notice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={vm.clearMessages}
-            aria-label="Ẩn thông báo"
-            className="rounded-lg p-1 hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
       <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-soft-sm space-y-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {STATUS_TABS.map((tab) => {
@@ -186,7 +158,7 @@ export const LandlordContractsWorkspace: React.FC = () => {
         isPending={vm.mutations.isAnyPending}
         activeAction={vm.mutations.activeAction}
         serverError={vm.modalError}
-        notice={vm.notice}
+        notice=""
         onClose={vm.closeDetailModal}
         onRetryLoad={() => {
           void detailQuery.refetch();

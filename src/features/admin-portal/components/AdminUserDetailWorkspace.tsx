@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, FileText, Lock, ShieldCheck, Unlock } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, UserAvatar, useToast } from '@/components/ui';
 import {
   useAdminOperationsUserDetail,
   useLockAdminUser,
@@ -22,7 +22,7 @@ import {
   getAdminRoleLabel,
   NEUTRAL_BADGE_CLASS,
 } from '../utils/liveFormatters';
-import { AdminReasonDialog, AdminStatusBanner } from './AdminLiveShared';
+import { AdminReasonDialog } from './AdminLiveShared';
 
 export function AdminUserDetailWorkspace() {
   const { userId = '' } = useParams<{ userId: string }>();
@@ -35,12 +35,9 @@ export function AdminUserDetailWorkspace() {
 
   const [modalKind, setModalKind] = useState<AdminReasonModalKind | null>(null);
   const [modalError, setModalError] = useState('');
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   useEffect(() => {
-    setFeedback(null);
     setModalKind(null);
     setModalError('');
   }, [userId]);
@@ -67,20 +64,19 @@ export function AdminUserDetailWorkspace() {
   const handleSubmitModal = async (value: string) => {
     if (!modalKind) return;
     setModalError('');
-    setFeedback(null);
     try {
       if (modalKind === 'lock-user') {
         await lockMutation.mutateAsync({ targetUserId: user.id, payload: { reason: value } });
-        setFeedback({ tone: 'success', message: 'Đã khóa tài khoản thành công.' });
+        toast.success('Đã khóa tài khoản thành công.');
       } else if (modalKind === 'unlock-user') {
         await unlockMutation.mutateAsync({
           targetUserId: user.id,
           payload: value ? { reason: value } : undefined,
         });
-        setFeedback({ tone: 'success', message: 'Đã mở khóa tài khoản thành công.' });
+        toast.success('Đã mở khóa tài khoản thành công.');
       } else if (modalKind === 'warn-user') {
         await warnMutation.mutateAsync({ targetUserId: user.id, payload: { message: value } });
-        setFeedback({ tone: 'success', message: 'Đã gửi cảnh báo tới người dùng.' });
+        toast.success('Đã gửi cảnh báo tới người dùng.');
       }
       setModalKind(null);
     } catch (error) {
@@ -176,14 +172,6 @@ export function AdminUserDetailWorkspace() {
           </div>
         )}
       </div>
-
-      {feedback && (
-        <AdminStatusBanner
-          tone={feedback.tone}
-          message={feedback.message}
-          onDismiss={() => setFeedback(null)}
-        />
-      )}
 
       {/* Metrics */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">

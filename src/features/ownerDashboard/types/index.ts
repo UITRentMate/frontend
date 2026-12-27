@@ -228,8 +228,3 @@ export interface DashboardDialogsProps {
   onConfirmDepositReceipt: (receiptId: string) => Promise<void>;
   onConfirmPaymentProof: (proofId: string) => Promise<void>;
 }
-
-export interface DashboardFeedback {
-  message: string;
-  tone: 'success' | 'error';
-}
