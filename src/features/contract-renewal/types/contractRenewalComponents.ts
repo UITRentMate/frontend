@@ -52,6 +52,7 @@ export interface RenewalProposalFormCardProps {
 export interface ContractRenewalSuccessViewProps {
   renewal: ExistingRenewalProposal;
   contract: ContractRenewalContext;
+  newContractId?: string | null;
   isCancelling: boolean;
   canCancel: boolean;
   canRespond?: boolean;

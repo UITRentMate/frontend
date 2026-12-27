@@ -38,6 +38,7 @@ export interface ExistingRenewalProposal {
   requestedById?: string;
   status: RenewalRequestStatus;
   proposedEndDate: string;
+  proposedRent?: number | null;
   estimatedDurationLabel: string;
   note: string | null;
   submittedAt: string;

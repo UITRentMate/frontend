@@ -60,6 +60,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
 
   const prefilledInvoiceIdRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const submitLockRef = useRef(false);
 
   const invoiceQuery = useQuery({
     queryKey: metersInvoicesKeys.invoiceDetail(userId, cleanId),
@@ -188,6 +189,9 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
         }),
       ]);
     },
+    onSettled: () => {
+      submitLockRef.current = false;
+    },
     onError: (err: Error) => {
       setSuccessNotice(null);
       setFormError(err.message || 'Không thể gửi biên nhận thanh toán.');
@@ -196,7 +200,9 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!invoice || !breakdown || !canSubmit) return;
+    if (!invoice || !breakdown || !canSubmit || submitLockRef.current || submitMutation.isPending) {
+      return;
+    }
     setSuccessNotice(null);
 
     const amountErr = validatePartialProofAmount(amountInput, breakdown.remainingAmount);
@@ -209,6 +215,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
       return;
     }
     setFormError(null);
+    submitLockRef.current = true;
     submitMutation.mutate();
   };
 

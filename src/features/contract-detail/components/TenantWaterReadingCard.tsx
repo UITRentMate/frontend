@@ -4,7 +4,10 @@ import { Camera, Lock, Trash2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { useToast } from '@/components/ui/ToastProvider';
-import { getCurrentIctBillingMonth } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import {
+  getCurrentIctBillingMonth,
+  toIctDateIso,
+} from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
 import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import type { MeterReadingDTO } from '@/features/meters-invoices/types';
@@ -156,8 +159,8 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
       return;
     }
     const raw = currentValue.trim();
-    if (!raw || !/^\d+(\.\d{1,3})?$/.test(raw)) {
-      setErrorMsg('Vui lòng nhập chỉ số nước hợp lệ (không âm, tối đa 3 chữ số thập phân).');
+    if (!raw || !/^\d{1,9}(\.\d{1,3})?$/.test(raw)) {
+      setErrorMsg('Vui lòng nhập chỉ số nước hợp lệ (0–999.999.999, tối đa 3 chữ số thập phân).');
       return;
     }
     const numericVal = Number(raw);
@@ -310,9 +313,15 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
               className="h-16 w-24 rounded object-cover"
             />
             <span className="text-[11px] text-text-muted">
-              Lưu ý: khi cập nhật lại chỉ số mà không đính kèm ảnh mới, ảnh cũ sẽ được xóa khỏi bản ghi tháng này.
+              Ảnh mới sẽ thay thế ảnh đồng hồ nước hiện tại của kỳ {billingMonth}.
             </span>
           </div>
+        )}
+        {existingForMonth?.photoUrl && !photo && !lockedInvoice && (
+          <p className="rounded-md border border-warning-border bg-warning-soft px-3 py-2 text-[11px] text-warning-text">
+            Lưu ý: khi cập nhật lại chỉ số tháng {billingMonth} mà không đính kèm ảnh mới, ảnh đồng
+            hồ nước cũ sẽ bị xóa khỏi bản ghi tháng này.
+          </p>
         )}
       </form>
 
@@ -324,7 +333,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <div className="space-y-0.5">
                   <span className="font-semibold text-text-primary">
-                    Tháng {item.billingMonth ?? item.recordedAt.slice(0, 7)}
+                    Tháng {item.billingMonth ?? toIctDateIso(item.recordedAt).slice(0, 7)}
                   </span>
                   <span className="ml-2 text-text-muted tabular-nums">
                     {item.previousValue} → {item.currentValue} m³ (+{item.usage} m³)

@@ -60,7 +60,13 @@ export function canRequestContractTermination(
   viewerRole: ContractViewerRole,
   status: ContractLifecycleStatus
 ): boolean {
-  return viewerRole === 'PRIMARY_TENANT' && (status === 'ACTIVE' || status === 'EXPIRED');
+  return (
+    viewerRole === 'PRIMARY_TENANT' &&
+    (status === 'ACTIVE' ||
+      status === 'EXPIRED' ||
+      status === 'LIQUIDATING' ||
+      status === 'TERMINATED')
+  );
 }
 
 export function isWithinRenewalWindow(

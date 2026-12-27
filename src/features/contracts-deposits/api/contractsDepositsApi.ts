@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { MULTIPART_UPLOAD_TIMEOUT_MS, apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
   mapContractApiError,
@@ -50,7 +50,7 @@ const CONTRACT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'Hợp đồng đang có một biên nhận tiền cọc chờ xác nhận.',
   INSUFFICIENT_DEPOSIT_AMOUNT: 'Số tiền cọc chưa đạt mức đặt cọc đã chốt.',
   INVALID_DEPOSIT_RECEIPT_STATUS:
-    'Biên nhận tiền cọc không còn ở trạng thái PENDING.',
+    'Biên nhận tiền cọc không còn ở trạng thái chờ xác nhận.',
   FILE_TOO_LARGE: 'Dung lượng ảnh không được vượt quá 5MB.',
   CLOUDINARY_UPLOAD_FAILED: 'Tải ảnh lên thất bại. Vui lòng thử lại.',
   VALIDATION_ERROR: 'Dữ liệu hợp đồng hoặc tiền cọc không hợp lệ.',
@@ -174,7 +174,10 @@ export const contractsDepositsApi = {
       const response = await apiClient.post<HandoverRecordDTO>(
         ENDPOINTS.CONTRACTS_DEPOSITS.HANDOVER(id),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {
@@ -228,7 +231,10 @@ export const contractsDepositsApi = {
       const response = await apiClient.post<DepositReceiptDTO>(
         ENDPOINTS.CONTRACTS_DEPOSITS.DEPOSIT_RECEIPTS(id),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {

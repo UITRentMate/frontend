@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, AlertTriangle, CheckCircle2, FileText, Trash2 } from 'lucide-react';
 
+import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import { repairTicketsApi } from '@/features/repair-tickets/api/repairTicketsApi';
 import { repairTicketKeys } from '@/features/repair-tickets/hooks/repairTicketKeys';
 import type {
@@ -112,6 +114,19 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
   });
 
   const ticket = detailQuery.data;
+  const billedInvoiceId = ticket?.billedInvoiceId ?? '';
+  const billedInvoiceQuery = useQuery({
+    queryKey: metersInvoicesKeys.invoiceDetail(userId, billedInvoiceId),
+    queryFn: ({ signal }) => metersInvoicesApi.getInvoiceDetail(billedInvoiceId, signal),
+    enabled: Boolean(user?.id && billedInvoiceId),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const canShowBilledInvoiceLink = Boolean(
+    ticket?.billedInvoiceId &&
+      billedInvoiceQuery.data &&
+      billedInvoiceQuery.data.status !== 'DRAFT',
+  );
 
   const invalidateTicket = async () => {
     await Promise.all([
@@ -302,7 +317,7 @@ export const IncidentDetailFeature: React.FC<IncidentDetailProps> = ({ incidentI
           </div>
         )}
 
-        {ticket.billedInvoiceId && (
+        {canShowBilledInvoiceLink && ticket.billedInvoiceId && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3.5 text-xs">
             <span className="flex items-center gap-2 font-medium text-text-primary">
               <FileText className="h-4 w-4 text-brand-600" aria-hidden="true" />

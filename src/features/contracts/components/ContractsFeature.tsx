@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
 import Button from '@/components/ui/Button';
@@ -20,6 +21,7 @@ import type { ContractFilterStatus, ContractListItem } from '../types';
 
 export const ContractsFeature: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -143,12 +145,14 @@ export const ContractsFeature: React.FC = () => {
     <div className="w-full flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ContractsBreadcrumbHeader />
-        <Link
-          to={ROUTES.RESIDENT_INVITATIONS}
-          className="inline-flex h-9 items-center rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-brand-600 hover:bg-indigo-100 whitespace-nowrap"
-        >
-          Hộp thư lời mời ở cùng
-        </Link>
+        {user?.role === 'tenant' && (
+          <Link
+            to={ROUTES.RESIDENT_INVITATIONS}
+            className="inline-flex h-9 items-center rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 text-xs font-semibold text-brand-600 hover:bg-indigo-100 whitespace-nowrap"
+          >
+            Hộp thư lời mời ở cùng
+          </Link>
+        )}
       </div>
 
       {isError && (

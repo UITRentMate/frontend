@@ -202,6 +202,22 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
       return;
     }
 
+    if (targetMode === 'ticket' && reason === 'UNRESOLVED_REPAIR_72H') {
+      const selectedTicket = (ticketsQuery.data?.items ?? []).find((t) => t.id === originTicketId);
+      if (selectedTicket && selectedTicket.status !== 'OPEN') {
+        setFormError('Chỉ có thể khiếu nại quá hạn 72 giờ cho phiếu sự cố đang chờ tiếp nhận.');
+        return;
+      }
+      if (
+        selectedTicket &&
+        !selectedTicket.canEscalateToComplaint &&
+        Date.now() - Date.parse(selectedTicket.createdAt) < 72 * 3600_000
+      ) {
+        setFormError('Phiếu sự cố chưa đủ 72 giờ chờ tiếp nhận để leo thang khiếu nại.');
+        return;
+      }
+    }
+
     const err = validateCreateComplaintForm({
       ...(targetMode === 'ticket' ? { originTicketId } : {}),
       ...(targetMode === 'contract' ? { contractId } : {}),
@@ -306,10 +322,10 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
                   </option>
                 )}
               {(contractsQuery.data?.items ?? [])
-                .filter((c) => c.status !== 'DRAFT')
+                .filter((c) => c.status !== 'DRAFT' && (isTenant ? c.tenantId === userId : true))
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    Phòng {c.room.roomCode} · {c.room.property.name} ({getContractStatusLabelVi(c.status)})
+                    Phòng {c.room?.roomCode ?? '—'} · {c.room?.property?.name ?? 'Khu trọ RentMate'} ({getContractStatusLabelVi(c.status)})
                   </option>
                 ))}
             </select>
@@ -334,11 +350,19 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
                     Phiếu sự cố đã chọn ({originTicketId.slice(0, 8)}…)
                   </option>
                 )}
-              {(ticketsQuery.data?.items ?? []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.title} ({getRepairStatusLabelVi(t.status)})
-                </option>
-              ))}
+              {(ticketsQuery.data?.items ?? [])
+                .filter((t) =>
+                  reason === 'UNRESOLVED_REPAIR_72H'
+                    ? t.status === 'OPEN' &&
+                      (t.canEscalateToComplaint ||
+                        Date.now() - Date.parse(t.createdAt) >= 72 * 3600_000)
+                    : true,
+                )
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title} ({getRepairStatusLabelVi(t.status)})
+                  </option>
+                ))}
             </select>
             {ticketsQuery.isError && (
               <p className="text-[11px] text-danger">Không thể tải danh sách phiếu sự cố.</p>

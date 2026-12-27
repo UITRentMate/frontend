@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { useAuth } from '@/hooks/useAuth';
 import { isValidUuid } from '@/utils/contractValidators';
@@ -29,6 +32,15 @@ function invalidateAfterLiquidation(
   });
   void queryClient.invalidateQueries({
     queryKey: contractsDepositsKeys.lists(userId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: contractKeys.all,
+  });
+  void queryClient.invalidateQueries({
+    queryKey: metersInvoicesKeys.invoices(userId),
+  });
+  void queryClient.invalidateQueries({
+    queryKey: invoicePaymentsDebtsKeys.debts(userId),
   });
   void queryClient.invalidateQueries({
     queryKey: residenceReportKeys.user(userId),
