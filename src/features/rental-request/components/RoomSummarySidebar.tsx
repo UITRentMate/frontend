@@ -74,16 +74,20 @@ export const RoomSummarySidebar: React.FC<RoomSummarySidebarProps> = ({
         </div>
 
         {/* Furnished */}
-        <div className="bg-canvas border border-border-subtle rounded-md p-2 flex items-center gap-2">
-          <SofaIcon className="w-3.5 h-3.5 text-brand-500 shrink-0" />
-          <span className="text-text-primary font-semibold">Đầy đủ nội thất</span>
-        </div>
+        {room.specs.furnished && (
+          <div className="bg-canvas border border-border-subtle rounded-md p-2 flex items-center gap-2">
+            <SofaIcon className="w-3.5 h-3.5 text-brand-500 shrink-0" />
+            <span className="text-text-primary font-semibold">Có nội thất</span>
+          </div>
+        )}
 
         {/* Balcony */}
-        <div className="bg-canvas border border-border-subtle rounded-md p-2 flex items-center gap-2">
-          <LeafIcon className="w-3.5 h-3.5 text-secondary-600 shrink-0" />
-          <span className="text-text-primary font-semibold">Ban công riêng</span>
-        </div>
+        {room.specs.hasBalcony && (
+          <div className="bg-canvas border border-border-subtle rounded-md p-2 flex items-center gap-2">
+            <LeafIcon className="w-3.5 h-3.5 text-secondary-600 shrink-0" />
+            <span className="text-text-primary font-semibold">Có ban công</span>
+          </div>
+        )}
       </div>
 
       {/* Financial Table */}
@@ -101,7 +105,7 @@ export const RoomSummarySidebar: React.FC<RoomSummarySidebarProps> = ({
             </strong>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-text-muted">Tiền cọc phòng (1 tháng):</span>
+            <span className="text-text-muted">Tiền cọc phòng:</span>
             <span className="font-semibold text-text-primary">
               {formatCurrency(room.financials.deposit)}
             </span>
@@ -149,11 +153,26 @@ export const RoomSummarySidebar: React.FC<RoomSummarySidebarProps> = ({
             <p className="text-sm font-bold text-text-primary truncate">
               {room.landlord.name}
             </p>
-            <div className="flex items-center gap-2 text-[11px] text-text-muted mt-0.5">
-              <span>Tỷ lệ duyệt: <strong className="text-text-primary">{room.landlord.approvalRate}%</strong></span>
-              <span>•</span>
-              <span>Phản hồi: <strong className="text-secondary-600">{room.landlord.responseTime}</strong></span>
-            </div>
+            {(room.landlord.approvalRate > 0 ||
+              (room.landlord.responseTime && room.landlord.responseTime !== 'Chưa cập nhật')) && (
+              <div className="flex items-center gap-2 text-[11px] text-text-muted mt-0.5">
+                {room.landlord.approvalRate > 0 && (
+                  <span>
+                    Tỷ lệ duyệt:{' '}
+                    <strong className="text-text-primary">{room.landlord.approvalRate}%</strong>
+                  </span>
+                )}
+                {room.landlord.approvalRate > 0 &&
+                  room.landlord.responseTime &&
+                  room.landlord.responseTime !== 'Chưa cập nhật' && <span>•</span>}
+                {room.landlord.responseTime && room.landlord.responseTime !== 'Chưa cập nhật' && (
+                  <span>
+                    Phản hồi:{' '}
+                    <strong className="text-secondary-600">{room.landlord.responseTime}</strong>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

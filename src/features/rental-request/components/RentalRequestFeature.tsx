@@ -23,7 +23,7 @@ import {
   useTenantProfile,
   useSubmitRentalRequest,
 } from '../hooks';
-import { validateMoveInDate, validateTenantCount } from '../utils/validation';
+import { validateMoveInDate } from '../utils/validation';
 import type { ContractDurationOption } from '../types';
 
 export const RentalRequestFeature: React.FC = () => {
@@ -68,7 +68,6 @@ export const RentalRequestFeature: React.FC = () => {
 
   // Form State
   const [moveInDate, setMoveInDate] = useState('');
-  const [tenantCount, setTenantCount] = useState(1);
   const [contractDuration, setContractDuration] =
     useState<ContractDurationOption>('12_months');
   const [noteToLandlord, setNoteToLandlord] = useState('');
@@ -78,7 +77,6 @@ export const RentalRequestFeature: React.FC = () => {
 
   // Field validation error states
   const [dateError, setDateError] = useState<string | null>(null);
-  const [tenantCountError, setTenantCountError] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<string | null>(null);
 
   const handleBack = () => {
@@ -101,12 +99,6 @@ export const RentalRequestFeature: React.FC = () => {
     if (generalError) setGeneralError(null);
   };
 
-  const handleTenantCountChange = (val: number) => {
-    setTenantCount(val);
-    if (tenantCountError) setTenantCountError(null);
-    if (generalError) setGeneralError(null);
-  };
-
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!hasValidRoomId || !room) return;
@@ -119,13 +111,9 @@ export const RentalRequestFeature: React.FC = () => {
     setGeneralError(null);
 
     const dateErr = validateMoveInDate(moveInDate);
-    const countErr = validateTenantCount(tenantCount, room.specs.maxTenants);
-
-    if (dateErr) setDateError(dateErr);
-    if (countErr) setTenantCountError(countErr);
-
-    if (dateErr || countErr) {
-      setGeneralError('Vui lòng kiểm tra lại các trường thông tin kế hoạch thuê phòng.');
+    if (dateErr) {
+      setDateError(dateErr);
+      setGeneralError('Vui lòng kiểm tra lại ngày dự kiến dọn vào ở.');
       return;
     }
 
@@ -198,9 +186,7 @@ export const RentalRequestFeature: React.FC = () => {
         <RentalRequestSuccessView
           room={room}
           moveInDate={moveInDate}
-          tenantCount={tenantCount}
           contractDuration={contractDuration}
-          onReset={() => setIsSubmitted(false)}
           onBack={handleBack}
         />
       </div>
@@ -272,7 +258,6 @@ export const RentalRequestFeature: React.FC = () => {
                     checked={!applyAsGroup}
                     onChange={() => {
                       setApplyAsGroup(false);
-                      setTenantCount(1);
                     }}
                     className="mt-0.5 accent-brand-500"
                   />
@@ -299,7 +284,6 @@ export const RentalRequestFeature: React.FC = () => {
                     onChange={() => {
                       if (!canUseGroup) return;
                       setApplyAsGroup(true);
-                      setTenantCount(Math.min(myGroup.activeMemberCount, room.specs.maxTenants));
                     }}
                     className="mt-0.5 accent-brand-500"
                   />
@@ -322,15 +306,11 @@ export const RentalRequestFeature: React.FC = () => {
           <RentalPlanCard
             moveInDate={moveInDate}
             onMoveInDateChange={handleDateChange}
-            tenantCount={tenantCount}
-            onTenantCountChange={handleTenantCountChange}
-            maxTenants={room.specs.maxTenants}
             contractDuration={contractDuration}
             onContractDurationChange={setContractDuration}
             note={noteToLandlord}
             onNoteChange={setNoteToLandlord}
             dateError={dateError}
-            tenantCountError={tenantCountError}
           />
 
           <ActionCard

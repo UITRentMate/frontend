@@ -5,6 +5,7 @@ import { Badge, Button, EmptyState, Loading, UserAvatar, useToast } from '@/comp
 import {
   useRoommateCandidateDetailApi,
   useRoommateConnectionMutations,
+  useRoommateConnectionsApi,
 } from '@/features/roommate-matching-api/hooks/useRoommateMatching';
 import type { LiveRoommateDetailProps } from '@/features/roommate-matching-api/types';
 import {
@@ -19,7 +20,11 @@ import { ROUTES } from '@/routes/paths';
 export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) {
   const navigate = useNavigate();
   const detailQuery = useRoommateCandidateDetailApi(candidateId);
-  const { createConnection } = useRoommateConnectionMutations();
+  const connectionsQuery = useRoommateConnectionsApi(
+    { direction: 'ALL', page: 1, pageSize: 50 },
+    true,
+  );
+  const { createConnection, acceptConnection } = useRoommateConnectionMutations();
   const toast = useToast();
 
   if (detailQuery.isLoading && !detailQuery.data) {
@@ -42,9 +47,22 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
   }
 
   const candidate = detailQuery.data;
+  const existingConn = (connectionsQuery.data?.items ?? []).find(
+    (conn) =>
+      conn.counterpart.profileId === candidate.id &&
+      (conn.status === 'PENDING' || conn.status === 'ACCEPTED'),
+  );
+  const isAccepted = existingConn?.status === 'ACCEPTED';
+  const isIncoming = existingConn?.status === 'PENDING' && existingConn.direction === 'RECEIVED';
+  const isSent = existingConn?.status === 'PENDING' && existingConn.direction === 'SENT';
 
   const handleConnect = async () => {
     try {
+      if (isIncoming && existingConn) {
+        await acceptConnection.mutateAsync(existingConn.id);
+        toast.success('Đã chấp nhận lời mời kết nối.');
+        return;
+      }
       await createConnection.mutateAsync({ receiverProfileId: candidate.id });
       toast.success('Đã gửi lời mời kết nối tới ứng viên.');
     } catch (error) {
@@ -94,15 +112,22 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
 
         <Button
           type="button"
-          variant="primary"
+          variant={isAccepted || isSent ? 'outline' : 'primary'}
           size="sm"
-          isLoading={createConnection.isPending}
+          disabled={isAccepted || isSent || createConnection.isPending || acceptConnection.isPending}
+          isLoading={createConnection.isPending || acceptConnection.isPending}
           onClick={() => {
             void handleConnect();
           }}
         >
           <UserPlus className="mr-1.5 h-4 w-4" />
-          Gửi lời mời kết nối
+          {isAccepted
+            ? 'Đã kết nối'
+            : isIncoming
+              ? 'Chấp nhận lời mời'
+              : isSent
+                ? 'Đã gửi lời mời'
+                : 'Gửi lời mời kết nối'}
         </Button>
       </div>
 

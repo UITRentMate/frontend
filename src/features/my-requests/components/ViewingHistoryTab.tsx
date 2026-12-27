@@ -112,12 +112,14 @@ export function ViewingHistoryTab({ highlightId = '' }: ViewingHistoryTabProps) 
         )}
       </div>
 
-      {highlightId && detailQuery.isError && (
+      {highlightId && (!isValidUuid(highlightId) || detailQuery.isError) && (
         <p
           role="alert"
           className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800"
         >
-          Không tìm thấy lịch hẹn được liên kết hoặc bạn không có quyền xem.
+          {!isValidUuid(highlightId)
+            ? 'Mã lịch hẹn trong đường dẫn không hợp lệ.'
+            : 'Không tìm thấy lịch hẹn được liên kết hoặc bạn không có quyền xem.'}
         </p>
       )}
 
@@ -143,7 +145,10 @@ export function ViewingHistoryTab({ highlightId = '' }: ViewingHistoryTabProps) 
             >
               Xem phòng
             </Link>
-            {canCancelViewingAppointment(detailQuery.data.status) && (
+            {canCancelViewingAppointment(
+              detailQuery.data.status,
+              detailQuery.data.selectedSlot?.startAt,
+            ) && (
               <button
                 type="button"
                 onClick={() => {
@@ -195,7 +200,10 @@ export function ViewingHistoryTab({ highlightId = '' }: ViewingHistoryTabProps) 
             const propertyName = item.room?.property?.name ?? 'Khu trọ RentMate';
             const propertyAddress = item.room?.property?.address;
             const roomDetailPath = ROUTES.ROOM_DETAIL.replace(':id', item.roomId);
-            const canCancel = canCancelViewingAppointment(item.status);
+            const canCancel = canCancelViewingAppointment(
+              item.status,
+              item.selectedSlot?.startAt,
+            );
 
             return (
               <li

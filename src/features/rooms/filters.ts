@@ -81,6 +81,7 @@ export function parseRoomFiltersFromSearchParams(
   const rawCapacity = parsePositiveIntegerParam(searchParams.get('capacity'));
   const capacity =
     rawCapacity !== undefined ? Math.min(rawCapacity, MAX_ROOM_CAPACITY) : undefined;
+  const amenity = (searchParams.get('amenity') ?? '').trim();
 
   const bbox = parseBboxFromSearchParams(searchParams);
 
@@ -88,6 +89,7 @@ export function parseRoomFiltersFromSearchParams(
     ...base,
     keyword,
     district,
+    amenity,
     minPrice,
     maxPrice,
     minArea,
@@ -109,6 +111,10 @@ export function applyRoomFiltersToSearchParams(
   const district = next.district.trim();
   if (district) params.set('district', district);
   else params.delete('district');
+
+  const amenity = next.amenity.trim();
+  if (amenity) params.set('amenity', amenity);
+  else params.delete('amenity');
 
   if (next.minPrice && next.minPrice > 0) params.set('minPrice', String(next.minPrice));
   else params.delete('minPrice');

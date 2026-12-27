@@ -137,6 +137,7 @@ export function RoommateGroupsFeature() {
   const pendingInvitedProfileIds = new Set(pendingSent.map((inv) => inv.invitedProfileId));
   const invitableConnections = (acceptedConnectionsQuery.data?.items ?? []).filter(
     (conn) =>
+      conn.counterpart.profileStatus === 'SEARCHING' &&
       !memberProfileIds.has(conn.counterpart.profileId) &&
       !pendingInvitedProfileIds.has(conn.counterpart.profileId),
   );
@@ -417,6 +418,12 @@ export function RoommateGroupsFeature() {
                       type="button"
                       variant="outline"
                       size="sm"
+                      disabled={isLeader && group.activeMemberCount > 1}
+                      title={
+                        isLeader && group.activeMemberCount > 1
+                          ? 'Vui lòng chuyển quyền trưởng nhóm trước khi rời nhóm'
+                          : undefined
+                      }
                       onClick={() => setConfirmAction({ kind: 'leave' })}
                     >
                       <LogOut className="mr-1.5 h-4 w-4" />
@@ -437,6 +444,11 @@ export function RoommateGroupsFeature() {
                   </>
                 )}
               </div>
+            )}
+            {!isLocked && isLeader && group.activeMemberCount > 1 && (
+              <p className="text-right text-[11px] text-warning-text">
+                Bạn đang là trưởng nhóm. Vui lòng chuyển quyền trưởng nhóm cho thành viên khác trước khi rời nhóm.
+              </p>
             )}
           </section>
 
@@ -645,6 +657,11 @@ export function RoommateGroupsFeature() {
           <h2 className="text-sm font-bold text-text-primary">
             Lời mời tham gia nhóm đang chờ ({pendingReceived.length})
           </h2>
+          {group && (
+            <p className="rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-xs text-warning-text">
+              Bạn đang tham gia một nhóm ở ghép khác. Vui lòng rời hoặc giải tán nhóm hiện tại trước khi chấp nhận lời mời mới.
+            </p>
+          )}
           <div className="space-y-2.5 text-xs">
             {pendingReceived.map((inv) => (
               <div
@@ -664,7 +681,7 @@ export function RoommateGroupsFeature() {
                     type="button"
                     variant="primary"
                     size="sm"
-                    disabled={respondInvitation.isPending}
+                    disabled={respondInvitation.isPending || Boolean(group)}
                     onClick={() => {
                       void handleRespondInvitation(inv.id, 'ACCEPTED', inv.groupName);
                     }}

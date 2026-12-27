@@ -12,7 +12,10 @@ export function RoomInfoSection({ room }: RoomInfoSectionProps) {
   const { isSaved, toggle } = useSavedRooms();
   const [copied, setCopied] = useState(false);
   const saved = isSaved(room.id);
-  const districtUrl = `${ROUTES.ROOMS}?district=${encodeURIComponent(room.address.district)}`;
+  const trimmedDistrict = room.address.district.trim();
+  const districtUrl = trimmedDistrict
+    ? `${ROUTES.ROOMS}?district=${encodeURIComponent(trimmedDistrict)}`
+    : ROUTES.ROOMS;
   const isAvailable = room.status === 'available';
 
   const specs: [string, string][] = [

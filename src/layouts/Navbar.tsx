@@ -129,13 +129,15 @@ export const Navbar: React.FC = () => {
           >
             Tìm phòng
           </Link>
-          <Link
-            to={ROUTES.ROOMMATES}
-            aria-current={isRoommatesActive ? 'page' : undefined}
-            className={desktopNavClass(isRoommatesActive)}
-          >
-            Ghép người ở ghép
-          </Link>
+          {(!isAuthenticated || user?.role === 'tenant') && (
+            <Link
+              to={ROUTES.ROOMMATES}
+              aria-current={isRoommatesActive ? 'page' : undefined}
+              className={desktopNavClass(isRoommatesActive)}
+            >
+              Ghép người ở ghép
+            </Link>
+          )}
           {isAuthenticated && user?.role === 'tenant' && (
             <Link
               to={ROUTES.MY_REQUESTS}
@@ -288,13 +290,15 @@ export const Navbar: React.FC = () => {
           <Link to={ROUTES.ROOMS} onClick={closeMobileMenu} className={mobileNavLinkClass(ROUTES.ROOMS)}>
             Tìm phòng
           </Link>
-          <Link
-            to={ROUTES.ROOMMATES}
-            onClick={closeMobileMenu}
-            className={mobileNavLinkClass(ROUTES.ROOMMATES)}
-          >
-            Ghép người ở ghép
-          </Link>
+          {(!isAuthenticated || user?.role === 'tenant') && (
+            <Link
+              to={ROUTES.ROOMMATES}
+              onClick={closeMobileMenu}
+              className={mobileNavLinkClass(ROUTES.ROOMMATES)}
+            >
+              Ghép người ở ghép
+            </Link>
+          )}
           <Link
             to={landlordTarget}
             onClick={closeMobileMenu}

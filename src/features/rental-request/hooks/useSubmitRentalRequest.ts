@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { rentalRequestsApi } from '@/features/rental-requests/api/rentalRequestsApi';
 import { rentalRequestKeys as liveRentalRequestKeys } from '@/features/rental-requests/hooks/rentalRequestKeys';
+import { roommateMatchingKeys } from '@/features/roommate-matching-api/hooks/roommateMatchingKeys';
 import { useAuth } from '@/hooks/useAuth';
 
 import type { ContractDurationOption, RentalRequestResponse } from '../types';
@@ -56,6 +57,9 @@ export function useSubmitRentalRequest() {
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: liveRentalRequestKeys.lists(userId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: roommateMatchingKeys.myGroup(userId),
       });
     },
   });

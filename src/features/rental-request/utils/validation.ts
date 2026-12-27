@@ -1,11 +1,14 @@
 export function parseDate(dateStr: string): Date | null {
-  const parts = dateStr.trim().split('/');
-  if (parts.length !== 3) return null;
-  const day = parseInt(parts[0], 10);
-  const month = parseInt(parts[1], 10) - 1;
-  const year = parseInt(parts[2], 10);
+  const trimmed = dateStr.trim();
+  if (!/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(trimmed)) return null;
+  const parts = trimmed.split('/');
+  const day = Number(parts[0]);
+  const month = Number(parts[1]) - 1;
+  const year = Number(parts[2]);
 
-  if (isNaN(day) || isNaN(month) || isNaN(year)) return null;
+  if (!Number.isInteger(day) || !Number.isInteger(month) || !Number.isInteger(year)) {
+    return null;
+  }
   const date = new Date(year, month, day);
   if (
     date.getFullYear() !== year ||
