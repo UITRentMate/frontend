@@ -118,7 +118,10 @@ export function RoommatesFeature() {
     }
   }
   for (const conn of sentQuery.data?.items ?? []) {
-    if (conn.status === 'PENDING' || conn.status === 'ACCEPTED') {
+    if (
+      (conn.status === 'PENDING' || conn.status === 'ACCEPTED') &&
+      !connectionByProfileId.has(conn.receiverProfileId)
+    ) {
       connectionByProfileId.set(conn.receiverProfileId, {
         status: conn.status,
         direction: 'SENT',
@@ -428,7 +431,7 @@ export function RoommatesFeature() {
                 const isAccepted = existingConn?.status === 'ACCEPTED';
                 const isIncoming = existingConn?.status === 'PENDING' && existingConn.direction === 'RECEIVED';
                 const isSent = existingConn?.status === 'PENDING' && existingConn.direction === 'SENT';
-                const connectDisabled = Boolean(existingConn) || createConnection.isPending;
+                const connectDisabled = isAccepted || isSent || createConnection.isPending;
                 const connectLabel = isAccepted
                   ? 'Đã kết nối'
                   : isIncoming

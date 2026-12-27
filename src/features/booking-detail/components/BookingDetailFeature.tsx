@@ -258,7 +258,7 @@ export const BookingDetailFeature: React.FC = () => {
             Xác nhận điều khoản hợp đồng
           </Button>
         )}
-        {holdContract.status === 'AWAITING_DEPOSIT' && (
+        {holdContract.status === 'AWAITING_DEPOSIT' && Number(holdContract.depositSnapshot) > 0 && (
           <Button type="button" size="sm" onClick={() => navigate(depositUrl)}>
             Nộp biên nhận tiền cọc
           </Button>

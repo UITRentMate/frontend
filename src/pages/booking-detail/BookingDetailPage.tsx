@@ -9,7 +9,7 @@ export const BookingDetailPage: React.FC = () => {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const contractId = searchParams.get('contractId')?.trim() ?? '';
-  const targetKey = id?.trim() || contractId;
+  const targetKey = contractId || id?.trim() ? `${id?.trim() ?? ''}:${contractId}` : '';
   if (!targetKey) {
     return (
       <div className="mx-auto my-16 max-w-md space-y-4 text-center">

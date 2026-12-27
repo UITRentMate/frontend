@@ -50,6 +50,5 @@ export interface ScheduleTourSuccessViewProps {
   room: RoomTourSnapshot;
   selectedDate: string;
   selectedSlotCount: number;
-  onEditBooking: () => void;
   onBackToDetail: () => void;
 }

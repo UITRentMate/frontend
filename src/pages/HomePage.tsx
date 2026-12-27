@@ -264,11 +264,11 @@ export default function HomePage() {
   };
 
   useEffect(() => {
-    if (roomsQuery.isSuccess && totalPages > 0 && page > totalPages) {
+    if (!isAiActive && roomsQuery.isSuccess && totalPages > 0 && page > totalPages) {
       setPage(totalPages);
       setSearchParams(applyPageToSearchParams(searchParams, totalPages), { replace: true });
     }
-  }, [roomsQuery.isSuccess, totalPages, page, searchParams, setSearchParams]);
+  }, [isAiActive, roomsQuery.isSuccess, totalPages, page, searchParams, setSearchParams]);
   const buildings = catalogQuery.data?.buildings ?? [];
   const districtCounts = catalogQuery.data?.districtCounts ?? [];
   const totalCatalogRooms = catalogQuery.data?.totalRooms ?? totalItems;
@@ -284,7 +284,7 @@ export default function HomePage() {
 
   const pageNumbers = Array.from({ length: totalPages }, (_, index) => index + 1);
   const roomsAnimKey = roomsQuery.isSuccess
-    ? `${page}|${filters.district}|${filters.keyword}|${filters.minPrice}|${filters.maxPrice}|${filters.minArea}|${filters.capacity}|${rooms.map((r) => r.id).join(',')}`
+    ? `${page}|${filters.district}|${filters.keyword}|${filters.minPrice}|${filters.maxPrice}|${filters.minArea}|${filters.capacity}|${filters.amenity}|${rooms.map((r) => r.id).join(',')}`
     : '';
 
   useGSAP(
@@ -538,7 +538,7 @@ export default function HomePage() {
               </h2>
               <p className="mt-1 text-sm text-muted">
                 {LISTING_DESCRIPTION}{' '}
-                {roomsQuery.isSuccess && (
+                {(isAiActive || roomsQuery.isSuccess) && (
                     <span className="font-medium text-ink tabular-nums">
                     ({totalItems} phòng{totalPages > 1 ? ` · Trang ${currentPage}/${totalPages}` : ''})
                   </span>
@@ -855,13 +855,13 @@ export default function HomePage() {
                           className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-4 pb-2"
                         >
                           <p className="text-xs text-muted tabular-nums">
-                            Trang <strong className="text-ink">{page}</strong> / {totalPages}
+                            Trang <strong className="text-ink">{currentPage}</strong> / {totalPages}
                           </p>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
-                              disabled={page <= 1}
-                              onClick={() => goToPage(page - 1)}
+                              disabled={currentPage <= 1}
+                              onClick={() => goToPage(currentPage - 1)}
                               className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:opacity-45"
                             >
                               <ChevronLeft className="size-3.5" aria-hidden="true" />
@@ -869,8 +869,8 @@ export default function HomePage() {
                             </button>
                             <button
                               type="button"
-                              disabled={page >= totalPages}
-                              onClick={() => goToPage(page + 1)}
+                              disabled={currentPage >= totalPages}
+                              onClick={() => goToPage(currentPage + 1)}
                               className="inline-flex min-h-8 items-center gap-1 rounded-md border border-zinc-200 bg-white px-2.5 text-xs font-semibold text-ink transition hover:border-brand/40 disabled:opacity-45"
                             >
                               Sau

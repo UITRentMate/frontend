@@ -64,7 +64,9 @@ export function ScheduleTourModal({
 
   const { mutate: bookTour, isPending: isBooking } = useBookRoomTour();
   const isBookingRef = useRef(false);
-  isBookingRef.current = isBooking;
+  useEffect(() => {
+    isBookingRef.current = isBooking;
+  }, [isBooking]);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;

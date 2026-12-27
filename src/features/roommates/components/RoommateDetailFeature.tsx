@@ -22,7 +22,7 @@ export function RoommateDetailFeature({ candidateId }: LiveRoommateDetailProps) 
   const detailQuery = useRoommateCandidateDetailApi(candidateId);
   const connectionsQuery = useRoommateConnectionsApi(
     { direction: 'ALL', page: 1, pageSize: 50 },
-    true,
+    Boolean(detailQuery.data),
   );
   const { createConnection, acceptConnection } = useRoommateConnectionMutations();
   const toast = useToast();

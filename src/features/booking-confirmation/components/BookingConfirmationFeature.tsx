@@ -202,9 +202,9 @@ export const BookingConfirmationFeature: React.FC = () => {
   const handleAcceptNow = () => {
     setErrorMessage(null);
     acceptMutation.mutate(holdContract.id, {
-      onSuccess: async () => {
+      onSuccess: async (updated) => {
         await queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) });
-        navigate(isZeroDeposit ? detailUrl : depositUrl);
+        navigate(isZeroDeposit || updated?.status === 'DEPOSIT_CONFIRMED' ? detailUrl : depositUrl);
       },
       onError: (err) => {
         setErrorMessage(err.message);

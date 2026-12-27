@@ -65,7 +65,7 @@ export const DepositPaymentFeature: React.FC = () => {
     },
     enabled:
       isAuthenticated &&
-      (user?.role === 'tenant' || user?.role === 'landlord') &&
+      user?.role === 'tenant' &&
       Boolean(hasExplicitContractId ? explicitContractIdValid : isValidUuid(roomId)),
     staleTime: 30_000,
   });
