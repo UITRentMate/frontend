@@ -80,6 +80,30 @@ test('computeInvoiceBreakdown includes lateFee and clamps remainingAmount at >= 
     }).remainingAmount,
     0,
   );
+
+  assert.equal(
+    computeInvoiceBreakdown({
+      status: 'PAID',
+      baseAmount: 1000000,
+      oldDebt: 0,
+      lateFee: 50000,
+      paidAmount: 1000000,
+      totalAmount: 1000000,
+    }).remainingAmount,
+    0,
+  );
+
+  assert.equal(
+    computeInvoiceBreakdown({
+      status: 'CANCELLED',
+      baseAmount: 1000000,
+      oldDebt: 200000,
+      lateFee: 50000,
+      paidAmount: 0,
+      totalAmount: 1200000,
+    }).remainingAmount,
+    0,
+  );
 });
 
 test('canSubmitInvoicePaymentProof enforces PRIMARY_TENANT, payable statuses, balance, and no PENDING proof', () => {

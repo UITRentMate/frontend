@@ -23,6 +23,7 @@ function invalidateAfterLiquidation(
   queryClient: ReturnType<typeof useQueryClient>,
   userId: string,
   contractId: string,
+  invoiceId?: string | null,
 ): void {
   void queryClient.invalidateQueries({
     queryKey: terminationLiquidationKeys.liquidation(userId, contractId),
@@ -42,6 +43,14 @@ function invalidateAfterLiquidation(
   void queryClient.invalidateQueries({
     queryKey: invoicePaymentsDebtsKeys.debts(userId),
   });
+  if (invoiceId) {
+    void queryClient.invalidateQueries({
+      queryKey: metersInvoicesKeys.invoiceDetail(userId, invoiceId),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: invoicePaymentsDebtsKeys.debtDetail(userId, invoiceId),
+    });
+  }
   void queryClient.invalidateQueries({
     queryKey: residenceReportKeys.user(userId),
   });
@@ -129,7 +138,7 @@ export function useCreateLiquidation() {
       payload: LiquidationInputPayload;
     }) => terminationLiquidationApi.createLiquidation(contractId, payload),
     onSuccess: (created) =>
-      invalidateAfterLiquidation(queryClient, userId, created.contractId),
+      invalidateAfterLiquidation(queryClient, userId, created.contractId, created.invoiceId),
   });
 }
 
@@ -148,7 +157,7 @@ export function useUpdateDisputedLiquidation() {
       payload: LiquidationInputPayload;
     }) => terminationLiquidationApi.updateDisputedLiquidation(liquidationId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -165,7 +174,7 @@ export function useConfirmLiquidation() {
       contractId: string;
     }) => terminationLiquidationApi.confirmLiquidation(liquidationId),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -184,7 +193,7 @@ export function useDisputeLiquidation() {
       payload: DisputeLiquidationPayload;
     }) => terminationLiquidationApi.disputeLiquidation(liquidationId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -203,7 +212,7 @@ export function useUploadLiquidationRefundProof() {
       payload: UploadRefundProofPayload;
     }) => terminationLiquidationApi.uploadRefundProof(liquidationId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -220,7 +229,7 @@ export function useConfirmLiquidationRefund() {
       contractId: string;
     }) => terminationLiquidationApi.confirmRefund(liquidationId),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }
 
@@ -238,6 +247,6 @@ export function useUnilateralLiquidation() {
       payload: UnilateralLiquidationPayload;
     }) => terminationLiquidationApi.unilateralLiquidate(contractId, payload),
     onSuccess: (updated) =>
-      invalidateAfterLiquidation(queryClient, userId, updated.contractId),
+      invalidateAfterLiquidation(queryClient, userId, updated.contractId, updated.invoiceId),
   });
 }

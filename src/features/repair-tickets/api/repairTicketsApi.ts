@@ -198,9 +198,9 @@ export const repairTicketsApi = {
           ENDPOINTS.REPAIR_TICKETS.REJECT_COMPLETION(id),
           formData,
           {
-          headers: { 'Content-Type': undefined },
-          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
-        },
+            headers: { 'Content-Type': undefined },
+            timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+          },
         );
         return response.data;
       }

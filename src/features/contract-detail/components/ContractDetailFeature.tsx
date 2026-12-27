@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -58,6 +58,7 @@ export const ContractDetailFeature: React.FC = () => {
   const [showCancelHoldForm, setShowCancelHoldForm] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const openingChatRef = useRef(false);
 
   const scrollToTop = () => {
     if (typeof window !== 'undefined') {
@@ -66,7 +67,8 @@ export const ContractDetailFeature: React.FC = () => {
   };
 
   const handleMessageLandlord = async () => {
-    if (!rawDto) return;
+    if (!rawDto || openingChatRef.current) return;
+    openingChatRef.current = true;
     setErrorMessage(null);
     try {
       const conv = await conversationsApi.openConversation({
@@ -81,6 +83,8 @@ export const ContractDetailFeature: React.FC = () => {
           : 'Không thể mở cuộc trò chuyện với chủ trọ lúc này.',
       );
       scrollToTop();
+    } finally {
+      openingChatRef.current = false;
     }
   };
 

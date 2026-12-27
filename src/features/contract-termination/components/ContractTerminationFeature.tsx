@@ -9,6 +9,8 @@ import {
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { contractKeys } from '@/features/contracts/hooks/contractKeys';
+import { invoicePaymentsDebtsKeys } from '@/features/invoice-payments-debts/hooks/invoicePaymentsDebtsKeys';
+import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
 import { terminationLiquidationApi } from '@/features/termination-liquidation/api/terminationLiquidationApi';
 import { terminationLiquidationKeys } from '@/features/termination-liquidation/hooks/terminationLiquidationKeys';
 import { useAuth } from '@/hooks/useAuth';
@@ -97,12 +99,24 @@ export const ContractTerminationFeature: React.FC = () => {
     return () => URL.revokeObjectURL(url);
   }, [disputePhoto]);
 
-  const invalidateLiquidation = async () => {
+  const invalidateLiquidation = async (invoiceId?: string | null) => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: contractTerminationKeys.detail(contractId) }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.detail(userId, contractId) }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
       queryClient.invalidateQueries({ queryKey: contractKeys.all }),
+      queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) }),
+      queryClient.invalidateQueries({ queryKey: invoicePaymentsDebtsKeys.debts(userId) }),
+      ...(invoiceId
+        ? [
+            queryClient.invalidateQueries({
+              queryKey: metersInvoicesKeys.invoiceDetail(userId, invoiceId),
+            }),
+            queryClient.invalidateQueries({
+              queryKey: invoicePaymentsDebtsKeys.debtDetail(userId, invoiceId),
+            }),
+          ]
+        : []),
       queryClient.invalidateQueries({
         queryKey: terminationLiquidationKeys.liquidation(userId, contractId),
       }),
@@ -115,8 +129,8 @@ export const ContractTerminationFeature: React.FC = () => {
   const confirmMutation = useMutation({
     mutationFn: (liquidationId: string) =>
       terminationLiquidationApi.confirmLiquidation(liquidationId),
-    onSuccess: async () => {
-      await invalidateLiquidation();
+    onSuccess: async (updated) => {
+      await invalidateLiquidation(updated.invoiceId);
       setErrorMessage(null);
       setActionNotice('Đã xác nhận bảng thanh lý hợp đồng.');
     },
@@ -137,8 +151,8 @@ export const ContractTerminationFeature: React.FC = () => {
         ...(evidenceUrl ? { disputeEvidenceUrl: evidenceUrl } : {}),
       });
     },
-    onSuccess: async () => {
-      await invalidateLiquidation();
+    onSuccess: async (updated) => {
+      await invalidateLiquidation(updated.invoiceId);
       setShowDisputeForm(false);
       setDisputeReason('');
       setDisputePhoto(null);
@@ -154,8 +168,8 @@ export const ContractTerminationFeature: React.FC = () => {
   const confirmRefundMutation = useMutation({
     mutationFn: (liquidationId: string) =>
       terminationLiquidationApi.confirmRefund(liquidationId),
-    onSuccess: async () => {
-      await invalidateLiquidation();
+    onSuccess: async (updated) => {
+      await invalidateLiquidation(updated.invoiceId);
       setErrorMessage(null);
       setActionNotice('Đã xác nhận nhận đủ tiền hoàn cọc. Hợp đồng đã hoàn tất thanh lý.');
     },
