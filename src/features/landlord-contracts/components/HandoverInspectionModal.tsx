@@ -5,6 +5,11 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { validateHandoverLiveForm } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { validateImageUploadFile } from '@/utils/contractValidators';
+import {
+  formatMeterReadingInput,
+  normalizeMeterReadingForSubmit,
+  sanitizeMeterReadingInput,
+} from '@/utils/formatMeterReading';
 
 import type { HandoverInspectionModalLiveProps } from '../types';
 
@@ -73,9 +78,13 @@ export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps>
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isPending) return;
+    const normalizedE0 = normalizeMeterReadingForSubmit(electricityE0);
+    const normalizedW0 = normalizeMeterReadingForSubmit(waterW0);
+    setElectricityE0(normalizedE0);
+    setWaterW0(normalizedW0);
     const err = validateHandoverLiveForm({
-      electricityE0,
-      waterW0,
+      electricityE0: normalizedE0,
+      waterW0: normalizedW0,
       electricPhoto,
       waterPhoto,
     });
@@ -85,8 +94,8 @@ export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps>
     }
     setLocalError('');
     onSubmit(contract.id, {
-      electricityE0: electricityE0.trim(),
-      waterW0: waterW0.trim(),
+      electricityE0: normalizedE0,
+      waterW0: normalizedW0,
       electricPhoto,
       waterPhoto,
     });
@@ -150,10 +159,23 @@ export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps>
               id="handover-e0-input"
               type="text"
               inputMode="decimal"
-              value={electricityE0}
-              onChange={(event) => setElectricityE0(event.target.value)}
+              maxLength={15}
+              placeholder="0"
+              value={formatMeterReadingInput(electricityE0)}
+              onFocus={(event) => {
+                if (electricityE0 === '0') event.currentTarget.select();
+              }}
+              onChange={(event) =>
+                setElectricityE0(sanitizeMeterReadingInput(event.target.value))
+              }
+              onBlur={() =>
+                setElectricityE0((prev) => normalizeMeterReadingForSubmit(prev))
+              }
               className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-heading text-sm font-bold tabular-nums text-text-primary focus:border-brand-500 focus:outline-none"
             />
+            <p className="text-[11px] text-text-muted">
+              Ví dụ: 1.250 (dùng dấu phẩy cho số lẻ, tối đa 3 số)
+            </p>
             <label
               htmlFor="handover-e0-photo"
               className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-white p-4 text-center text-xs hover:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2"
@@ -193,10 +215,23 @@ export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps>
               id="handover-w0-input"
               type="text"
               inputMode="decimal"
-              value={waterW0}
-              onChange={(event) => setWaterW0(event.target.value)}
+              maxLength={15}
+              placeholder="0"
+              value={formatMeterReadingInput(waterW0)}
+              onFocus={(event) => {
+                if (waterW0 === '0') event.currentTarget.select();
+              }}
+              onChange={(event) =>
+                setWaterW0(sanitizeMeterReadingInput(event.target.value))
+              }
+              onBlur={() =>
+                setWaterW0((prev) => normalizeMeterReadingForSubmit(prev))
+              }
               className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-heading text-sm font-bold tabular-nums text-text-primary focus:border-brand-500 focus:outline-none"
             />
+            <p className="text-[11px] text-text-muted">
+              Ví dụ: 120,5 (dùng dấu phẩy cho số lẻ, tối đa 3 số)
+            </p>
             <label
               htmlFor="handover-w0-photo"
               className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-white p-4 text-center text-xs hover:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2"
