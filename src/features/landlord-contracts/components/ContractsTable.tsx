@@ -114,7 +114,7 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
             type="button"
             disabled={isActionPending}
             onClick={() => onOpenSettlement(contract)}
-            className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-8 cursor-pointer items-center whitespace-nowrap rounded-sm border border-border-subtle bg-white px-2.5 text-xs font-semibold text-text-secondary transition hover:bg-canvas hover:text-text-primary disabled:opacity-50"
           >
             Thanh lý / Cọc
           </button>
@@ -123,10 +123,10 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
         <button
           type="button"
           onClick={() => onOpenDetail(contract.id)}
-          className={`inline-flex h-8 items-center whitespace-nowrap rounded-lg border px-3 text-xs font-semibold transition cursor-pointer ${
+          className={`inline-flex h-8 cursor-pointer items-center whitespace-nowrap rounded-sm border px-3 text-xs font-semibold transition ${
             hasPendingReceipt
-              ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
-              : 'border-indigo-200 bg-indigo-50/70 text-brand-500 hover:bg-indigo-100'
+              ? 'border-warning-border bg-warning-soft text-warning-text hover:opacity-90'
+              : 'border-border-subtle bg-white text-brand-500 hover:bg-canvas'
           }`}
         >
           <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
@@ -142,7 +142,7 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
 
   if (contracts.length === 0) {
     return (
-      <section className="rounded-2xl border border-slate-200/80 bg-white px-6 py-14 text-center shadow-soft-sm">
+      <section className="rounded-[12px] border border-border-subtle bg-surface-card px-6 py-14 text-center shadow-soft-sm">
         <p className="font-heading text-base font-bold text-text-primary">
           Không tìm thấy hợp đồng phù hợp
         </p>
@@ -162,23 +162,23 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
     <section
       aria-label="Danh sách hợp đồng thuê phòng"
       aria-busy={isFetching}
-      className={`overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm transition-opacity ${
+      className={`overflow-hidden rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm transition-opacity ${
         isFetching ? 'opacity-70' : ''
       }`}
     >
       <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[960px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-              <th className="px-5 py-3.5">Mã HĐ &amp; Phòng</th>
-              <th className="px-4 py-3.5">Người thuê đại diện</th>
-              <th className="px-4 py-3.5">Thời hạn &amp; Hạn cọc</th>
-              <th className="px-4 py-3.5">Giá thuê &amp; Tiền cọc</th>
-              <th className="px-4 py-3.5">Trạng thái</th>
-              <th className="px-5 py-3.5 text-right">Thao tác</th>
+            <tr className="border-b border-border-subtle bg-canvas text-xs font-semibold text-text-muted">
+              <th scope="col" className="px-4 py-3">Mã HĐ &amp; Phòng</th>
+              <th scope="col" className="px-4 py-3">Người thuê đại diện</th>
+              <th scope="col" className="px-4 py-3">Thời hạn &amp; Hạn cọc</th>
+              <th scope="col" className="px-4 py-3">Giá thuê &amp; Tiền cọc</th>
+              <th scope="col" className="px-4 py-3">Trạng thái</th>
+              <th scope="col" className="px-4 py-3 text-right">Thao tác</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border-subtle">
             {contracts.map((contract) => {
               const roomCode = contract.room?.roomCode ?? contract.roomId.slice(0, 8);
               const propertyName = contract.room?.property?.name ?? 'Khu trọ RentMate';

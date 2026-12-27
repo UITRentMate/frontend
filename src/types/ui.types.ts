@@ -135,3 +135,20 @@ export interface DiscoveryIconProps {
   className?: string;
 }
 
+export interface SelectDropdownOption {
+  value: string;
+  label: string;
+}
+
+export interface SelectDropdownProps {
+  id?: string;
+  ariaLabel?: string;
+  value: string;
+  options: ReadonlyArray<SelectDropdownOption>;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  menuClassName?: string;
+  onChange: (value: string) => void;
+}
+

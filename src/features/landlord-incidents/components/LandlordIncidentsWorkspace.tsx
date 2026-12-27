@@ -32,8 +32,8 @@ const STATUS_TABS: ReadonlyArray<{ value: 'ALL' | RepairTicketStatus; label: str
 const STATUS_BADGE_CLASSES: Readonly<Record<RepairTicketStatus, string>> = {
   OPEN: 'border-warning-border bg-warning-soft text-warning-text',
   IN_PROGRESS: 'border-brand-200 bg-brand-50 text-brand-700',
-  AWAITING_CONFIRMATION: 'border-indigo-200 bg-indigo-50 text-brand-700',
-  CLOSED: 'border-border-subtle bg-surface-muted text-text-secondary',
+  AWAITING_CONFIRMATION: 'border-info-border bg-info-soft text-brand-700',
+  CLOSED: 'border-border-subtle bg-canvas text-text-secondary',
 };
 
 const PAGE_SIZE = 20;
@@ -91,18 +91,23 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
-      <header className="space-y-1">
-        <h1 className="font-heading text-2xl font-bold text-text-primary">
-          Quản lý Sự cố &amp; Sửa chữa
-        </h1>
-        <p className="text-xs text-text-muted">
-          Tiếp nhận yêu cầu sửa chữa từ người thuê, cập nhật lịch hẹn, ảnh hoàn tất và chi phí.
-        </p>
+    <div className="flex flex-col gap-5 text-[13px]">
+      <header
+        className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border-subtle
+          bg-surface-card p-[17px] shadow-soft-sm"
+      >
+        <div className="space-y-1">
+          <h1 className="font-heading text-lg font-bold tracking-tight text-text-primary sm:text-xl">
+            Quản lý Sự cố &amp; Sửa chữa
+          </h1>
+          <p className="text-xs text-text-muted">
+            Tiếp nhận yêu cầu sửa chữa từ người thuê, cập nhật lịch hẹn, ảnh hoàn tất và chi phí.
+          </p>
+        </div>
       </header>
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft-sm space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <section className="space-y-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm">
+        <div className="flex flex-wrap items-center gap-1.5">
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.value;
             return (
@@ -113,10 +118,10 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
                   setStatusFilter(tab.value);
                   setPage(1);
                 }}
-                className={`rounded-pill border px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`cursor-pointer rounded-pill border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                   active
-                    ? 'border-brand-600 bg-brand-600 text-white'
-                    : 'border-border-subtle bg-white text-text-secondary hover:border-brand-300'
+                    ? 'border-brand-500 bg-brand-500 text-white'
+                    : 'border-border-subtle bg-white text-text-secondary hover:bg-canvas hover:text-text-primary'
                 }`}
               >
                 {tab.label}
@@ -124,10 +129,10 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
             );
           })}
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 border-t border-border-subtle pt-3 sm:grid-cols-3">
           <div className="relative sm:col-span-2">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-text-muted"
               aria-hidden="true"
             />
             <input
@@ -135,7 +140,7 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder="Lọc nhanh trên trang theo tiêu đề, mã phòng, khu trọ..."
-              className="w-full rounded-lg border border-border-subtle pl-9 pr-3 py-2 text-xs"
+              className="h-10 w-full rounded-sm border border-border-subtle bg-canvas pr-3 pl-9 text-xs text-text-primary placeholder:text-text-muted focus:border-brand-500 focus:bg-white focus:outline-none"
             />
           </div>
           <select
@@ -144,7 +149,7 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
               setPriorityFilter(e.target.value as 'ALL' | RepairTicketPriority);
               setPage(1);
             }}
-            className="rounded-lg border border-border-subtle px-3 py-2 text-xs"
+            className="h-10 cursor-pointer rounded-sm border border-border-subtle bg-white px-3 text-xs font-medium text-text-primary focus:border-brand-500 focus:outline-none"
           >
             <option value="ALL">Tất cả mức độ ưu tiên</option>
             <option value="URGENT">Khẩn cấp</option>
@@ -158,7 +163,7 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
       {listQuery.isError && data && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-soft p-3 text-xs font-medium text-text-primary"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-warning-border bg-warning-soft p-3 text-xs font-medium text-text-primary"
         >
           <span>Chưa thể làm mới danh sách sự cố. Đang hiển thị dữ liệu cũ.</span>
           <Button type="button" variant="outline" size="sm" onClick={() => void listQuery.refetch()}>
@@ -167,7 +172,7 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
         </div>
       )}
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm overflow-hidden">
+      <section className="overflow-hidden rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm">
         {listQuery.isLoading && !data ? (
           <p className="p-8 text-center text-sm text-text-muted">Đang tải danh sách sự cố...</p>
         ) : listQuery.isError && !data ? (
@@ -185,17 +190,17 @@ export const LandlordIncidentsWorkspace: React.FC = () => {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-border-subtle bg-slate-50 text-left text-text-muted">
-                  <th className="py-3 px-4 font-semibold">Sự cố / Khu vực</th>
-                  <th className="py-3 px-3 font-semibold">Ưu tiên</th>
-                  <th className="py-3 px-3 font-semibold">Trạng thái</th>
-                  <th className="py-3 px-3 font-semibold">Người báo / Ngày gửi</th>
-                  <th className="py-3 px-4 text-right font-semibold">Thao tác</th>
+                <tr className="border-b border-border-subtle bg-canvas text-left text-text-muted">
+                  <th scope="col" className="py-3 px-4 font-semibold">Sự cố / Khu vực</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Ưu tiên</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Trạng thái</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Người báo / Ngày gửi</th>
+                  <th scope="col" className="py-3 px-4 text-right font-semibold">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
                 {filteredItems.map((ticket) => (
-                  <tr key={ticket.id} className="hover:bg-slate-50/70">
+                  <tr key={ticket.id} className="hover:bg-canvas/50">
                     <td className="py-3 px-4">
                       <p className="font-semibold text-text-primary">{ticket.title}</p>
                       <p className="text-[11px] text-text-muted">

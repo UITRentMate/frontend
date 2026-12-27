@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BellRing, CheckCircle2, FileText, MapPin, UserMinus, X } from 'lucide-react';
+import { BellRing, Building2, Calendar, CalendarCheck2, CalendarDays, CreditCard, FileText, MapPin, UserMinus, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import {
@@ -44,17 +44,15 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
         aria-hidden="true"
       />
 
-      <aside className="relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-slate-200 bg-slate-50 shadow-soft-lg">
-        <div className="border-b border-slate-200 bg-white px-6 py-5 flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <span className="rounded-md bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-600">
-              Phòng {resident.roomCode}
-            </span>
+      <aside className="relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-border-subtle bg-white shadow-soft-lg">
+        <div className="flex items-start justify-between gap-3 border-b border-border-subtle px-6 py-4">
+          <div className="space-y-0.5">
             <h2 className="font-heading text-lg font-bold text-text-primary">
               {resident.fullName}
             </h2>
             <p className="text-xs text-text-muted">
-              {isContractHolder ? 'Chủ hợp đồng' : 'Người ở cùng'} • {resident.phone}
+              Phòng {resident.roomCode} · {isContractHolder ? 'Chủ hợp đồng' : 'Người ở cùng'} ·{' '}
+              {resident.phone}
             </p>
           </div>
           <button
@@ -62,76 +60,93 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
             disabled={isPending}
             onClick={onClose}
             aria-label="Đóng ngăn chi tiết"
-            className="rounded-xl p-1.5 text-text-muted hover:bg-slate-100 hover:text-text-primary cursor-pointer"
+            className="cursor-pointer rounded-sm p-1.5 text-text-muted hover:bg-canvas hover:text-text-primary"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 text-xs">
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 shadow-soft-sm">
-            <div className="flex items-center justify-between">
-              <span className="font-heading text-[11px] font-bold uppercase tracking-wider text-text-muted">
-                Thông tin khai báo tạm trú
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 text-xs [&_section+section]:border-t [&_section+section]:border-border-subtle [&_section+section]:pt-3.5 [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
+          <section>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="!mb-0">Thông tin khai báo tạm trú</h3>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-pill border border-border-subtle px-2.5 py-0.5 text-[11px] font-medium ${
+                  resident.isComplete
+                    ? 'bg-success-soft text-secondary-700'
+                    : 'bg-warning-soft text-warning-text'
+                }`}
+              >
+                {resident.isComplete
+                  ? 'Đủ dữ liệu CT01'
+                  : `Thiếu ${resident.missingFields.length} trường`}
               </span>
-              {resident.isComplete ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
-                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                  Đủ dữ liệu CT01
-                </span>
-              ) : (
-                <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                  Thiếu {resident.missingFields.length} trường
-                </span>
-              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <div className="text-[11px] text-text-muted">Ngày sinh</div>
-                <div className="mt-0.5 font-semibold text-text-primary">
+            <dl className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <dt className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
+                  Ngày sinh
+                </dt>
+                <dd className="mt-1 font-semibold tabular-nums text-text-primary">
                   {resident.dateOfBirth || 'Chưa cập nhật'}
-                </div>
+                </dd>
               </div>
-              <div>
-                <div className="text-[11px] text-text-muted">Ngày vào ở</div>
-                <div className="mt-0.5 font-semibold text-text-primary">
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <dt className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <CalendarCheck2 className="size-3.5 shrink-0" aria-hidden="true" />
+                  Ngày vào ở
+                </dt>
+                <dd className="mt-1 font-semibold tabular-nums text-text-primary">
                   {resident.moveInDate}
-                </div>
+                </dd>
               </div>
-              <div>
-                <div className="text-[11px] text-text-muted">Số CCCD</div>
-                <div className="mt-0.5 font-mono font-bold text-text-primary">
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <dt className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <CreditCard className="size-3.5 shrink-0" aria-hidden="true" />
+                  Số CCCD
+                </dt>
+                <dd className="mt-1 font-mono font-bold text-text-primary">
                   {resident.idCardNumber || 'Chưa cập nhật'}
-                </div>
+                </dd>
               </div>
-              <div>
-                <div className="text-[11px] text-text-muted">Ngày cấp CCCD</div>
-                <div className="mt-0.5 font-semibold text-text-primary">
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <dt className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+                  Ngày cấp CCCD
+                </dt>
+                <dd className="mt-1 font-semibold tabular-nums text-text-primary">
                   {resident.idCardIssuedDate || 'Chưa cập nhật'}
-                </div>
+                </dd>
               </div>
-            </div>
-
-            <div>
-              <div className="text-[11px] text-text-muted">Nơi cấp CCCD</div>
-              <div className="mt-0.5 font-semibold text-text-primary">
-                {resident.idCardIssuedPlace || 'Chưa cập nhật'}
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5 sm:col-span-2">
+                <dt className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <Building2 className="size-3.5 shrink-0" aria-hidden="true" />
+                  Nơi cấp CCCD
+                </dt>
+                <dd className="mt-1 font-semibold text-text-primary">
+                  {resident.idCardIssuedPlace || 'Chưa cập nhật'}
+                </dd>
               </div>
-            </div>
+            </dl>
+          </section>
 
-            <div className="border-t border-slate-100 pt-2.5">
-              <div className="text-[11px] text-text-muted">Địa chỉ thường trú</div>
-              <div className="mt-0.5 flex items-start gap-1.5 font-semibold text-text-primary">
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-text-muted" aria-hidden="true" />
-                <span>{resident.address || 'Chưa cập nhật'}</span>
-              </div>
+          <section>
+            <h3>Địa chỉ thường trú</h3>
+            <div className="flex items-start gap-2 rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-text-muted" aria-hidden="true" />
+              <p className="font-semibold leading-relaxed text-text-primary">
+                {resident.address || 'Chưa cập nhật'}
+              </p>
             </div>
+          </section>
 
-            {!resident.isComplete && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
-                <p className="font-semibold text-amber-900">
-                  Cần bổ sung:{' '}
+          {!resident.isComplete && (
+            <section>
+              <h3>Cần bổ sung hồ sơ</h3>
+              <div className="space-y-2.5 rounded-sm border border-warning-border bg-warning-soft px-3.5 py-3">
+                <p className="text-warning-text">
                   {resident.missingFields.map(formatResidenceMissingFieldLabel).join(', ')}
                 </p>
                 <Button
@@ -140,55 +155,55 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
                   size="sm"
                   disabled={isPending}
                   onClick={() => onRemindMissing(resident.userId)}
-                  className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                  className="border-warning-border! bg-white text-warning-text hover:bg-warning-soft"
                 >
                   <BellRing className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                   Gửi nhắc bổ sung CCCD
                 </Button>
               </div>
-            )}
-          </section>
+            </section>
+          )}
 
           {!isContractHolder && confirmRemove && (
-            <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-2.5">
-              <p className="font-semibold text-rose-800">
-                Xác nhận gỡ {resident.fullName} khỏi phòng {resident.roomCode}?
-              </p>
-              <div className="flex justify-end gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => setConfirmRemove(false)}
-                >
-                  Hủy
-                </Button>
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  isLoading={isPending}
-                  onClick={() => onRemoveCoResident(resident.contractId, resident.userId)}
-                  className="bg-rose-600 hover:bg-rose-700 text-white"
-                >
-                  Xác nhận gỡ
-                </Button>
+            <section>
+              <h3>Xác nhận gỡ cư dân</h3>
+              <div className="space-y-2.5 rounded-sm border border-danger-border bg-danger-soft p-3.5">
+                <p className="font-medium text-danger">
+                  Gỡ {resident.fullName} khỏi phòng {resident.roomCode}?
+                </p>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isPending}
+                    onClick={() => setConfirmRemove(false)}
+                  >
+                    Hủy
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    isLoading={isPending}
+                    onClick={() => onRemoveCoResident(resident.contractId, resident.userId)}
+                    className="bg-danger text-white hover:opacity-90"
+                  >
+                    Xác nhận gỡ
+                  </Button>
+                </div>
               </div>
             </section>
           )}
 
           {serverError && (
-            <div
-              role="alert"
-              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 font-medium text-rose-700"
-            >
+            <p role="alert" className="text-xs font-medium text-danger">
               {serverError}
-            </div>
+            </p>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-white px-6 py-3.5">
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -206,7 +221,7 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
                 size="sm"
                 disabled={isPending}
                 onClick={() => setConfirmRemove(true)}
-                className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                className="border-danger-border! text-danger hover:bg-danger-soft"
               >
                 <UserMinus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                 Gỡ

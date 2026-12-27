@@ -30,7 +30,7 @@ export function AppointmentsSegmentedToolbar({
   const hasActiveAdvanced = verifiedOnly || sourceFilter !== 'all';
 
   return (
-    <section className="flex flex-col gap-3 rounded-[16px] border border-border-subtle bg-surface-card p-[11px] shadow-soft-xs">
+    <section className="flex flex-col gap-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
           role="tablist"

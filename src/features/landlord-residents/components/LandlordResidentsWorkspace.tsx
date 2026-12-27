@@ -13,6 +13,7 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { formatResidenceMissingFieldLabel } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 
 import { useLandlordResidents, type LiveResidentTab } from '../hooks/useLandlordResidents';
@@ -31,24 +32,20 @@ export const LandlordResidentsWorkspace: React.FC = () => {
   const vm = useLandlordResidents();
 
   if (vm.propertiesQuery.isLoading) {
-    return (
-      <div className="p-6">
-        <Loading message="Đang tải danh sách khu trọ..." />
-      </div>
-    );
+    return <Loading message="Đang tải danh sách khu trọ..." />;
   }
 
   if (vm.propertiesQuery.isError) {
     return (
-      <div className="p-6">
+      <div className="flex flex-col gap-5 text-[13px]">
         <div
           role="alert"
-          className="mx-auto max-w-xl rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-soft-sm space-y-3"
+          className="mx-auto max-w-xl rounded-[12px] border border-danger-border bg-surface-card p-8 text-center shadow-soft-sm space-y-3"
         >
           <p className="font-heading text-base font-bold text-text-primary">
             Không thể tải danh sách khu trọ
           </p>
-          <p className="text-xs text-rose-700">{vm.propertiesQuery.error?.message}</p>
+          <p className="text-xs text-danger">{vm.propertiesQuery.error?.message}</p>
           <Button type="button" variant="primary" size="sm" onClick={() => void vm.propertiesQuery.refetch()}>
             Thử lại
           </Button>
@@ -59,9 +56,9 @@ export const LandlordResidentsWorkspace: React.FC = () => {
 
   if (vm.properties.length === 0) {
     return (
-      <div className="p-6">
-        <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-soft-sm space-y-2">
-          <Building2 className="mx-auto h-8 w-8 text-slate-400" aria-hidden="true" />
+      <div className="flex flex-col gap-5 text-[13px]">
+        <div className="mx-auto max-w-xl rounded-[12px] border border-border-subtle bg-surface-card p-8 text-center shadow-soft-sm space-y-2">
+          <Building2 className="mx-auto h-8 w-8 text-text-muted" aria-hidden="true" />
           <h1 className="font-heading text-lg font-bold text-text-primary">
             Chưa có khu trọ nào
           </h1>
@@ -78,10 +75,13 @@ export const LandlordResidentsWorkspace: React.FC = () => {
     report?.missingRequiredData.incompleteResidents.map((item) => item.userId) ?? [];
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="flex flex-col gap-5 text-[13px]">
+      <header
+        className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border-subtle
+          bg-surface-card p-[17px] shadow-soft-sm"
+      >
         <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-bold text-text-primary">
+          <h1 className="font-heading text-lg font-bold tracking-tight text-text-primary sm:text-xl">
             Quản lý cư dân &amp; Khai báo tạm trú
           </h1>
           <p className="text-xs text-text-muted">
@@ -93,17 +93,16 @@ export const LandlordResidentsWorkspace: React.FC = () => {
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={vm.mutations.isAnyPending}
             onClick={() => vm.openAddModal()}
+            className="h-10 gap-1.5 border-border-subtle! px-3.5 text-xs font-semibold whitespace-nowrap text-text-primary hover:border-brand-300! hover:bg-canvas hover:text-brand-500"
           >
-            <UserPlus className="mr-1.5 h-4 w-4 text-brand-500" aria-hidden="true" />
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
             Mời người ở cùng (72h)
           </Button>
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={vm.mutations.isAnyPending || !vm.selectedPropertyId}
             isLoading={vm.mutations.exportReport.isPending}
             onClick={() =>
@@ -113,14 +112,14 @@ export const LandlordResidentsWorkspace: React.FC = () => {
                 ...(vm.selectedUserIds.length > 0 ? { residentUserIds: vm.selectedUserIds } : {}),
               })
             }
+            className="h-10 gap-1.5 border-border-subtle! px-3.5 text-xs font-semibold whitespace-nowrap text-text-primary hover:border-brand-300! hover:bg-canvas hover:text-brand-500"
           >
-            <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            <Download className="h-4 w-4" aria-hidden="true" />
             Xuất CSV
           </Button>
           <Button
             type="button"
             variant="primary"
-            size="sm"
             disabled={vm.mutations.isAnyPending || !vm.selectedPropertyId}
             isLoading={vm.mutations.exportReport.isPending}
             onClick={() =>
@@ -130,31 +129,27 @@ export const LandlordResidentsWorkspace: React.FC = () => {
                 ...(vm.selectedUserIds.length > 0 ? { residentUserIds: vm.selectedUserIds } : {}),
               })
             }
+            className="h-10 gap-1.5 px-4 text-xs font-semibold whitespace-nowrap"
           >
-            <FileSpreadsheet className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
             Xuất XLSX
           </Button>
         </div>
       </header>
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <section className="flex flex-col gap-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <label htmlFor="residents-property-select" className="text-xs font-semibold text-text-secondary">
               Khu trọ:
             </label>
-            <select
+            <SelectDropdown
               id="residents-property-select"
               value={vm.selectedPropertyId ?? ''}
-              onChange={(event) => vm.setSelectedPropertyId(event.target.value)}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-text-primary focus:border-brand-500 focus:outline-none"
-            >
-              {vm.properties.map((prop) => (
-                <option key={prop.id} value={prop.id}>
-                  {prop.name}
-                </option>
-              ))}
-            </select>
+              options={vm.properties.map((prop) => ({ value: prop.id, label: prop.name }))}
+              onChange={(nextValue) => vm.setSelectedPropertyId(nextValue)}
+              className="min-w-[220px]"
+            />
           </div>
 
           <div className="flex items-center gap-2">
@@ -168,7 +163,7 @@ export const LandlordResidentsWorkspace: React.FC = () => {
               value={vm.newWithinDays}
               onChange={(event) => vm.setNewWithinDays(event.target.value)}
               placeholder="Tất cả"
-              className="h-9 w-24 rounded-xl border border-slate-200 bg-white px-2.5 text-xs text-text-primary focus:border-brand-500 focus:outline-none"
+              className="h-9 w-24 rounded-sm border border-border-subtle bg-canvas px-2.5 text-xs text-text-primary focus:border-brand-500 focus:bg-white focus:outline-none"
             />
           </div>
         </div>
@@ -182,7 +177,7 @@ export const LandlordResidentsWorkspace: React.FC = () => {
               disabled={vm.mutations.isAnyPending}
               isLoading={vm.mutations.remind.isPending}
               onClick={() => vm.mutations.remind.mutate({ residentUserIds: missingUserIds })}
-              className="border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+              className="border-warning-border! bg-warning-soft text-warning-text hover:opacity-90"
             >
               <BellRing className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Nhắc tất cả thiếu CCCD ({missingUserIds.length})
@@ -203,28 +198,34 @@ export const LandlordResidentsWorkspace: React.FC = () => {
 
       {report && (
         <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft-sm">
-            <div className="text-xs text-text-muted">Tổng cư dân hiện tại</div>
+          <div className="rounded-[12px] border border-border-subtle bg-surface-card p-[17px] shadow-soft-sm">
+            <div className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
+              Tổng cư dân hiện tại
+            </div>
             <div className="mt-1 font-heading text-2xl font-bold tabular-nums text-text-primary">
               {report.summary.totalResidents} người
             </div>
           </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-soft-sm">
-            <div className="text-xs text-emerald-800">Đủ thông tin xuất CT01</div>
-            <div className="mt-1 font-heading text-2xl font-bold tabular-nums text-emerald-700">
+          <div className="rounded-[12px] border border-border-subtle bg-surface-card p-[17px] shadow-soft-sm">
+            <div className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
+              Đủ thông tin xuất CT01
+            </div>
+            <div className="mt-1 font-heading text-2xl font-bold tabular-nums text-secondary-600">
               {report.summary.completeCount} hồ sơ
             </div>
           </div>
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-soft-sm">
-            <div className="text-xs text-amber-800">Thiếu dữ liệu CCCD / Thường trú</div>
-            <div className="mt-1 font-heading text-2xl font-bold tabular-nums text-amber-700">
+          <div className="rounded-[12px] border border-border-subtle bg-surface-card p-[17px] shadow-soft-sm">
+            <div className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
+              Thiếu dữ liệu CCCD / Thường trú
+            </div>
+            <div className="mt-1 font-heading text-2xl font-bold tabular-nums text-warning">
               {report.summary.missingCount} hồ sơ
             </div>
           </div>
         </section>
       )}
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-soft-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <section className="flex flex-col gap-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           {TABS.map((tab) => {
             const active = vm.activeTab === tab.key;
@@ -234,10 +235,10 @@ export const LandlordResidentsWorkspace: React.FC = () => {
                 type="button"
                 aria-pressed={active}
                 onClick={() => vm.setActiveTab(tab.key)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`cursor-pointer rounded-pill border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                   active
-                    ? 'bg-brand-500 text-white shadow-soft-sm'
-                    : 'bg-slate-50 text-text-secondary hover:bg-slate-100'
+                    ? 'border-brand-500 bg-brand-500 text-white'
+                    : 'border-border-subtle bg-white text-text-secondary hover:bg-canvas hover:text-text-primary'
                 }`}
               >
                 {tab.label}
@@ -248,7 +249,7 @@ export const LandlordResidentsWorkspace: React.FC = () => {
 
         <div className="relative w-full lg:w-72">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
+            className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-text-muted"
             aria-hidden="true"
           />
           <input
@@ -256,7 +257,7 @@ export const LandlordResidentsWorkspace: React.FC = () => {
             value={vm.searchQuery}
             onChange={(event) => vm.setSearchQuery(event.target.value)}
             placeholder="Tìm họ tên, phòng, SĐT, CCCD..."
-            className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-8 pr-3 text-xs text-text-primary focus:border-brand-500 focus:bg-white focus:outline-none"
+            className="h-9 w-full rounded-sm border border-border-subtle bg-canvas pr-3 pl-8 text-xs text-text-primary placeholder:text-text-muted focus:border-brand-500 focus:bg-white focus:outline-none"
           />
         </div>
       </section>
@@ -264,36 +265,36 @@ export const LandlordResidentsWorkspace: React.FC = () => {
       {vm.reportQuery.isLoading && !report ? (
         <Loading message="Đang tải danh sách cư dân..." />
       ) : vm.reportQuery.isError && !report ? (
-        <div role="alert" className="rounded-2xl border border-rose-200 bg-white p-6 text-center text-xs text-rose-700 space-y-3">
+        <div role="alert" className="rounded-[12px] border border-danger-border bg-surface-card p-6 text-center text-xs text-danger space-y-3 shadow-soft-sm">
           <p>{vm.reportQuery.error?.message || 'Không thể tải báo cáo tạm trú.'}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => void vm.reportQuery.refetch()}>
             Thử lại
           </Button>
         </div>
       ) : vm.filteredResidents.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-text-muted">
+        <div className="rounded-[12px] border border-border-subtle bg-surface-card p-10 text-center text-xs text-text-muted shadow-soft-sm">
           Không tìm thấy cư dân nào khớp bộ lọc hiện tại.
         </div>
       ) : (
-        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm">
+        <section className="overflow-hidden rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[920px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
-                  <th className="w-10 px-4 py-3 text-center">Chọn</th>
-                  <th className="px-4 py-3">Cư dân</th>
-                  <th className="px-4 py-3">Phòng &amp; Vai trò</th>
-                  <th className="px-4 py-3">CCCD &amp; Thường trú</th>
-                  <th className="px-4 py-3">Trạng thái hồ sơ</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
+                <tr className="border-b border-border-subtle bg-canvas text-xs font-semibold text-text-muted">
+                  <th scope="col" className="w-10 px-4 py-3 text-center">Chọn</th>
+                  <th scope="col" className="px-4 py-3">Cư dân</th>
+                  <th scope="col" className="px-4 py-3">Phòng &amp; Vai trò</th>
+                  <th scope="col" className="px-4 py-3">CCCD &amp; Thường trú</th>
+                  <th scope="col" className="px-4 py-3">Trạng thái hồ sơ</th>
+                  <th scope="col" className="px-4 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-border-subtle">
                 {vm.filteredResidents.map((row) => {
                   const rowKey = `${row.contractId}:${row.userId}`;
                   const checked = vm.selectedUserIds.includes(row.userId);
                   return (
-                    <tr key={rowKey} className="hover:bg-slate-50/70">
+                    <tr key={rowKey} className="hover:bg-canvas/50">
                       <td className="px-4 py-3 text-center">
                         <input
                           type="checkbox"

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Droplets, ImagePlus, X, Zap } from 'lucide-react';
+import { CheckCircle2, Droplets, ImagePlus, Zap } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
@@ -110,87 +110,133 @@ export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps>
       onClose={() => {
         if (!isPending) onClose();
       }}
+      title={`Biên Bản Bàn Giao Nhận Phòng — ${roomCode}`}
+      description="Chốt chỉ số điện E0, nước W0 và đính kèm 2 ảnh công tơ (lập 1 lần duy nhất trước khi kích hoạt)"
       size="2xl"
-      showCloseButton={false}
-      ariaLabel={`Biên bản bàn giao nhận phòng ${roomCode}`}
-      bodyClassName="p-0"
-    >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-6 py-5">
-        <div className="space-y-1">
-          <h2 className="font-heading text-xl font-bold text-text-primary">
-            Biên bản bàn giao nhận phòng — {roomCode}
-          </h2>
-          <p className="text-xs text-text-muted">
-            Chốt chỉ số điện E0, nước W0 và đính kèm 2 ảnh chụp công tơ trước khi kích hoạt hợp
-            đồng. Biên bản chỉ được lập 1 lần duy nhất.
-          </p>
-        </div>
-        <button
-          type="button"
-          disabled={isPending}
-          onClick={onClose}
-          aria-label="Đóng hộp thoại"
-          className="rounded-xl p-1.5 text-text-muted hover:bg-slate-100 hover:text-text-primary cursor-pointer"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-5 p-6" noValidate>
-        {displayError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700"
+      bodyClassName="p-5 max-h-none"
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-end gap-2">
+          <Button type="button" variant="outline" disabled={isPending} onClick={onClose}>
+            Hủy bỏ
+          </Button>
+          <Button
+            type="submit"
+            form="handover-inspection-form"
+            variant="primary"
+            isLoading={isPending}
+            className="gap-1.5"
           >
-            {displayError}
-          </div>
-        )}
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+            Lưu biên bản bàn giao
+          </Button>
+        </div>
+      }
+    >
+      <form
+        id="handover-inspection-form"
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-col gap-4 text-xs [&_section+section]:border-t [&_section+section]:border-border-subtle [&_section+section]:pt-3.5 [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']"
+      >
+        <section>
+          <h3>Chỉ số điện &amp; nước đầu kỳ</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label
+                htmlFor="handover-e0-input"
+                className="flex items-center gap-1.5 text-xs font-semibold text-text-primary"
+              >
+                <Zap className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+                Chỉ số điện đầu kỳ (E0) *
+              </label>
+              <div
+                className="flex h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas/70 px-3.5
+                  transition focus-within:border-brand-500 focus-within:bg-white focus-within:ring-3
+                  focus-within:ring-brand-500/15"
+              >
+                <input
+                  id="handover-e0-input"
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={15}
+                  placeholder="0"
+                  value={formatMeterReadingInput(electricityE0)}
+                  onFocus={(event) => {
+                    if (electricityE0 === '0') event.currentTarget.select();
+                  }}
+                  onChange={(event) =>
+                    setElectricityE0(sanitizeMeterReadingInput(event.target.value))
+                  }
+                  onBlur={() =>
+                    setElectricityE0((prev) => normalizeMeterReadingForSubmit(prev))
+                  }
+                  className="min-w-0 flex-1 bg-transparent font-heading text-sm font-bold tabular-nums text-text-primary placeholder:text-text-disabled focus:outline-none"
+                />
+                <span className="shrink-0 text-xs font-medium text-text-muted">kWh</span>
+              </div>
+              <p className="text-[11px] text-text-muted">
+                VD: 1.250 (dùng dấu phẩy cho số lẻ, tối đa 3 số)
+              </p>
+            </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/40 p-4 space-y-3">
-            <label
-              htmlFor="handover-e0-input"
-              className="flex items-center gap-1.5 font-heading text-sm font-bold text-text-primary"
-            >
-              <Zap className="h-4 w-4 text-amber-500" aria-hidden="true" />
-              Chỉ số điện đầu kỳ (E0) *
-            </label>
-            <input
-              id="handover-e0-input"
-              type="text"
-              inputMode="decimal"
-              maxLength={15}
-              placeholder="0"
-              value={formatMeterReadingInput(electricityE0)}
-              onFocus={(event) => {
-                if (electricityE0 === '0') event.currentTarget.select();
-              }}
-              onChange={(event) =>
-                setElectricityE0(sanitizeMeterReadingInput(event.target.value))
-              }
-              onBlur={() =>
-                setElectricityE0((prev) => normalizeMeterReadingForSubmit(prev))
-              }
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-heading text-sm font-bold tabular-nums text-text-primary focus:border-brand-500 focus:outline-none"
-            />
-            <p className="text-[11px] text-text-muted">
-              Ví dụ: 1.250 (dùng dấu phẩy cho số lẻ, tối đa 3 số)
-            </p>
+            <div className="space-y-1">
+              <label
+                htmlFor="handover-w0-input"
+                className="flex items-center gap-1.5 text-xs font-semibold text-text-primary"
+              >
+                <Droplets className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+                Chỉ số nước đầu kỳ (W0) *
+              </label>
+              <div
+                className="flex h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas/70 px-3.5
+                  transition focus-within:border-brand-500 focus-within:bg-white focus-within:ring-3
+                  focus-within:ring-brand-500/15"
+              >
+                <input
+                  id="handover-w0-input"
+                  type="text"
+                  inputMode="decimal"
+                  maxLength={15}
+                  placeholder="0"
+                  value={formatMeterReadingInput(waterW0)}
+                  onFocus={(event) => {
+                    if (waterW0 === '0') event.currentTarget.select();
+                  }}
+                  onChange={(event) =>
+                    setWaterW0(sanitizeMeterReadingInput(event.target.value))
+                  }
+                  onBlur={() =>
+                    setWaterW0((prev) => normalizeMeterReadingForSubmit(prev))
+                  }
+                  className="min-w-0 flex-1 bg-transparent font-heading text-sm font-bold tabular-nums text-text-primary placeholder:text-text-disabled focus:outline-none"
+                />
+                <span className="shrink-0 text-xs font-medium text-text-muted">m³</span>
+              </div>
+              <p className="text-[11px] text-text-muted">
+                VD: 120,5 (dùng dấu phẩy cho số lẻ, tối đa 3 số)
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3>Ảnh chụp công tơ xác thực</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label
               htmlFor="handover-e0-photo"
-              className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-white p-4 text-center text-xs hover:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2"
+              className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-sm border border-dashed border-border-subtle bg-canvas/30 p-4 text-center text-xs transition hover:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2"
             >
               {electricPreview ? (
                 <img
                   src={electricPreview}
                   alt="Xem trước công tơ điện E0"
-                  className="h-28 w-full rounded-lg object-cover"
+                  className="h-32 w-full rounded-sm object-cover"
                 />
               ) : (
                 <>
                   <ImagePlus className="h-5 w-5 text-brand-500" aria-hidden="true" />
-                  <span className="font-semibold text-text-primary">Tải ảnh công tơ điện *</span>
-                  <span className="text-[11px] text-text-muted">JPEG/PNG/WebP ≤ 5MB</span>
+                  <span className="font-semibold text-text-primary">Chọn ảnh công tơ điện *</span>
+                  <span className="text-[11px] text-text-muted">JPEG, PNG, WebP ≤ 5MB</span>
                 </>
               )}
               <input
@@ -201,52 +247,22 @@ export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps>
                 onChange={(event) => handleFileChange('electric', event)}
               />
             </label>
-          </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-slate-50/40 p-4 space-y-3">
-            <label
-              htmlFor="handover-w0-input"
-              className="flex items-center gap-1.5 font-heading text-sm font-bold text-text-primary"
-            >
-              <Droplets className="h-4 w-4 text-sky-500" aria-hidden="true" />
-              Chỉ số nước đầu kỳ (W0) *
-            </label>
-            <input
-              id="handover-w0-input"
-              type="text"
-              inputMode="decimal"
-              maxLength={15}
-              placeholder="0"
-              value={formatMeterReadingInput(waterW0)}
-              onFocus={(event) => {
-                if (waterW0 === '0') event.currentTarget.select();
-              }}
-              onChange={(event) =>
-                setWaterW0(sanitizeMeterReadingInput(event.target.value))
-              }
-              onBlur={() =>
-                setWaterW0((prev) => normalizeMeterReadingForSubmit(prev))
-              }
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 font-heading text-sm font-bold tabular-nums text-text-primary focus:border-brand-500 focus:outline-none"
-            />
-            <p className="text-[11px] text-text-muted">
-              Ví dụ: 120,5 (dùng dấu phẩy cho số lẻ, tối đa 3 số)
-            </p>
             <label
               htmlFor="handover-w0-photo"
-              className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-slate-200 bg-white p-4 text-center text-xs hover:border-brand-400 focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2"
+              className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-sm border border-dashed border-border-subtle bg-canvas/30 p-4 text-center text-xs transition hover:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2"
             >
               {waterPreview ? (
                 <img
                   src={waterPreview}
                   alt="Xem trước đồng hồ nước W0"
-                  className="h-28 w-full rounded-lg object-cover"
+                  className="h-32 w-full rounded-sm object-cover"
                 />
               ) : (
                 <>
                   <ImagePlus className="h-5 w-5 text-brand-500" aria-hidden="true" />
-                  <span className="font-semibold text-text-primary">Tải ảnh đồng hồ nước *</span>
-                  <span className="text-[11px] text-text-muted">JPEG/PNG/WebP ≤ 5MB</span>
+                  <span className="font-semibold text-text-primary">Chọn ảnh đồng hồ nước *</span>
+                  <span className="text-[11px] text-text-muted">JPEG, PNG, WebP ≤ 5MB</span>
                 </>
               )}
               <input
@@ -258,22 +274,13 @@ export const HandoverInspectionModal: React.FC<HandoverInspectionModalLiveProps>
               />
             </label>
           </div>
-        </div>
+        </section>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
-          <Button type="button" variant="ghost" disabled={isPending} onClick={onClose}>
-            Hủy bỏ
-          </Button>
-          <Button
-            type="submit"
-            variant="primary"
-            isLoading={isPending}
-            className="bg-brand-500 hover:bg-brand-600 text-white"
-          >
-            <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            Lưu biên bản bàn giao
-          </Button>
-        </div>
+        {displayError && (
+          <p role="alert" className="text-xs font-medium text-danger">
+            {displayError}
+          </p>
+        )}
       </form>
     </Modal>
   );
