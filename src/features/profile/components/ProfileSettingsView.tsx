@@ -136,8 +136,8 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
       setNameError('Họ và tên phải có tối thiểu 2 ký tự.');
       return;
     }
-    if (trimmedName.length > 100) {
-      setNameError('Họ và tên không được vượt quá 100 ký tự.');
+    if (trimmedName.length > 150) {
+      setNameError('Họ và tên không được vượt quá 150 ký tự.');
       return;
     }
     setNameError(undefined);

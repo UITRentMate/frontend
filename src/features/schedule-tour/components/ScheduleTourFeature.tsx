@@ -219,7 +219,6 @@ export const ScheduleTourFeature: React.FC = () => {
           room={room}
           selectedDate={selectedDate}
           selectedSlotCount={selectedSlotIds.length}
-          onEditBooking={() => setIsSubmitted(false)}
           onBackToDetail={handleBack}
         />
       ) : (

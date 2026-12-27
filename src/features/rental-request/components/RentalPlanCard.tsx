@@ -1,20 +1,16 @@
 import React from 'react';
-import { CalendarIcon, ChevronDownIcon, CircleIcon, CheckCircle2Icon } from '@/components/ui/icons';
+import { CalendarIcon, CircleIcon, CheckCircle2Icon } from '@/components/ui/icons';
 import { CONTRACT_DURATION_OPTIONS } from '../constants';
 import type { RentalPlanCardProps } from '../types';
 
 export const RentalPlanCard: React.FC<RentalPlanCardProps> = ({
   moveInDate,
   onMoveInDateChange,
-  tenantCount,
-  onTenantCountChange,
-  maxTenants,
   contractDuration,
   onContractDurationChange,
   note,
   onNoteChange,
   dateError,
-  tenantCountError,
 }) => {
   return (
     <div className="w-full bg-surface-card border border-border-subtle rounded-xl p-5 sm:p-6 shadow-soft-xs flex flex-col gap-5">
@@ -28,82 +24,41 @@ export const RentalPlanCard: React.FC<RentalPlanCardProps> = ({
             Kế hoạch thuê phòng
           </h2>
           <p className="text-xs text-text-muted">
-            Cung cấp thông tin ngày nhận phòng và quy mô người ở
+            Cung cấp thông tin ngày nhận phòng và thời hạn hợp đồng mong muốn
           </p>
         </div>
       </div>
 
-      {/* Row 1: Move-in Date & Tenant Count (2 cols) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Date Input */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <label htmlFor="move-in-date" className="text-xs font-bold text-text-primary">
-              Ngày dự kiến vào ở <span className="text-danger">*</span>
-            </label>
-            <span className="text-[11px] text-text-muted font-mono">(DD/MM/YYYY)</span>
-          </div>
-          <div className="relative">
-            <input
-              id="move-in-date"
-              type="text"
-              value={moveInDate}
-              onChange={(e) => onMoveInDateChange(e.target.value)}
-              placeholder="DD/MM/YYYY"
-              aria-invalid={Boolean(dateError)}
-              aria-describedby={dateError ? 'move-in-date-error' : undefined}
-              className={`w-full h-10 bg-canvas border rounded-md pl-3.5 pr-9 text-xs sm:text-sm font-semibold text-text-primary focus:outline-none focus:ring-2 transition-all ${
-                dateError
-                  ? 'border-danger focus:ring-danger'
-                  : 'border-border-subtle focus:ring-brand-500'
-              }`}
-            />
-            <CalendarIcon className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-          {dateError && (
-            <p id="move-in-date-error" className="text-[11px] text-danger leading-tight mt-0.5">
-              {dateError}
-            </p>
-          )}
+      {/* Row 1: Move-in Date */}
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <label htmlFor="move-in-date" className="text-xs font-bold text-text-primary">
+            Ngày dự kiến vào ở <span className="text-danger">*</span>
+          </label>
+          <span className="text-[11px] text-text-muted font-mono">(DD/MM/YYYY)</span>
         </div>
-
-        {/* Tenant Count Dropdown */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <label htmlFor="tenant-count" className="text-xs font-bold text-text-primary">
-              Số người dự kiến ở <span className="text-danger">*</span>
-            </label>
-            <span className="bg-brand-50 text-brand-600 font-semibold text-[10px] px-2 py-0.5 rounded-xs">
-              Tối đa: {maxTenants} người
-            </span>
-          </div>
-          <div className="relative">
-            <select
-              id="tenant-count"
-              value={tenantCount}
-              onChange={(e) => onTenantCountChange(Number(e.target.value))}
-              aria-invalid={Boolean(tenantCountError)}
-              aria-describedby={tenantCountError ? 'tenant-count-error' : undefined}
-              className={`w-full h-10 bg-canvas border rounded-md pl-3.5 pr-9 text-xs sm:text-sm font-semibold text-text-primary appearance-none cursor-pointer focus:outline-none focus:ring-2 transition-all ${
-                tenantCountError
-                  ? 'border-danger focus:ring-danger'
-                  : 'border-border-subtle focus:ring-brand-500'
-              }`}
-            >
-              {Array.from({ length: maxTenants }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  {n} người
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          </div>
-          {tenantCountError && (
-            <p id="tenant-count-error" className="text-[11px] text-danger leading-tight mt-0.5">
-              {tenantCountError}
-            </p>
-          )}
+        <div className="relative">
+          <input
+            id="move-in-date"
+            type="text"
+            value={moveInDate}
+            onChange={(e) => onMoveInDateChange(e.target.value)}
+            placeholder="DD/MM/YYYY"
+            aria-invalid={Boolean(dateError)}
+            aria-describedby={dateError ? 'move-in-date-error' : undefined}
+            className={`w-full h-10 bg-canvas border rounded-md pl-3.5 pr-9 text-xs sm:text-sm font-semibold text-text-primary focus:outline-none focus:ring-2 transition-all ${
+              dateError
+                ? 'border-danger focus:ring-danger'
+                : 'border-border-subtle focus:ring-brand-500'
+            }`}
+          />
+          <CalendarIcon className="w-4 h-4 text-text-muted absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
+        {dateError && (
+          <p id="move-in-date-error" className="text-[11px] text-danger leading-tight mt-0.5">
+            {dateError}
+          </p>
+        )}
       </div>
 
       {/* Row 2: Contract Duration Options (fieldset + radiogroup for a11y) */}

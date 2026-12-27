@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Calendar, FileText, MessageSquare } from 'lucide-react';
 
+import { useAuth } from '@/hooks/useAuth';
 import { formatVnd } from '@/lib/format';
 import { ROUTES } from '@/routes/paths';
 
@@ -11,7 +12,9 @@ export function RoomPricingCard({
   onOpenChat,
   onOpenScheduleTour,
 }: RoomPricingCardProps) {
-  const canRequest = room.status === 'available';
+  const { user, isAuthenticated } = useAuth();
+  const isNonTenant = isAuthenticated && user?.role !== 'tenant';
+  const canRequest = room.status === 'available' && !isNonTenant;
   const schedulePath = ROUTES.ROOM_SCHEDULE_TOUR.replace(':id', room.id);
   const rentalRequestPath = ROUTES.ROOM_RENTAL_REQUEST.replace(':id', room.id);
   const messagePath = `${ROUTES.MESSAGES}?roomId=${encodeURIComponent(room.id)}`;
@@ -49,7 +52,11 @@ export function RoomPricingCard({
           }`}
         />
         <span>
-          {canRequest ? 'Còn trống — sẵn sàng nhận khách' : 'Tạm dừng nhận yêu cầu mới'}
+          {room.status !== 'available'
+            ? 'Tạm dừng nhận yêu cầu mới'
+            : isNonTenant
+              ? 'Chỉ tài khoản Người thuê mới có thể đặt lịch hoặc gửi yêu cầu thuê'
+              : 'Còn trống — sẵn sàng nhận khách'}
         </span>
       </p>
 

@@ -62,12 +62,41 @@ export function ScheduleTourModal({
     }
   }, [user?.phoneNumber]);
 
+  const { mutate: bookTour, isPending: isBooking } = useBookRoomTour();
+  const isBookingRef = useRef(false);
+  useEffect(() => {
+    isBookingRef.current = isBooking;
+  }, [isBooking]);
+
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        if (!isBookingRef.current) {
+          onClose();
+        }
+        return;
+      }
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (event.shiftKey) {
+          if (active === first || active === dialogRef.current || !dialogRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialogRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -82,7 +111,6 @@ export function ScheduleTourModal({
     roomId,
     selectedDate,
   );
-  const { mutate: bookTour, isPending: isBooking } = useBookRoomTour();
 
   const handleSelectQuickDate = (dateValue: string) => {
     setSelectedDate(dateValue);

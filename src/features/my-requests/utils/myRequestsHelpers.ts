@@ -18,8 +18,16 @@ export function resolveMyRequestsTab(
 
 export function canCancelViewingAppointment(
   status: ViewingAppointmentStatus | string,
+  selectedSlotStartAt?: string | null,
+  now: Date = new Date(),
 ): boolean {
-  return status === 'PENDING' || status === 'CONFIRMED';
+  if (status === 'PENDING') return true;
+  if (status === 'CONFIRMED') {
+    if (!selectedSlotStartAt) return true;
+    const slotMs = Date.parse(selectedSlotStartAt);
+    return !Number.isFinite(slotMs) || slotMs > now.getTime();
+  }
+  return false;
 }
 
 export function getViewingStatusMeta(

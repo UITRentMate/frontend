@@ -101,14 +101,43 @@ export function RoommatesFeature() {
     useRoommateConnectionMutations();
   const { openConversation } = useConversationMutations();
 
-  const sentProfileIds = new Set(
-    (sentQuery.data?.items ?? [])
-      .filter((c) => c.status === 'PENDING' || c.status === 'ACCEPTED')
-      .map((c) => c.receiverProfileId),
-  );
+  const allConnectionItems = allConnectionsQuery.data?.items ?? [];
+  const activeInboxCount = allConnectionItems.filter(
+    (c) => c.status !== 'REJECTED' && c.status !== 'CANCELLED',
+  ).length;
+  const connectionByProfileId = new Map<
+    string,
+    { status: string; direction: string }
+  >();
+  for (const conn of allConnectionItems) {
+    if (conn.status === 'PENDING' || conn.status === 'ACCEPTED') {
+      connectionByProfileId.set(conn.counterpart.profileId, {
+        status: conn.status,
+        direction: conn.direction,
+      });
+    }
+  }
+  for (const conn of sentQuery.data?.items ?? []) {
+    if (
+      (conn.status === 'PENDING' || conn.status === 'ACCEPTED') &&
+      !connectionByProfileId.has(conn.receiverProfileId)
+    ) {
+      connectionByProfileId.set(conn.receiverProfileId, {
+        status: conn.status,
+        direction: 'SENT',
+      });
+    }
+  }
+  const [districtError, setDistrictError] = useState<string | null>(null);
 
   const handleApplyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const trimmedDistrict = districtInput.trim();
+    if (trimmedDistrict.length === 1) {
+      setDistrictError('Vui lòng nhập ít nhất 2 ký tự cho khu vực (hoặc để trống).');
+      return;
+    }
+    setDistrictError(null);
     const minNum = Number(minBudgetInput);
     const maxNum = Number(maxBudgetInput);
     const minBudget =
@@ -126,7 +155,7 @@ export function RoommatesFeature() {
     }
 
     setAppliedFilters({
-      district: districtInput.trim() || undefined,
+      district: trimmedDistrict || undefined,
       university: universityInput.trim() || undefined,
       minBudget,
       maxBudget,
@@ -255,7 +284,7 @@ export function RoommatesFeature() {
               : 'text-text-secondary hover:bg-canvas'
           }`}
         >
-          Hộp thư kết nối ({allConnectionsQuery.data?.totalItems ?? 0})
+          Hộp thư kết nối ({activeInboxCount})
         </button>
       </div>
 
@@ -283,13 +312,26 @@ export function RoommatesFeature() {
             onSubmit={handleApplyFilters}
             className="grid grid-cols-1 gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs sm:grid-cols-2 lg:grid-cols-4"
           >
-            <input
-              type="text"
-              value={districtInput}
-              onChange={(event) => setDistrictInput(event.target.value)}
-              placeholder="Khu vực (vd: Thủ Đức)"
-              className="h-9 rounded-xl border border-border-subtle px-3 text-xs focus:border-brand-500 focus:outline-none"
-            />
+            <div className="space-y-1">
+              <input
+                type="text"
+                value={districtInput}
+                onChange={(event) => {
+                  setDistrictInput(event.target.value);
+                  if (districtError) setDistrictError(null);
+                }}
+                placeholder="Khu vực (vd: Thủ Đức)"
+                aria-invalid={Boolean(districtError)}
+                className={`h-9 w-full rounded-xl border px-3 text-xs focus:outline-none ${
+                  districtError ? 'border-danger focus:border-danger' : 'border-border-subtle focus:border-brand-500'
+                }`}
+              />
+              {districtError && (
+                <p role="alert" className="text-[11px] font-medium text-danger">
+                  {districtError}
+                </p>
+              )}
+            </div>
             <input
               type="text"
               value={universityInput}
@@ -385,7 +427,18 @@ export function RoommatesFeature() {
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               {(candidatesQuery.data?.items ?? []).map((candidate) => {
-                const alreadySent = sentProfileIds.has(candidate.id);
+                const existingConn = connectionByProfileId.get(candidate.id);
+                const isAccepted = existingConn?.status === 'ACCEPTED';
+                const isIncoming = existingConn?.status === 'PENDING' && existingConn.direction === 'RECEIVED';
+                const isSent = existingConn?.status === 'PENDING' && existingConn.direction === 'SENT';
+                const connectDisabled = isAccepted || isSent || createConnection.isPending;
+                const connectLabel = isAccepted
+                  ? 'Đã kết nối'
+                  : isIncoming
+                    ? 'Chờ bạn duyệt'
+                    : isSent
+                      ? 'Đã gửi'
+                      : 'Kết nối';
                 return (
                   <article
                     key={candidate.id}
@@ -436,15 +489,20 @@ export function RoommatesFeature() {
                       </Link>
                       <Button
                         type="button"
-                        variant={alreadySent ? 'outline' : 'primary'}
+                        variant={existingConn ? 'outline' : 'primary'}
                         size="sm"
-                        disabled={alreadySent || createConnection.isPending}
+                        disabled={connectDisabled}
                         onClick={() => {
+                          if (isIncoming) {
+                            setActiveTab('connections');
+                            setConnectionTab('RECEIVED');
+                            return;
+                          }
                           void handleConnect(candidate.id, candidate.displayName);
                         }}
                       >
                         <UserPlus className="mr-1 h-3.5 w-3.5" />
-                        {alreadySent ? 'Đã gửi' : 'Kết nối'}
+                        {connectLabel}
                       </Button>
                     </div>
                   </article>

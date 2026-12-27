@@ -36,7 +36,7 @@ export function SavedRoomsDialog({ onClose }: SavedRoomsDialogProps) {
           </ul>
         ) : (
           <p className="rounded-lg bg-chip p-4 text-sm text-muted">
-            Chưa có phòng đã lưu. Chọn biểu tượng trái tim trên tin phòng để thêm vào danh sách.
+            Chưa có phòng đã lưu. Chọn biểu tượng lưu phòng (dấu trang) trên tin phòng để thêm vào danh sách.
           </p>
         )}
       </div>
