@@ -6,7 +6,11 @@ import { ROUTES } from '@/routes/paths';
 
 import type { RoomPricingCardProps } from '../types';
 
-export function RoomPricingCard({ room, onOpenChat }: RoomPricingCardProps) {
+export function RoomPricingCard({
+  room,
+  onOpenChat,
+  onOpenScheduleTour,
+}: RoomPricingCardProps) {
   const canRequest = room.status === 'available';
   const schedulePath = ROUTES.ROOM_SCHEDULE_TOUR.replace(':id', room.id);
   const rentalRequestPath = ROUTES.ROOM_RENTAL_REQUEST.replace(':id', room.id);
@@ -61,13 +65,24 @@ export function RoomPricingCard({ room, onOpenChat }: RoomPricingCardProps) {
       <div className="mt-5 grid gap-2.5">
         {canRequest ? (
           <>
-            <Link
-              to={schedulePath}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14229c]"
-            >
-              <Calendar className="size-4" aria-hidden="true" />
-              Đặt lịch xem phòng
-            </Link>
+            {onOpenScheduleTour ? (
+              <button
+                type="button"
+                onClick={onOpenScheduleTour}
+                className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14229c]"
+              >
+                <Calendar className="size-4" aria-hidden="true" />
+                Đặt lịch xem phòng
+              </button>
+            ) : (
+              <Link
+                to={schedulePath}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#14229c]"
+              >
+                <Calendar className="size-4" aria-hidden="true" />
+                Đặt lịch xem phòng
+              </Link>
+            )}
             <Link
               to={rentalRequestPath}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand"
