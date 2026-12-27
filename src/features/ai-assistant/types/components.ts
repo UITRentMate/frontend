@@ -1,11 +1,22 @@
-import type { AiRoomSearchResponse, SuggestedLink } from './index';
+import type {
+  AiAssistantReference,
+  AiPendingAction,
+  AiRoomCard,
+  AiRoomSearchResponse,
+  SuggestedLink,
+} from './index';
 
 export interface AiChatEntry {
   id: string;
+  serverId?: string;
   role: 'user' | 'assistant';
   content: string;
   degraded?: boolean;
+  isStreaming?: boolean;
+  references?: AiAssistantReference[];
   suggestedLinks?: SuggestedLink[];
+  roomCards?: AiRoomCard[];
+  pendingAction?: AiPendingAction | null;
 }
 
 export interface AiChatbotWidgetProps {

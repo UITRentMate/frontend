@@ -50,6 +50,83 @@ export interface AiAssistantQueryResponse {
   suggestedLinks?: SuggestedLink[];
 }
 
+export interface AiRoomCard {
+  roomId: string;
+  roomCode: string;
+  title: string;
+  monthlyRent: number;
+  areaM2: number;
+  address: string;
+  propertyName: string;
+  coverImageUrl: string | null;
+}
+
+export type AiPendingActionStatus = 'DRAFT' | 'SUBMITTED' | 'CANCELLED';
+
+export type AiPendingActionType =
+  | 'CREATE_REPAIR_TICKET'
+  | 'CREATE_VIEWING_APPOINTMENT';
+
+export interface AiRepairTicketDraftPayload {
+  roomId: string | null;
+  propertyId: string;
+  roomLabel: string;
+  scope: 'ROOM' | 'COMMON_AREA';
+  title: string;
+  description: string;
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+}
+
+export interface AiViewingAppointmentDraftPayload {
+  roomId: string;
+  roomCode: string;
+  roomTitle: string;
+  propertyName: string;
+  address: string;
+  proposedSlots: string[];
+  contactPhone: string;
+  note: string;
+}
+
+export interface AiPendingAction {
+  type: AiPendingActionType;
+  status: AiPendingActionStatus;
+  summary: string;
+  payload: AiRepairTicketDraftPayload | AiViewingAppointmentDraftPayload;
+  resultId?: string;
+  resultPath?: string;
+}
+
+export interface AiMessageMetadata {
+  aiStatus?: AiStatus;
+  fallbackUsed?: boolean;
+  foundRelevantData?: boolean;
+  references?: AiAssistantReference[];
+  suggestedLinks?: SuggestedLink[];
+  roomCards?: AiRoomCard[];
+  pendingAction?: AiPendingAction | null;
+}
+
+export interface AiAssistantHistoryMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  metadata: AiMessageMetadata | null;
+  createdAt: string;
+}
+
+export interface AiAssistantStreamDoneResponse extends AiAssistantQueryResponse {
+  assistantMessageId: string;
+  roomCards: AiRoomCard[];
+  pendingAction: AiPendingAction | null;
+}
+
+export interface AiUpdateActionStatusRequest {
+  status: 'SUBMITTED' | 'CANCELLED';
+  resultId?: string;
+  resultPath?: string;
+}
+
 export interface AiRoomSearchRequest {
   query: string;
   page?: number;
