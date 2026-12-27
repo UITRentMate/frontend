@@ -12,6 +12,8 @@ const MAX_FLOOR = 200;
 const MAX_AREA_M2 = 1000;
 const MAX_OCCUPANTS = 50;
 const MAX_FEE_NAME_LENGTH = 100;
+const MAX_ROOM_MONEY_AMOUNT = 999_999_999_999; // DECIMAL(14, 2)
+const MAX_ROOM_UTILITY_RATE = 9_999_999_999; // DECIMAL(12, 2)
 
 export function validateRoomPayload(payload: CreateRoomRequest): string | null {
   const roomCode = payload.roomCode.trim();
@@ -51,15 +53,18 @@ export function validateRoomPayload(payload: CreateRoomRequest): string | null {
     return `Sức chứa tối đa phải là số nguyên từ 1 đến ${MAX_OCCUPANTS} người.`;
   }
 
-  const nonNegativeFields: ReadonlyArray<[string, number]> = [
-    ['Giá thuê hàng tháng', payload.monthlyRent],
-    ['Tiền đặt cọc', payload.depositRequired],
-    ['Đơn giá điện', payload.electricityRate],
-    ['Đơn giá nước', payload.waterRate],
+  const nonNegativeFields: ReadonlyArray<[string, number, number]> = [
+    ['Giá thuê hàng tháng', payload.monthlyRent, MAX_ROOM_MONEY_AMOUNT],
+    ['Tiền đặt cọc', payload.depositRequired, MAX_ROOM_MONEY_AMOUNT],
+    ['Đơn giá điện', payload.electricityRate, MAX_ROOM_UTILITY_RATE],
+    ['Đơn giá nước', payload.waterRate, MAX_ROOM_UTILITY_RATE],
   ];
-  for (const [label, value] of nonNegativeFields) {
+  for (const [label, value, maxValue] of nonNegativeFields) {
     if (!Number.isFinite(value) || value < 0) {
       return `${label} phải là số lớn hơn hoặc bằng 0.`;
+    }
+    if (value > maxValue) {
+      return `${label} vượt quá giới hạn tối đa ${maxValue.toLocaleString('vi-VN')} đ.`;
     }
   }
 
@@ -79,6 +84,9 @@ export function validateRoomPayload(payload: CreateRoomRequest): string | null {
       }
       if (!Number.isFinite(fee.monthlyAmount) || fee.monthlyAmount < 0) {
         return 'Mức phí dịch vụ hàng tháng phải lớn hơn hoặc bằng 0.';
+      }
+      if (fee.monthlyAmount > MAX_ROOM_MONEY_AMOUNT) {
+        return 'Mức phí dịch vụ hàng tháng tối đa 999.999.999.999 đ.';
       }
     }
   }

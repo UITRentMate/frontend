@@ -76,8 +76,7 @@ export function PropertySelectorHeader({
       </div>
 
       <div
-        className="flex items-center gap-2 [&_button]:max-w-[170px] [&_button]:text-xs max-[640px]:flex-wrap
-          max-[480px]:[&_button]:max-w-none"
+        className="flex shrink-0 items-center gap-2 [&_button]:h-10 [&_button]:whitespace-nowrap [&_button]:text-xs max-[640px]:flex-wrap"
       >
         <Button type="button" variant="outline" disabled={!property} onClick={onOpenSettings}>
           <img src={managementAssets.page.settingsIcon} alt="" />

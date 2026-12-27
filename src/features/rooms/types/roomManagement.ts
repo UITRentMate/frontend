@@ -125,7 +125,7 @@ export interface AddRoomModalProps {
   isPending: boolean;
   error: string;
   onClose: () => void;
-  onSubmit: (values: RoomFormValues, configurePrice: boolean) => void;
+  onSubmit: (values: RoomFormValues, configurePrice: boolean, initialImages?: File[]) => void;
 }
 
 export interface RoomPricingModalProps {

@@ -36,9 +36,9 @@
 .owner-greeting { width: 220px; flex: none; }
 .owner-greeting strong { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; line-height: 20px; }
 .owner-greeting p { font-size: 11px; line-height: 14px; color: var(--color-text-muted); letter-spacing: .3px; }
-.owner-topbar-action { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 7px 12px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-canvas); font-size: 12px; line-height: 18px; text-align: center; }
-.owner-property-menu { flex: none; width: 174px; }
-.owner-property-menu summary { height: 50px; }
+.owner-topbar-action { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 12px; border: 1px solid var(--color-border-subtle); border-radius: 8px; background: var(--color-canvas); font-size: 12px; line-height: 18px; text-align: center; white-space: nowrap; }
+.owner-property-menu { flex: none; width: auto; min-width: 174px; }
+.owner-property-menu summary { height: 40px; }
 .owner-property-menu summary span { flex: 1; }
 .owner-topbar details { position: relative; }
 .owner-topbar summary { list-style: none; }
@@ -53,9 +53,9 @@
 .owner-search > img { position: absolute; top: 13px; left: 14px; }
 .owner-search kbd { position: absolute; top: 10px; right: 8px; padding: 1px 6px; border-radius: 6px; background: var(--color-surface-card); color: var(--color-text-muted); font: 11px/16px var(--font-sans); }
 .owner-task-trigger { width: 111px; color: white; background: var(--color-brand-500); border-color: var(--color-brand-500); }
-.owner-notification { position: relative; width: 40px; padding: 0; }
+.owner-notification { position: relative; width: 40px; height: 40px; padding: 0; }
 .owner-notification > span { position: absolute; top: -5px; right: -5px; min-width: 18px; border-radius: 9999px; background: var(--color-danger); color: white; font-size: 11px; line-height: 18px; }
-.owner-profile { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--color-border-subtle); border-radius: 9999px; background: var(--color-brand-50); }
+.owner-profile { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border: 1px solid var(--color-border-subtle); border-radius: 9999px; background: var(--color-brand-50); }
 .owner-content { width: 100%; max-width: 1600px; margin-inline: auto; padding: 24px; }
 .owner-mobile-toggle, .owner-mobile-close { display: none; }
 .owner-mobile-dialog { position: fixed; inset: 0; margin: 0; padding: 0; width: min(300px,90vw); max-width: none; height: 100dvh; max-height: none; border: 0; background: var(--color-surface-card); color: var(--color-text-primary); }

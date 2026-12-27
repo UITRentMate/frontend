@@ -117,7 +117,7 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
   };
 
   return (
-    <div className={`fixed bottom-5 right-5 z-50 ${className}`}>
+    <div className={`fixed bottom-5 right-5 z-40 ${className}`}>
       {isOpen ? (
         <section
           aria-label="Trợ lý AI RentMate"

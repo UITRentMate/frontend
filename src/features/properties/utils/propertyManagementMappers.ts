@@ -284,6 +284,9 @@ export function validateLivePropertyForm(values: {
   return errors;
 }
 
+export const MAX_ROOM_MONEY_AMOUNT = 999_999_999_999; // DECIMAL(14, 2)
+export const MAX_ROOM_UTILITY_RATE = 9_999_999_999; // DECIMAL(12, 2)
+
 export interface LiveRoomFormErrors {
   code?: string;
   description?: string;
@@ -356,24 +359,32 @@ export function validateLiveRoomForm(
   const rentNum = Number(rentStr);
   if (!rentStr.trim() || !Number.isFinite(rentNum) || rentNum < 0) {
     errors.monthlyRent = 'Giá thuê phải là số không âm.';
+  } else if (rentNum > MAX_ROOM_MONEY_AMOUNT) {
+    errors.monthlyRent = 'Giá thuê tối đa 999.999.999.999 đ/tháng.';
   }
 
   const depositStr = values.depositRequired ?? '';
   const depositNum = Number(depositStr);
   if (!depositStr.trim() || !Number.isFinite(depositNum) || depositNum < 0) {
     errors.depositRequired = 'Tiền cọc phải là số không âm.';
+  } else if (depositNum > MAX_ROOM_MONEY_AMOUNT) {
+    errors.depositRequired = 'Tiền cọc tối đa 999.999.999.999 đ.';
   }
 
   const elecStr = values.electricityRate ?? '';
   const elecNum = Number(elecStr);
   if (!elecStr.trim() || !Number.isFinite(elecNum) || elecNum < 0) {
     errors.electricityRate = 'Đơn giá điện phải là số không âm.';
+  } else if (elecNum > MAX_ROOM_UTILITY_RATE) {
+    errors.electricityRate = 'Đơn giá điện tối đa 9.999.999.999 đ/kWh.';
   }
 
   const waterStr = values.waterRate ?? '';
   const waterNum = Number(waterStr);
   if (!waterStr.trim() || !Number.isFinite(waterNum) || waterNum < 0) {
     errors.waterRate = 'Đơn giá nước phải là số không âm.';
+  } else if (waterNum > MAX_ROOM_UTILITY_RATE) {
+    errors.waterRate = 'Đơn giá nước tối đa 9.999.999.999 đ/m³.';
   }
 
   return errors;
@@ -407,22 +418,36 @@ export function validateLiveRoomPricingForm(values: {
 
   if (!values.monthlyRent.trim() || !Number.isFinite(rent) || rent < 0) {
     errors.monthlyRent = 'Giá thuê niêm yết phải là số không âm.';
+  } else if (rent > MAX_ROOM_MONEY_AMOUNT) {
+    errors.monthlyRent = 'Giá thuê niêm yết tối đa 999.999.999.999 đ/tháng.';
   }
   if (!values.depositAmount.trim() || !Number.isFinite(deposit) || deposit < 0) {
     errors.depositAmount = 'Tiền cọc cam kết phải là số không âm.';
+  } else if (deposit > MAX_ROOM_MONEY_AMOUNT) {
+    errors.depositAmount = 'Tiền cọc cam kết tối đa 999.999.999.999 đ.';
   }
   if (!values.electricityRate.trim() || !Number.isFinite(electricity) || electricity < 0) {
     errors.electricityRate = 'Đơn giá điện phải là số không âm.';
+  } else if (electricity > MAX_ROOM_UTILITY_RATE) {
+    errors.electricityRate = 'Đơn giá điện tối đa 9.999.999.999 đ/kWh.';
   }
   if (!values.waterRate.trim() || !Number.isFinite(water) || water < 0) {
     errors.waterRate = 'Đơn giá nước theo đồng hồ phải là số không âm.';
+  } else if (water > MAX_ROOM_UTILITY_RATE) {
+    errors.waterRate = 'Đơn giá nước theo đồng hồ tối đa 9.999.999.999 đ/m³.';
   }
 
   const invalidFee = values.serviceFees.find(
-    (fee) => fee.enabled && (!fee.name.trim() || !Number.isFinite(fee.amount) || fee.amount < 0),
+    (fee) =>
+      fee.enabled &&
+      (!fee.name.trim() ||
+        !Number.isFinite(fee.amount) ||
+        fee.amount < 0 ||
+        fee.amount > MAX_ROOM_MONEY_AMOUNT),
   );
   if (invalidFee) {
-    errors.serviceFees = 'Phụ phí được bật phải có tên và số tiền hợp lệ (>= 0).';
+    errors.serviceFees =
+      'Phụ phí được bật phải có tên và số tiền hợp lệ (0 – 999.999.999.999 đ).';
   }
 
   return errors;

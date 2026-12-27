@@ -206,9 +206,10 @@ export function usePropertyManagement() {
           monthlyAmount: fee.amount,
           isRequired: true,
         }));
+      const trimmedDescription = input.values.description?.trim() ?? '';
       return landlordRoomsApi.create(input.propertyId, {
         roomCode: input.values.code.trim(),
-        description: input.values.description?.trim() || null,
+        ...(trimmedDescription ? { description: trimmedDescription } : {}),
         floor: floorText === '' ? null : Number(floorText),
         areaM2: Number(input.values.area),
         maxOccupants: Number(input.values.capacity),
@@ -245,11 +246,10 @@ export function usePropertyManagement() {
           isRequired: true,
         }));
 
+      const trimmedDescription = input.values.description?.trim() ?? '';
       await landlordRoomsApi.update(input.room.id, {
         roomCode: detail.roomCode,
-        ...(input.values.description !== undefined
-          ? { description: input.values.description.trim() || null }
-          : {}),
+        ...(trimmedDescription ? { description: trimmedDescription } : {}),
         floor: detail.floor ?? null,
         areaM2: Number(detail.areaM2),
         maxOccupants: detail.maxOccupants,
@@ -366,6 +366,7 @@ export function usePropertyManagement() {
     uploadCoverImage.isPending ||
     toggleArchive.isPending ||
     createRoom.isPending ||
+    uploadRoomImages.isPending ||
     updateRoomPricing.isPending;
 
   const isCardMutating = toggleVisibility.isPending || toggleMaintenance.isPending;
@@ -433,12 +434,39 @@ export function usePropertyManagement() {
     await toggleArchive.mutateAsync({ propertyId: property.id, nextArchived });
   };
 
-  const saveRoom = (values: RoomFormValues, configurePrice: boolean) => {
+  const saveRoom = (
+    values: RoomFormValues,
+    configurePrice: boolean,
+    initialImages: File[] = [],
+  ) => {
     if (!property || isPending) return;
     createRoom.mutate(
       { propertyId: property.id, values },
       {
-        onSuccess: (created) => {
+        onSuccess: async (created) => {
+          queryClient.setQueryData(landlordRoomKeys.detail(userId, created.id), created);
+          if (initialImages.length > 0) {
+            try {
+              const uploadResult = await uploadRoomImages.mutateAsync({
+                roomId: created.id,
+                files: initialImages,
+              });
+              if (uploadResult.summary.succeeded < uploadResult.summary.totalRequested) {
+                setActiveRoomId(created.id);
+                setModal('images');
+                return;
+              }
+            } catch (uploadErr) {
+              setActionError(
+                `Đã tạo phòng ${created.roomCode}, nhưng chưa tải được ảnh (${
+                  uploadErr instanceof Error ? uploadErr.message : 'lỗi không xác định'
+                }). Bạn có thể thử tải lại tại đây.`,
+              );
+              setActiveRoomId(created.id);
+              setModal('images');
+              return;
+            }
+          }
           if (configurePrice) {
             setActiveRoomId(created.id);
             setModal('pricing');
