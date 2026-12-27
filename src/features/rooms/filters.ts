@@ -1,3 +1,7 @@
+import {
+  applyBboxToSearchParams,
+  parseBboxFromSearchParams,
+} from '@/features/maps/utils/mapHelpers';
 import { normalizeText } from '../../lib/format';
 import type { Room, RoomFilters } from '../../types/room';
 
@@ -78,6 +82,8 @@ export function parseRoomFiltersFromSearchParams(
   const capacity =
     rawCapacity !== undefined ? Math.min(rawCapacity, MAX_ROOM_CAPACITY) : undefined;
 
+  const bbox = parseBboxFromSearchParams(searchParams);
+
   return {
     ...base,
     keyword,
@@ -86,6 +92,7 @@ export function parseRoomFiltersFromSearchParams(
     maxPrice,
     minArea,
     capacity,
+    ...(bbox ? bbox : {}),
   };
 }
 
@@ -115,7 +122,20 @@ export function applyRoomFiltersToSearchParams(
   if (next.capacity && next.capacity > 0) params.set('capacity', String(next.capacity));
   else params.delete('capacity');
 
-  return params;
+  const nextBbox =
+    next.minLat !== undefined &&
+    next.maxLat !== undefined &&
+    next.minLng !== undefined &&
+    next.maxLng !== undefined
+      ? {
+          minLat: next.minLat,
+          maxLat: next.maxLat,
+          minLng: next.minLng,
+          maxLng: next.maxLng,
+        }
+      : undefined;
+
+  return applyBboxToSearchParams(params, nextBbox);
 }
 
 export function matchesFilters(room: Room, f: RoomFilters): boolean {

@@ -43,6 +43,14 @@ function buildSearchParamsFromFilters(
     .filter((id) => isValidUuidV4(id));
   const uniqueAmenities = Array.from(new Set(amenityCandidates));
 
+  const hasValidBbox =
+    filters.minLat !== undefined &&
+    filters.maxLat !== undefined &&
+    filters.minLng !== undefined &&
+    filters.maxLng !== undefined &&
+    filters.minLat <= filters.maxLat &&
+    filters.minLng <= filters.maxLng;
+
   return {
     ...(keyword ? { keyword } : {}),
     ...(district ? { district } : {}),
@@ -50,6 +58,14 @@ function buildSearchParamsFromFilters(
     ...(filters.maxPrice > 0 ? { maxPrice: filters.maxPrice } : {}),
     ...(filters.minArea && filters.minArea > 0 ? { minArea: filters.minArea } : {}),
     ...(filters.capacity && filters.capacity > 0 ? { capacity: filters.capacity } : {}),
+    ...(hasValidBbox
+      ? {
+          minLat: filters.minLat,
+          maxLat: filters.maxLat,
+          minLng: filters.minLng,
+          maxLng: filters.maxLng,
+        }
+      : {}),
     ...(uniqueAmenities.length > 0 ? { amenities: uniqueAmenities } : {}),
     sortBy: 'newest',
     page: Math.max(1, page),
@@ -111,6 +127,38 @@ export function useAvailableRoomsQuery(filters: RoomFilters, page = 1) {
     retry: shouldRetryDiscoveryQuery,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 15,
+  });
+}
+
+export function useMapRoomsQuery(filters: RoomFilters, enabled: boolean) {
+  return useQuery<RoomCardDTO[], ApiError | Error>({
+    queryKey: roomDiscoveryKeys.map(filters),
+    queryFn: async ({ signal }) => {
+      const firstPage = await publicRoomDiscoveryApi.searchRooms(
+        buildSearchParamsFromFilters(filters, 1, 50),
+        signal,
+      );
+      const collected = [...firstPage.items];
+      const pagesToFetch = Math.min(firstPage.totalPages, 4);
+      if (pagesToFetch > 1) {
+        const rest = await Promise.all(
+          Array.from({ length: pagesToFetch - 1 }, (_, index) =>
+            publicRoomDiscoveryApi.searchRooms(
+              buildSearchParamsFromFilters(filters, index + 2, 50),
+              signal,
+            ),
+          ),
+        );
+        for (const pageResult of rest) {
+          collected.push(...pageResult.items);
+        }
+      }
+      return collected;
+    },
+    enabled,
+    retry: shouldRetryDiscoveryQuery,
+    staleTime: 1000 * 60 * 2,
+    gcTime: 1000 * 60 * 10,
   });
 }
 

@@ -13,6 +13,8 @@ export interface ManagedProperty {
   district: string;
   ward: string;
   street: string;
+  latitude?: number | null;
+  longitude?: number | null;
   floors: number[];
   amenities: string[];
   amenityIds?: string[];
@@ -39,6 +41,8 @@ export type PropertyFormValues = Pick<
   amenityIds?: string[];
   houseRules?: string;
   coverImageUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export type PropertyFormErrors = Partial<Record<keyof PropertyFormValues, string>>;
@@ -49,6 +53,8 @@ export interface PropertySettingsValues {
   district: string;
   ward: string;
   street: string;
+  latitude?: number | null;
+  longitude?: number | null;
   amenities: string[];
   amenityIds?: string[];
   houseRules?: string;

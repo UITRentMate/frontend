@@ -9,10 +9,9 @@ export function RoomDescriptionSection({ description }: RoomDescriptionSectionPr
   const isLong = trimmed.length > 220 || trimmed.split('\n').length > 3;
 
   return (
-    <section className="rounded-lg border border-zinc-200 bg-white p-6">
-      <h2 className="mb-3 flex items-center gap-2.5 text-lg font-bold tracking-tight text-ink">
-        <span className="h-5 w-1 rounded-full bg-brand" aria-hidden="true" />
-        Mô tả phòng chi tiết
+    <section className="rounded-xl border border-zinc-200 bg-white p-6">
+      <h2 className="mb-3 text-lg font-bold tracking-tight text-ink">
+        Mô tả phòng
       </h2>
       <p
         className={`text-sm leading-6 whitespace-pre-line text-ink/90 ${

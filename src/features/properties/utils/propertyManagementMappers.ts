@@ -102,6 +102,8 @@ export function mapPropertyCardToManagedProperty(
     district: parsed.district,
     ward: parsed.ward,
     street: parsed.street,
+    latitude: detail?.latitude ?? dto.latitude ?? null,
+    longitude: detail?.longitude ?? dto.longitude ?? null,
     floors,
     amenities: amenitiesList.map((item) => item.name),
     amenityIds: amenitiesList.map((item) => item.id),
