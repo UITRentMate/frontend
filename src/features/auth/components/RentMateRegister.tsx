@@ -23,7 +23,6 @@ import {
 } from '@/components/ui/icons';
 import { useRegister } from '../hooks/useRegister';
 import RegisterSubHeader from './RegisterSubHeader';
-import RoleSwitcher from './RoleSwitcher';
 import PasswordCriteria from './PasswordCriteria';
 import RegisterBanner from './RegisterBanner';
 import AuthFooter from './AuthFooter';
@@ -45,7 +44,6 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
   const toast = useToast();
   const registerMutation = useRegister();
 
-  const [role, setRole] = useState<'tenant' | 'landlord'>('tenant');
   const [fullName, setFullName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
@@ -137,14 +135,10 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
         password,
         confirmPassword,
         acceptedTerms: true,
-        role,
+        role: 'tenant',
       });
 
-      const landlordNote =
-        role === 'landlord'
-          ? ' (Tài khoản Chủ trọ sẽ được kích hoạt hồ sơ xác minh sau khi đăng nhập)'
-          : '';
-      toast.success(`${response.message}${landlordNote}`);
+      toast.success(response.message);
 
       if (redirectTimerRef.current !== null) {
         window.clearTimeout(redirectTimerRef.current);
@@ -194,7 +188,11 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
             </p>
           </div>
 
-          <RoleSwitcher selectedRole={role} onChange={setRole} />
+          <p className="mb-5 rounded-lg border border-[#D8ECFA] bg-[#F5F9FF] px-3.5 py-2.5 text-xs leading-relaxed text-[#425285]">
+            Tài khoản mới mặc định là <span className="font-semibold text-[#091540]">Người thuê</span>.
+            Nếu bạn là chủ trọ, hãy đăng nhập và gửi hồ sơ xác minh trong mục{' '}
+            <span className="font-semibold text-[#091540]">Hồ sơ cá nhân</span>.
+          </p>
 
           {errorMessage && (
             <div

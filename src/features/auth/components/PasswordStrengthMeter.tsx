@@ -55,7 +55,7 @@ export const PasswordStrengthMeter: React.FC<PasswordStrengthMeterProps> = ({
   const strengthLevel = STRENGTH_CONFIG.indexOf(strength);
 
   const criteria = [
-    { met: hasMinLength && hasValidMaxPasswordLength(password), label: '8–72 byte UTF-8' },
+    { met: hasMinLength && hasValidMaxPasswordLength(password), label: 'Từ 8–72 ký tự' },
     { met: hasPasswordLowercase(password), label: 'Có ít nhất 1 chữ thường (a-z)' },
     { met: hasPasswordUppercase(password), label: 'Có ít nhất 1 chữ hoa (A-Z)' },
     { met: hasPasswordNumber(password), label: 'Có ít nhất 1 chữ số (0-9)' },

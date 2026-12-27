@@ -153,7 +153,16 @@ export async function refreshAccessTokenShared(): Promise<string> {
     );
     const newAccessToken = refreshResponse.data.accessToken;
     if (!newAccessToken) {
-      throw new Error('Phiên đăng nhập đã hết hạn.');
+      const missingTokenError: ApiError = {
+        statusCode: 401,
+        code: 'UNAUTHORIZED',
+        message: 'Phiên đăng nhập đã hết hạn.',
+        timestamp: new Date().toISOString(),
+      };
+      isRefreshing = false;
+      processQueue(missingTokenError, null);
+      clearAuthAndNotify('expired');
+      throw missingTokenError;
     }
     if (!isJwtMatchingUser(newAccessToken, activeSessionExpectedUser)) {
       const conflictError: ApiError = {
@@ -162,12 +171,14 @@ export async function refreshAccessTokenShared(): Promise<string> {
         message: SESSION_ENDED_OTHER_TAB_MESSAGE,
         timestamp: new Date().toISOString(),
       };
+      isRefreshing = false;
       setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
       processQueue(conflictError, null);
       clearAuthAndNotify('session_conflict');
       throw conflictError;
     }
     tokenStorage.setAccessToken(newAccessToken, tokenStorage.isRemembered());
+    isRefreshing = false;
     processQueue(null, newAccessToken);
     try {
       tokenRefreshedHandler?.(newAccessToken);
@@ -176,19 +187,30 @@ export async function refreshAccessTokenShared(): Promise<string> {
     }
     return newAccessToken;
   } catch (refreshError) {
+    isRefreshing = false;
     const isAxiosRefreshErr = axios.isAxiosError<BackendErrorBody>(refreshError);
     const hasHttpResponse = isAxiosRefreshErr && Boolean(refreshError.response);
     const isAuthFailure =
       !isAxiosRefreshErr ||
       refreshError.response?.status === 401 ||
       refreshError.response?.status === 403;
-    const formatted =
+    const formatted: ApiError =
       refreshError &&
       typeof refreshError === 'object' &&
-      'code' in refreshError &&
-      (refreshError as ApiError).code === 'SESSION_REPLACED'
+      'statusCode' in refreshError &&
+      'message' in refreshError
         ? (refreshError as ApiError)
-        : formatApiError(isAxiosRefreshErr ? refreshError : ({} as AxiosError<BackendErrorBody>));
+        : isAxiosRefreshErr
+          ? formatApiError(refreshError)
+          : {
+              statusCode: 401,
+              code: 'UNAUTHORIZED',
+              message:
+                refreshError instanceof Error && refreshError.message
+                  ? refreshError.message
+                  : 'Phiên đăng nhập đã hết hạn.',
+              timestamp: new Date().toISOString(),
+            };
     processQueue(formatted, null);
     if (
       isAuthFailure &&
@@ -217,73 +239,14 @@ apiClient.interceptors.response.use(
       !shouldSkipRefresh(originalRequest)
     ) {
       originalRequest._retry = true;
-
-      if (isRefreshing) {
-        return new Promise<string>((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then((newToken) => {
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          return apiClient(originalRequest);
-        });
-      }
-
-      isRefreshing = true;
-
       try {
-        const refreshResponse = await axios.post<RefreshResponseBody>(
-          `${API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
-          undefined,
-          {
-            timeout: DEFAULT_REQUEST_TIMEOUT_MS,
-            withCredentials: true,
-          },
-        );
-        const newAccessToken = refreshResponse.data.accessToken;
-        if (!newAccessToken) {
-          throw new Error('Phiên đăng nhập đã hết hạn.');
+        const newToken = await refreshAccessTokenShared();
+        if (originalRequest.headers) {
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
         }
-
-        if (!isJwtMatchingUser(newAccessToken, activeSessionExpectedUser)) {
-          const conflictError: ApiError = {
-            statusCode: 401,
-            code: 'SESSION_REPLACED',
-            message: SESSION_ENDED_OTHER_TAB_MESSAGE,
-            timestamp: new Date().toISOString(),
-          };
-          setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
-          processQueue(conflictError, null);
-          clearAuthAndNotify('session_conflict');
-          return Promise.reject(conflictError);
-        }
-
-        tokenStorage.setAccessToken(newAccessToken, tokenStorage.isRemembered());
-        processQueue(null, newAccessToken);
-        try {
-          tokenRefreshedHandler?.(newAccessToken);
-        } catch {
-          // Không để lỗi callback phụ (vd: reconnect socket) làm hỏng các request HTTP đã retry
-        }
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
         return apiClient(originalRequest);
       } catch (refreshError) {
-        const isAxiosRefreshErr = axios.isAxiosError<BackendErrorBody>(refreshError);
-        const hasHttpResponse = isAxiosRefreshErr && Boolean(refreshError.response);
-        const isAuthFailure =
-          !isAxiosRefreshErr ||
-          refreshError.response?.status === 401 ||
-          refreshError.response?.status === 403;
-        const formattedRefreshError = formatApiError(
-          isAxiosRefreshErr ? refreshError : error,
-        );
-        processQueue(formattedRefreshError, null);
-        // Only clear session when server explicitly rejected refresh (or body missing accessToken),
-        // not on transient network/timeout errors.
-        if (hasHttpResponse ? isAuthFailure : !isAxiosRefreshErr) {
-          clearAuthAndNotify();
-        }
-        return Promise.reject(formattedRefreshError);
-      } finally {
-        isRefreshing = false;
+        return Promise.reject(refreshError);
       }
     }
 

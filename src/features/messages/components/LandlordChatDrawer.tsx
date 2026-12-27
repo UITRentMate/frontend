@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Loader2, Lock, LogIn, MessageSquare, Send, X } from 'lucide-react';
 
+import { dispatchLandlordChatVisibility } from '@/features/ai-assistant/utils/uiHelpers';
 import {
   useConversationDetailApi,
   useConversationMutations,
@@ -67,6 +68,13 @@ export function LandlordChatDrawer({
   const canSend = Boolean(
     detailQuery.data && detailQuery.data.canSend && !detailQuery.data.isLocked,
   );
+
+  useEffect(() => {
+    dispatchLandlordChatVisibility(true);
+    return () => {
+      dispatchLandlordChatVisibility(false);
+    };
+  }, []);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {

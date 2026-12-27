@@ -51,6 +51,8 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewRef = useRef<string | null>(null);
   const typingTimerRef = useRef<number | null>(null);
+  const lastTypingSentAtRef = useRef<number>(0);
+  const isTypingActiveRef = useRef<boolean>(false);
   const joinedRef = useRef(false);
   const isSendingRef = useRef(false);
   const hasSeededCursorRef = useRef(false);
@@ -89,8 +91,12 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
 
     const join = async () => {
       const res = await realtimeSocketManager.joinConversation(id);
-      if (active && res.ok) {
-        joinedRef.current = true;
+      if (res.ok) {
+        if (active) {
+          joinedRef.current = true;
+        } else {
+          void realtimeSocketManager.leaveConversation(id);
+        }
       }
     };
     void join();
@@ -119,7 +125,10 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
       }
       if (typingTimerRef.current !== null) {
         window.clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
       }
+      isTypingActiveRef.current = false;
+      lastTypingSentAtRef.current = 0;
     };
   }, [id, user?.id]);
 
@@ -183,17 +192,38 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
   const handleDraftChange = (val: string) => {
     setDraftText(val);
     if (sendError) setSendError(null);
-    if (joinedRef.current) {
-      void realtimeSocketManager.setTyping(id, val.trim().length > 0);
+    if (!joinedRef.current) return;
+
+    const hasText = val.trim().length > 0;
+    if (!hasText) {
       if (typingTimerRef.current !== null) {
         window.clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = null;
       }
-      typingTimerRef.current = window.setTimeout(() => {
-        if (joinedRef.current) {
-          void realtimeSocketManager.setTyping(id, false);
-        }
-      }, 1500);
+      if (isTypingActiveRef.current) {
+        isTypingActiveRef.current = false;
+        lastTypingSentAtRef.current = 0;
+        void realtimeSocketManager.setTyping(id, false);
+      }
+      return;
     }
+
+    const now = Date.now();
+    if (!isTypingActiveRef.current || now - lastTypingSentAtRef.current >= 2000) {
+      isTypingActiveRef.current = true;
+      lastTypingSentAtRef.current = now;
+      void realtimeSocketManager.setTyping(id, true);
+    }
+    if (typingTimerRef.current !== null) {
+      window.clearTimeout(typingTimerRef.current);
+    }
+    typingTimerRef.current = window.setTimeout(() => {
+      typingTimerRef.current = null;
+      if (joinedRef.current && isTypingActiveRef.current) {
+        isTypingActiveRef.current = false;
+        void realtimeSocketManager.setTyping(id, false);
+      }
+    }, 1500);
   };
 
   const handleSend = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -210,6 +240,12 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
         const ack = await realtimeSocketManager.sendMessage(id, content);
         if (ack.ok) {
           setDraftText('');
+          if (typingTimerRef.current !== null) {
+            window.clearTimeout(typingTimerRef.current);
+            typingTimerRef.current = null;
+          }
+          isTypingActiveRef.current = false;
+          lastTypingSentAtRef.current = 0;
           void realtimeSocketManager.setTyping(id, false);
           return;
         }

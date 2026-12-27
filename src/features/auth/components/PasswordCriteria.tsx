@@ -20,7 +20,7 @@ export const PasswordCriteria: React.FC<PasswordCriteriaProps> = ({
 
   const items = usesStrictCriteria
     ? [
-        { met: hasMinLength && hasValidMaxBytes, label: '8–72 byte UTF-8' },
+        { met: hasMinLength && hasValidMaxBytes, label: 'Từ 8–72 ký tự' },
         { met: hasLowercase, label: 'Chữ thường (a-z)' },
         { met: hasUppercase, label: 'Chữ hoa (A-Z)' },
         { met: hasNumber, label: 'Chữ số (0-9)' },
