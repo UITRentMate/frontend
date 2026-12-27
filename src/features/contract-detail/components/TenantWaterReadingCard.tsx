@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, Droplets, Lock, Trash2, Upload } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
+import { useToast } from '@/components/ui/ToastProvider';
 import { getCurrentIctBillingMonth } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
 import { metersInvoicesKeys } from '@/features/meters-invoices/hooks/metersInvoicesKeys';
@@ -17,6 +18,7 @@ const LOCKED_INVOICE_STATUSES = new Set(['ISSUED', 'PARTIALLY_PAID', 'PAID', 'OV
 
 export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ contract }) => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -25,7 +27,6 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
   const [currentValue, setCurrentValue] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
@@ -121,12 +122,11 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
       setCurrentValue('');
       clearPhoto();
       setErrorMsg('');
-      setNotice(
+      toast.success(
         `Đã ghi nhận chỉ số nước tháng ${billingMonth}: ${res.meterReading.previousValue} → ${res.meterReading.currentValue} m³ (tiêu thụ ${res.usage} m³).`,
       );
     },
     onError: (err: Error) => {
-      setNotice('');
       setErrorMsg(err.message || 'Không thể ghi nhận chỉ số nước.');
     },
   });
@@ -199,15 +199,6 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
         )}
       </div>
 
-      {notice && (
-        <div
-          role="status"
-          className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800"
-        >
-          {notice}
-        </div>
-      )}
-
       {errorMsg && (
         <div
           role="alert"
@@ -241,7 +232,6 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
               value={billingMonth}
               onChange={(event) => {
                 setBillingMonth(event.target.value);
-                setNotice('');
                 setErrorMsg('');
               }}
               className="h-9 w-full rounded-sm border border-border-subtle bg-white px-2.5 text-xs font-semibold text-text-primary focus:border-brand-500 focus:outline-none"

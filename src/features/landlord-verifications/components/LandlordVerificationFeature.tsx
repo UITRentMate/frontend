@@ -12,7 +12,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, useToast } from '@/components/ui';
 import { ROUTES } from '@/routes/paths';
 
 import {
@@ -137,6 +137,7 @@ function VerificationUploadSlot({
 export function LandlordVerificationFeature() {
   const historyQuery = useMyLandlordVerifications();
   const submitMutation = useSubmitLandlordVerification();
+  const toast = useToast();
 
   const [files, setFiles] = useState<Record<VerificationImageField, File | null>>({
     cccdFront: null,
@@ -156,7 +157,6 @@ export function LandlordVerificationFeature() {
     ownershipProof: null,
   });
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const frontRef = useRef<HTMLInputElement | null>(null);
   const backRef = useRef<HTMLInputElement | null>(null);
@@ -199,7 +199,6 @@ export function LandlordVerificationFeature() {
 
   const selectSlot = (field: VerificationImageField, label: string, file: File | null) => {
     setFormError(null);
-    setSuccessMessage(null);
     if (!file) {
       clearSlot(field);
       return;
@@ -229,7 +228,6 @@ export function LandlordVerificationFeature() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
-    setSuccessMessage(null);
 
     if (submitDisabled) return;
 
@@ -258,13 +256,13 @@ export function LandlordVerificationFeature() {
       clearSlot('cccdFront');
       clearSlot('cccdBack');
       clearSlot('ownershipProof');
-      setSuccessMessage('Đã nộp hồ sơ xác minh Chủ trọ thành công. Vui lòng chờ quản trị viên xét duyệt.');
+      toast.success('Đã nộp hồ sơ xác minh Chủ trọ thành công. Vui lòng chờ quản trị viên xét duyệt.');
     } catch (error) {
-      setFormError(
+      const message =
         error instanceof Error
           ? error.message
-          : 'Không thể nộp hồ sơ xác minh lúc này.',
-      );
+          : 'Không thể nộp hồ sơ xác minh lúc này.';
+      setFormError(message);
     }
   };
 
@@ -310,16 +308,6 @@ export function LandlordVerificationFeature() {
         >
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>Hồ sơ của bạn đã được phê duyệt. Nếu vai trò chưa cập nhật, vui lòng đăng nhập lại.</span>
-        </div>
-      )}
-
-      {successMessage && (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-xl border border-success-border bg-success-soft px-4 py-3 text-sm font-medium text-secondary-700"
-        >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{successMessage}</span>
         </div>
       )}
 
@@ -389,7 +377,6 @@ export function LandlordVerificationFeature() {
               clearSlot('cccdBack');
               clearSlot('ownershipProof');
               setFormError(null);
-              setSuccessMessage(null);
             }}
           >
             Xóa ảnh đã chọn

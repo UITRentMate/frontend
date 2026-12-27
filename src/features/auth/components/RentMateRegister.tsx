@@ -14,11 +14,11 @@ import {
   isValidEmail,
   isValidVnPhone,
 } from '@/utils/validators';
+import { useToast } from '@/components/ui/ToastProvider';
 import {
   EyeIcon,
   EyeOffIcon,
   AlertCircleIcon,
-  CheckCircle2Icon,
   SpinnerIcon,
 } from '@/components/ui/icons';
 import { useRegister } from '../hooks/useRegister';
@@ -42,6 +42,7 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
   className = '',
 }) => {
   const navigate = useNavigate();
+  const toast = useToast();
   const registerMutation = useRegister();
 
   const [role, setRole] = useState<'tenant' | 'landlord'>('tenant');
@@ -55,7 +56,6 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
   const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const redirectTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -91,7 +91,6 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
     e.preventDefault();
     setErrorMessage(null);
     setFieldErrors({});
-    setSuccessMessage(null);
 
     const trimmedName = fullName.trim();
     const trimmedEmail = email.trim();
@@ -145,7 +144,7 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
         role === 'landlord'
           ? ' (Tài khoản Chủ trọ sẽ được kích hoạt hồ sơ xác minh sau khi đăng nhập)'
           : '';
-      setSuccessMessage(`${response.message}${landlordNote}`);
+      toast.success(`${response.message}${landlordNote}`);
 
       if (redirectTimerRef.current !== null) {
         window.clearTimeout(redirectTimerRef.current);
@@ -196,16 +195,6 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
           </div>
 
           <RoleSwitcher selectedRole={role} onChange={setRole} />
-
-          {successMessage && (
-            <div
-              role="status"
-              className="mb-5 p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-2.5 animate-fadeIn"
-            >
-              <CheckCircle2Icon className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-              <div className="flex-1 font-medium">{successMessage}</div>
-            </div>
-          )}
 
           {errorMessage && (
             <div

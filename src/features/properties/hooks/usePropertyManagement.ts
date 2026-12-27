@@ -20,6 +20,7 @@ import type {
 } from '@/features/rooms/types';
 import { filterManagedRooms } from '@/features/rooms/utils/roomManagement';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/components/ui/ToastProvider';
 
 import type {
   ManagedProperty,
@@ -37,6 +38,7 @@ import {
 export function usePropertyManagement() {
   const { user } = useAuth();
   const userId = user?.id ?? 'anonymous';
+  const toast = useToast();
   const queryClient = useQueryClient();
 
   const [selectedId, setSelectedId] = useState('');
@@ -48,8 +50,6 @@ export function usePropertyManagement() {
     'property' | 'room' | 'settings' | 'pricing' | 'images' | null
   >(null);
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
   const [lastUploadResult, setLastUploadResult] = useState<BatchUploadResponse | null>(null);
   const modalTriggerRef = useRef<HTMLElement | null>(null);
 
@@ -144,8 +144,7 @@ export function usePropertyManagement() {
     onSuccess: async (created) => {
       setSelectedId(created.id);
       clearFilters();
-      setActionError('');
-      setNotice(PROPERTY_MANAGEMENT_MESSAGES.PROPERTY_CREATED);
+      toast.success(PROPERTY_MANAGEMENT_MESSAGES.PROPERTY_CREATED);
       await invalidateAll();
       setModal('room');
     },
@@ -164,8 +163,7 @@ export function usePropertyManagement() {
         amenityIds: input.values.amenityIds ?? [],
       }),
     onSuccess: async () => {
-      setActionError('');
-      setNotice(PROPERTY_MANAGEMENT_MESSAGES.SETTINGS_UPDATED);
+      toast.success(PROPERTY_MANAGEMENT_MESSAGES.SETTINGS_UPDATED);
       await invalidateAll();
       setModal(null);
     },
@@ -175,8 +173,7 @@ export function usePropertyManagement() {
     mutationFn: (input: { propertyId: string; file: File }) =>
       mediaUploadsApi.uploadPropertyCoverImage(input.propertyId, input.file),
     onSuccess: async () => {
-      setActionError('');
-      setNotice('Đã cập nhật ảnh bìa khu trọ.');
+      toast.success('Đã cập nhật ảnh bìa khu trọ.');
       await invalidateAll();
     },
   });
@@ -187,8 +184,7 @@ export function usePropertyManagement() {
         ? landlordPropertiesApi.archive(input.propertyId)
         : landlordPropertiesApi.unarchive(input.propertyId),
     onSuccess: async (response, variables) => {
-      setActionError('');
-      setNotice(
+      toast.success(
         response.message ||
           (variables.nextArchived ? 'Đã lưu trữ khu trọ.' : 'Đã khôi phục khu trọ.'),
       );
@@ -223,8 +219,7 @@ export function usePropertyManagement() {
     },
     onSuccess: async () => {
       clearFilters();
-      setActionError('');
-      setNotice(PROPERTY_MANAGEMENT_MESSAGES.ROOM_CREATED);
+      toast.success(PROPERTY_MANAGEMENT_MESSAGES.ROOM_CREATED);
       await invalidateAll();
     },
   });
@@ -277,8 +272,7 @@ export function usePropertyManagement() {
       }
     },
     onSuccess: async () => {
-      setActionError('');
-      setNotice(PROPERTY_MANAGEMENT_MESSAGES.ROOM_PRICING_UPDATED);
+      toast.success(PROPERTY_MANAGEMENT_MESSAGES.ROOM_PRICING_UPDATED);
       await invalidateAll();
       setModal(null);
       setActiveRoomId(null);
@@ -293,8 +287,7 @@ export function usePropertyManagement() {
       });
     },
     onSuccess: async (updated) => {
-      setActionError('');
-      setNotice(
+      toast.success(
         updated.visibilityStatus === 'VISIBLE'
           ? `Đã bật hiển thị công khai phòng ${updated.roomCode}.`
           : `Đã ẩn tin phòng ${updated.roomCode}.`,
@@ -302,8 +295,7 @@ export function usePropertyManagement() {
       await invalidateAll();
     },
     onError: (err) => {
-      setNotice('');
-      setActionError(err.message);
+      toast.error(err.message);
     },
   });
 
@@ -316,8 +308,7 @@ export function usePropertyManagement() {
       });
     },
     onSuccess: async (updated) => {
-      setActionError('');
-      setNotice(
+      toast.success(
         updated.occupancyStatus === 'MAINTENANCE'
           ? `Đã chuyển phòng ${updated.roomCode} sang trạng thái bảo trì.`
           : `Đã mở lại phòng ${updated.roomCode} (Trống).`,
@@ -325,8 +316,7 @@ export function usePropertyManagement() {
       await invalidateAll();
     },
     onError: (err) => {
-      setNotice('');
-      setActionError(err.message);
+      toast.error(err.message);
     },
   });
 
@@ -336,13 +326,11 @@ export function usePropertyManagement() {
     onSuccess: async (result) => {
       setLastUploadResult(result);
       if (result.summary.succeeded === 0) {
-        setNotice('');
-        setActionError(
+        toast.error(
           `Không tải lên được ảnh nào (0/${result.summary.totalRequested} thành công).`,
         );
       } else {
-        setActionError('');
-        setNotice(
+        toast.success(
           `Đã tải ${result.summary.succeeded}/${result.summary.totalRequested} ảnh phòng.`,
         );
       }
@@ -354,8 +342,7 @@ export function usePropertyManagement() {
     mutationFn: (input: { roomId: string; imageId: string }) =>
       mediaUploadsApi.deleteRoomImage(input.roomId, input.imageId),
     onSuccess: async () => {
-      setActionError('');
-      setNotice('Đã xóa ảnh phòng thành công.');
+      toast.success('Đã xóa ảnh phòng thành công.');
       await invalidateAll();
     },
   });
@@ -398,7 +385,6 @@ export function usePropertyManagement() {
   const openModal = (next: 'property' | 'room' | 'settings') => {
     captureTrigger();
     resetMutations();
-    setActionError('');
     setActiveRoomId(null);
     setModal(next);
   };
@@ -406,7 +392,6 @@ export function usePropertyManagement() {
   const openPricingModal = (room: ManagedRoom) => {
     captureTrigger();
     resetMutations();
-    setActionError('');
     setActiveRoomId(room.id);
     setModal('pricing');
   };
@@ -414,7 +399,6 @@ export function usePropertyManagement() {
   const openImagesModal = (room: ManagedRoom) => {
     captureTrigger();
     resetMutations();
-    setActionError('');
     setActiveRoomId(room.id);
     setModal('images');
   };
@@ -487,8 +471,6 @@ export function usePropertyManagement() {
     if (nextId !== activePropertyId) {
       setSelectedId(nextId);
       clearFilters();
-      setNotice('');
-      setActionError('');
       setModal(null);
       setActiveRoomId(null);
     }
@@ -503,7 +485,7 @@ export function usePropertyManagement() {
     link.download = `danh-sach-phong-${property?.name || 'rentmate'}.csv`;
     link.click();
     URL.revokeObjectURL(url);
-    setNotice(`Đã xuất CSV ${visibleRooms.length} phòng.`);
+    toast.success(`Đã xuất CSV ${visibleRooms.length} phòng.`);
   };
 
   return {
@@ -530,8 +512,6 @@ export function usePropertyManagement() {
     openPricingModal,
     openImagesModal,
     closeModal,
-    notice,
-    actionError,
     lastUploadResult,
     isPending,
     isCardMutating,
@@ -552,7 +532,7 @@ export function usePropertyManagement() {
     saveRoom,
     saveRoomPricing,
     exportCsv,
-    unsupported: () => setNotice(MANAGEMENT_UNSUPPORTED),
+    unsupported: () => toast.info(MANAGEMENT_UNSUPPORTED),
   };
 }
 

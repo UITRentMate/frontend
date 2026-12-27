@@ -7,7 +7,7 @@ import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount
 import { ROUTES } from '@/routes/paths';
 import type { NotificationItem } from '@/types/notification.types';
 
-import { Button, EmptyState, Input } from '@/components/ui';
+import { Button, EmptyState, Input, useToast } from '@/components/ui';
 
 import { NOTIFICATIONS_PAGE_SIZE } from '../constants';
 import { useNotificationsPage, useNotificationsSearch, useReadNotification } from '../hooks/useNotifications';
@@ -16,13 +16,13 @@ import { NotificationRow } from './NotificationRow';
 
 export const NotificationsFeature = () => {
   const navigate = useNavigate();
+  const toast = useToast();
   const { user, isLoading: isAuthLoading } = useAuth();
   const userId = user?.id ?? '';
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [notice, setNotice] = useState('');
 
   const search = normalizeNotificationSearch(searchText);
   const isSearching = Boolean(search);
@@ -59,25 +59,22 @@ export const NotificationsFeature = () => {
   const handleFilter = (nextUnreadOnly: boolean) => {
     setUnreadOnly(nextUnreadOnly);
     setPage(1);
-    setNotice('');
   };
 
   const handleRead = (item: NotificationItem, destination?: string) => {
-    setNotice('');
     if (destination) {
       mutation.mutate({ id: item.id }, { onSettled: () => navigate(destination) });
       return;
     }
     mutation.mutate(
       { id: item.id },
-      { onSuccess: () => setNotice('Đã đánh dấu thông báo là đã đọc.') },
+      { onSuccess: () => toast.success('Đã đánh dấu thông báo là đã đọc.') },
     );
   };
 
   const handleReadAll = () => {
-    setNotice('');
     mutation.mutate({ all: true }, {
-      onSuccess: () => setNotice('Đã đánh dấu tất cả thông báo là đã đọc.'),
+      onSuccess: () => toast.success('Đã đánh dấu tất cả thông báo là đã đọc.'),
     });
   };
 
@@ -139,7 +136,6 @@ export const NotificationsFeature = () => {
         </div>
       </div>
 
-      {notice && <p role="status" className="rounded-sm border border-success-border bg-success-soft p-3 text-sm text-secondary-700">{notice}</p>}
       {mutation.error && <p role="alert" className="rounded-sm border border-danger-border bg-danger-soft p-3 text-sm text-text-primary">{mutation.error.message || 'Không thể cập nhật thông báo. Vui lòng thử lại.'}</p>}
       {!pending && activeQuery.isError && activeQuery.data && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-warning-border bg-warning-soft p-3 text-sm text-text-primary">

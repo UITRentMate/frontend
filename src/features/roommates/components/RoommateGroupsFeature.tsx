@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 
-import { Badge, Button, buttonClassName, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, buttonClassName, EmptyState, Loading, UserAvatar, useToast } from '@/components/ui';
 import {
   useMyRoommateGroupApi,
   useMyRoommateProfileApi,
@@ -91,9 +91,7 @@ export function RoommateGroupsFeature() {
   const [joinCode, setJoinCode] = useState('');
   const [inviteMessage, setInviteMessage] = useState('');
   const [confirmAction, setConfirmAction] = useState<LiveGroupConfirmAction | null>(null);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   if (profileQuery.isLoading || (hasProfile && groupQuery.isLoading)) {
     return <Loading message="Đang tải thông tin nhóm ở ghép..." />;
@@ -145,7 +143,6 @@ export function RoommateGroupsFeature() {
 
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFeedback(null);
     const budgetNum = Number(budgetPerPerson);
     const maxNum = Number(maxMembers);
     try {
@@ -156,43 +153,34 @@ export function RoommateGroupsFeature() {
         maxMembers: maxNum,
         description: description.trim() || null,
       });
-      setFeedback({ tone: 'success', message: 'Đã tạo nhóm ở ghép thành công.' });
+      toast.success('Đã tạo nhóm ở ghép thành công.');
       setName('');
       setDescription('');
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể tạo nhóm.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Không thể tạo nhóm.');
     }
   };
 
   const handleJoin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFeedback(null);
     const code = joinCode.trim().toUpperCase();
     if (!/^[A-Z0-9]{8}$/.test(code)) {
-      setFeedback({
-        tone: 'error',
-        message: 'Mã nhóm phải gồm đúng 8 ký tự chữ hoa hoặc số (vd: AB12CD34).',
-      });
+      toast.error('Mã nhóm phải gồm đúng 8 ký tự chữ hoa hoặc số (vd: AB12CD34).');
       return;
     }
     try {
       await joinByCode.mutateAsync({ groupCode: code });
       setJoinCode('');
-      setFeedback({ tone: 'success', message: 'Đã tham gia nhóm ở ghép.' });
+      toast.success('Đã tham gia nhóm ở ghép.');
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể tham gia nhóm bằng mã này.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể tham gia nhóm bằng mã này.',
+      );
     }
   };
 
   const handleInviteConnection = async (invitedProfileId: string, fullName: string) => {
     if (!group) return;
-    setFeedback(null);
     try {
       await createInvitation.mutateAsync({
         groupId: group.id,
@@ -202,15 +190,11 @@ export function RoommateGroupsFeature() {
         },
       });
       setInviteMessage('');
-      setFeedback({
-        tone: 'success',
-        message: `Đã gửi lời mời vào nhóm tới ${fullName}.`,
-      });
+      toast.success(`Đã gửi lời mời vào nhóm tới ${fullName}.`);
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể gửi lời mời vào nhóm.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể gửi lời mời vào nhóm.',
+      );
     }
   };
 
@@ -219,7 +203,6 @@ export function RoommateGroupsFeature() {
     status: 'ACCEPTED' | 'REJECTED' | 'CANCELLED',
     label: string,
   ) => {
-    setFeedback(null);
     try {
       await respondInvitation.mutateAsync({
         invitationId,
@@ -231,44 +214,35 @@ export function RoommateGroupsFeature() {
           : status === 'REJECTED'
             ? `Đã từ chối lời mời tham gia nhóm ${label}.`
             : `Đã hủy lời mời gửi tới ${label}.`;
-      setFeedback({ tone: 'success', message });
+      toast.success(message);
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message:
-          error instanceof Error ? error.message : 'Không thể xử lý lời mời tham gia nhóm.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể xử lý lời mời tham gia nhóm.',
+      );
     }
   };
 
   const runConfirmedAction = async () => {
     if (!confirmAction || !group) return;
-    setFeedback(null);
     try {
       if (confirmAction.kind === 'leave') {
         await leaveGroup.mutateAsync(group.id);
-        setFeedback({ tone: 'success', message: 'Bạn đã rời khỏi nhóm.' });
+        toast.success('Bạn đã rời khỏi nhóm.');
       } else if (confirmAction.kind === 'dissolve') {
         await dissolveGroup.mutateAsync(group.id);
-        setFeedback({ tone: 'success', message: 'Đã giải tán nhóm ở ghép.' });
+        toast.success('Đã giải tán nhóm ở ghép.');
       } else if (confirmAction.kind === 'remove') {
         await removeMember.mutateAsync({ groupId: group.id, memberId: confirmAction.memberId });
-        setFeedback({ tone: 'success', message: `Đã gỡ ${confirmAction.memberName} khỏi nhóm.` });
+        toast.success(`Đã gỡ ${confirmAction.memberName} khỏi nhóm.`);
       } else if (confirmAction.kind === 'transfer') {
         await transferLeader.mutateAsync({
           groupId: group.id,
           payload: { targetProfileId: confirmAction.profileId },
         });
-        setFeedback({
-          tone: 'success',
-          message: `Đã chuyển quyền trưởng nhóm cho ${confirmAction.memberName}.`,
-        });
+        toast.success(`Đã chuyển quyền trưởng nhóm cho ${confirmAction.memberName}.`);
       }
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể thực hiện thao tác.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Không thể thực hiện thao tác.');
     } finally {
       setConfirmAction(null);
     }
@@ -288,19 +262,6 @@ export function RoommateGroupsFeature() {
           Nhóm ở ghép
         </h1>
       </div>
-
-      {feedback && (
-        <div
-          role={feedback.tone === 'error' ? 'alert' : 'status'}
-          className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
-            feedback.tone === 'error'
-              ? 'border-danger-border bg-danger-soft text-danger'
-              : 'border-success-border bg-success-soft text-secondary-700'
-          }`}
-        >
-          {feedback.message}
-        </div>
-      )}
 
       {!myProfile ? (
         <EmptyState

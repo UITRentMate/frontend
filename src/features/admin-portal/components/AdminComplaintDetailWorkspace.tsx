@@ -10,7 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, useToast } from '@/components/ui';
 import {
   useLockAdminRoom,
   useLockAdminUser,
@@ -63,12 +63,9 @@ export function AdminComplaintDetailWorkspace() {
   } | null>(null);
   const [modalError, setModalError] = useState('');
   const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   useEffect(() => {
-    setFeedback(null);
     setModalError('');
     setIsEvidenceOpen(false);
     setResolveStatus(null);
@@ -101,28 +98,23 @@ export function AdminComplaintDetailWorkspace() {
     warnUserMutation.isPending || lockUserMutation.isPending || lockRoomMutation.isPending;
 
   const handleInvestigate = async () => {
-    setFeedback(null);
     try {
       await investigateMutation.mutateAsync(item.id);
-      setFeedback({ tone: 'success', message: 'Đã chuyển sang trạng thái Đang thụ lý.' });
+      toast.success('Đã chuyển sang trạng thái Đang thụ lý.');
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: extractAdminErrorMessage(error, 'Không thể tiếp nhận thụ lý.'),
-      });
+      toast.error(extractAdminErrorMessage(error, 'Không thể tiếp nhận thụ lý.'));
     }
   };
 
   const handleRequestEvidence = async (recipientUserId: string, message: string) => {
     setModalError('');
-    setFeedback(null);
     try {
       await requestEvidenceMutation.mutateAsync({
         complaintId: item.id,
         payload: { recipientUserId, message },
       });
       setIsEvidenceOpen(false);
-      setFeedback({ tone: 'success', message: 'Đã gửi yêu cầu bổ sung bằng chứng.' });
+      toast.success('Đã gửi yêu cầu bổ sung bằng chứng.');
     } catch (error) {
       setModalError(extractAdminErrorMessage(error, 'Không thể gửi yêu cầu.'));
     }
@@ -131,14 +123,13 @@ export function AdminComplaintDetailWorkspace() {
   const handleResolve = async (resolution: string) => {
     if (!resolveStatus) return;
     setModalError('');
-    setFeedback(null);
     try {
       await resolveMutation.mutateAsync({
         complaintId: item.id,
         payload: { status: resolveStatus, resolution },
       });
       setResolveStatus(null);
-      setFeedback({ tone: 'success', message: 'Đã cập nhật kết luận xử lý khiếu nại.' });
+      toast.success('Đã cập nhật kết luận xử lý khiếu nại.');
     } catch (error) {
       setModalError(extractAdminErrorMessage(error, 'Không thể cập nhật kết luận.'));
     }
@@ -147,26 +138,25 @@ export function AdminComplaintDetailWorkspace() {
   const handleOpsAction = async (value: string) => {
     if (!opsModal) return;
     setModalError('');
-    setFeedback(null);
     try {
       if (opsModal.kind === 'warn-user') {
         await warnUserMutation.mutateAsync({
           targetUserId: opsModal.targetId,
           payload: { message: value, relatedComplaintId: item.id },
         });
-        setFeedback({ tone: 'success', message: 'Đã gửi cảnh báo tới người dùng.' });
+        toast.success('Đã gửi cảnh báo tới người dùng.');
       } else if (opsModal.kind === 'lock-user') {
         await lockUserMutation.mutateAsync({
           targetUserId: opsModal.targetId,
           payload: { reason: value },
         });
-        setFeedback({ tone: 'success', message: 'Đã khóa tài khoản vi phạm.' });
+        toast.success('Đã khóa tài khoản vi phạm.');
       } else if (opsModal.kind === 'lock-room') {
         await lockRoomMutation.mutateAsync({
           roomId: opsModal.targetId,
           payload: { reason: value },
         });
-        setFeedback({ tone: 'success', message: 'Đã khóa phòng vi phạm.' });
+        toast.success('Đã khóa phòng vi phạm.');
       }
       setOpsModal(null);
     } catch (error) {
@@ -266,14 +256,6 @@ export function AdminComplaintDetailWorkspace() {
           </div>
         )}
       </div>
-
-      {feedback && (
-        <AdminStatusBanner
-          tone={feedback.tone}
-          message={feedback.message}
-          onDismiss={() => setFeedback(null)}
-        />
-      )}
 
       {item.resolution && (
         <AdminStatusBanner

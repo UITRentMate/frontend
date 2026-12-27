@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
+import { useToast } from '@/components/ui/ToastProvider';
 import type { ResidenceReportItemDTO } from '@/features/residence-reports/types';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -14,6 +15,7 @@ export type LiveResidentTab = 'all' | 'contract_holder' | 'co_resident' | 'missi
 
 export function useLandlordResidents() {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
 
   const propertiesQuery = useLandlordPropertiesForResidents();
@@ -33,8 +35,6 @@ export function useLandlordResidents() {
   const [detailResident, setDetailResident] = useState<ResidenceReportItemDTO | null>(null);
   const [ct01Resident, setCt01Resident] = useState<ResidenceReportItemDTO | null>(null);
 
-  const [notice, setNotice] = useState('');
-  const [errorMsg, setErrorMsg] = useState('');
   const [modalError, setModalError] = useState('');
 
   useEffect(() => {
@@ -69,16 +69,14 @@ export function useLandlordResidents() {
     userId,
     propertyId: selectedPropertyId,
     onSuccessNotice: (message) => {
-      setErrorMsg('');
       setModalError('');
-      setNotice(message);
+      toast.success(message);
     },
     onErrorNotice: (message) => {
-      setNotice('');
       if (isAddModalOpen || detailResident) {
         setModalError(message);
       } else {
-        setErrorMsg(message);
+        toast.error(message);
       }
     },
     onAfterInviteSuccess: () => {
@@ -174,12 +172,8 @@ export function useLandlordResidents() {
     ct01Resident,
     openCt01Modal: (row: ResidenceReportItemDTO) => setCt01Resident(row),
     closeCt01Modal: () => setCt01Resident(null),
-    notice,
-    errorMsg,
     modalError,
     clearMessages: () => {
-      setNotice('');
-      setErrorMsg('');
       setModalError('');
     },
     filters,

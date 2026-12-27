@@ -25,6 +25,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
+import { useToast } from '@/components/ui/ToastProvider';
 
 import type { LiveInvoiceDetailModalProps } from '../types';
 
@@ -40,6 +41,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
   onChanged,
 }) => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
   const queryClient = useQueryClient();
 
@@ -49,7 +51,6 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
   const prefilledProofIdRef = useRef<string | null>(null);
   const activeInvoiceIdRef = useRef<string | null>(invoiceId);
   activeInvoiceIdRef.current = invoiceId;
@@ -72,7 +73,6 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     setConfirmCancelOpen(false);
     setCancelReason('');
     setActionError(null);
-    setActionNotice(null);
     prefilledProofIdRef.current = null;
   }, [invoiceId]);
 
@@ -118,14 +118,13 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     onSuccess: async (result, vars) => {
       if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
         setActionError(null);
-        setActionNotice('Đã xác nhận biên nhận thanh toán.');
+        toast.success('Đã xác nhận biên nhận thanh toán.');
         prefilledProofIdRef.current = null;
       }
       await invalidateAll(vars.targetInvoiceId, result.invoice.status === 'PAID');
     },
     onError: (err: Error, vars) => {
       if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
-        setActionNotice(null);
         setActionError(err.message);
       }
     },
@@ -139,7 +138,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     onSuccess: async (_result, vars) => {
       if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
         setActionError(null);
-        setActionNotice('Đã từ chối biên nhận thanh toán.');
+        toast.success('Đã từ chối biên nhận thanh toán.');
         setRejectingProofId(null);
         setRejectReason('');
         prefilledProofIdRef.current = null;
@@ -148,7 +147,6 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     },
     onError: (err: Error, vars) => {
       if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
-        setActionNotice(null);
         setActionError(err.message);
       }
     },
@@ -159,13 +157,12 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     onSuccess: async (_result, targetInvoiceId) => {
       if (activeInvoiceIdRef.current === targetInvoiceId) {
         setActionError(null);
-        setActionNotice('Đã phát hành hóa đơn và gửi thông báo tới người thuê.');
+        toast.success('Đã phát hành hóa đơn và gửi thông báo tới người thuê.');
       }
       await invalidateAll(targetInvoiceId);
     },
     onError: (err: Error, targetInvoiceId) => {
       if (activeInvoiceIdRef.current === targetInvoiceId) {
-        setActionNotice(null);
         setActionError(err.message);
       }
     },
@@ -179,7 +176,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     onSuccess: async (_result, vars) => {
       if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
         setActionError(null);
-        setActionNotice('Đã hủy hóa đơn.');
+        toast.success('Đã hủy hóa đơn.');
         setConfirmCancelOpen(false);
         setCancelReason('');
       }
@@ -187,7 +184,6 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     },
     onError: (err: Error, vars) => {
       if (activeInvoiceIdRef.current === vars.targetInvoiceId) {
-        setActionNotice(null);
         setActionError(err.message);
       }
     },
@@ -258,11 +254,6 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
           </button>
         </div>
 
-        {actionNotice && (
-          <p role="status" className="rounded-lg border border-success-border bg-success-soft p-3 text-xs font-medium text-success-text">
-            {actionNotice}
-          </p>
-        )}
         {actionError && (
           <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft p-3 text-xs font-medium text-danger">
             {actionError}
@@ -393,7 +384,6 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                                   breakdown.remainingAmount,
                                 );
                                 if (amountErr) {
-                                  setActionNotice(null);
                                   setActionError(amountErr);
                                   return;
                                 }

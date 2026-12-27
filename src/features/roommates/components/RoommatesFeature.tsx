@@ -6,10 +6,9 @@ import {
   Search,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react';
 
-import { Badge, Button, buttonClassName, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, buttonClassName, EmptyState, Loading, UserAvatar, useToast } from '@/components/ui';
 import { useConversationMutations } from '@/features/conversations-api/hooks/useConversations';
 import {
   useMyRoommateProfileApi,
@@ -73,9 +72,7 @@ export function RoommatesFeature() {
   const [hasPetsFilter, setHasPetsFilter] = useState<'' | 'true' | 'false'>('');
   const [appliedFilters, setAppliedFilters] = useState<RoommateCandidatesQueryParams>({});
   const [page, setPage] = useState(1);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   const profileQuery = useMyRoommateProfileApi();
   const hasProfile = Boolean(profileQuery.data);
@@ -112,7 +109,6 @@ export function RoommatesFeature() {
 
   const handleApplyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFeedback(null);
     const minNum = Number(minBudgetInput);
     const maxNum = Number(maxBudgetInput);
     const minBudget =
@@ -125,10 +121,7 @@ export function RoommatesFeature() {
         : undefined;
 
     if (minBudget !== undefined && maxBudget !== undefined && minBudget > maxBudget) {
-      setFeedback({
-        tone: 'error',
-        message: 'Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.',
-      });
+      toast.error('Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.');
       return;
     }
 
@@ -146,15 +139,13 @@ export function RoommatesFeature() {
   };
 
   const handleConnect = async (receiverProfileId: string, name: string) => {
-    setFeedback(null);
     try {
       await createConnection.mutateAsync({ receiverProfileId });
-      setFeedback({ tone: 'success', message: `Đã gửi lời mời kết nối tới ${name}.` });
+      toast.success(`Đã gửi lời mời kết nối tới ${name}.`);
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
+      );
     }
   };
 
@@ -163,38 +154,25 @@ export function RoommatesFeature() {
     connectionId: string,
     counterpartName: string,
   ) => {
-    setFeedback(null);
     try {
       if (action === 'accept') {
         await acceptConnection.mutateAsync(connectionId);
-        setFeedback({
-          tone: 'success',
-          message: `Đã chấp nhận lời mời kết nối từ ${counterpartName}.`,
-        });
+        toast.success(`Đã chấp nhận lời mời kết nối từ ${counterpartName}.`);
       } else if (action === 'reject') {
         await rejectConnection.mutateAsync(connectionId);
-        setFeedback({
-          tone: 'success',
-          message: `Đã từ chối lời mời kết nối từ ${counterpartName}.`,
-        });
+        toast.success(`Đã từ chối lời mời kết nối từ ${counterpartName}.`);
       } else {
         await cancelConnection.mutateAsync(connectionId);
-        setFeedback({
-          tone: 'success',
-          message: `Đã hủy lời mời kết nối tới ${counterpartName}.`,
-        });
+        toast.success(`Đã hủy lời mời kết nối tới ${counterpartName}.`);
       }
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message:
-          error instanceof Error ? error.message : 'Không thể cập nhật lời mời kết nối.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể cập nhật lời mời kết nối.',
+      );
     }
   };
 
   const handleOpenChat = async (connectionId: string) => {
-    setFeedback(null);
     try {
       const conv = await openConversation.mutateAsync({
         relatedType: 'ROOMMATE_CONNECTION',
@@ -202,10 +180,7 @@ export function RoommatesFeature() {
       });
       navigate(ROUTES.MESSAGE_DETAIL.replace(':id', encodeURIComponent(conv.id)));
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể mở cuộc trò chuyện.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Không thể mở cuộc trò chuyện.');
     }
   };
 
@@ -258,22 +233,6 @@ export function RoommatesFeature() {
           </Link>
         </div>
       </div>
-
-      {feedback && (
-        <div
-          role={feedback.tone === 'error' ? 'alert' : 'status'}
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-semibold ${
-            feedback.tone === 'error'
-              ? 'border-danger-border bg-danger-soft text-danger'
-              : 'border-success-border bg-success-soft text-secondary-700'
-          }`}
-        >
-          <span>{feedback.message}</span>
-          <button type="button" onClick={() => setFeedback(null)} aria-label="Đóng thông báo">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
 
       <div className="flex w-fit items-center gap-1.5 rounded-xl border border-border-subtle bg-white p-1.5">
         <button

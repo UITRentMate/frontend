@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   Camera,
-  CheckCircle2,
   Droplets,
   Lock,
   RefreshCw,
@@ -14,6 +13,7 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
+import { useToast } from '@/components/ui/ToastProvider';
 import { getCurrentIctBillingMonth } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
 import type { MeterType } from '@/features/meters-invoices/types';
@@ -99,13 +99,13 @@ const OptionalPhotoButton: React.FC<OptionalPhotoButtonProps> = ({
 };
 
 export const MeterReadingsBatchView: React.FC = () => {
+  const toast = useToast();
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
   const [billingMonth, setBillingMonth] = useState(() => getCurrentIctBillingMonth());
   const [searchQuery, setSearchQuery] = useState('');
   const [drafts, setDrafts] = useState<Record<string, RoomDraftInput>>({});
   const [savingRoomId, setSavingRoomId] = useState<string | null>(null);
   const [isSavingAll, setIsSavingAll] = useState(false);
-  const [notice, setNotice] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [roomErrors, setRoomErrors] = useState<Record<string, string>>({});
 
@@ -207,7 +207,6 @@ export const MeterReadingsBatchView: React.FC = () => {
   const handleSaveRoom = async (row: LiveMeterRoomRow) => {
     if (savingRoomId || isSavingAll) return;
     setSavingRoomId(row.room.id);
-    setNotice('');
     setErrorMsg('');
     try {
       const res = await saveSingleRoom(row);
@@ -219,7 +218,7 @@ export const MeterReadingsBatchView: React.FC = () => {
       } else if (res.savedCount === 0) {
         setErrorMsg(`Vui lòng nhập chỉ số điện hoặc nước mới cho phòng ${row.room.roomCode}.`);
       } else {
-        setNotice(`Đã lưu ${res.savedCount} chỉ số cho phòng ${row.room.roomCode} kỳ ${billingMonth}.`);
+        toast.success(`Đã lưu ${res.savedCount} chỉ số cho phòng ${row.room.roomCode} kỳ ${billingMonth}.`);
       }
     } finally {
       setSavingRoomId(null);
@@ -239,7 +238,6 @@ export const MeterReadingsBatchView: React.FC = () => {
     }
 
     setIsSavingAll(true);
-    setNotice('');
     setErrorMsg('');
     const touchedIds: string[] = [];
     const failures: string[] = [];
@@ -260,7 +258,7 @@ export const MeterReadingsBatchView: React.FC = () => {
         await live.invalidateRoomReadings(touchedIds);
       }
       if (totalSavedReadings > 0) {
-        setNotice(`Đã lưu ${totalSavedReadings} chỉ số cho ${touchedIds.length} phòng kỳ ${billingMonth}.`);
+        toast.success(`Đã lưu ${totalSavedReadings} chỉ số cho ${touchedIds.length} phòng kỳ ${billingMonth}.`);
       }
       if (failures.length > 0) {
         setErrorMsg(`Một số phòng lưu thất bại: ${failures.join(' | ')}`);
@@ -324,7 +322,6 @@ export const MeterReadingsBatchView: React.FC = () => {
                 setSelectedPropertyId(event.target.value);
                 setDrafts({});
                 setRoomErrors({});
-                setNotice('');
                 setErrorMsg('');
               }}
               className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-text-primary focus:border-brand-500 focus:outline-none"
@@ -349,7 +346,6 @@ export const MeterReadingsBatchView: React.FC = () => {
                 setBillingMonth(event.target.value);
                 setDrafts({});
                 setRoomErrors({});
-                setNotice('');
                 setErrorMsg('');
               }}
               className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-text-primary focus:border-brand-500 focus:outline-none"
@@ -395,16 +391,6 @@ export const MeterReadingsBatchView: React.FC = () => {
           </Button>
         </div>
       </div>
-
-      {notice && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{notice}</span>
-        </div>
-      )}
 
       {errorMsg && (
         <div

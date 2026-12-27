@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Lock, Maximize2, Unlock } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, useToast } from '@/components/ui';
 import {
   useAdminOperationsRoomDetail,
   useLockAdminRoom,
@@ -39,12 +39,9 @@ export function AdminListingDetailWorkspace() {
   const [modalKind, setModalKind] = useState<AdminReasonModalKind | null>(null);
   const [modalError, setModalError] = useState('');
   const [zoomUrl, setZoomUrl] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   useEffect(() => {
-    setFeedback(null);
     setModalKind(null);
     setModalError('');
     setZoomUrl(null);
@@ -71,17 +68,16 @@ export function AdminListingDetailWorkspace() {
   const handleSubmitModal = async (value: string) => {
     if (!modalKind) return;
     setModalError('');
-    setFeedback(null);
     try {
       if (modalKind === 'lock-room') {
         await lockMutation.mutateAsync({ roomId: room.id, payload: { reason: value } });
-        setFeedback({ tone: 'success', message: 'Đã khóa phòng kiểm duyệt.' });
+        toast.success('Đã khóa phòng kiểm duyệt.');
       } else {
         await unlockMutation.mutateAsync({
           roomId: room.id,
           payload: value ? { reason: value } : undefined,
         });
-        setFeedback({ tone: 'success', message: 'Đã mở khóa phòng kiểm duyệt.' });
+        toast.success('Đã mở khóa phòng kiểm duyệt.');
       }
       setModalKind(null);
     } catch (error) {
@@ -144,14 +140,6 @@ export function AdminListingDetailWorkspace() {
           )}
         </Button>
       </div>
-
-      {feedback && (
-        <AdminStatusBanner
-          tone={feedback.tone}
-          message={feedback.message}
-          onDismiss={() => setFeedback(null)}
-        />
-      )}
 
       {room.adminLocked && room.adminLockReason && (
         <AdminStatusBanner

@@ -119,28 +119,6 @@ export function LandlordAppointmentsWorkspace() {
         </div>
       )}
 
-      {(vm.notice || vm.errorNotice) && (
-        <div
-          role={vm.errorNotice ? 'alert' : 'status'}
-          aria-live={vm.errorNotice ? undefined : 'polite'}
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-[12px] border px-4 py-3 text-xs font-medium ${
-            vm.errorNotice
-              ? 'border-danger-border bg-danger-soft text-danger'
-              : 'border-brand-200 bg-brand-50 text-brand-600'
-          }`}
-        >
-          <span>{vm.errorNotice || vm.notice}</span>
-          <button
-            type="button"
-            onClick={vm.clearNotice}
-            className="cursor-pointer rounded-[6px] px-1.5 py-0.5 font-bold hover:underline
-              focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-          >
-            Ẩn thông báo
-          </button>
-        </div>
-      )}
-
       {vm.activeTab === 'requests' ? (
         <RentalRequestsTab
           requests={vm.filteredRequests}

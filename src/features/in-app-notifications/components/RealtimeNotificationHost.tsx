@@ -13,7 +13,7 @@ export const RealtimeNotificationHost: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 top-20 z-40 w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-brand-200 bg-white p-4 shadow-lg"
+      className="fixed bottom-5 left-4 z-[75] w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-brand-200 bg-white p-4 shadow-lg sm:left-6"
     >
       <div className="flex items-start gap-3">
         <span
