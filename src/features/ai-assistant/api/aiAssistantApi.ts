@@ -1,19 +1,24 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { API_BASE_URL, apiClient, refreshAccessTokenShared } from '@/lib/apiClient';
 import {
   mapContractApiError,
   parseRetryAfterSeconds,
 } from '@/utils/contractValidators';
+import { tokenStorage } from '@/utils/tokenStorage';
 
 import type {
+  AiAssistantHistoryMessage,
   AiAssistantQueryRequest,
   AiAssistantQueryResponse,
+  AiAssistantStreamDoneResponse,
   AiMatchExplanationRequest,
   AiMatchExplanationResponse,
   AiRateLimitedError,
   AiRoomSearchRequest,
   AiRoomSearchResponse,
+  AiUpdateActionStatusRequest,
 } from '../types';
+import { parseSseEventsFromBuffer } from '../utils/uiHelpers';
 import {
   buildAiAssistantQueryBody,
   buildAiRoomSearchBody,
@@ -80,6 +85,163 @@ export const aiAssistantApi = {
       return response.data;
     } catch (error) {
       throw handleAiError(error, 'Không thể gửi câu hỏi tới trợ lý AI.');
+    }
+  },
+
+  async streamAssistant(
+    input: AiAssistantQueryRequest,
+    handlers: {
+      onStart?: (payload: { userMessageId: string }) => void;
+      onDelta?: (delta: string) => void;
+    },
+    signal?: AbortSignal,
+  ): Promise<AiAssistantStreamDoneResponse> {
+    const body = buildAiAssistantQueryBody(input);
+    const url = `${API_BASE_URL.replace(/\/+$/, '')}${ENDPOINTS.AI_ASSISTANT.STREAM}`;
+
+    const doFetch = (accessToken: string | null) =>
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+          ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify(body),
+        signal,
+      });
+
+    let response = await doFetch(tokenStorage.getAccessToken());
+    if (response.status === 401 && !signal?.aborted) {
+      try {
+        const freshToken = await refreshAccessTokenShared();
+        response = await doFetch(freshToken);
+      } catch (refreshError) {
+        const err = new Error(
+          refreshError instanceof Error
+            ? refreshError.message
+            : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+        ) as Error & AiRateLimitedError;
+        err.statusCode = 401;
+        err.code = 'UNAUTHORIZED';
+        throw err;
+      }
+    }
+
+    if (response.status === 429) {
+      const errBody = await response.json().catch(() => ({}));
+      const retryHeader = response.headers.get('retry-after');
+      throwIfRateLimited(429, errBody, retryHeader ? { 'retry-after': retryHeader } : {});
+    }
+
+    if (!response.ok) {
+      const errBody = (await response.json().catch(() => ({}))) as RateLimitPayload;
+      const err = new Error(
+        errBody.message ?? AI_ERROR_MESSAGES[errBody.code ?? ''] ?? 'Không thể gửi câu hỏi tới trợ lý AI.',
+      ) as Error & AiRateLimitedError;
+      err.statusCode = response.status;
+      err.code = errBody.code;
+      throw err;
+    }
+
+    const contentType = response.headers.get('content-type') ?? '';
+    if (!contentType.includes('text/event-stream')) {
+      throw new Error('Phản hồi từ trợ lý AI không đúng định dạng luồng dữ liệu.');
+    }
+
+    if (!response.body) {
+      throw new Error('Trình duyệt không hỗ trợ đọc luồng phản hồi trực tiếp.');
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let donePayload: AiAssistantStreamDoneResponse | null = null;
+
+    const handleEvents = (rawChunk: string) => {
+      const parsed = parseSseEventsFromBuffer(buffer + rawChunk);
+      buffer = parsed.remainder;
+
+      for (const evt of parsed.events) {
+        let data: unknown = null;
+        try {
+          data = JSON.parse(evt.data);
+        } catch {
+          continue;
+        }
+        if (evt.event === 'start' && data && typeof data === 'object') {
+          handlers.onStart?.(data as { userMessageId: string });
+        } else if (evt.event === 'delta' && data && typeof data === 'object') {
+          const text = (data as { text?: unknown }).text;
+          if (typeof text === 'string' && text.length > 0) {
+            handlers.onDelta?.(text);
+          }
+        } else if (evt.event === 'done' && data && typeof data === 'object') {
+          donePayload = data as AiAssistantStreamDoneResponse;
+        } else if (evt.event === 'error' && data && typeof data === 'object') {
+          const msg = (data as { message?: unknown }).message;
+          throw new Error(
+            typeof msg === 'string' && msg.trim()
+              ? msg
+              : 'Không thể xử lý câu hỏi lúc này.',
+          );
+        }
+      }
+    };
+
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        handleEvents(decoder.decode(value, { stream: true }));
+      }
+      const tail = decoder.decode();
+      if (tail || buffer.trim()) {
+        handleEvents(`${tail}\n\n`);
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+
+    if (!donePayload) {
+      throw new Error('Kết nối tới trợ lý AI bị gián đoạn. Vui lòng thử lại.');
+    }
+    return donePayload;
+  },
+
+  async getHistory(signal?: AbortSignal): Promise<AiAssistantHistoryMessage[]> {
+    try {
+      const response = await apiClient.get<{ messages: AiAssistantHistoryMessage[] }>(
+        ENDPOINTS.AI_ASSISTANT.HISTORY,
+        { signal },
+      );
+      return Array.isArray(response.data?.messages) ? response.data.messages : [];
+    } catch (error) {
+      throw handleAiError(error, 'Không thể tải lịch sử trò chuyện.');
+    }
+  },
+
+  async clearHistory(): Promise<void> {
+    try {
+      await apiClient.delete(ENDPOINTS.AI_ASSISTANT.HISTORY);
+    } catch (error) {
+      throw handleAiError(error, 'Không thể xóa lịch sử trò chuyện.');
+    }
+  },
+
+  async updateActionStatus(
+    messageId: string,
+    input: AiUpdateActionStatusRequest,
+  ): Promise<AiAssistantHistoryMessage> {
+    try {
+      const response = await apiClient.patch<{ message: AiAssistantHistoryMessage }>(
+        ENDPOINTS.AI_ASSISTANT.ACTION_STATUS(messageId),
+        input,
+      );
+      return response.data.message;
+    } catch (error) {
+      throw handleAiError(error, 'Không thể cập nhật trạng thái thẻ xác nhận.');
     }
   },
 

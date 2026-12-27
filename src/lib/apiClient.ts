@@ -134,6 +134,75 @@ apiClient.interceptors.request.use(
   (error: unknown) => Promise.reject(error),
 );
 
+export async function refreshAccessTokenShared(): Promise<string> {
+  if (isRefreshing) {
+    return new Promise<string>((resolve, reject) => {
+      failedQueue.push({ resolve, reject });
+    });
+  }
+
+  isRefreshing = true;
+  try {
+    const refreshResponse = await axios.post<RefreshResponseBody>(
+      `${API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
+      undefined,
+      {
+        timeout: DEFAULT_REQUEST_TIMEOUT_MS,
+        withCredentials: true,
+      },
+    );
+    const newAccessToken = refreshResponse.data.accessToken;
+    if (!newAccessToken) {
+      throw new Error('Phiên đăng nhập đã hết hạn.');
+    }
+    if (!isJwtMatchingUser(newAccessToken, activeSessionExpectedUser)) {
+      const conflictError: ApiError = {
+        statusCode: 401,
+        code: 'SESSION_REPLACED',
+        message: SESSION_ENDED_OTHER_TAB_MESSAGE,
+        timestamp: new Date().toISOString(),
+      };
+      setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
+      processQueue(conflictError, null);
+      clearAuthAndNotify('session_conflict');
+      throw conflictError;
+    }
+    tokenStorage.setAccessToken(newAccessToken, tokenStorage.isRemembered());
+    processQueue(null, newAccessToken);
+    try {
+      tokenRefreshedHandler?.(newAccessToken);
+    } catch {
+      // ignore secondary callback error
+    }
+    return newAccessToken;
+  } catch (refreshError) {
+    const isAxiosRefreshErr = axios.isAxiosError<BackendErrorBody>(refreshError);
+    const hasHttpResponse = isAxiosRefreshErr && Boolean(refreshError.response);
+    const isAuthFailure =
+      !isAxiosRefreshErr ||
+      refreshError.response?.status === 401 ||
+      refreshError.response?.status === 403;
+    const formatted =
+      refreshError &&
+      typeof refreshError === 'object' &&
+      'code' in refreshError &&
+      (refreshError as ApiError).code === 'SESSION_REPLACED'
+        ? (refreshError as ApiError)
+        : formatApiError(isAxiosRefreshErr ? refreshError : ({} as AxiosError<BackendErrorBody>));
+    processQueue(formatted, null);
+    if (
+      isAuthFailure &&
+      (!isAxiosRefreshErr || hasHttpResponse) &&
+      formatted.code !== 'SESSION_REPLACED'
+    ) {
+      clearAuthAndNotify('expired');
+    }
+    throw formatted;
+  } finally {
+    isRefreshing = false;
+  }
+}
+
 // Response Interceptor: Silent refresh token qua HttpOnly cookie + chuẩn hóa lỗi
 apiClient.interceptors.response.use(
   (response) => response,

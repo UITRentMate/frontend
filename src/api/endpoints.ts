@@ -342,6 +342,10 @@ export const ENDPOINTS = {
   },
   AI_ASSISTANT: {
     QUERY: '/ai/assistant/query',
+    STREAM: '/ai/assistant/stream',
+    HISTORY: '/ai/assistant/history',
+    ACTION_STATUS: (messageId: string) =>
+      `/ai/assistant/messages/${encodeURIComponent(messageId)}/action-status`,
     ROOM_SEARCH: '/ai/room-search',
     ROOMMATE_MATCH_EXPLANATION: '/ai/roommate-match-explanation',
   },
