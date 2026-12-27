@@ -2,10 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Heart, Menu, MessageSquare, User, X } from 'lucide-react';
 
-import { Icon } from '@/components/ui/Icon';
-import UserAvatar from '@/components/ui/UserAvatar';
 import { useSavedRooms } from '@/features/rooms/saved/SavedRoomsProvider';
 import { SavedRoomsDialog } from '@/features/rooms/layout/SavedRoomsDialog';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
@@ -98,9 +97,12 @@ export const Navbar: React.FC = () => {
           className="inline-flex shrink-0 items-center gap-3 p-1"
           aria-label="RentMate – Trang chủ"
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line-strong/80 bg-chip">
-            <Icon file="06855.svg" />
-          </span>
+          <img
+            src="/favicon.png"
+            alt=""
+            aria-hidden="true"
+            className="size-10 shrink-0 rounded-xl border border-line-strong/80 bg-white object-cover"
+          />
           <span>
             <span className="block text-xl leading-5 font-bold tracking-[-.5px] text-ink">
               RentMate
