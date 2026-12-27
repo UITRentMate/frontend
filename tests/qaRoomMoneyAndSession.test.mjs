@@ -76,7 +76,7 @@ test('meter reading helpers strip leading zeros and format thousands with dots',
   assert.equal(normalizeMeterReadingForSubmit(''), '');
 });
 
-test('authSessionSync detects cross-tab user and role mismatches from JWT payload', () => {
+test('authSessionSync detects cross-tab user mismatches while allowing same-user role upgrades', () => {
   const landlordJwt = makeFakeJwt({ sub: 'user-landlord-1', role: 'LANDLORD' });
   const adminJwt = makeFakeJwt({ sub: 'user-admin-1', role: 'ADMIN' });
 
@@ -96,10 +96,10 @@ test('authSessionSync detects cross-tab user and role mismatches from JWT payloa
   );
   assert.equal(
     isJwtMatchingUser(
-      makeFakeJwt({ sub: 'user-landlord-1', role: 'TENANT' }),
-      { id: 'user-landlord-1', role: 'landlord' },
+      makeFakeJwt({ sub: 'user-landlord-1', role: 'LANDLORD' }),
+      { id: 'user-landlord-1', role: 'tenant' },
     ),
-    false,
+    true,
   );
   assert.equal(isJwtMatchingUser(adminJwt, null), true);
 });

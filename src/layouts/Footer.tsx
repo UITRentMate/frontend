@@ -6,7 +6,7 @@ import { ROUTES } from '@/routes/paths';
 export const Footer: React.FC = () => {
   return (
     <footer className="w-full bg-white border-t border-border-subtle mt-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Brand Info */}
           <div className="md:col-span-1">
@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to={ROUTES.ROOMS} className="hover:text-brand-500 transition-colors">
+                <Link to={ROUTES.ROOMMATES} className="hover:text-brand-500 transition-colors">
                   Tìm bạn ở ghép
                 </Link>
               </li>
@@ -52,19 +52,19 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2 text-xs text-text-muted">
               <li>
-                <a href="#rules" className="hover:text-brand-500 transition-colors">
-                  Quy chế hoạt động
+                <a href="tel:19006868" className="hover:text-brand-500 transition-colors">
+                  Hotline: 1900 6868 (8h – 21h)
                 </a>
               </li>
               <li>
-                <a href="#safety" className="hover:text-brand-500 transition-colors">
-                  Cẩm nang an toàn thuê trọ
+                <a href="mailto:support@rentmate.vn" className="hover:text-brand-500 transition-colors">
+                  support@rentmate.vn
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-brand-500 transition-colors">
-                  Câu hỏi thường gặp (FAQ)
-                </a>
+                <Link to={ROUTES.COMPLAINTS} className="hover:text-brand-500 transition-colors">
+                  Gửi khiếu nại &amp; hỗ trợ
+                </Link>
               </li>
             </ul>
           </div>
@@ -87,13 +87,10 @@ export const Footer: React.FC = () => {
         <div className="pt-6 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted">
           <p>© 2026 RentMate. Phát triển vì cộng đồng sinh viên UIT & ĐHQG-HCM.</p>
           <div className="flex gap-4">
-            <a href="#privacy" className="hover:underline">
-              Bảo mật
-            </a>
-            <a href="#terms" className="hover:underline">
-              Điều khoản
-            </a>
-            <a href="#contact" className="hover:underline">
+            <Link to={ROUTES.ROOMS} className="hover:underline">
+              Tìm phòng
+            </Link>
+            <a href="mailto:support@rentmate.vn" className="hover:underline">
               Liên hệ
             </a>
           </div>

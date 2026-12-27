@@ -17,6 +17,7 @@ import {
   buildAiHistoryPayload,
   extractAiRetryAfterSeconds,
   isSafeInternalPath,
+  LANDLORD_CHAT_VISIBILITY_EVENT,
   OPEN_AI_CHATBOT_EVENT,
   resolveAssistantReferencePath,
 } from '../utils/uiHelpers';
@@ -69,6 +70,7 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
   const userId = user?.id ?? null;
 
   const [isOpen, setIsOpen] = useState(false);
+  const [landlordChatOpen, setLandlordChatOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<AiChatEntry[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -102,8 +104,16 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
 
   useEffect(() => {
     const handleOpen = () => setIsOpen(true);
+    const handleLandlordVisibility = (event: Event) => {
+      const custom = event as CustomEvent<{ open?: boolean }>;
+      setLandlordChatOpen(Boolean(custom.detail?.open));
+    };
     window.addEventListener(OPEN_AI_CHATBOT_EVENT, handleOpen);
-    return () => window.removeEventListener(OPEN_AI_CHATBOT_EVENT, handleOpen);
+    window.addEventListener(LANDLORD_CHAT_VISIBILITY_EVENT, handleLandlordVisibility);
+    return () => {
+      window.removeEventListener(OPEN_AI_CHATBOT_EVENT, handleOpen);
+      window.removeEventListener(LANDLORD_CHAT_VISIBILITY_EVENT, handleLandlordVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -304,7 +314,7 @@ export function AiChatbotWidget({ className = '' }: AiChatbotWidgetProps) {
   };
 
   return (
-    <div className={`fixed bottom-5 right-5 z-40 ${className}`}>
+    <div className={`fixed bottom-5 right-5 z-40 ${landlordChatOpen ? 'hidden' : ''} ${className}`}>
       {isOpen ? (
         <section
           aria-label="Trợ lý AI RentMate"

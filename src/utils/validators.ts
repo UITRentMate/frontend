@@ -11,7 +11,7 @@ export const PASSWORD_NUMBER_OR_SPECIAL_REGEX = SPECIAL_OR_NUMBER_REGEX;
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 72; // bcrypt UTF-8 byte limit enforced by backend
 export const PASSWORD_RULE_MESSAGE =
-  'Mật khẩu cần 8 đến 72 byte UTF-8, gồm chữ thường, chữ hoa, số và ký tự đặc biệt.';
+  'Mật khẩu cần từ 8 đến 72 ký tự (không dấu), gồm chữ thường, chữ hoa, số và ký tự đặc biệt.';
 
 const utf8Encoder = new TextEncoder();
 
@@ -79,7 +79,7 @@ export function validateChangePasswordRules(payload: {
     return 'Vui lòng nhập mật khẩu hiện tại.';
   }
   if (!hasValidMaxPasswordLength(payload.currentPassword)) {
-    return `Mật khẩu hiện tại không được vượt quá ${PASSWORD_MAX_LENGTH} byte UTF-8.`;
+    return `Mật khẩu hiện tại không được vượt quá ${PASSWORD_MAX_LENGTH} ký tự không dấu.`;
   }
   if (!isStrongBackendPassword(payload.newPassword)) {
     return PASSWORD_RULE_MESSAGE;

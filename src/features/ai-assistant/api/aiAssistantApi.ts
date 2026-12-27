@@ -114,19 +114,30 @@ export const aiAssistantApi = {
 
     let response = await doFetch(tokenStorage.getAccessToken());
     if (response.status === 401 && !signal?.aborted) {
+      let freshToken: string;
       try {
-        const freshToken = await refreshAccessTokenShared();
-        response = await doFetch(freshToken);
+        freshToken = await refreshAccessTokenShared();
       } catch (refreshError) {
-        const err = new Error(
-          refreshError instanceof Error
-            ? refreshError.message
-            : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-        ) as Error & AiRateLimitedError;
-        err.statusCode = 401;
-        err.code = 'UNAUTHORIZED';
+        const apiErr = (refreshError && typeof refreshError === 'object'
+          ? refreshError
+          : {}) as Partial<AiRateLimitedError> & { message?: string };
+        const message =
+          typeof apiErr.message === 'string' && apiErr.message.trim()
+            ? apiErr.message
+            : refreshError instanceof Error && refreshError.message
+              ? refreshError.message
+              : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+        const err = new Error(message) as Error & AiRateLimitedError;
+        err.statusCode = typeof apiErr.statusCode === 'number' ? apiErr.statusCode : 401;
+        err.code = typeof apiErr.code === 'string' ? apiErr.code : 'UNAUTHORIZED';
+        if (apiErr.traceId) err.traceId = apiErr.traceId;
+        if (apiErr.errors) err.errors = apiErr.errors;
+        if (typeof apiErr.retryAfterSeconds === 'number') {
+          err.retryAfterSeconds = apiErr.retryAfterSeconds;
+        }
         throw err;
       }
+      response = await doFetch(freshToken);
     }
 
     if (response.status === 429) {
