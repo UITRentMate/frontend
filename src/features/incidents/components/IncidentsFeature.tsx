@@ -18,7 +18,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { ROUTES } from '@/routes/paths';
 
-import { Button, EmptyState } from '@/components/ui';
+import { Button, buttonClassName, EmptyState } from '@/components/ui';
 
 const STATUS_TABS: ReadonlyArray<{ value: 'ALL' | RepairTicketStatus; label: string }> = [
   { value: 'ALL', label: 'Tất cả' },
@@ -92,9 +92,9 @@ export const IncidentsFeature: React.FC = () => {
         </div>
         <Link
           to={ROUTES.INCIDENT_REPORT}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-brand-700 transition-colors"
+          className={buttonClassName({ variant: 'primary', size: 'md', className: 'gap-1.5' })}
         >
-          <Plus className="h-4 w-4" aria-hidden="true" />
+          <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
           Báo sự cố mới
         </Link>
       </header>

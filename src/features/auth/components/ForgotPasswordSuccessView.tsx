@@ -50,7 +50,7 @@ export const ForgotPasswordSuccessView: React.FC<ForgotPasswordSuccessViewProps>
 
         <Link
           to={ROUTES.LOGIN}
-          className="w-full h-11 rounded-md bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium flex items-center justify-center gap-2 transition shadow-soft-sm"
+          className="w-full h-11 rounded-sm bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium flex items-center justify-center gap-2 transition shadow-soft-sm"
         >
           <ArrowLeftIcon className="w-4 h-4" />
           <span>Quay lại đăng nhập</span>

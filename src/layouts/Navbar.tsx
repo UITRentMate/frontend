@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Heart, Menu, MessageSquare, ShieldCheck, User, Users, X } from 'lucide-react';
+import { Heart, Menu, MessageSquare, User, X } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import UserAvatar from '@/components/ui/UserAvatar';
@@ -130,10 +130,9 @@ export const Navbar: React.FC = () => {
           <Link
             to={ROUTES.ROOMMATES}
             aria-current={isRoommatesActive ? 'page' : undefined}
-            className={`${desktopNavClass(isRoommatesActive)} gap-1.5`}
+            className={desktopNavClass(isRoommatesActive)}
           >
-            <Users className="size-4 shrink-0" aria-hidden="true" />
-            <span>Ghép người ở ghép</span>
+            Ghép người ở ghép
           </Link>
           {isAuthenticated && user?.role === 'tenant' && (
             <Link
@@ -155,10 +154,9 @@ export const Navbar: React.FC = () => {
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
               aria-current={isActivePath(ROUTES.ADMIN_DASHBOARD) ? 'page' : undefined}
-              className={`${desktopNavClass(isActivePath(ROUTES.ADMIN_DASHBOARD))} gap-1.5`}
+              className={desktopNavClass(isActivePath(ROUTES.ADMIN_DASHBOARD))}
             >
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              <span>Quản trị</span>
+              Quản trị
             </Link>
           )}
         </nav>
@@ -291,10 +289,9 @@ export const Navbar: React.FC = () => {
           <Link
             to={ROUTES.ROOMMATES}
             onClick={closeMobileMenu}
-            className={`${mobileNavLinkClass(ROUTES.ROOMMATES)} flex items-center gap-2`}
+            className={mobileNavLinkClass(ROUTES.ROOMMATES)}
           >
-            <Users className="size-4 shrink-0" aria-hidden="true" />
-            <span>Ghép người ở ghép</span>
+            Ghép người ở ghép
           </Link>
           <Link
             to={landlordTarget}

@@ -9,7 +9,7 @@ import { isSafeAvatarUrl } from '@/utils';
 
 // 3. Components & Icons dùng chung (@/components)
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import {
   AlertCircleIcon,
@@ -370,9 +370,9 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
           </div>
           <Link
             to={ROUTES.LANDLORD_VERIFICATION}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-600"
+            className={buttonClassName({ variant: 'primary', size: 'md', className: 'gap-1.5' })}
           >
-            <ShieldCheckIcon className="h-4 w-4" />
+            <ShieldCheckIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Đăng ký Chủ trọ</span>
           </Link>
         </div>

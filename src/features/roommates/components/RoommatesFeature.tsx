@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, buttonClassName, EmptyState, Loading, UserAvatar } from '@/components/ui';
 import { useConversationMutations } from '@/features/conversations-api/hooks/useConversations';
 import {
   useMyRoommateProfileApi,
@@ -245,14 +245,14 @@ export function RoommatesFeature() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={ROUTES.ROOMMATE_GROUPS}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-white px-3.5 py-2 text-xs font-semibold text-text-primary hover:bg-canvas"
+            className={buttonClassName({ variant: 'outline', size: 'md', className: 'gap-1.5' })}
           >
-            <Users className="h-4 w-4 text-brand-500" />
+            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
             Nhóm ở ghép
           </Link>
           <Link
             to={ROUTES.ROOMMATE_PROFILE}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+            className={buttonClassName({ variant: 'primary', size: 'md', className: 'gap-1.5' })}
           >
             Hồ sơ ở ghép của tôi
           </Link>
