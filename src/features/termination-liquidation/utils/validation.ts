@@ -53,7 +53,7 @@ export function validateLiquidationInput(
     payload.targetRoomStatus !== 'VACANT' &&
     payload.targetRoomStatus !== 'MAINTENANCE'
   ) {
-    return 'Trạng thái phòng sau thanh lý chỉ chấp nhận VACANT hoặc MAINTENANCE.';
+    return 'Trạng thái phòng sau thanh lý chỉ chấp nhận Đang trống hoặc Bảo trì.';
   }
   if (payload.deductions) {
     for (const item of payload.deductions) {
@@ -102,7 +102,7 @@ export function validateUnilateralLiquidationPayload(payload: {
     payload.targetRoomStatus !== 'VACANT' &&
     payload.targetRoomStatus !== 'MAINTENANCE'
   ) {
-    return 'Trạng thái phòng sau thanh lý chỉ chấp nhận VACANT hoặc MAINTENANCE.';
+    return 'Trạng thái phòng sau thanh lý chỉ chấp nhận Đang trống hoặc Bảo trì.';
   }
   return validateImageUploadFile(payload.inspectionPhoto, 'Ảnh kiểm tra hiện trạng phòng');
 }

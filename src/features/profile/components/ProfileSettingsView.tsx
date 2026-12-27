@@ -9,11 +9,11 @@ import { isSafeAvatarUrl } from '@/utils';
 
 // 3. Components & Icons dùng chung (@/components)
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClassName } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useToast } from '@/components/ui/ToastProvider';
 import {
   AlertCircleIcon,
-  CheckCircle2Icon,
   LockIcon,
   ShieldCheckIcon,
   UserIcon,
@@ -30,6 +30,7 @@ import type { ProfileSettingsViewProps, ProfileTab } from '../types';
 
 export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ className = '' }) => {
   const { user } = useAuth();
+  const toast = useToast();
   const updateProfileMutation = useUpdateProfile();
   const isPending = updateProfileMutation.isPending;
 
@@ -39,7 +40,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
   const [avatarPreviewUrl, setAvatarPreviewUrl] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -86,7 +86,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
 
   const handleAvatarChange = async (e: ChangeEvent<HTMLInputElement>) => {
     setFormError(null);
-    setSuccessMessage(null);
 
     const file = e.target.files?.[0];
     if (!file) return;
@@ -115,7 +114,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
       setNameError(undefined);
     }
     if (formError) setFormError(null);
-    if (successMessage) setSuccessMessage(null);
   };
 
   const handleReset = () => {
@@ -124,7 +122,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
     revokePreviewUrl();
     setNameError(undefined);
     setFormError(null);
-    setSuccessMessage(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -133,7 +130,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
-    setSuccessMessage(null);
 
     const trimmedName = fullName.trim();
     if (trimmedName.length < 2) {
@@ -158,7 +154,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
-      setSuccessMessage(response.message || 'Đã lưu thay đổi hồ sơ thành công!');
+      toast.success(response.message || 'Đã lưu thay đổi hồ sơ thành công!');
     } catch (err: unknown) {
       const message =
         err instanceof Error
@@ -239,17 +235,6 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
           aria-labelledby="profile-tab-personal"
           className="mt-6 bg-surface-card rounded-xl border border-border-subtle shadow-soft-sm p-6 sm:p-8"
         >
-          {/* Thông báo lưu thành công */}
-          {successMessage && (
-            <div
-              role="status"
-              className="mb-6 flex items-center gap-2.5 p-3.5 rounded-lg bg-success-soft border border-success-border text-xs sm:text-sm text-secondary-700 font-medium transition-opacity duration-200"
-            >
-              <CheckCircle2Icon className="w-4 h-4 text-secondary-500 shrink-0" />
-              <span>{successMessage}</span>
-            </div>
-          )}
-
           {/* Thông báo lỗi validate ảnh / API */}
           {formError && (
             <div
@@ -370,9 +355,9 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({ classN
           </div>
           <Link
             to={ROUTES.LANDLORD_VERIFICATION}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-brand-600"
+            className={buttonClassName({ variant: 'primary', size: 'md', className: 'gap-1.5' })}
           >
-            <ShieldCheckIcon className="h-4 w-4" />
+            <ShieldCheckIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Đăng ký Chủ trọ</span>
           </Link>
         </div>

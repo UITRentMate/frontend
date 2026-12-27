@@ -1,93 +1,92 @@
 import { Link } from 'react-router-dom';
 
-import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { formatCompactVndPrice } from '@/features/maps/utils/mapHelpers';
 import { formatArea, formatShortAddress, formatVnd } from '@/lib/format';
 import { ROUTES } from '@/routes/paths';
 
-import { LISTING_DESCRIPTION } from '../filters';
-import { useSavedRooms } from '../saved/SavedRoomsProvider';
 import type { DiscoveryRoomCardProps } from '../types';
-import { RoomStatusBadge } from './RoomStatusBadge';
 
-/** Thẻ phòng (Homepage /rooms). Bấm vào thẻ → trang chi tiết; nút tim → lưu phòng. */
-export function DiscoveryRoomCard({ room }: DiscoveryRoomCardProps) {
-  const { isSaved, toggle } = useSavedRooms();
-  const saved = isSaved(room.id);
+/** Thẻ phòng tối giản (Homepage /rooms): chỉ ảnh + tên + địa chỉ + giá & diện tích (hoặc box ngang 3 dòng ở chế độ bản đồ). */
+export function DiscoveryRoomCard({
+  room,
+  compact = false,
+  onHoverChange,
+}: DiscoveryRoomCardProps) {
   const detailPath = ROUTES.ROOM_DETAIL.replace(':id', room.id);
+  const displayAddress =
+    [room.address.street, room.address.ward, room.address.district]
+      .filter(Boolean)
+      .join(', ') || formatShortAddress(room);
 
-  return (
-    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-line-strong/70 bg-white transition hover:shadow-md">
-      <div className="relative aspect-[1.619] overflow-hidden bg-tint">
-        <SafeImage src={room.images[0]} alt={room.name} className="size-full object-cover" />
-        <span className="pointer-events-none absolute top-3 left-3">
-          <RoomStatusBadge status={room.status} />
-        </span>
-        <button
-          type="button"
-          aria-pressed={saved}
-          aria-label={`${saved ? 'Bỏ lưu' : 'Lưu'} phòng: ${room.name}`}
-          onClick={() => toggle(room)}
-          className="group absolute top-1.5 right-1.5 z-10 grid size-11 place-items-center rounded-full"
-        >
-          <span
-            className={`grid size-8 place-items-center rounded-full shadow-xs group-hover:bg-white ${
-              saved ? 'bg-chip text-brand' : 'bg-white/85'
-            }`}
-          >
-            {saved ? (
-              <span aria-hidden="true" className="text-lg leading-none">
-                ♥
-              </span>
-            ) : (
-              <Icon file="dc14e.svg" />
-            )}
-          </span>
-        </button>
-      </div>
-
-      <div className="flex grow flex-col gap-4 p-5">
-        <div className="flex flex-col gap-1.5">
-          <p className="flex flex-wrap items-baseline gap-0.5 tracking-[-.6px]">
-            <span className="text-2xl leading-8 font-bold text-brand">
+  if (compact) {
+    return (
+      <article
+        onMouseEnter={onHoverChange ? () => onHoverChange(room) : undefined}
+        onMouseLeave={onHoverChange ? () => onHoverChange(null) : undefined}
+        className="relative flex min-w-0 items-center gap-3.5 rounded-xl border border-zinc-200 bg-white p-2.5 transition hover:border-brand/40 hover:shadow-soft-sm sm:gap-4 sm:p-3"
+      >
+        <div className="h-[88px] w-[124px] shrink-0 overflow-hidden rounded-lg bg-[#FAFAFA] sm:h-[96px] sm:w-[144px]">
+          <SafeImage
+            src={room.images[0]}
+            alt={room.name}
+            className="size-full object-cover"
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 pr-1">
+          <p className="truncate text-ink">
+            <span className="text-[19px] leading-6 font-medium tracking-tight tabular-nums">
               {formatVnd(room.priceVnd)}
-            </span>
-            <span className="text-xs text-muted">/tháng</span>
+            </span>{' '}
+            <span className="text-sm font-normal text-muted">/ tháng</span>
           </p>
-          <h3 className="min-w-0 text-lg leading-7 font-semibold">
+          <h3 className="min-w-0 text-[15px] leading-5 font-bold tracking-tight text-ink">
             <Link
               to={detailPath}
-              title={room.name}
-              className="block max-w-full truncate hover:text-brand after:absolute after:inset-0 after:content-['']"
+              className="block truncate hover:text-brand after:absolute after:inset-0 after:content-['']"
             >
               {room.name}
             </Link>
           </h3>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-xs font-medium text-muted">
-            <span className="inline-flex items-center gap-1">
-              <Icon file="69a49.svg" />
-              {formatArea(room.areaM2)}
-            </span>
-            <span aria-hidden="true">•</span>
-            <span className="inline-flex items-center gap-1">
-              <Icon file="40ed7.svg" />
-              {formatShortAddress(room)}
-            </span>
+          <p className="truncate text-xs leading-5 text-muted sm:text-[13px]">
+            {displayAddress}
           </p>
-          <p className="text-xs text-soft">{LISTING_DESCRIPTION}</p>
         </div>
+      </article>
+    );
+  }
 
-        <ul className="mt-auto flex flex-wrap gap-2 border-t border-line-strong/40 pt-[13px]">
-          {room.roomAmenities.map((a) => (
-            <li
-              key={a.id}
-              className="inline-flex items-center gap-1 rounded-md bg-tint px-2.5 py-1 text-xs font-medium text-brand"
-            >
-              {a.icon && <Icon file={a.icon} />}
-              {a.label}
-            </li>
-          ))}
-        </ul>
+  return (
+    <article
+      onMouseEnter={onHoverChange ? () => onHoverChange(room) : undefined}
+      onMouseLeave={onHoverChange ? () => onHoverChange(null) : undefined}
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white transition hover:border-brand/40 hover:shadow-soft-sm"
+    >
+      <div className="aspect-[4/3] w-full overflow-hidden bg-[#FAFAFA]">
+        <SafeImage src={room.images[0]} alt={room.name} className="size-full object-cover" />
+      </div>
+
+      <div className="flex grow flex-col p-3.5">
+        <h3 className="min-w-0 text-[15px] leading-5 font-bold tracking-tight text-ink">
+          <Link
+            to={detailPath}
+            className="line-clamp-2 hover:text-brand after:absolute after:inset-0 after:content-['']"
+          >
+            {room.name}
+          </Link>
+        </h3>
+        <p className="mt-1 truncate text-[13px] leading-5 text-muted">
+          {displayAddress}
+        </p>
+
+        <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
+          <span className="text-[15px] font-bold tracking-tight text-brand tabular-nums">
+            {formatCompactVndPrice(room.priceVnd)}
+          </span>
+          <span className="shrink-0 text-xs font-medium text-muted tabular-nums">
+            {formatArea(room.areaM2)}
+          </span>
+        </div>
       </div>
     </article>
   );

@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { managementAssets } from '@/assets/property-management';
 import { Button, Input, Modal } from '@/components/ui';
 import { useAmenitiesQuery } from '@/features/amenities';
+import { PropertyLocationPicker } from '@/features/maps/components/PropertyLocationPicker';
 
 import { EMPTY_PROPERTY_FORM } from '../constants';
 import type { AddPropertyModalProps, PropertyFormValues } from '../types';
@@ -135,6 +136,20 @@ export function AddPropertyModal({ isPending, error, onClose, onSubmit }: AddPro
               onChange={(e) => setValues({ ...values, street: e.target.value })}
             />
           </div>
+        </section>
+
+        <section>
+          <h3>Ghim vị trí trên bản đồ OpenStreetMap (tùy chọn)</h3>
+          <PropertyLocationPicker
+            addressHint={[values.street, values.ward, values.district, values.city]
+              .filter(Boolean)
+              .join(', ')}
+            latitude={values.latitude}
+            longitude={values.longitude}
+            onChange={({ latitude, longitude }) =>
+              setValues((previous) => ({ ...previous, latitude, longitude }))
+            }
+          />
         </section>
 
         <section>

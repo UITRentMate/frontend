@@ -7,10 +7,18 @@ import {
 } from '../features/realtime-socket';
 import {
   API_BASE_URL,
+  setActiveSessionExpectedUser,
   setTokenRefreshedHandler,
   setUnauthorizedHandler,
 } from '../lib/apiClient';
 import { queryClient } from '../lib/queryClient';
+import {
+  broadcastAuthEvent,
+  SESSION_ENDED_OTHER_TAB_MESSAGE,
+  SESSION_LOGGED_OUT_OTHER_TAB_MESSAGE,
+  setSessionConflictNotice,
+  subscribeAuthEvents,
+} from '../utils/authSessionSync';
 import { tokenStorage } from '../utils/tokenStorage';
 import type { User, AuthContextValue, AuthProviderProps } from '../types';
 
@@ -21,6 +29,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const sessionVersionRef = useRef<number>(0);
   const connectedTokenRef = useRef<string | null>(null);
+  const activeUserRef = useRef<User | null>(null);
+  activeUserRef.current = user;
 
   const disconnectRealtimeSocket = useCallback(() => {
     connectedTokenRef.current = null;
@@ -56,12 +66,39 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     [disconnectRealtimeSocket],
   );
 
+  const clearLocalSession = useCallback(
+    (options?: { preserveSharedStorage?: boolean }) => {
+      sessionVersionRef.current += 1;
+      activeUserRef.current = null;
+      setActiveSessionExpectedUser(null);
+      disconnectRealtimeSocket();
+      if (options?.preserveSharedStorage) {
+        sessionStorage.removeItem('rentmate_access_token');
+        sessionStorage.removeItem('rentmate_user_data');
+      } else {
+        tokenStorage.clearAuth();
+      }
+      queryClient.clear();
+      setUserState(null);
+    },
+    [disconnectRealtimeSocket],
+  );
+
   const setUser = useCallback(
     (nextUser: User | null) => {
       sessionVersionRef.current += 1;
+      activeUserRef.current = nextUser;
+      setActiveSessionExpectedUser(
+        nextUser ? { id: nextUser.id, role: nextUser.role } : null,
+      );
       setUserState(nextUser);
       if (nextUser) {
         connectRealtimeSocket(tokenStorage.getAccessToken());
+        broadcastAuthEvent({
+          type: 'login',
+          userId: nextUser.id,
+          role: nextUser.role,
+        });
       } else {
         disconnectRealtimeSocket();
       }
@@ -69,20 +106,50 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     [connectRealtimeSocket, disconnectRealtimeSocket],
   );
 
-  const clearLocalSession = useCallback(() => {
-    sessionVersionRef.current += 1;
-    disconnectRealtimeSocket();
-    tokenStorage.clearAuth();
-    queryClient.clear();
-    setUserState(null);
-  }, [disconnectRealtimeSocket]);
-
   useEffect(() => {
-    setUnauthorizedHandler(clearLocalSession);
+    setUnauthorizedHandler((reason) => {
+      clearLocalSession({ preserveSharedStorage: reason === 'session_conflict' });
+    });
     setTokenRefreshedHandler((nextAccessToken) => {
       connectRealtimeSocket(nextAccessToken, true);
     });
+    const unsubscribeSync = subscribeAuthEvents((event) => {
+      const current = activeUserRef.current;
+      if (!current) return;
+      if (event.type === 'logout') {
+        setSessionConflictNotice(SESSION_LOGGED_OUT_OTHER_TAB_MESSAGE);
+        clearLocalSession({ preserveSharedStorage: true });
+        return;
+      }
+      if (
+        event.type === 'login' &&
+        (event.userId !== current.id || event.role !== current.role)
+      ) {
+        setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
+        clearLocalSession({ preserveSharedStorage: true });
+      }
+    });
+    const handleStorage = (storageEvent: StorageEvent) => {
+      if (storageEvent.key !== 'rentmate_user_data') return;
+      const current = activeUserRef.current;
+      if (!current) return;
+      if (!storageEvent.newValue) {
+        return;
+      }
+      try {
+        const nextStored = JSON.parse(storageEvent.newValue) as Partial<User>;
+        if (nextStored.id !== current.id || nextStored.role !== current.role) {
+          setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
+          clearLocalSession({ preserveSharedStorage: true });
+        }
+      } catch {
+        // Bỏ qua payload storage không hợp lệ
+      }
+    };
+    window.addEventListener('storage', handleStorage);
     return () => {
+      window.removeEventListener('storage', handleStorage);
+      unsubscribeSync();
       setUnauthorizedHandler(null);
       setTokenRefreshedHandler(null);
       disconnectRealtimeSocket();
@@ -95,6 +162,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const token = tokenStorage.getAccessToken();
 
     if (storedUser && token) {
+      activeUserRef.current = storedUser;
+      setActiveSessionExpectedUser({ id: storedUser.id, role: storedUser.role });
       setUserState(storedUser);
     }
 
@@ -116,8 +185,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (mountSessionVersion !== sessionVersionRef.current) return;
         const activeToken = tokenStorage.getAccessToken();
         if (!activeToken) return;
+        if (
+          storedUser &&
+          (freshUser.id !== storedUser.id || freshUser.role !== storedUser.role)
+        ) {
+          setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
+          clearLocalSession({ preserveSharedStorage: true });
+          return;
+        }
         tokenStorage.setUser(freshUser, tokenStorage.isRemembered());
         queryClient.setQueryData(authKeys.currentUser(), freshUser);
+        activeUserRef.current = freshUser;
+        setActiveSessionExpectedUser({ id: freshUser.id, role: freshUser.role });
         setUserState(freshUser);
         connectRealtimeSocket(activeToken);
       })
@@ -130,13 +209,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => {
       isMounted = false;
     };
-  }, [connectRealtimeSocket, disconnectRealtimeSocket]);
+  }, [clearLocalSession, connectRealtimeSocket, disconnectRealtimeSocket]);
 
   const logout = useCallback(async (): Promise<void> => {
     try {
       await authApi.logout();
     } finally {
       clearLocalSession();
+      broadcastAuthEvent({ type: 'logout' });
     }
   }, [clearLocalSession]);
 

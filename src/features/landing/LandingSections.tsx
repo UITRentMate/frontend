@@ -1,27 +1,37 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Check } from 'lucide-react';
 
 import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { ErrorState, LoadingState } from '@/components/ui/States';
 import { useAuth } from '@/hooks/useAuth';
 import { formatAddress, formatArea, formatVnd } from '@/lib/format';
+import {
+  EASE_OUT,
+  gsap,
+  MOTION_NORMAL_QUERY,
+  scheduleScrollTriggerRefresh,
+  ScrollTrigger,
+  useGSAP,
+  useScrollReveal,
+} from '@/lib/gsap';
 import { ROUTES } from '@/routes/paths';
 
 import {
   heroStats,
-  landlordFeatures,
-  roommateFeatures,
+  landlordHighlights,
+  roommateHighlights,
   steps,
-  tenantFeatures,
+  tenantTabs,
 } from './data';
 import { LandlordPreview, ProfilePreview, TenantPreview } from './LandingPreviews';
 import type {
   FeaturedRoomCardProps,
   FeaturedRoomsSectionProps,
   HeroSectionProps,
-  LandingFeatureListProps,
   LandingHeadingProps,
+  TenantTabId,
 } from './types';
 
 const section = 'border-b border-line py-14 lg:py-20';
@@ -37,28 +47,21 @@ function Heading({ label, title, description, className = '' }: LandingHeadingPr
   return (
     <div className={className}>
       {label && (
-        <p className="mb-1.5 text-xs font-semibold tracking-[.6px] text-brand uppercase">
-          {label}
-        </p>
+        <p className="mb-1.5 text-xs font-medium text-brand">{label}</p>
       )}
-      <h2 className="section-title">{title}</h2>
+      <h2 className="section-title tracking-tight text-ink">{title}</h2>
       <p className="mt-2 text-[15px] leading-[24.38px] text-muted">{description}</p>
     </div>
   );
 }
 
-function FeatureList({ items, grid = false }: LandingFeatureListProps) {
+function CompactHighlights({ items }: { items: readonly string[] }) {
   return (
-    <ul className={`mt-6 grid ${grid ? 'gap-x-6 gap-y-4 sm:grid-cols-2' : 'gap-5'}`}>
-      {items.map((f) => (
-        <li key={f.title} className="flex items-start gap-3">
-          <span className="grid min-h-5 w-[18px] shrink-0 place-items-center">
-            <Icon file={f.icon} />
-          </span>
-          <div>
-            <h3 className="text-sm font-semibold">{f.title}</h3>
-            <p className="mt-0.5 text-[13px] leading-[19.5px] text-muted">{f.description}</p>
-          </div>
+    <ul className="mt-5 space-y-2.5">
+      {items.map((text) => (
+        <li key={text} className="flex items-center gap-2.5 text-sm text-ink">
+          <Check className="size-4 shrink-0 text-brand" aria-hidden="true" />
+          <span>{text}</span>
         </li>
       ))}
     </ul>
@@ -66,18 +69,64 @@ function FeatureList({ items, grid = false }: LandingFeatureListProps) {
 }
 
 export function HeroSection({ room }: HeroSectionProps) {
+  const heroRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const tl = gsap.timeline({ defaults: { ease: EASE_OUT } });
+        tl.fromTo(
+          '[data-gsap-hero-item]',
+          { autoAlpha: 0, y: 18 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.55,
+            stagger: 0.08,
+            clearProps: 'transform,opacity,visibility',
+          },
+        ).fromTo(
+          '[data-gsap-hero-media]',
+          { autoAlpha: 0, y: 20, scale: 0.98 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.65,
+            clearProps: 'transform,opacity,visibility',
+          },
+          '-=0.38',
+        ).fromTo(
+          '[data-gsap-hero-caption]',
+          { autoAlpha: 0, y: 10 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.4,
+            clearProps: 'transform,opacity,visibility',
+          },
+          '-=0.25',
+        );
+      });
+    },
+    { scope: heroRef },
+  );
+
   return (
-    <section className={section}>
+    <section ref={heroRef} className={section}>
       <div className={`${layout} ${split}`}>
         <div className="lg:pt-6">
-          <h1 className="text-[clamp(2rem,4.2vw,2.75rem)] leading-[1.2] font-bold tracking-[-1.1px]">
+          <h1
+            data-gsap-hero-item
+            className="text-[clamp(2rem,4.2vw,2.75rem)] leading-[1.2] font-bold tracking-[-1.1px]"
+          >
             Tìm chỗ ở phù hợp. An tâm trong từng bước thuê trọ.
           </h1>
-          <p className="mt-6 text-base leading-[26px] text-muted">
-            Khám phá phòng trọ, tìm người ở ghép phù hợp và quản lý thông tin thuê trọ trên cùng một
-            nền tảng chuẩn mực và minh bạch.
+          <p data-gsap-hero-item className="mt-4 text-base leading-6 text-muted">
+            Tìm phòng, ghép người ở cùng và quản lý tiền trọ trên một nền tảng gọn gàng.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div data-gsap-hero-item className="mt-7 flex flex-wrap gap-3">
             <Link className={`${primary} sm:px-7`} to={ROUTES.ROOMS}>
               Tìm phòng trọ <Icon file="1f863.svg" />
             </Link>
@@ -85,16 +134,22 @@ export function HeroSection({ room }: HeroSectionProps) {
               Khám phá cách hoạt động
             </a>
           </div>
-          <dl className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6 sm:gap-x-8">
+          <dl
+            data-gsap-hero-item
+            className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-line pt-6 sm:gap-x-8"
+          >
             {heroStats.map(([l, v], i) => (
               <div key={l} className={i ? 'border-l border-line-strong pl-5 sm:pl-8' : ''}>
                 <dt className="text-xs font-medium text-muted">{l}</dt>
-                <dd className="text-[15px] leading-[22.5px] font-bold">{v}</dd>
+                <dd className="text-[15px] leading-[22.5px] font-bold tabular-nums">{v}</dd>
               </div>
             ))}
           </dl>
         </div>
-        <figure className="relative overflow-hidden rounded-2xl border border-line bg-wash p-px shadow-sm">
+        <figure
+          data-gsap-hero-media
+          className="relative overflow-hidden rounded-2xl border border-line bg-wash p-px shadow-sm"
+        >
           <div className="h-[300px] sm:h-[360px] lg:h-[427px]">
             {room && (
               <SafeImage
@@ -105,13 +160,18 @@ export function HeroSection({ room }: HeroSectionProps) {
               />
             )}
           </div>
-          <figcaption className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-line bg-white/95 px-3 py-[11px] shadow-xs backdrop-blur-xs sm:px-[17px]">
+          <figcaption
+            data-gsap-hero-caption
+            className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-line bg-white/95 px-3 py-[11px] shadow-xs backdrop-blur-xs sm:px-[17px]"
+          >
             <span className="flex items-center gap-2 text-[13px] leading-[19.5px] font-medium">
               <Icon file="9b2fe.svg" />
               Phòng studio thực tế tại TP. Hồ Chí Minh • Đầy đủ tiện nghi
             </span>
             {room && (
-              <span className="font-mono-bold text-sm text-brand">{formatVnd(room.priceVnd)}</span>
+              <span className="font-mono-bold text-sm text-brand tabular-nums">
+                {formatVnd(room.priceVnd)}
+              </span>
             )}
           </figcaption>
         </figure>
@@ -123,7 +183,10 @@ export function HeroSection({ room }: HeroSectionProps) {
 function FeaturedRoomCard({ room }: FeaturedRoomCardProps) {
   const detailPath = ROUTES.ROOM_DETAIL.replace(':id', room.id);
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-xs transition hover:shadow-md">
+    <article
+      data-gsap-room-card
+      className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-xs transition-shadow hover:shadow-md"
+    >
       <div className="relative">
         <SafeImage
           src={room.images[0]}
@@ -186,6 +249,49 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
   const [sort, setSort] = useState('');
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const hasAnimatedCardsRef = useRef(false);
+
+  useScrollReveal(sectionRef, { selector: '[data-gsap-reveal]', y: 16, duration: 0.5 });
+
+  useGSAP(
+    () => {
+      if (state.status !== 'success') return;
+      const cancelRefresh = scheduleScrollTriggerRefresh();
+      if (hasAnimatedCardsRef.current) return cancelRefresh;
+
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const cards = gsap.utils.toArray<HTMLElement>('[data-gsap-room-card]', sectionRef.current);
+        if (cards.length === 0) return;
+        hasAnimatedCardsRef.current = true;
+        gsap.set(cards, { autoAlpha: 0, y: 18 });
+        ScrollTrigger.batch(cards, {
+          start: 'top 90%',
+          once: true,
+          interval: 0.08,
+          onEnter: (batch) => {
+            gsap.to(batch, {
+              autoAlpha: 1,
+              y: 0,
+              duration: 0.45,
+              stagger: 0.06,
+              ease: EASE_OUT,
+              overwrite: true,
+              clearProps: 'transform,opacity,visibility',
+            });
+          },
+        });
+      });
+      return cancelRefresh;
+    },
+    { scope: sectionRef, dependencies: [state.status] },
+  );
+
+  useEffect(
+    () => scheduleScrollTriggerRefresh(),
+    [catalog, district, sort, query, state.status],
+  );
 
   const all = state.status === 'success' ? state.data : [];
   const q = query.trim().toLocaleLowerCase('vi');
@@ -202,11 +308,13 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
   }
 
   return (
-    <section id="phong-tro" className={`${section} bg-wash`}>
+    <section ref={sectionRef} id="phong-tro" className={`${section} bg-wash`}>
       <div className={layout}>
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <div
+          data-gsap-reveal
+          className="mb-10 flex flex-wrap items-end justify-between gap-x-4 gap-y-2"
+        >
           <Heading
-            label="DANH SÁCH CHỌN LỌC"
             title="Khám phá phòng trọ phù hợp"
             description="Xem nhanh mức giá, khu vực và tiện ích xác thực trước khi tìm hiểu chi tiết."
           />
@@ -305,39 +413,134 @@ export function FeaturedRoomsSection({ state, onRetry }: FeaturedRoomsSectionPro
 }
 
 export function RoommateSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  useScrollReveal(sectionRef, { selector: '[data-gsap-reveal]', y: 20, duration: 0.55, start: 'top 85%' });
+
   return (
-    <section id="o-ghep" className={section}>
-      <div className={`${layout} ${split} lg:min-h-[552px]`}>
-        <div>
+    <section
+      ref={sectionRef}
+      id="o-ghep"
+      className="border-b border-zinc-200 bg-white py-14 lg:py-20"
+    >
+      <div className={`${layout} grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
+        <div data-gsap-reveal>
           <Heading
-            label="GHÉP PHÒNG THÔNG MINH"
-            title="Tìm người ở ghép, hợp từ nếp sống đến ngân sách"
-            description="Khám phá người ở ghép dựa trên các tiêu chí minh bạch và tính xác thực cá nhân, loại bỏ sự trừu tượng hay cam kết suông."
+            title="Tìm người ở ghép hợp nếp sống"
+            description="Lọc ứng viên tương thích trước khi gửi kết nối."
           />
-          <FeatureList items={roommateFeatures} />
-          <Link to={ROUTES.ROOMMATES} className={`${primary} mt-6`}>
-            Khám phá tính năng ghép người ở ghép <Icon file="260c4.svg" />
+          <CompactHighlights items={roommateHighlights} />
+          <Link to={ROUTES.ROOMMATES} className={`${primary} mt-6 rounded-lg shadow-none`}>
+            Khám phá ở ghép <Icon file="260c4.svg" />
           </Link>
         </div>
-        <ProfilePreview />
+        <div data-gsap-reveal>
+          <ProfilePreview />
+        </div>
       </div>
     </section>
   );
 }
 
 export function TenantSection() {
+  const [activeTab, setActiveTab] = useState<TenantTabId>('invoices');
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const sectionRef = useRef<HTMLElement>(null);
+  useScrollReveal(sectionRef, { selector: '[data-gsap-reveal]', y: 18, duration: 0.5, stagger: 0.07, start: 'top 85%' });
+
+  const handleTabKeyDown = (index: number, key: string) => {
+    const count = tenantTabs.length;
+    let nextIndex: number | null = null;
+    if (key === 'ArrowDown' || key === 'ArrowRight') {
+      nextIndex = (index + 1) % count;
+    } else if (key === 'ArrowUp' || key === 'ArrowLeft') {
+      nextIndex = (index - 1 + count) % count;
+    } else if (key === 'Home') {
+      nextIndex = 0;
+    } else if (key === 'End') {
+      nextIndex = count - 1;
+    }
+    if (nextIndex === null) return;
+    setActiveTab(tenantTabs[nextIndex].id);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   return (
-    <section id="sinh-hoat" className={`${section} bg-wash`}>
-      <div className={`${layout} ${split} lg:min-h-[537px]`}>
-        <div>
+    <section
+      ref={sectionRef}
+      id="sinh-hoat"
+      className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20"
+    >
+      <div className={layout}>
+        <div data-gsap-reveal className="mb-8 max-w-xl">
           <Heading
-            label="MINH BẠCH SINH HOẠT"
-            title="Thông tin thuê trọ rõ ràng, dễ theo dõi"
-            description="Mọi dữ liệu từ hợp đồng, hóa đơn đến thông số dịch vụ đều được lưu trữ trực quan, loại bỏ phiền hà và bất đồng phát sinh giữa người thuê và chủ nhà."
+            title="Thông tin thuê trọ rõ ràng"
+            description="Chọn mục bên dưới để xem sổ sinh hoạt phòng."
           />
-          <FeatureList items={tenantFeatures} />
         </div>
-        <TenantPreview />
+
+        <div className="grid items-start gap-6 lg:grid-cols-[5fr_7fr] lg:gap-10">
+          <div
+            data-gsap-reveal
+            role="tablist"
+            aria-label="Tính năng dành cho người thuê"
+            aria-orientation="vertical"
+            className="divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200 bg-white"
+          >
+            {tenantTabs.map((tab, index) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[index] = el;
+                  }}
+                  id={`tenant-tab-${tab.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="tenant-preview-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => {
+                    if (
+                      ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(
+                        e.key,
+                      )
+                    ) {
+                      e.preventDefault();
+                      handleTabKeyDown(index, e.key);
+                    }
+                  }}
+                  className={`relative block w-full px-5 py-4 text-left transition-colors focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand ${
+                    selected
+                      ? 'bg-[#FAFAFA] text-ink before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-brand'
+                      : 'bg-white text-muted hover:bg-[#FAFAFA]/70 hover:text-ink'
+                  }`}
+                >
+                  <span className="flex items-center justify-between gap-3">
+                    <span
+                      className={`text-sm ${
+                        selected ? 'font-semibold text-ink' : 'font-medium text-ink'
+                      }`}
+                    >
+                      {tab.label}
+                    </span>
+                    <span className="font-mono-medium text-[11px] text-soft tabular-nums">
+                      0{index + 1}
+                    </span>
+                  </span>
+                  <span className="mt-1 block text-[13px] leading-5 text-muted">
+                    {tab.summary}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div data-gsap-reveal>
+            <TenantPreview activeTab={activeTab} />
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -347,48 +550,141 @@ export function LandlordSection() {
   const { user } = useAuth();
   const landlordDestination =
     user?.role === 'landlord' ? ROUTES.LANDLORD_DASHBOARD : ROUTES.REGISTER;
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 85%',
+            once: true,
+          },
+        });
+        tl.fromTo(
+          '[data-gsap-reveal]',
+          { autoAlpha: 0, y: 20 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.52,
+            stagger: 0.08,
+            ease: EASE_OUT,
+            clearProps: 'transform,opacity,visibility',
+          },
+        ).fromTo(
+          '[data-gsap-progress]',
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            duration: 0.65,
+            ease: EASE_OUT,
+            clearProps: 'transform',
+          },
+          '-=0.28',
+        );
+      });
+    },
+    { scope: sectionRef },
+  );
 
   return (
-    <section id="chu-tro" className={section}>
-      <div className={`${layout} ${split} lg:min-h-[421px] lg:grid-cols-[7fr_5fr]`}>
-        <div>
+    <section
+      ref={sectionRef}
+      id="chu-tro"
+      className="border-b border-zinc-200 bg-white py-14 lg:py-20"
+    >
+      <div className={`${layout} grid items-center gap-10 lg:grid-cols-[5fr_7fr] lg:gap-14`}>
+        <div data-gsap-reveal>
           <Heading
-            label="DÀNH CHO CHỦ NHÀ & NGƯỜI QUẢN LÝ"
-            title="Quản lý phòng trọ gọn gàng hơn mỗi ngày"
-            description="Tập trung danh sách phòng, người thuê và tác vụ vận hành trên cùng một nền tảng. Thay thế hoàn toàn sổ sách ghi tay và nhầm lẫn khi chốt điện nước định kỳ."
+            title="Quản lý phòng trọ gọn hơn"
+            description="Theo dõi phòng, hợp đồng và điện nước tại một nơi."
           />
-          <FeatureList items={landlordFeatures} grid />
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link to={landlordDestination} className={primary}>
-              Khám phá dành cho chủ trọ <Icon file="1f863.svg" />
+          <CompactHighlights items={landlordHighlights} />
+          <div className="mt-6">
+            <Link to={landlordDestination} className={`${primary} rounded-lg shadow-none`}>
+              Mở cổng chủ trọ <Icon file="1f863.svg" />
             </Link>
           </div>
         </div>
-        <LandlordPreview />
+        <div data-gsap-reveal>
+          <LandlordPreview />
+        </div>
       </div>
     </section>
   );
 }
 
 export function StepsSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_NORMAL_QUERY, () => {
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top 86%',
+            once: true,
+          },
+        });
+        tl.fromTo(
+          '[data-gsap-heading]',
+          { autoAlpha: 0, y: 14 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.45,
+            ease: EASE_OUT,
+            clearProps: 'transform,opacity,visibility',
+          },
+        ).fromTo(
+          '[data-gsap-step]',
+          { autoAlpha: 0, y: 18 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.48,
+            stagger: 0.09,
+            ease: EASE_OUT,
+            clearProps: 'transform,opacity,visibility',
+          },
+          '-=0.22',
+        );
+      });
+    },
+    { scope: sectionRef },
+  );
+
   return (
-    <section id="cach-hoat-dong" className={`${section} bg-wash`}>
+    <section
+      ref={sectionRef}
+      id="cach-hoat-dong"
+      className="border-b border-zinc-200 bg-[#FAFAFA] py-14 lg:py-20"
+    >
       <div className={layout}>
-        <Heading
-          label="QUY TRÌNH VẬN HÀNH"
-          title="Bắt đầu với RentMate thật đơn giản"
-          description="Ba bước rõ ràng giúp bạn làm chủ toàn bộ kế hoạch tìm và quản lý chỗ ở minh bạch."
-          className="mx-auto max-w-[672px] text-center"
-        />
-        <ol className="mt-12 grid gap-8 md:grid-cols-3 lg:gap-12">
+        <div data-gsap-heading>
+          <Heading
+            title="3 bước đơn giản"
+            description="Từ tìm phòng đến quản lý chi phí hàng tháng."
+            className="mx-auto max-w-lg text-center"
+          />
+        </div>
+        <ol className="mt-10 grid gap-8 md:grid-cols-3 lg:gap-10">
           {steps.map((s, i) => (
             <li
               key={s.title}
-              className="grid content-start gap-[11px] border-t-2 border-brand pt-[22px]"
+              data-gsap-step
+              className="grid content-start gap-2 border-t-2 border-brand pt-5"
             >
-              <span className="font-mono-bold text-[28px] leading-none text-brand">0{i + 1}</span>
-              <h3 className="text-[17px] font-bold">{s.title}</h3>
-              <p className="text-sm leading-[22.75px] text-muted">{s.text}</p>
+              <span className="font-mono-bold text-2xl leading-none text-brand tabular-nums">
+                0{i + 1}
+              </span>
+              <h3 className="text-base font-bold text-ink">{s.title}</h3>
+              <p className="text-sm text-muted">{s.text}</p>
             </li>
           ))}
         </ol>
@@ -398,26 +694,31 @@ export function StepsSection() {
 }
 
 export function CtaSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  useScrollReveal(sectionRef, { selector: '[data-gsap-cta]', y: 16, duration: 0.5, start: 'top 90%' });
+
   return (
-    <section className={`${layout} py-14 lg:py-20`}>
-      <div className="mx-auto grid max-w-[832px] justify-items-center gap-6 rounded-2xl border border-line-strong bg-wash p-6 text-center shadow-xs sm:p-[49px]">
-        <Heading
-          title="Bắt đầu tìm nơi ở phù hợp với bạn"
-          description="Khám phá phòng trọ và sử dụng các công cụ hỗ trợ thuê trọ cùng RentMate ngay hôm nay."
-          className="max-w-xl"
-        />
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link className={`${primary} sm:px-7`} to={ROUTES.ROOMS}>
-            Tìm phòng trọ <Icon file="c2412.svg" />
+    <section ref={sectionRef} className={`${layout} py-14 lg:py-16`}>
+      <div
+        data-gsap-cta
+        className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-6 rounded-lg border border-zinc-200 bg-[#FAFAFA] p-6 sm:px-8 sm:py-7"
+      >
+        <div>
+          <h2 className="text-xl font-bold tracking-tight text-ink">
+            Sẵn sàng tìm phòng phù hợp?
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Khám phá phòng trống hoặc tạo tài khoản miễn phí.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2.5">
+          <Link className={`${primary} rounded-lg shadow-none`} to={ROUTES.ROOMS}>
+            Tìm phòng <Icon file="c2412.svg" />
           </Link>
-          <Link className={secondary} to={ROUTES.REGISTER}>
-            Đăng ký tài khoản
+          <Link className={`${secondary} rounded-lg`} to={ROUTES.REGISTER}>
+            Đăng ký
           </Link>
         </div>
-        <p className="flex items-center gap-2 text-[13px] text-soft">
-          <Icon file="ab930.svg" />
-          Bảo vệ quyền lợi đôi bên • Minh bạch tiền phòng &amp; số điện nước
-        </p>
       </div>
     </section>
   );

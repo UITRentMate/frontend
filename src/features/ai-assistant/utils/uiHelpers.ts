@@ -1,5 +1,98 @@
-import type { AiHistoryMessage, AiRateLimitedError } from '../types';
+import type {
+  AiAssistantReference,
+  AiHistoryMessage,
+  AiRateLimitedError,
+} from '../types';
 import { AI_LIMITS } from './validation';
+
+export function resolveAssistantReferencePath(
+  reference: Pick<AiAssistantReference, 'type' | 'id'>,
+  role?: string,
+): string | null {
+  if (!reference.id || reference.id.length > 120) return null;
+  const encodedId = encodeURIComponent(reference.id);
+  const normalizedRole = role?.toLowerCase();
+  if (normalizedRole === 'admin') {
+    switch (reference.type) {
+      case 'ROOM':
+        return `/admin/listings/${encodedId}`;
+      case 'COMPLAINT':
+        return `/admin/complaints/${encodedId}`;
+      case 'LANDLORD_APPLICATION':
+        return `/admin/landlord-kyc/${encodedId}`;
+      default:
+        return null;
+    }
+  }
+  if (normalizedRole === 'landlord') {
+    switch (reference.type) {
+      case 'ROOM':
+        return `/rooms/${encodedId}`;
+      case 'CONTRACT':
+        return `/landlord/contracts`;
+      case 'INVOICE':
+        return `/landlord/utilities-invoices`;
+      case 'REPAIR_TICKET':
+        return `/landlord/incidents`;
+      case 'VIEWING_APPOINTMENT':
+      case 'RENTAL_REQUEST':
+        return `/landlord/appointments`;
+      default:
+        return null;
+    }
+  }
+  switch (reference.type) {
+    case 'ROOM':
+      return `/rooms/${encodedId}`;
+    case 'CONTRACT':
+      return `/contracts/${encodedId}`;
+    case 'INVOICE':
+      return `/invoices/${encodedId}`;
+    case 'REPAIR_TICKET':
+      return `/incidents/${encodedId}`;
+    case 'COMPLAINT':
+      return `/complaints/${encodedId}`;
+    case 'VIEWING_APPOINTMENT':
+      return `/viewing-appointments/${encodedId}`;
+    case 'RENTAL_REQUEST':
+      return `/rental-requests/${encodedId}`;
+    default:
+      return null;
+  }
+}
+
+export interface ParsedSseEvent {
+  event: string;
+  data: string;
+}
+
+export function parseSseEventsFromBuffer(buffer: string): {
+  events: ParsedSseEvent[];
+  remainder: string;
+} {
+  const normalized = buffer.replace(/\r\n/g, '\n');
+  const blocks = normalized.split('\n\n');
+  const remainder = blocks.pop() ?? '';
+  const events: ParsedSseEvent[] = [];
+
+  for (const block of blocks) {
+    if (!block.trim()) continue;
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) {
+        eventName = line.slice(6).trim() || 'message';
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trimStart());
+      }
+    }
+    if (dataLines.length > 0) {
+      events.push({ event: eventName, data: dataLines.join('\n') });
+    }
+  }
+
+  return { events, remainder };
+}
 
 export const OPEN_AI_CHATBOT_EVENT = 'rentmate:open-ai-chatbot';
 

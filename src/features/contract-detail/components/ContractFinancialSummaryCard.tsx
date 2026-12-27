@@ -1,7 +1,5 @@
 import React from 'react';
 
-import depositCheckSvg from '@/assets/contract-detail/deposit-check.svg';
-import financialSummarySvg from '@/assets/contract-detail/financial-summary.svg';
 import { formatCurrency } from '@/utils';
 
 import { CONTRACT_DEPOSIT_STATUS_LABELS } from '../constants';
@@ -11,10 +9,10 @@ import {
 } from '../utils/validation';
 import type { ContractDepositRecordStatus, ContractFinancialSummaryCardProps } from '../types';
 
-const DEPOSIT_BADGE_STYLES: Record<ContractDepositRecordStatus, string> = {
-  COLLECTED: 'bg-secondary-50 border-secondary-200 text-secondary-700',
-  AWAITING_DEPOSIT: 'bg-warning-soft border-warning-border text-warning-text',
-  REFUNDED: 'bg-settled-soft border-settled-border text-settled-text',
+const DEPOSIT_DOT_STYLES: Record<ContractDepositRecordStatus, string> = {
+  COLLECTED: 'bg-emerald-500',
+  AWAITING_DEPOSIT: 'bg-amber-500',
+  REFUNDED: 'bg-slate-400',
 };
 
 export const ContractFinancialSummaryCard: React.FC<ContractFinancialSummaryCardProps> = ({
@@ -25,109 +23,84 @@ export const ContractFinancialSummaryCard: React.FC<ContractFinancialSummaryCard
     financials.monthlyRent,
     financials.serviceFees
   );
-  const depositBadgeStyle = DEPOSIT_BADGE_STYLES[financials.depositStatus];
-  const depositBadgeLabel = CONTRACT_DEPOSIT_STATUS_LABELS[financials.depositStatus];
+  const depositDotStyle = DEPOSIT_DOT_STYLES[financials.depositStatus];
+  const depositStatusLabel = CONTRACT_DEPOSIT_STATUS_LABELS[financials.depositStatus];
 
   return (
     <section
       aria-labelledby="contract-financials-heading"
-      className="bg-surface-card border border-border-subtle rounded-lg p-5 sm:p-6 shadow-soft-xs flex flex-col gap-5"
+      className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6 flex flex-col gap-4"
     >
-      <div className="border-b border-border-subtle pb-3.5 flex items-center justify-between gap-2">
-        <h2 id="contract-financials-heading" className="text-base font-semibold text-text-primary">
-          Tài chính hợp đồng
-        </h2>
-        <img src={financialSummarySvg} alt="" aria-hidden="true" className="shrink-0" />
-      </div>
+      <h2
+        id="contract-financials-heading"
+        className="text-base font-bold tracking-tight text-ink"
+      >
+        Chi phí hợp đồng
+      </h2>
 
-      <div className="flex flex-col gap-3">
-        <h3 className="text-sm font-semibold text-brand-500 uppercase tracking-wider">
-          Khoản thanh toán định kỳ
-        </h3>
-
-        <dl className="flex flex-col gap-3">
-          <div className="border-b border-border-subtle/70 pb-2.5 flex items-center justify-between gap-2">
-            <dt className="text-sm sm:text-base text-text-secondary">Tiền thuê cơ bản</dt>
-            <dd className="text-sm sm:text-base font-semibold text-text-primary">
-              <span>{formatCurrency(financials.monthlyRent)} </span>
-              <span className="font-normal text-text-muted">/ tháng</span>
-            </dd>
-          </div>
-
-          <div className="border-b border-border-subtle/70 pb-2.5 flex items-center justify-between gap-2">
-            <dt className="text-sm sm:text-base text-text-secondary">Phí dịch vụ cố định</dt>
-            <dd className="text-sm sm:text-base font-semibold text-text-primary">
-              <span>{formatCurrency(serviceFeeTotal)} </span>
-              <span className="font-normal text-text-muted">/ tháng</span>
-            </dd>
-          </div>
-        </dl>
-
-        {financials.serviceFeeDescription && (
-          <p className="text-xs sm:text-sm text-text-muted leading-relaxed -mt-1">
-            {financials.serviceFeeDescription}
-          </p>
-        )}
-
-        <div className="bg-brand-50 border border-brand-200 rounded-sm p-3.5 flex items-center justify-between gap-2 mt-1">
-          <span className="text-xs font-medium text-brand-800">Tổng phí cố định / tháng:</span>
-          <strong className="text-base font-bold text-brand-500">
-            {formatCurrency(monthlyFixedTotal)}
-          </strong>
+      <dl className="divide-y divide-zinc-200 border-t border-zinc-200 text-sm">
+        <div className="py-2.5 flex items-center justify-between gap-2">
+          <dt className="text-muted">Tiền thuê</dt>
+          <dd className="font-semibold text-ink tabular-nums">
+            {formatCurrency(financials.monthlyRent)}{' '}
+            <span className="text-xs font-normal text-muted">/tháng</span>
+          </dd>
         </div>
-      </div>
 
-      <div className="border-t border-border-subtle pt-4 flex flex-col gap-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="text-xs sm:text-sm font-medium text-text-muted uppercase tracking-wider leading-snug">
-            Tiền cọc giữ chỗ (1 lần)
-          </h3>
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs border text-xs font-medium shrink-0 ${depositBadgeStyle}`}
-          >
-            {financials.depositStatus === 'COLLECTED' && (
-              <img src={depositCheckSvg} alt="" aria-hidden="true" className="shrink-0" />
+        <div className="py-2.5 flex items-center justify-between gap-2">
+          <dt className="text-muted">
+            Phí dịch vụ
+            {financials.serviceFees.length > 0 && (
+              <span className="ml-1 text-xs text-soft">
+                ({financials.serviceFees.map((f) => f.name).join(', ')})
+              </span>
             )}
-            <span>{depositBadgeLabel}</span>
-          </span>
+          </dt>
+          <dd className="shrink-0 font-semibold text-ink tabular-nums">
+            {formatCurrency(serviceFeeTotal)}{' '}
+            <span className="text-xs font-normal text-muted">/tháng</span>
+          </dd>
         </div>
 
-        <div className="flex flex-wrap items-baseline gap-3">
-          <strong className="text-lg font-bold text-text-primary">
-            {formatCurrency(financials.depositAmount)}
+        <div className="py-2.5 flex items-center justify-between gap-2">
+          <dt className="font-semibold text-ink">Tổng cố định</dt>
+          <dd className="text-base font-bold text-brand tabular-nums">
+            {formatCurrency(monthlyFixedTotal)}
+            <span className="text-xs font-normal text-muted"> /tháng</span>
+          </dd>
+        </div>
+      </dl>
+
+      <div className="border-t border-zinc-200 pt-3.5 space-y-1 text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-muted">Tiền đặt cọc</span>
+          <strong className="font-semibold text-ink tabular-nums">
+            {formatCurrency(financials.depositAmount)}{' '}
+            <span className="text-xs font-normal text-muted">
+              ({financials.depositMonthsEquivalent} tháng)
+            </span>
           </strong>
-          <span className="text-xs sm:text-sm text-text-muted">
-            Tương đương {financials.depositMonthsEquivalent} tháng thuê
-          </span>
         </div>
-
-        <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
-          {financials.depositNote}
+        <p className="flex items-center gap-1.5 text-xs text-muted">
+          <span aria-hidden="true" className={`size-2 rounded-full ${depositDotStyle}`} />
+          <span>{depositStatusLabel}</span>
         </p>
       </div>
 
-      <div className="border-t border-border-subtle pt-4 flex flex-col gap-2.5">
-        <h3 className="text-xs sm:text-sm font-semibold text-text-muted uppercase tracking-wide">
-          Đơn giá điện, nước chốt cố định
-        </h3>
-
-        <dl className="flex flex-col divide-y divide-border-subtle/70">
-          <div className="py-2 flex items-center justify-between gap-2">
-            <dt className="text-sm sm:text-base text-text-secondary">Đơn giá điện:</dt>
-            <dd className="text-sm sm:text-base font-semibold text-text-primary">
-              {formatCurrency(financials.electricityRatePerKwh)} / kWh
-            </dd>
-          </div>
-          <div className="py-2 flex items-center justify-between gap-2">
-            <dt className="text-sm sm:text-base text-text-secondary">Đơn giá nước:</dt>
-            <dd className="text-sm sm:text-base font-semibold text-text-primary">
-              {formatCurrency(financials.waterRatePerM3)} / m³
-            </dd>
-          </div>
-        </dl>
-
-        <p className="text-xs text-text-muted">Đơn giá áp dụng theo hợp đồng đã chốt.</p>
-      </div>
+      <dl className="divide-y divide-zinc-200 border-t border-zinc-200 text-sm">
+        <div className="py-2 flex items-center justify-between gap-2">
+          <dt className="text-muted">Điện</dt>
+          <dd className="font-semibold text-ink tabular-nums">
+            {formatCurrency(financials.electricityRatePerKwh)} / kWh
+          </dd>
+        </div>
+        <div className="py-2 flex items-center justify-between gap-2">
+          <dt className="text-muted">Nước</dt>
+          <dd className="font-semibold text-ink tabular-nums">
+            {formatCurrency(financials.waterRatePerM3)} / m³
+          </dd>
+        </div>
+      </dl>
     </section>
   );
 };

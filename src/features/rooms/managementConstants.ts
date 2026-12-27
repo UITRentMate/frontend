@@ -23,6 +23,7 @@ export const ROOM_AMENITIES = [
 
 export const EMPTY_ROOM_FORM: RoomFormValues = {
   code: '',
+  description: '',
   floor: '',
   area: '',
   capacity: '',

@@ -51,7 +51,6 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
 
   const [hasSubmitted, setHasSubmitted] = useState<boolean>(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const isAllEmpty = !currentPassword && !newPassword && !confirmPassword;
   const isNewPasswordRuleMet = isStrongBackendPassword(newPassword);
@@ -98,19 +97,16 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
   const handleCancel = () => {
     resetAllFields();
     setFormError(null);
-    setSuccessMessage(null);
   };
 
   const clearFeedback = () => {
     if (formError) setFormError(null);
-    if (successMessage) setSuccessMessage(null);
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setHasSubmitted(true);
     setFormError(null);
-    setSuccessMessage(null);
 
     const validationError = validateChangePasswordRules({
       currentPassword,
@@ -134,7 +130,6 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
         typeof response?.message === 'string' && response.message.trim()
           ? response.message
           : 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại.';
-      setSuccessMessage(nextMessage);
       navigate(ROUTES.LOGIN, { replace: true, state: { message: nextMessage } });
       setUser(null);
     } catch (err: unknown) {
@@ -194,17 +189,6 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ classN
         >
           <AlertCircleIcon className="w-4 h-4 text-danger shrink-0 mt-0.5" />
           <span>{formError}</span>
-        </div>
-      )}
-
-      {/* Phản hồi đổi mật khẩu thành công */}
-      {successMessage && (
-        <div
-          role="status"
-          className="mb-5 bg-success-soft border border-success-border text-secondary-700 rounded-lg p-3 text-xs flex items-center gap-2 font-medium"
-        >
-          <CheckCircle2Icon className="w-4 h-4 text-secondary-500 shrink-0" />
-          <span>{successMessage}</span>
         </div>
       )}
 

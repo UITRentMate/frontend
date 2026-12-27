@@ -1,31 +1,50 @@
-import { Icon } from '@/components/ui/Icon';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { formatCompactVndPrice } from '@/features/maps/utils/mapHelpers';
 
 import type { BuildingCardProps } from '../types';
 
+function formatBuildingPriceRange(minRent?: number, maxRent?: number): string {
+  if (!minRent || !Number.isFinite(minRent) || minRent <= 0) return 'Liên hệ';
+  if (!maxRent || !Number.isFinite(maxRent) || maxRent <= minRent) {
+    return formatCompactVndPrice(minRent);
+  }
+  const minText = formatCompactVndPrice(minRent).replace(/tr$/, '');
+  const maxText = formatCompactVndPrice(maxRent);
+  if (minText.endsWith('k') || !maxText.endsWith('tr')) {
+    return `${formatCompactVndPrice(minRent)}–${maxText}`;
+  }
+  return `${minText}–${maxText}`;
+}
+
 export function BuildingCard({ building, onOpen }: BuildingCardProps) {
+  const priceLabel = formatBuildingPriceRange(building.minRent, building.maxRent);
+
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line-strong/70 bg-white transition hover:shadow-md">
-      <div className="relative aspect-[1.619] overflow-hidden bg-tint">
+    <article className="relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white transition hover:border-brand/40 hover:shadow-soft-sm">
+      <div className="aspect-[4/3] w-full overflow-hidden bg-[#FAFAFA]">
         <SafeImage src={building.image} alt={building.name} className="size-full object-cover" />
-        <span className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-lg border border-line-strong/60 bg-white/95 px-[13px] py-[5px] text-xs font-bold text-brand shadow-sm">
-          <span className="size-2 rounded-full bg-[#10b981]" />
-          {building.availableRooms} phòng còn trống
-        </span>
       </div>
-      <div className="flex min-h-[202px] grow flex-col p-6 pb-3">
-        <h3 className="text-xl leading-7 font-bold">{building.name}</h3>
-        <p className="mt-2 flex items-start gap-2 text-sm leading-[22.75px] text-muted">
-          <Icon file="3f1e7.svg" className="mt-0.5" />
+      <div className="flex grow flex-col p-3.5">
+        <h3 className="min-w-0 text-[15px] leading-5 font-bold tracking-tight text-ink">
+          <button
+            type="button"
+            onClick={onOpen}
+            className="line-clamp-2 cursor-pointer text-left hover:text-brand after:absolute after:inset-0 after:content-['']"
+          >
+            {building.name}
+          </button>
+        </h3>
+        <p className="mt-1 truncate text-[13px] leading-5 text-muted">
           {building.address}
         </p>
-        <button
-          type="button"
-          onClick={onOpen}
-          className="mt-auto inline-flex min-h-11 items-center justify-start gap-1.5 border-t border-line-strong/40 text-left text-sm font-semibold text-brand hover:underline"
-        >
-          Xem các phòng thuộc khu này <Icon file="3f9e9.svg" />
-        </button>
+        <div className="mt-auto flex items-baseline justify-between gap-2 pt-3">
+          <span className="text-[15px] font-bold tracking-tight text-brand tabular-nums">
+            {priceLabel}
+          </span>
+          <span className="shrink-0 text-xs font-medium text-muted tabular-nums">
+            Còn {building.availableRooms} phòng
+          </span>
+        </div>
       </div>
     </article>
   );

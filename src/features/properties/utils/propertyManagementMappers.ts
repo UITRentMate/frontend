@@ -102,6 +102,8 @@ export function mapPropertyCardToManagedProperty(
     district: parsed.district,
     ward: parsed.ward,
     street: parsed.street,
+    latitude: detail?.latitude ?? dto.latitude ?? null,
+    longitude: detail?.longitude ?? dto.longitude ?? null,
     floors,
     amenities: amenitiesList.map((item) => item.name),
     amenityIds: amenitiesList.map((item) => item.id),
@@ -138,6 +140,8 @@ export function mapRoomItemToManagedRoom(
     id: dto.id,
     propertyId: dto.propertyId,
     code: detail?.roomCode ?? dto.roomCode,
+    description:
+      detail?.description !== undefined ? detail.description : (dto.description ?? null),
     floor: rawFloor ?? 0,
     floorRaw: rawFloor,
     status: mapOccupancyToUiStatus(occupancyStatus),
@@ -282,8 +286,12 @@ export function validateLivePropertyForm(values: {
   return errors;
 }
 
+export const MAX_ROOM_MONEY_AMOUNT = 999_999_999_999; // DECIMAL(14, 2)
+export const MAX_ROOM_UTILITY_RATE = 9_999_999_999; // DECIMAL(12, 2)
+
 export interface LiveRoomFormErrors {
   code?: string;
+  description?: string;
   floor?: string;
   area?: string;
   capacity?: string;
@@ -296,6 +304,7 @@ export interface LiveRoomFormErrors {
 export function validateLiveRoomForm(
   values: {
     code: string;
+    description?: string;
     floor: string;
     area: string;
     capacity: string;
@@ -308,6 +317,9 @@ export function validateLiveRoomForm(
   propertyId: string,
 ): LiveRoomFormErrors {
   const errors: LiveRoomFormErrors = {};
+  if ((values.description ?? '').trim().length > 2000) {
+    errors.description = 'Mô tả phòng không được vượt quá 2000 ký tự.';
+  }
   const normalizedCode = values.code.trim().toLocaleLowerCase('vi-VN');
   if (!normalizedCode) {
     errors.code = 'Vui lòng nhập mã phòng.';
@@ -349,30 +361,39 @@ export function validateLiveRoomForm(
   const rentNum = Number(rentStr);
   if (!rentStr.trim() || !Number.isFinite(rentNum) || rentNum < 0) {
     errors.monthlyRent = 'Giá thuê phải là số không âm.';
+  } else if (rentNum > MAX_ROOM_MONEY_AMOUNT) {
+    errors.monthlyRent = 'Giá thuê tối đa 999.999.999.999 đ/tháng.';
   }
 
   const depositStr = values.depositRequired ?? '';
   const depositNum = Number(depositStr);
   if (!depositStr.trim() || !Number.isFinite(depositNum) || depositNum < 0) {
     errors.depositRequired = 'Tiền cọc phải là số không âm.';
+  } else if (depositNum > MAX_ROOM_MONEY_AMOUNT) {
+    errors.depositRequired = 'Tiền cọc tối đa 999.999.999.999 đ.';
   }
 
   const elecStr = values.electricityRate ?? '';
   const elecNum = Number(elecStr);
   if (!elecStr.trim() || !Number.isFinite(elecNum) || elecNum < 0) {
     errors.electricityRate = 'Đơn giá điện phải là số không âm.';
+  } else if (elecNum > MAX_ROOM_UTILITY_RATE) {
+    errors.electricityRate = 'Đơn giá điện tối đa 9.999.999.999 đ/kWh.';
   }
 
   const waterStr = values.waterRate ?? '';
   const waterNum = Number(waterStr);
   if (!waterStr.trim() || !Number.isFinite(waterNum) || waterNum < 0) {
     errors.waterRate = 'Đơn giá nước phải là số không âm.';
+  } else if (waterNum > MAX_ROOM_UTILITY_RATE) {
+    errors.waterRate = 'Đơn giá nước tối đa 9.999.999.999 đ/m³.';
   }
 
   return errors;
 }
 
 export interface LiveRoomPricingFormErrors {
+  description?: string;
   monthlyRent?: string;
   depositAmount?: string;
   electricityRate?: string;
@@ -381,6 +402,7 @@ export interface LiveRoomPricingFormErrors {
 }
 
 export function validateLiveRoomPricingForm(values: {
+  description?: string;
   monthlyRent: string;
   depositAmount: string;
   electricityRate: string;
@@ -388,6 +410,9 @@ export function validateLiveRoomPricingForm(values: {
   serviceFees: Array<{ name: string; amount: number; enabled: boolean }>;
 }): LiveRoomPricingFormErrors {
   const errors: LiveRoomPricingFormErrors = {};
+  if ((values.description ?? '').trim().length > 2000) {
+    errors.description = 'Mô tả phòng không được vượt quá 2000 ký tự.';
+  }
   const rent = Number(values.monthlyRent);
   const deposit = Number(values.depositAmount);
   const electricity = Number(values.electricityRate);
@@ -395,22 +420,36 @@ export function validateLiveRoomPricingForm(values: {
 
   if (!values.monthlyRent.trim() || !Number.isFinite(rent) || rent < 0) {
     errors.monthlyRent = 'Giá thuê niêm yết phải là số không âm.';
+  } else if (rent > MAX_ROOM_MONEY_AMOUNT) {
+    errors.monthlyRent = 'Giá thuê niêm yết tối đa 999.999.999.999 đ/tháng.';
   }
   if (!values.depositAmount.trim() || !Number.isFinite(deposit) || deposit < 0) {
     errors.depositAmount = 'Tiền cọc cam kết phải là số không âm.';
+  } else if (deposit > MAX_ROOM_MONEY_AMOUNT) {
+    errors.depositAmount = 'Tiền cọc cam kết tối đa 999.999.999.999 đ.';
   }
   if (!values.electricityRate.trim() || !Number.isFinite(electricity) || electricity < 0) {
     errors.electricityRate = 'Đơn giá điện phải là số không âm.';
+  } else if (electricity > MAX_ROOM_UTILITY_RATE) {
+    errors.electricityRate = 'Đơn giá điện tối đa 9.999.999.999 đ/kWh.';
   }
   if (!values.waterRate.trim() || !Number.isFinite(water) || water < 0) {
     errors.waterRate = 'Đơn giá nước theo đồng hồ phải là số không âm.';
+  } else if (water > MAX_ROOM_UTILITY_RATE) {
+    errors.waterRate = 'Đơn giá nước theo đồng hồ tối đa 9.999.999.999 đ/m³.';
   }
 
   const invalidFee = values.serviceFees.find(
-    (fee) => fee.enabled && (!fee.name.trim() || !Number.isFinite(fee.amount) || fee.amount < 0),
+    (fee) =>
+      fee.enabled &&
+      (!fee.name.trim() ||
+        !Number.isFinite(fee.amount) ||
+        fee.amount < 0 ||
+        fee.amount > MAX_ROOM_MONEY_AMOUNT),
   );
   if (invalidFee) {
-    errors.serviceFees = 'Phụ phí được bật phải có tên và số tiền hợp lệ (>= 0).';
+    errors.serviceFees =
+      'Phụ phí được bật phải có tên và số tiền hợp lệ (0 – 999.999.999.999 đ).';
   }
 
   return errors;

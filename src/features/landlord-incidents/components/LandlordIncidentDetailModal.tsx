@@ -24,7 +24,7 @@ import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
 import { isValidHttpUrl } from '@/utils/contractValidators';
 
-import { Button } from '@/components/ui';
+import { Button, useToast } from '@/components/ui';
 
 import type {
   LandlordIncidentDetailModalProps,
@@ -49,6 +49,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
   onClose,
 }) => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
   const queryClient = useQueryClient();
 
@@ -119,7 +120,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
       });
     },
     onSuccess: async () => {
-      setFeedback({ kind: 'ok', text: 'Đã tiếp nhận phiếu sự cố và gửi lịch hẹn tới người thuê.' });
+      toast.success('Đã tiếp nhận phiếu sự cố và gửi lịch hẹn tới người thuê.');
       setResolutionPlan('');
       setScheduledLocal('');
       await invalidateAll();
@@ -152,10 +153,9 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
       if (fileInputRef.current) fileInputRef.current.value = '';
       setRepairCost('');
       setCostBearer('');
-      setFeedback({
-        kind: 'ok',
-        text: 'Đã báo hoàn tất sửa chữa. Chờ người thuê nghiệm thu (tự đóng sau 5 ngày).',
-      });
+      toast.success(
+        'Đã báo hoàn tất sửa chữa. Chờ người thuê nghiệm thu (tự đóng sau 5 ngày).',
+      );
       await invalidateAll();
     },
     onError: async (err: unknown) => {
@@ -251,14 +251,10 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
           </button>
         </div>
 
-        {feedback && (
+        {feedback && feedback.kind === 'err' && (
           <p
-            role={feedback.kind === 'err' ? 'alert' : 'status'}
-            className={`rounded-lg border p-3 text-xs font-medium ${
-              feedback.kind === 'ok'
-                ? 'border-success-border bg-success-soft text-success-text'
-                : 'border-danger-border bg-danger-soft text-danger'
-            }`}
+            role="alert"
+            className="rounded-lg border border-danger-border bg-danger-soft p-3 text-xs font-medium text-danger"
           >
             {feedback.text}
           </p>

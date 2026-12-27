@@ -17,7 +17,7 @@ import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
 import { isValidHttpUrl } from '@/utils/contractValidators';
 
-import { Button, EmptyState } from '@/components/ui';
+import { Button, EmptyState, useToast } from '@/components/ui';
 
 import type { ComplaintDetailFeatureProps } from '../types';
 
@@ -41,6 +41,7 @@ function isSafeHttpUrl(url: string | null | undefined): url is string {
 
 export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ complaintId }) => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
   const cleanId = (complaintId ?? '').trim();
   const queryClient = useQueryClient();
@@ -105,7 +106,7 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
     onSuccess: async () => {
       clearEvidence();
       setEvidenceNote('');
-      setFeedback({ kind: 'ok', text: 'Đã bổ sung bằng chứng thành công.' });
+      toast.success('Đã bổ sung bằng chứng thành công.');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: complaintsManagementKeys.detail(userId, cleanId) }),
         queryClient.invalidateQueries({ queryKey: complaintsManagementKeys.lists(userId) }),
@@ -157,14 +158,10 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
         </Link>
       </div>
 
-      {feedback && (
+      {feedback && feedback.kind === 'err' && (
         <div
-          role={feedback.kind === 'err' ? 'alert' : 'status'}
-          className={`rounded-lg border p-3.5 text-xs font-medium ${
-            feedback.kind === 'ok'
-              ? 'border-success-border bg-success-soft text-success-text'
-              : 'border-danger-border bg-danger-soft text-danger'
-          }`}
+          role="alert"
+          className="rounded-lg border border-danger-border bg-danger-soft p-3.5 text-xs font-medium text-danger"
         >
           {feedback.text}
         </div>

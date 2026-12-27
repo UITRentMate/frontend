@@ -4,6 +4,7 @@ import type { FormEvent } from 'react';
 import { managementAssets } from '@/assets/property-management';
 import { Button, CheckCircle2Icon, ClockIcon, Modal } from '@/components/ui';
 import { useAmenitiesQuery } from '@/features/amenities';
+import { PropertyLocationPicker } from '@/features/maps/components/PropertyLocationPicker';
 import { validateMediaImageFile } from '@/features/media-uploads/utils/validation';
 
 import { PROPERTY_SETTINGS_DEFAULTS } from '../constants';
@@ -36,6 +37,8 @@ export function PropertySettingsModal({
     district: property.district,
     ward: property.ward,
     street: property.street,
+    latitude: property.latitude ?? null,
+    longitude: property.longitude ?? null,
     amenities: [...property.amenities],
     amenityIds: [...(property.amenityIds ?? [])],
     houseRules: property.houseRules ?? '',
@@ -48,7 +51,6 @@ export function PropertySettingsModal({
   });
   const [errors, setErrors] = useState<LivePropertyFormErrors>({});
   const [isEditingAddress, setIsEditingAddress] = useState(false);
-  const [coverNotice, setCoverNotice] = useState('');
   const [coverError, setCoverError] = useState('');
   const [archiveError, setArchiveError] = useState('');
 
@@ -96,7 +98,6 @@ export function PropertySettingsModal({
 
   const handleCoverFileChange = async (file: File | undefined) => {
     setCoverError('');
-    setCoverNotice('');
     if (!file || !onUploadCoverImage) return;
     const validationErr = validateMediaImageFile(file, 'Ảnh bìa khu trọ');
     if (validationErr) {
@@ -106,7 +107,6 @@ export function PropertySettingsModal({
     }
     try {
       await onUploadCoverImage(file);
-      setCoverNotice('Tải ảnh bìa khu trọ thành công.');
     } catch (err) {
       setCoverError(err instanceof Error ? err.message : 'Không thể tải ảnh bìa khu trọ.');
     } finally {
@@ -207,6 +207,32 @@ export function PropertySettingsModal({
             />
 
             <section className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs">
+              <div className="mb-3 flex items-center gap-2">
+                <span className="grid size-6 place-items-center rounded-xs bg-brand-50 font-heading text-xs font-bold text-brand-500">
+                  01b
+                </span>
+                <div>
+                  <h3 className="font-heading text-sm font-bold text-text-primary">
+                    Vị trí trên bản đồ OpenStreetMap
+                  </h3>
+                  <p className="text-[11px] text-text-muted">
+                    Giúp người thuê dễ xem vị trí thực tế và chỉ đường tới khu trọ.
+                  </p>
+                </div>
+              </div>
+              <PropertyLocationPicker
+                addressHint={[values.street, values.ward, values.district, values.city]
+                  .filter(Boolean)
+                  .join(', ')}
+                latitude={values.latitude}
+                longitude={values.longitude}
+                onChange={({ latitude, longitude }) =>
+                  setValues((previous) => ({ ...previous, latitude, longitude }))
+                }
+              />
+            </section>
+
+            <section className="rounded-xl border border-border-subtle bg-surface-card p-4 shadow-soft-xs">
               <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                 <div className="flex items-start gap-2">
                   <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-xs bg-brand-50 font-heading text-xs font-bold text-brand-500">
@@ -255,11 +281,6 @@ export function PropertySettingsModal({
                 )}
               </div>
 
-              {coverNotice && (
-                <p role="status" className="mt-2 text-[11px] text-secondary-600">
-                  {coverNotice}
-                </p>
-              )}
               {coverError && (
                 <p role="alert" className="mt-2 text-[11px] text-danger">
                   {coverError}

@@ -42,6 +42,10 @@ export interface ContractLeaseClausesSectionProps {
 
 export interface ContractHandoverMetersSectionProps {
   handoverMeters: ContractHandoverMeterReading | null;
+  handoverPhotos?: {
+    electricPhotoUrl: string;
+    waterPhotoUrl: string;
+  } | null;
 }
 
 export interface ContractFinancialSummaryCardProps {

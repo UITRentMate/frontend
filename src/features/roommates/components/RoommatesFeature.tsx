@@ -6,10 +6,9 @@ import {
   Search,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading, UserAvatar } from '@/components/ui';
+import { Badge, Button, buttonClassName, EmptyState, Loading, UserAvatar, useToast } from '@/components/ui';
 import { useConversationMutations } from '@/features/conversations-api/hooks/useConversations';
 import {
   useMyRoommateProfileApi,
@@ -73,9 +72,7 @@ export function RoommatesFeature() {
   const [hasPetsFilter, setHasPetsFilter] = useState<'' | 'true' | 'false'>('');
   const [appliedFilters, setAppliedFilters] = useState<RoommateCandidatesQueryParams>({});
   const [page, setPage] = useState(1);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   const profileQuery = useMyRoommateProfileApi();
   const hasProfile = Boolean(profileQuery.data);
@@ -112,7 +109,6 @@ export function RoommatesFeature() {
 
   const handleApplyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFeedback(null);
     const minNum = Number(minBudgetInput);
     const maxNum = Number(maxBudgetInput);
     const minBudget =
@@ -125,10 +121,7 @@ export function RoommatesFeature() {
         : undefined;
 
     if (minBudget !== undefined && maxBudget !== undefined && minBudget > maxBudget) {
-      setFeedback({
-        tone: 'error',
-        message: 'Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.',
-      });
+      toast.error('Ngân sách tối thiểu không được lớn hơn ngân sách tối đa.');
       return;
     }
 
@@ -146,15 +139,13 @@ export function RoommatesFeature() {
   };
 
   const handleConnect = async (receiverProfileId: string, name: string) => {
-    setFeedback(null);
     try {
       await createConnection.mutateAsync({ receiverProfileId });
-      setFeedback({ tone: 'success', message: `Đã gửi lời mời kết nối tới ${name}.` });
+      toast.success(`Đã gửi lời mời kết nối tới ${name}.`);
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể gửi lời mời kết nối.',
+      );
     }
   };
 
@@ -163,38 +154,25 @@ export function RoommatesFeature() {
     connectionId: string,
     counterpartName: string,
   ) => {
-    setFeedback(null);
     try {
       if (action === 'accept') {
         await acceptConnection.mutateAsync(connectionId);
-        setFeedback({
-          tone: 'success',
-          message: `Đã chấp nhận lời mời kết nối từ ${counterpartName}.`,
-        });
+        toast.success(`Đã chấp nhận lời mời kết nối từ ${counterpartName}.`);
       } else if (action === 'reject') {
         await rejectConnection.mutateAsync(connectionId);
-        setFeedback({
-          tone: 'success',
-          message: `Đã từ chối lời mời kết nối từ ${counterpartName}.`,
-        });
+        toast.success(`Đã từ chối lời mời kết nối từ ${counterpartName}.`);
       } else {
         await cancelConnection.mutateAsync(connectionId);
-        setFeedback({
-          tone: 'success',
-          message: `Đã hủy lời mời kết nối tới ${counterpartName}.`,
-        });
+        toast.success(`Đã hủy lời mời kết nối tới ${counterpartName}.`);
       }
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message:
-          error instanceof Error ? error.message : 'Không thể cập nhật lời mời kết nối.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể cập nhật lời mời kết nối.',
+      );
     }
   };
 
   const handleOpenChat = async (connectionId: string) => {
-    setFeedback(null);
     try {
       const conv = await openConversation.mutateAsync({
         relatedType: 'ROOMMATE_CONNECTION',
@@ -202,10 +180,7 @@ export function RoommatesFeature() {
       });
       navigate(ROUTES.MESSAGE_DETAIL.replace(':id', encodeURIComponent(conv.id)));
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể mở cuộc trò chuyện.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Không thể mở cuộc trò chuyện.');
     }
   };
 
@@ -245,47 +220,19 @@ export function RoommatesFeature() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to={ROUTES.ROOMMATE_GROUPS}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border-subtle bg-white px-3.5 py-2 text-xs font-semibold text-text-primary hover:bg-canvas"
+            className={buttonClassName({ variant: 'outline', size: 'md', className: 'gap-1.5' })}
           >
-            <Users className="h-4 w-4 text-brand-500" />
+            <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
             Nhóm ở ghép
           </Link>
           <Link
             to={ROUTES.ROOMMATE_PROFILE}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+            className={buttonClassName({ variant: 'primary', size: 'md', className: 'gap-1.5' })}
           >
             Hồ sơ ở ghép của tôi
           </Link>
         </div>
       </div>
-
-      {!hasProfile && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs font-medium text-warning-text"
-        >
-          <span>Bạn chưa tạo hồ sơ ở ghép. Hãy hoàn thiện hồ sơ để xem độ tương thích và kết nối.</span>
-          <Link to={ROUTES.ROOMMATE_PROFILE} className="font-bold underline">
-            Tạo hồ sơ ngay →
-          </Link>
-        </div>
-      )}
-
-      {feedback && (
-        <div
-          role={feedback.tone === 'error' ? 'alert' : 'status'}
-          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-xs font-semibold ${
-            feedback.tone === 'error'
-              ? 'border-danger-border bg-danger-soft text-danger'
-              : 'border-success-border bg-success-soft text-secondary-700'
-          }`}
-        >
-          <span>{feedback.message}</span>
-          <button type="button" onClick={() => setFeedback(null)} aria-label="Đóng thông báo">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
 
       <div className="flex w-fit items-center gap-1.5 rounded-xl border border-border-subtle bg-white p-1.5">
         <button
@@ -313,6 +260,24 @@ export function RoommatesFeature() {
       </div>
 
       {activeTab === 'candidates' ? (
+        !hasProfile ? (
+          <div className="rounded-lg border border-zinc-200 bg-white px-6 py-10 text-center">
+            <Users className="mx-auto mb-3 size-8 text-brand" aria-hidden="true" />
+            <h2 className="text-base font-bold text-ink">
+              Tạo hồ sơ ở ghép để bắt đầu lọc ứng viên
+            </h2>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">
+              Hệ thống so khớp hai chiều theo ngân sách, khu vực và thói quen nên cần hồ sơ cá
+              nhân trước khi hiển thị ứng viên phù hợp.
+            </p>
+            <Link
+              to={ROUTES.ROOMMATE_PROFILE}
+              className="mt-5 inline-flex min-h-10 items-center justify-center rounded-md bg-brand px-5 text-sm font-semibold text-white transition hover:bg-[#14229c]"
+            >
+              Tạo hồ sơ ở ghép →
+            </Link>
+          </div>
+        ) : (
         <div className="space-y-4">
           <form
             onSubmit={handleApplyFilters}
@@ -397,7 +362,7 @@ export function RoommatesFeature() {
             </div>
           </form>
 
-          {!hasProfile ? null : candidatesQuery.isLoading ? (
+          {candidatesQuery.isLoading ? (
             <Loading message="Đang tìm kiếm ứng viên phù hợp..." />
           ) : candidatesQuery.isError ? (
             <EmptyState
@@ -512,6 +477,7 @@ export function RoommatesFeature() {
             </div>
           )}
         </div>
+        )
       ) : !hasProfile ? (
         <EmptyState
           title="Cần tạo hồ sơ ở ghép trước"

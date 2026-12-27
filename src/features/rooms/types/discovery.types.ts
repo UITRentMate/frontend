@@ -10,13 +10,25 @@ import type {
   RoomStatus,
 } from '@/types/room';
 
+export interface DistrictCountItem {
+  district: string;
+  count: number;
+}
+
+export type HomeDialogView =
+  | { type: 'building'; building: Building }
+  | { type: 'roommate' };
+
 export interface SearchBarProps {
   filters: RoomFilters;
+  districtOptions?: DistrictCountItem[];
   onApply: (next: RoomFilters) => void;
 }
 
 export interface DiscoveryRoomCardProps {
   room: Room;
+  compact?: boolean;
+  onHoverChange?: (room: Room | null) => void;
 }
 
 export interface BuildingCardProps {
@@ -26,6 +38,8 @@ export interface BuildingCardProps {
 
 export interface RoomGridProps {
   rooms: Room[];
+  onHoverRoom?: (room: Room | null) => void;
+  compact?: boolean;
 }
 
 export interface RoomStatusBadgeProps {
@@ -48,6 +62,7 @@ export interface RoomInfoSectionProps {
 
 export interface RoomPricingCardProps {
   room: Room;
+  onOpenChat?: () => void;
 }
 
 export interface AmenityListProps {
@@ -78,6 +93,16 @@ export interface RoomBuildingSectionProps {
 export interface RoomLandlordSectionProps {
   landlord: RoomLandlordSummary;
   roomId: string;
+  onOpenChat?: () => void;
+}
+
+export interface LandlordChatDrawerProps {
+  roomId: string;
+  roomCode: string;
+  propertyName: string;
+  landlordId: string;
+  landlordName: string;
+  onClose: () => void;
 }
 
 export interface TextListSectionProps {

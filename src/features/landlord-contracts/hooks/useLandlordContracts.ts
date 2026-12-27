@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { useToast } from '@/components/ui/ToastProvider';
 import type {
   ContractDetailDTO,
   ContractLifecycleStatus,
@@ -41,6 +42,7 @@ function csvCell(value: string | number | null | undefined): string {
 }
 
 export function useLandlordContracts() {
+  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('status') as LandlordContractStatusTab | null;
   const initialTab: LandlordContractStatusTab =
@@ -56,8 +58,6 @@ export function useLandlordContracts() {
   const [renewalContract, setRenewalContract] = useState<ContractDetailDTO | null>(null);
   const [settlementContract, setSettlementContract] = useState<ContractDetailDTO | null>(null);
   const [unilateralContract, setUnilateralContract] = useState<ContractDetailDTO | null>(null);
-  const [notice, setNotice] = useState('');
-  const [actionError, setActionError] = useState('');
   const [modalError, setModalError] = useState('');
 
   useEffect(() => {
@@ -93,16 +93,14 @@ export function useLandlordContracts() {
     userId,
     logout,
     onSuccessNotice: (message) => {
-      setActionError('');
       setModalError('');
-      setNotice(message);
+      toast.success(message);
     },
     onModalError: (message) => {
-      setNotice('');
       if (detailContractId || handoverContract) {
         setModalError(message);
       } else {
-        setActionError(message);
+        toast.error(message);
       }
     },
     onCloseHandover: () => {
@@ -135,7 +133,6 @@ export function useLandlordContracts() {
 
   const openDetailModal = (contractId: string) => {
     setModalError('');
-    setNotice('');
     setDetailContractId(contractId);
   };
 
@@ -146,7 +143,6 @@ export function useLandlordContracts() {
 
   const openHandoverModal = (contract: ContractDetailDTO) => {
     setModalError('');
-    setNotice('');
     setHandoverContract(contract);
   };
 
@@ -157,8 +153,6 @@ export function useLandlordContracts() {
 
   const openRenewalModal = (contract: ContractDetailDTO) => {
     setModalError('');
-    setActionError('');
-    setNotice('');
     setRenewalContract(contract);
   };
 
@@ -168,8 +162,6 @@ export function useLandlordContracts() {
 
   const openSettlementModal = (contract: ContractDetailDTO) => {
     setModalError('');
-    setActionError('');
-    setNotice('');
     setSettlementContract(contract);
   };
 
@@ -179,8 +171,6 @@ export function useLandlordContracts() {
 
   const openUnilateralModal = (contract: ContractDetailDTO) => {
     setModalError('');
-    setActionError('');
-    setNotice('');
     setUnilateralContract(contract);
   };
 
@@ -189,9 +179,8 @@ export function useLandlordContracts() {
   };
 
   const notifySuccess = (message: string) => {
-    setActionError('');
     setModalError('');
-    setNotice(message);
+    toast.success(message);
   };
 
   const items = query.data?.items ?? [];
@@ -229,8 +218,7 @@ export function useLandlordContracts() {
     anchor.click();
     document.body.removeChild(anchor);
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setActionError('');
-    setNotice(`Đã xuất CSV gồm ${items.length} hợp đồng trên trang hiện tại.`);
+    toast.success(`Đã xuất CSV gồm ${items.length} hợp đồng trên trang hiện tại.`);
   };
 
   return {
@@ -263,12 +251,8 @@ export function useLandlordContracts() {
     openUnilateralModal,
     closeUnilateralModal,
     notifySuccess,
-    notice,
-    actionError,
     modalError,
     clearMessages: () => {
-      setNotice('');
-      setActionError('');
       setModalError('');
     },
     mutations,

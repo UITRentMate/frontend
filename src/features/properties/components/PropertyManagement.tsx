@@ -30,8 +30,6 @@ export function PropertyManagement() {
     pricingRoom,
     imagesRoom,
     modal,
-    notice,
-    actionError,
     lastUploadResult,
     isPending,
     isCardMutating,
@@ -109,23 +107,6 @@ export function PropertyManagement() {
         onExportCsv={management.exportCsv}
         onUnsupported={management.unsupported}
       />
-
-      <div
-        role="status"
-        aria-live="polite"
-        className={notice ? 'rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-brand-600' : 'sr-only'}
-      >
-        {notice}
-      </div>
-
-      {actionError && (
-        <div
-          role="alert"
-          className="rounded-md border border-danger-border bg-danger-soft px-4 py-3 text-xs font-medium text-danger"
-        >
-          {actionError}
-        </div>
-      )}
 
       {roomsQuery.isPending && property ? (
         <Loading message="Đang tải danh sách phòng..." />
@@ -328,7 +309,7 @@ export function PropertyManagement() {
       )}
 
       {modal === 'pricing' && pricingRoom && (
-        activeRoomDetailQuery.isPending ? (
+        activeRoomDetailQuery.isPending || activeRoomDetailQuery.isFetching ? (
           <Modal
             isOpen
             onClose={management.closeModal}
@@ -355,7 +336,7 @@ export function PropertyManagement() {
           </Modal>
         ) : (
           <RoomPricingModal
-            key={pricingRoom.id}
+            key={`${pricingRoom.id}-${activeRoomDetailQuery.dataUpdatedAt}`}
             room={pricingRoom}
             otherVacantCount={otherVacantCount}
             isPending={isPending}

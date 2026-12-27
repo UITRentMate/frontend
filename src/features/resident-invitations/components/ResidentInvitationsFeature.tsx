@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, MailOpen, RefreshCw, XCircle } from 'lucide-re
 
 import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
+import { useToast } from '@/components/ui/ToastProvider';
 import { contractResidentsApi } from '@/features/contract-residents/api/contractResidentsApi';
 import { contractResidentKeys } from '@/features/contract-residents/hooks/contractResidentKeys';
 import type { ResidentInvitationStatus } from '@/features/contract-residents/types';
@@ -54,12 +55,12 @@ function getInvitationBadgeClass(status: ResidentInvitationStatus): string {
 
 export const ResidentInvitationsFeature: React.FC = () => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
   const queryClient = useQueryClient();
 
   const [statusFilter, setStatusFilter] = useState<'ALL' | ResidentInvitationStatus>('ALL');
   const [page, setPage] = useState(1);
-  const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [acceptedContractId, setAcceptedContractId] = useState<string | null>(null);
 
@@ -86,14 +87,13 @@ export const ResidentInvitationsFeature: React.FC = () => {
     onSuccess: async (res) => {
       setActionError('');
       setAcceptedContractId(res.contractId);
-      setNotice('Bạn đã chấp nhận lời mời ở cùng và được ghi nhận vào hợp đồng thuê phòng.');
+      toast.success('Bạn đã chấp nhận lời mời ở cùng và được ghi nhận vào hợp đồng thuê phòng.');
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: contractResidentKeys.user(userId) }),
         queryClient.invalidateQueries({ queryKey: contractKeys.all }),
       ]);
     },
     onError: (err: Error) => {
-      setNotice('');
       setActionError(err.message || 'Không thể chấp nhận lời mời ở cùng.');
     },
   });
@@ -102,11 +102,10 @@ export const ResidentInvitationsFeature: React.FC = () => {
     mutationFn: (invitationId: string) => contractResidentsApi.rejectInvitation(invitationId),
     onSuccess: async () => {
       setActionError('');
-      setNotice('Bạn đã từ chối lời mời ở cùng.');
+      toast.success('Bạn đã từ chối lời mời ở cùng.');
       await queryClient.invalidateQueries({ queryKey: contractResidentKeys.user(userId) });
     },
     onError: (err: Error) => {
-      setNotice('');
       setActionError(err.message || 'Không thể từ chối lời mời ở cùng.');
     },
   });
@@ -146,20 +145,18 @@ export const ResidentInvitationsFeature: React.FC = () => {
         </Button>
       </div>
 
-      {notice && (
+      {acceptedContractId && (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
         >
-          <span>{notice}</span>
-          {acceptedContractId && (
-            <Link
-              to={ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(acceptedContractId))}
-              className="font-bold text-emerald-900 underline"
-            >
-              Xem hợp đồng vừa tham gia
-            </Link>
-          )}
+          <span>Bạn đã được ghi nhận vào hợp đồng thuê phòng.</span>
+          <Link
+            to={ROUTES.CONTRACT_DETAIL_BY_ID.replace(':id', encodeURIComponent(acceptedContractId))}
+            className="font-bold text-emerald-900 underline"
+          >
+            Xem hợp đồng vừa tham gia
+          </Link>
         </div>
       )}
 

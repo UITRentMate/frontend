@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Eye, Lock, RefreshCw, Search, Unlock } from 'lucide-react';
 
-import { Badge, Button, EmptyState, Loading } from '@/components/ui';
+import { Badge, Button, EmptyState, Loading, useToast } from '@/components/ui';
 import {
   useAdminOperationsRooms,
   useLockAdminRoom,
@@ -46,9 +46,7 @@ export function AdminListingsWorkspace() {
     room: AdminRoomListItemDTO;
   } | null>(null);
   const [modalError, setModalError] = useState('');
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   const query = useAdminOperationsRooms({
     adminLocked: lockedFilter === 'ALL' ? undefined : lockedFilter,
@@ -73,20 +71,19 @@ export function AdminListingsWorkspace() {
   const handleSubmitModal = async (value: string) => {
     if (!modalState) return;
     setModalError('');
-    setFeedback(null);
     try {
       if (modalState.kind === 'lock-room') {
         await lockMutation.mutateAsync({
           roomId: modalState.room.id,
           payload: { reason: value },
         });
-        setFeedback({ tone: 'success', message: `Đã khóa phòng ${modalState.room.roomCode}.` });
+        toast.success(`Đã khóa phòng ${modalState.room.roomCode}.`);
       } else {
         await unlockMutation.mutateAsync({
           roomId: modalState.room.id,
           payload: value ? { reason: value } : undefined,
         });
-        setFeedback({ tone: 'success', message: `Đã mở khóa phòng ${modalState.room.roomCode}.` });
+        toast.success(`Đã mở khóa phòng ${modalState.room.roomCode}.`);
       }
       setModalState(null);
     } catch (error) {
@@ -105,7 +102,7 @@ export function AdminListingsWorkspace() {
             Quản lý & Kiểm duyệt tin đăng
           </h1>
           <p className="mt-1 text-sm text-text-muted">
-            Bao gồm cả các phòng đang bị Admin khóa kiểm duyệt (GET /api/v1/admin/rooms).
+            Bao gồm cả các phòng đang bị quản trị viên khóa kiểm duyệt.
           </p>
         </div>
         <Button
@@ -121,14 +118,6 @@ export function AdminListingsWorkspace() {
           Làm mới
         </Button>
       </div>
-
-      {feedback && (
-        <AdminStatusBanner
-          tone={feedback.tone}
-          message={feedback.message}
-          onDismiss={() => setFeedback(null)}
-        />
-      )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border-subtle bg-white p-4 shadow-soft-xs">
         <form onSubmit={handleSearch} className="flex min-w-[240px] flex-1 items-center gap-2">

@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Heart, Menu, MessageSquare, ShieldCheck, User, Users, X } from 'lucide-react';
+import { Heart, Menu, MessageSquare, User, X } from 'lucide-react';
 
-import { Icon } from '@/components/ui/Icon';
-import UserAvatar from '@/components/ui/UserAvatar';
 import { useSavedRooms } from '@/features/rooms/saved/SavedRoomsProvider';
 import { SavedRoomsDialog } from '@/features/rooms/layout/SavedRoomsDialog';
+import UserAvatar from '@/components/ui/UserAvatar';
 import { useAuth } from '@/hooks/useAuth';
 import { useUnreadMessagesCount } from '@/hooks/useUnreadMessagesCount';
 import { useUnreadNotificationsCount } from '@/hooks/useUnreadNotificationsCount';
@@ -41,6 +40,10 @@ export const Navbar: React.FC = () => {
   const isRoommatesActive =
     location.pathname === ROUTES.ROOMMATES ||
     location.pathname.startsWith(`${ROUTES.ROOMMATES}/`);
+  const isMyRequestsActive =
+    location.pathname === ROUTES.MY_REQUESTS ||
+    location.pathname.startsWith(`${ROUTES.VIEWING_APPOINTMENTS}`) ||
+    location.pathname.startsWith(`${ROUTES.RENTAL_REQUESTS}`);
   const isLandlordActive =
     location.pathname.startsWith('/landlord') || location.hash === '#chu-tro';
 
@@ -94,9 +97,12 @@ export const Navbar: React.FC = () => {
           className="inline-flex shrink-0 items-center gap-3 p-1"
           aria-label="RentMate – Trang chủ"
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-line-strong/80 bg-chip">
-            <Icon file="06855.svg" />
-          </span>
+          <img
+            src="/favicon.png"
+            alt=""
+            aria-hidden="true"
+            className="size-10 shrink-0 rounded-xl border border-line-strong/80 bg-white object-cover"
+          />
           <span>
             <span className="block text-xl leading-5 font-bold tracking-[-.5px] text-ink">
               RentMate
@@ -126,11 +132,19 @@ export const Navbar: React.FC = () => {
           <Link
             to={ROUTES.ROOMMATES}
             aria-current={isRoommatesActive ? 'page' : undefined}
-            className={`${desktopNavClass(isRoommatesActive)} gap-1.5`}
+            className={desktopNavClass(isRoommatesActive)}
           >
-            <Users className="size-4 shrink-0" aria-hidden="true" />
-            <span>Ghép người ở ghép</span>
+            Ghép người ở ghép
           </Link>
+          {isAuthenticated && user?.role === 'tenant' && (
+            <Link
+              to={ROUTES.MY_REQUESTS}
+              aria-current={isMyRequestsActive ? 'page' : undefined}
+              className={desktopNavClass(isMyRequestsActive)}
+            >
+              Hoạt động thuê
+            </Link>
+          )}
           <Link
             to={landlordTarget}
             aria-current={isLandlordActive ? 'page' : undefined}
@@ -142,10 +156,9 @@ export const Navbar: React.FC = () => {
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
               aria-current={isActivePath(ROUTES.ADMIN_DASHBOARD) ? 'page' : undefined}
-              className={`${desktopNavClass(isActivePath(ROUTES.ADMIN_DASHBOARD))} gap-1.5`}
+              className={desktopNavClass(isActivePath(ROUTES.ADMIN_DASHBOARD))}
             >
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              <span>Quản trị</span>
+              Quản trị
             </Link>
           )}
         </nav>
@@ -278,10 +291,9 @@ export const Navbar: React.FC = () => {
           <Link
             to={ROUTES.ROOMMATES}
             onClick={closeMobileMenu}
-            className={`${mobileNavLinkClass(ROUTES.ROOMMATES)} flex items-center gap-2`}
+            className={mobileNavLinkClass(ROUTES.ROOMMATES)}
           >
-            <Users className="size-4 shrink-0" aria-hidden="true" />
-            <span>Ghép người ở ghép</span>
+            Ghép người ở ghép
           </Link>
           <Link
             to={landlordTarget}
@@ -321,6 +333,15 @@ export const Navbar: React.FC = () => {
               >
                 Hồ sơ cá nhân
               </Link>
+              {user.role === 'tenant' && (
+                <Link
+                  to={ROUTES.MY_REQUESTS}
+                  onClick={closeMobileMenu}
+                  className={mobileNavLinkClass(ROUTES.MY_REQUESTS)}
+                >
+                  Hoạt động thuê trọ
+                </Link>
+              )}
               <Link
                 to={ROUTES.CONTRACTS}
                 onClick={closeMobileMenu}

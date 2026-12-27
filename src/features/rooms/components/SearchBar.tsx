@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 
-import { Icon } from '@/components/ui/Icon';
 import { useAmenitiesQuery } from '@/features/amenities';
 import { formatNumber } from '@/lib/format';
+import type { RoomFilters } from '@/types/room';
 
 import {
   EMPTY_FILTERS,
@@ -10,21 +11,21 @@ import {
   REGIONS,
 } from '../filters';
 import type { SearchBarProps } from '../types';
-import type { RoomFilters } from '@/types/room';
 
-const field = 'min-h-11 w-full rounded-lg border border-line-strong bg-white px-3 text-sm text-ink';
+const field =
+  'min-h-10 w-full rounded-md border border-zinc-200 bg-white px-3 text-sm text-ink transition focus:border-brand focus:outline-none';
 const primary =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14229c]';
+  'inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md bg-brand px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#14229c]';
 const textAction =
-  'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline';
+  'inline-flex min-h-10 items-center gap-1 text-sm font-semibold text-brand hover:underline';
 
-/** Ô tìm kiếm + bộ lọc nâng cao (khu vực, giá tối đa, tiện nghi) theo Ảnh #2. */
-export function SearchBar({ filters, onApply }: SearchBarProps) {
+/** Thanh tìm kiếm gọn kết hợp bộ lọc nâng cao (khu vực thực tế từ API, giá, tiện nghi). */
+export function SearchBar({ filters, districtOptions = [], onApply }: SearchBarProps) {
   const [draft, setDraft] = useState(filters);
   const [advanced, setAdvanced] = useState(false);
-  const textarea = useRef<HTMLTextAreaElement>(null);
   const amenitiesQuery = useAmenitiesQuery('ROOM');
   const amenityOptions = amenitiesQuery.data ?? [];
+
   useEffect(() => setDraft(filters), [filters]);
 
   const set = <K extends keyof RoomFilters>(key: K, value: RoomFilters[K]) =>
@@ -45,6 +46,19 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
       ? [...MAX_PRICE_OPTIONS, draft.maxPrice].sort((a, b) => a - b)
       : MAX_PRICE_OPTIONS;
 
+  const baseDistrictNames =
+    districtOptions.length > 0
+      ? districtOptions.map((item) => item.district)
+      : REGIONS;
+  const activeDistrict = draft.district.trim();
+  const districtNames =
+    activeDistrict &&
+    !baseDistrictNames.some(
+      (name) => name.toLocaleLowerCase('vi') === activeDistrict.toLocaleLowerCase('vi'),
+    )
+      ? [...baseDistrictNames, activeDistrict]
+      : baseDistrictNames;
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     onApply({ ...draft, keyword: draft.keyword.trim() });
@@ -57,83 +71,183 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
     <form
       onSubmit={submit}
       role="search"
-      className="mt-8 flex w-full max-w-[1024px] flex-col rounded-2xl border border-line-strong/60 bg-white p-4 text-left text-ink shadow-2xl sm:p-7"
+      className="mt-7 flex w-full max-w-[1040px] flex-col gap-3 rounded-lg border border-white/15 bg-white p-3.5 text-left text-ink shadow-[0_18px_48px_rgba(4,9,30,0.38)] sm:p-4"
     >
-      <label htmlFor="room-query" className="mb-4 text-lg leading-7 font-semibold">
-        Bạn đang tìm phòng như thế nào?
-      </label>
-
-      <div className="flex flex-col items-stretch gap-3 rounded-xl border border-line-strong/80 bg-page p-3.5 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 grow items-start gap-3 px-1 pt-0.5">
-          <Icon file="e4ca7.svg" />
-          <textarea
-            ref={textarea}
+      <div className="grid gap-2.5 md:grid-cols-[minmax(0,1fr)_180px_165px_auto]">
+        <label className="relative flex min-w-0 items-center">
+          <span className="sr-only">Tìm theo khu vực, tên khu trọ hoặc tiện ích</span>
+          <Search
+            className="pointer-events-none absolute left-3 size-4 text-soft"
+            aria-hidden="true"
+          />
+          <input
             id="room-query"
+            type="search"
             maxLength={100}
             value={draft.keyword}
             onChange={(e) => set('keyword', e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                e.currentTarget.form?.requestSubmit();
-              }
-            }}
-            className="h-[58px] w-full resize-none rounded px-0 py-1 text-sm leading-[22.75px] placeholder:text-[#8c98c4] focus:outline-none"
-            placeholder="Ví dụ: Mình cần phòng yên tĩnh gần Bách Khoa, có chỗ nấu ăn, giá dưới 3 triệu/tháng…"
+            placeholder="Tìm đường, quận, tên khu trọ, ban công..."
+            className="min-h-10 w-full rounded-md border border-zinc-200 bg-[#FAFAFA] pr-3 pl-9 text-sm text-ink placeholder:text-soft focus:border-brand focus:bg-white focus:outline-none"
           />
-        </div>
-        <button type="submit" className={`${primary} h-[50px] shrink-0`}>
-          <Icon file="8519e.svg" />
-          Tìm phòng phù hợp
+        </label>
+
+        <label className="min-w-0">
+          <span className="sr-only">Khu vực</span>
+          <select
+            className={field}
+            value={draft.district}
+            onChange={(e) => {
+              const next = { ...draft, district: e.target.value };
+              setDraft(next);
+              onApply({ ...next, keyword: next.keyword.trim() });
+            }}
+          >
+            <option value="">Mọi khu vực</option>
+            {districtNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="min-w-0">
+          <span className="sr-only">Giá tối đa</span>
+          <select
+            className={field}
+            value={draft.maxPrice}
+            onChange={(e) => {
+              const next = applyMaxPriceChange(draft, Number(e.target.value));
+              setDraft(next);
+              onApply({ ...next, keyword: next.keyword.trim() });
+            }}
+          >
+            <option value={0}>Mọi mức giá</option>
+            {priceOptions.map((p) => (
+              <option key={p} value={p}>
+                Dưới {formatNumber(p / 1_000_000)} triệu đ
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <button type="submit" className={`${primary} shrink-0`}>
+          <Search className="size-4" aria-hidden="true" />
+          Tìm phòng
         </button>
       </div>
 
-      <button
-        type="button"
-        aria-expanded={advanced}
-        aria-controls="advanced-filters"
-        onClick={() => setAdvanced(!advanced)}
-        className="mt-1 inline-flex min-h-11 w-fit items-center gap-2 rounded text-sm font-semibold text-muted hover:text-brand"
-      >
-        <Icon file="3b0db.svg" />
-        Bộ lọc nâng cao <Icon file="04efc.svg" className={advanced ? 'rotate-180' : ''} />
-      </button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 pt-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            aria-expanded={advanced}
+            aria-controls="advanced-filters"
+            onClick={() => setAdvanced((prev) => !prev)}
+            className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs font-semibold transition ${
+              advanced
+                ? 'border-brand bg-chip text-brand'
+                : 'border-zinc-200 bg-white text-ink hover:border-zinc-300'
+            }`}
+          >
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            Bộ lọc
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={quickPriceActive}
+            onClick={() => {
+              const nextMaxPrice = quickPriceActive ? 0 : 3_000_000;
+              const nextDraft = applyMaxPriceChange(
+                { ...draft, keyword: draft.keyword.trim() },
+                nextMaxPrice,
+              );
+              setDraft(nextDraft);
+              onApply(nextDraft);
+            }}
+            className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-medium transition ${
+              quickPriceActive
+                ? 'border-brand bg-brand text-white'
+                : 'border-zinc-200 bg-[#FAFAFA] text-ink hover:border-brand/40'
+            }`}
+          >
+            Dưới 3 triệu
+          </button>
+
+          {quickAmenityOptions.map((item) => {
+            const selected = draft.amenity === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => {
+                  const nextAmenity = selected ? '' : item.id;
+                  set('amenity', nextAmenity);
+                  onApply({ ...draft, keyword: draft.keyword.trim(), amenity: nextAmenity });
+                }}
+                className={`inline-flex min-h-8 items-center rounded-md border px-2.5 text-xs font-medium transition ${
+                  selected
+                    ? 'border-brand bg-brand text-white'
+                    : 'border-zinc-200 bg-[#FAFAFA] text-ink hover:border-brand/40'
+                }`}
+              >
+                {item.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="text-xs text-muted">
+          Mô tả bằng tiếng Việt hoặc chọn nhanh bộ lọc.
+        </p>
+      </div>
 
       <div
         id="advanced-filters"
         hidden={!advanced}
-        className="mb-3 rounded-xl border border-line-strong bg-page p-4"
+        className="rounded-md border border-zinc-200 bg-[#FAFAFA] p-3.5"
       >
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="grid gap-1 text-sm font-semibold">
-            Khu vực
-            <select
+          <label className="grid gap-1 text-xs font-semibold text-ink">
+            Diện tích tối thiểu (m²)
+            <input
+              type="number"
+              min={0}
+              max={1000}
+              placeholder="VD: 20"
+              value={draft.minArea ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                const parsed = raw === '' ? undefined : Number(raw);
+                set('minArea', parsed !== undefined && parsed > 0 ? parsed : undefined);
+              }}
               className={field}
-              value={draft.district}
-              onChange={(e) => set('district', e.target.value)}
-            >
-              <option value="">Tất cả khu vực</option>
-              {REGIONS.map((d) => (
-                <option key={d}>{d}</option>
-              ))}
-            </select>
+            />
           </label>
-          <label className="grid gap-1 text-sm font-semibold">
-            Giá tối đa
-            <select
+          <label className="grid gap-1 text-xs font-semibold text-ink">
+            Sức chứa tối thiểu (người)
+            <input
+              type="number"
+              min={1}
+              max={50}
+              placeholder="VD: 2"
+              value={draft.capacity ?? ''}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                const parsed = raw === '' ? undefined : Number(raw);
+                set(
+                  'capacity',
+                  parsed !== undefined && Number.isInteger(parsed) && parsed > 0
+                    ? parsed
+                    : undefined,
+                );
+              }}
               className={field}
-              value={draft.maxPrice}
-              onChange={(e) => setDraft((d) => applyMaxPriceChange(d, Number(e.target.value)))}
-            >
-              <option value={0}>Không giới hạn</option>
-              {priceOptions.map((p) => (
-                <option key={p} value={p}>
-                  {formatNumber(p / 1_000_000)} triệu ₫/tháng
-                </option>
-              ))}
-            </select>
+            />
           </label>
-          <label className="grid gap-1 text-sm font-semibold">
+          <label className="grid gap-1 text-xs font-semibold text-ink">
             Tiện nghi
             <select
               className={field}
@@ -174,61 +288,6 @@ export function SearchBar({ filters, onApply }: SearchBarProps) {
           >
             Xóa bộ lọc
           </button>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-strong/40 pt-3">
-        <p className="flex items-center gap-1.5 text-xs leading-4 text-muted">
-          <Icon file="965ad.svg" />
-          Mô tả nhu cầu bằng tiếng Việt để RentMate tìm các phòng phù hợp.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            aria-pressed={quickPriceActive}
-            className="inline-flex items-center rounded-full text-xs font-semibold text-brand"
-            onClick={() => {
-              const nextMaxPrice = quickPriceActive ? 0 : 3_000_000;
-              const nextDraft = applyMaxPriceChange(
-                { ...draft, keyword: draft.keyword.trim() },
-                nextMaxPrice,
-              );
-              setDraft(nextDraft);
-              onApply(nextDraft);
-            }}
-          >
-            <span
-              className={`rounded-full border border-line-strong/70 px-3 py-1.5 transition ${
-                quickPriceActive ? 'bg-brand text-white' : 'bg-chip hover:border-brand'
-              }`}
-            >
-              {quickPriceActive ? '✓' : '•'} Dưới 3 triệu/tháng
-            </span>
-          </button>
-          {quickAmenityOptions.map((item) => {
-            const selected = draft.amenity === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-pressed={selected}
-                className="inline-flex items-center rounded-full text-xs font-semibold text-brand"
-                onClick={() => {
-                  const nextAmenity = selected ? '' : item.id;
-                  set('amenity', nextAmenity);
-                  onApply({ ...draft, keyword: draft.keyword.trim(), amenity: nextAmenity });
-                }}
-              >
-                <span
-                  className={`rounded-full border border-line-strong/70 px-3 py-1.5 transition ${
-                    selected ? 'bg-brand text-white' : 'bg-chip hover:border-brand'
-                  }`}
-                >
-                  {selected ? '✓' : '•'} {item.name}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </div>
     </form>

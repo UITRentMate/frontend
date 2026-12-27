@@ -1,9 +1,7 @@
 import React from 'react';
 import {
-  AlertCircle,
   BellRing,
   Building2,
-  CheckCircle2,
   Download,
   Eye,
   FileSpreadsheet,
@@ -11,7 +9,6 @@ import {
   RefreshCw,
   Search,
   UserPlus,
-  X,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
@@ -88,7 +85,7 @@ export const LandlordResidentsWorkspace: React.FC = () => {
             Quản lý cư dân &amp; Khai báo tạm trú
           </h1>
           <p className="text-xs text-text-muted">
-            Dữ liệu đồng bộ trực tiếp từ hợp đồng ACTIVE/LIQUIDATING • Mời cư dân mới qua xác nhận 72 giờ.
+            Danh sách cư dân theo hợp đồng đang hiệu lực hoặc đang thanh lý • Mời người ở cùng xác nhận trong 72 giờ.
           </p>
         </div>
 
@@ -139,34 +136,6 @@ export const LandlordResidentsWorkspace: React.FC = () => {
           </Button>
         </div>
       </header>
-
-      {(vm.notice || vm.errorMsg) && (
-        <div
-          role={vm.errorMsg ? 'alert' : 'status'}
-          className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-xs font-semibold ${
-            vm.errorMsg
-              ? 'border-rose-200 bg-rose-50 text-rose-800'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {vm.errorMsg ? (
-              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-            ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            )}
-            <span>{vm.errorMsg || vm.notice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={vm.clearMessages}
-            aria-label="Ẩn thông báo"
-            className="rounded-lg p-1 hover:bg-black/5 cursor-pointer"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
       <section className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft-sm flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">

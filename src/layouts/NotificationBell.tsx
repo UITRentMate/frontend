@@ -19,7 +19,7 @@ export const NotificationBell = () => {
       aria-label={label}
       title={label}
       className={({ isActive }) =>
-        `relative inline-flex size-9 shrink-0 items-center justify-center rounded-sm border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${isActive
+        `relative inline-flex size-10 shrink-0 items-center justify-center rounded-sm border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${isActive
           ? 'border-brand-200 bg-brand-50 text-brand-600'
           : 'border-border-subtle bg-surface-card text-text-primary hover:bg-canvas hover:text-brand-500'}`
       }

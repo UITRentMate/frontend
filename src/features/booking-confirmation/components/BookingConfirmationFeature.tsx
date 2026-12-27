@@ -88,7 +88,7 @@ export const BookingConfirmationFeature: React.FC = () => {
           Mã hợp đồng không hợp lệ
         </h2>
         <p className="text-xs text-text-muted">
-          Liên kết xác nhận đặt phòng chứa mã hợp đồng sai định dạng UUID.
+          Liên kết xác nhận đặt phòng chứa mã hợp đồng không hợp lệ.
         </p>
         <Button type="button" size="sm" onClick={() => navigate(ROUTES.CONTRACTS)}>
           Danh sách hợp đồng

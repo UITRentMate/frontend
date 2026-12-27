@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, ImagePlus, Trash2 } from 'lucide-react';
 
 import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
@@ -248,8 +248,8 @@ export const IncidentReportFeature: React.FC = () => {
         />
       ) : roomOptions.length === 0 ? (
         <EmptyState
-          title="Bạn chưa có hợp đồng ACTIVE"
-          description="Chỉ cư dân đang lưu trú trong hợp đồng ACTIVE mới có thể gửi báo cáo sự cố."
+          title="Bạn chưa có hợp đồng đang hiệu lực"
+          description="Chỉ cư dân đang ở trong phòng có hợp đồng đang hiệu lực mới có thể gửi báo sự cố."
           actionElement={
             <Link to={ROUTES.CONTRACTS} className="text-xs font-semibold text-brand-600 hover:underline">
               Xem hợp đồng của tôi
@@ -301,39 +301,65 @@ export const IncidentReportFeature: React.FC = () => {
 
           {scopeMode === 'room' ? (
             <div className="space-y-1.5">
-              <label htmlFor="incident-room" className="block text-xs font-semibold text-text-primary">
-                Chọn phòng đang thuê
-              </label>
-              <select
-                id="incident-room"
-                value={selectedRoomId}
-                onChange={(e) => setSelectedRoomId(e.target.value)}
-                className="w-full rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm"
-              >
-                {roomOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label} — {opt.sublabel}
-                  </option>
-                ))}
-              </select>
+              {roomOptions.length === 1 ? (
+                <>
+                  <span className="block text-xs font-semibold text-text-primary">
+                    Phòng đang thuê
+                  </span>
+                  <div className="rounded-lg border border-border-subtle bg-canvas/50 px-3 py-2 text-sm font-medium text-text-primary">
+                    {roomOptions[0].label} — {roomOptions[0].sublabel}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="incident-room" className="block text-xs font-semibold text-text-primary">
+                    Chọn phòng đang thuê
+                  </label>
+                  <select
+                    id="incident-room"
+                    value={selectedRoomId}
+                    onChange={(e) => setSelectedRoomId(e.target.value)}
+                    className="w-full rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm"
+                  >
+                    {roomOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label} — {opt.sublabel}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
             </div>
           ) : (
             <div className="space-y-1.5">
-              <label htmlFor="incident-property" className="block text-xs font-semibold text-text-primary">
-                Chọn khu trọ (hành lang, cổng, máy bơm...)
-              </label>
-              <select
-                id="incident-property"
-                value={selectedPropertyId}
-                onChange={(e) => setSelectedPropertyId(e.target.value)}
-                className="w-full rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm"
-              >
-                {propertyOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              {propertyOptions.length === 1 ? (
+                <>
+                  <span className="block text-xs font-semibold text-text-primary">
+                    Khu vực chung của khu trọ
+                  </span>
+                  <div className="rounded-lg border border-border-subtle bg-canvas/50 px-3 py-2 text-sm font-medium text-text-primary">
+                    {propertyOptions[0].label}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="incident-property" className="block text-xs font-semibold text-text-primary">
+                    Chọn khu trọ (hành lang, cổng, máy bơm...)
+                  </label>
+                  <select
+                    id="incident-property"
+                    value={selectedPropertyId}
+                    onChange={(e) => setSelectedPropertyId(e.target.value)}
+                    className="w-full rounded-lg border border-border-subtle bg-surface-card px-3 py-2 text-sm"
+                  >
+                    {propertyOptions.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
               <p className="text-[11px] text-text-muted">
                 Với sự cố khu vực chung, chỉ chính người gửi báo cáo mới có quyền nghiệm thu/mở lại phiếu.
               </p>
@@ -389,18 +415,36 @@ export const IncidentReportFeature: React.FC = () => {
           </div>
 
           <div className="space-y-2">
-            <label htmlFor="incident-photos" className="block text-xs font-semibold text-text-primary">
-              Ảnh hiện trạng (bắt buộc 1–5 ảnh · JPEG/PNG/WebP · tối đa 5 MiB mỗi ảnh)
-            </label>
-            <input
-              ref={fileInputRef}
-              id="incident-photos"
-              type="file"
-              multiple
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleFilesChange}
-              className="block w-full text-xs text-text-secondary file:mr-3 file:rounded-md file:border file:border-border-subtle file:bg-surface-muted file:px-3 file:py-1.5 file:text-xs file:font-semibold"
-            />
+            <span className="block text-xs font-semibold text-text-primary">
+              Ảnh hiện trạng (bắt buộc 1–5 ảnh · JPEG/PNG/WebP · tối đa 5 MB mỗi ảnh)
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                ref={fileInputRef}
+                id="incident-photos"
+                type="file"
+                multiple
+                disabled={previews.length >= 5 || createMutation.isPending}
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleFilesChange}
+                className="peer sr-only"
+              />
+              <label
+                htmlFor="incident-photos"
+                aria-disabled={previews.length >= 5 || createMutation.isPending}
+                className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-sm border border-dashed border-brand-300 bg-brand-50/50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-500 ${
+                  previews.length >= 5 || createMutation.isPending
+                    ? 'cursor-not-allowed opacity-50'
+                    : 'cursor-pointer hover:border-brand-500 hover:bg-brand-50'
+                }`}
+              >
+                <ImagePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{previews.length >= 5 ? 'Đã đủ 5 ảnh' : 'Tải ảnh lên'}</span>
+              </label>
+              <span className="text-xs text-text-muted tabular-nums">
+                {previews.length > 0 ? `Đã chọn ${previews.length}/5 ảnh` : 'Chưa chọn ảnh nào'}
+              </span>
+            </div>
 
             {previews.length > 0 && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
@@ -433,7 +477,6 @@ export const IncidentReportFeature: React.FC = () => {
               isLoading={createMutation.isPending}
               disabled={createMutation.isPending}
             >
-              <Upload className="h-4 w-4 mr-1.5" aria-hidden="true" />
               Gửi báo cáo sự cố
             </Button>
           </div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Maximize2, ShieldCheck } from 'lucide-react';
 
-import { Badge, EmptyState, Loading } from '@/components/ui';
+import { Badge, buttonClassName, EmptyState, Loading } from '@/components/ui';
 import { useAdminOperationsUserDetail } from '@/features/admin-api/hooks/useAdminApi';
 import {
   useAdminLandlordVerificationDetail,
@@ -191,9 +191,9 @@ export function AdminUserDocumentsWorkspace() {
 
         <Link
           to={ROUTES.ADMIN_LANDLORD_KYC_DETAIL.replace(':kycId', encodeURIComponent(app.id))}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-brand-500 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-600"
+          className={buttonClassName({ variant: 'primary', size: 'md', className: 'gap-1.5' })}
         >
-          <ShieldCheck className="h-4 w-4" />
+          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
           Mở trang thẩm định KYC
         </Link>
       </div>

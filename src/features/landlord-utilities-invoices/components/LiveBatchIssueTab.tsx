@@ -267,7 +267,7 @@ export const LiveBatchIssueTab: React.FC = () => {
           </div>
         ) : rows.length === 0 ? (
           <p className="p-8 text-center text-sm text-text-muted">
-            Chưa có hợp đồng ACTIVE nào trong khu trọ này.
+            Chưa có hợp đồng đang hiệu lực nào trong khu trọ này.
           </p>
         ) : (
           <div className="overflow-x-auto">

@@ -5,6 +5,8 @@ import type {
 } from '@/features/room-discovery/types';
 import type { Building, Room, RoomAddress } from '@/types/room';
 
+import type { DistrictCountItem } from '../types';
+
 export const FALLBACK_ROOM_IMAGE = '/assets/0ad3e.png';
 
 export function parseDiscoveryAddress(rawAddress: string): RoomAddress {
@@ -67,6 +69,8 @@ export function mapRoomCardDtoToRoom(
     address,
     propertyId: dto.propertyId,
     propertyName: dto.propertyName,
+    latitude: dto.latitude ?? null,
+    longitude: dto.longitude ?? null,
     areaM2: Number(dto.areaM2),
     maxOccupants: dto.maxOccupants,
     status: 'available',
@@ -117,6 +121,8 @@ export function mapPublicRoomDetailDtoToRoom(dto: PublicRoomDetailDTO): Room {
     address,
     propertyId: dto.property.id,
     propertyName: dto.property.name,
+    latitude: dto.property.latitude ?? null,
+    longitude: dto.property.longitude ?? null,
     areaM2: Number(dto.areaM2),
     maxOccupants: dto.maxOccupants,
     status: 'available',
@@ -148,6 +154,8 @@ export function mapPublicRoomDetailDtoToRoom(dto: PublicRoomDetailDTO): Room {
       name: dto.property.name,
       address: dto.property.address,
       district: address.district,
+      latitude: dto.property.latitude ?? null,
+      longitude: dto.property.longitude ?? null,
       image: dto.property.coverImageUrl?.trim() || images[0],
       floorsLabel: floorLabel ?? 'Liên hệ chủ trọ',
       availableLabel: `Còn ${dto.property.summary.vacantRooms}/${dto.property.summary.totalRooms} phòng trống`,
@@ -172,8 +180,15 @@ export function groupBuildingsFromRoomCards(items: RoomCardDTO[]): Building[] {
   for (const card of items) {
     const existing = byProperty.get(card.propertyId);
     const candidateImage = card.coverImageUrl?.trim() || '';
+    const rent = Number(card.monthlyRent);
     if (existing) {
       existing.availableRooms += 1;
+      if (Number.isFinite(rent) && rent > 0) {
+        existing.minRent =
+          existing.minRent !== undefined ? Math.min(existing.minRent, rent) : rent;
+        existing.maxRent =
+          existing.maxRent !== undefined ? Math.max(existing.maxRent, rent) : rent;
+      }
       if (existing.image === FALLBACK_ROOM_IMAGE && candidateImage) {
         existing.image = candidateImage;
       }
@@ -186,24 +201,53 @@ export function groupBuildingsFromRoomCards(items: RoomCardDTO[]): Building[] {
       name: card.propertyName,
       address: card.address,
       district: address.district,
+      latitude: card.latitude ?? null,
+      longitude: card.longitude ?? null,
       image: candidateImage || FALLBACK_ROOM_IMAGE,
       availableRooms: 1,
+      ...(Number.isFinite(rent) && rent > 0 ? { minRent: rent, maxRent: rent } : {}),
     });
   }
 
   return Array.from(byProperty.values());
 }
 
+export function buildDistrictCounts(items: RoomCardDTO[]): DistrictCountItem[] {
+  const counts = new Map<string, DistrictCountItem>();
+  for (const card of items) {
+    const district = parseDiscoveryAddress(card.address).district.trim();
+    if (!district) continue;
+    const key = district.toLocaleLowerCase('vi');
+    const existing = counts.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      counts.set(key, { district, count: 1 });
+    }
+  }
+  return Array.from(counts.values()).sort(
+    (a, b) => b.count - a.count || a.district.localeCompare(b.district, 'vi'),
+  );
+}
+
 export function mapPublicPropertyDetailToBuilding(
   dto: PublicPropertyDetailResponse,
 ): Building {
   const address = parseDiscoveryAddress(dto.address);
+  const rents = dto.rooms
+    .map((r) => Number(r.monthlyRent))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const minRent = rents.length > 0 ? Math.min(...rents) : undefined;
+  const maxRent = rents.length > 0 ? Math.max(...rents) : undefined;
   return {
     id: dto.id,
     name: dto.name,
     address: dto.address,
     district: address.district,
+    latitude: dto.latitude ?? null,
+    longitude: dto.longitude ?? null,
     image: dto.coverImageUrl?.trim() || dto.rooms[0]?.coverImageUrl?.trim() || FALLBACK_ROOM_IMAGE,
     availableRooms: dto.totalVacantRooms,
+    ...(minRent !== undefined ? { minRent, maxRent } : {}),
   };
 }

@@ -5,6 +5,7 @@ import { Trash2, UserMinus, UserPlus, X } from 'lucide-react';
 
 import Button from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
+import { useToast } from '@/components/ui/ToastProvider';
 import { AlertCircleIcon } from '@/components/ui/icons';
 import { coResidentDetailKeys } from '@/features/co-resident-detail/hooks/coResidentDetailKeys';
 import { contractResidentsApi } from '@/features/contract-residents/api/contractResidentsApi';
@@ -25,6 +26,7 @@ export const CoResidentsFeature: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
 
   const contractId = id?.trim() || '';
@@ -39,7 +41,6 @@ export const CoResidentsFeature: React.FC = () => {
 
   const [identifier, setIdentifier] = useState('');
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
-  const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
 
   const invalidateResidents = async (targetContractId: string) => {
@@ -55,12 +56,11 @@ export const CoResidentsFeature: React.FC = () => {
       await invalidateResidents(contractId);
       setIdentifier('');
       setActionError('');
-      setNotice(
+      toast.success(
         `Đã gửi lời mời ở cùng tới ${res.invitedUser.fullName}. Lời mời có hiệu lực trong 72 giờ (chờ người được mời xác nhận).`,
       );
     },
     onError: (err: Error) => {
-      setNotice('');
       setActionError(err.message || 'Không thể gửi lời mời ở cùng.');
     },
   });
@@ -70,10 +70,9 @@ export const CoResidentsFeature: React.FC = () => {
     onSuccess: async () => {
       await invalidateResidents(contractId);
       setActionError('');
-      setNotice('Đã thu hồi lời mời ở cùng.');
+      toast.success('Đã thu hồi lời mời ở cùng.');
     },
     onError: (err: Error) => {
-      setNotice('');
       setActionError(err.message || 'Không thể thu hồi lời mời ở cùng.');
     },
   });
@@ -91,6 +90,7 @@ export const CoResidentsFeature: React.FC = () => {
           queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
           queryClient.invalidateQueries({ queryKey: coResidentDetailKeys.all }),
         ]);
+        toast.success('Bạn đã rời khỏi danh sách cư trú của hợp đồng.');
         navigate(ROUTES.CONTRACTS, { replace: true });
         return;
       }
@@ -101,10 +101,9 @@ export const CoResidentsFeature: React.FC = () => {
         }),
         queryClient.invalidateQueries({ queryKey: contractKeys.all }),
       ]);
-      setNotice('Đã gỡ người ở cùng khỏi danh sách cư trú của hợp đồng.');
+      toast.success('Đã gỡ người ở cùng khỏi danh sách cư trú của hợp đồng.');
     },
     onError: (err: Error) => {
-      setNotice('');
       setActionError(err.message || 'Không thể gỡ người ở cùng.');
     },
   });
@@ -232,23 +231,6 @@ export const CoResidentsFeature: React.FC = () => {
         </div>
       )}
 
-      {notice && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800"
-        >
-          <span>{notice}</span>
-          <button
-            type="button"
-            aria-label="Đóng thông báo"
-            onClick={() => setNotice('')}
-            className="p-1 hover:bg-emerald-100 rounded cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
       {actionError && (
         <div
           role="alert"
@@ -289,7 +271,7 @@ export const CoResidentsFeature: React.FC = () => {
 
           {raw.contractStatus !== 'ACTIVE' ? (
             <p className="text-xs text-amber-700">
-              Chỉ có thể gửi lời mời ở cùng khi hợp đồng đang ở trạng thái ACTIVE.
+              Chỉ có thể gửi lời mời ở cùng khi hợp đồng đang có hiệu lực.
             </p>
           ) : raw.remainingSlots <= 0 ? (
             <p className="text-xs text-amber-700">

@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 
-import { Icon } from '@/components/ui/Icon';
 import { ROUTES } from '@/routes/paths';
 
 import type { HomeLogoProps } from '../types';
@@ -12,13 +11,14 @@ export function HomeLogo({ footer = false }: HomeLogoProps) {
       className={`inline-flex w-fit items-center gap-3 ${footer ? '' : 'p-1'}`}
       aria-label="RentMate – Trang chủ"
     >
-      <span
-        className={`grid shrink-0 place-items-center rounded-xl border border-line-strong/80 bg-chip ${
+      <img
+        src="/favicon.png"
+        alt=""
+        aria-hidden="true"
+        className={`shrink-0 rounded-xl border border-line-strong/80 bg-white object-cover ${
           footer ? 'size-9' : 'size-10'
         }`}
-      >
-        <Icon file={footer ? '3a478.svg' : '06855.svg'} />
-      </span>
+      />
       <span>
         <span className="block text-xl leading-5 font-bold tracking-[-.5px]">RentMate</span>
         {!footer && (

@@ -9,6 +9,8 @@ export interface BackendAmenityDTO {
 export interface CreatePropertyRequest {
   name: string;
   address: string;
+  latitude?: number | null;
+  longitude?: number | null;
   houseRules?: string | null;
   coverImageUrl?: string | null;
   amenityIds?: string[];
@@ -34,6 +36,8 @@ export interface LandlordPropertyCardDTO {
   id: string;
   name: string;
   address: string;
+  latitude?: number | null;
+  longitude?: number | null;
   houseRules?: string | null;
   coverImageUrl?: string | null;
   status: BackendPropertyStatus;
@@ -59,6 +63,8 @@ export interface LandlordPropertyDetailResponse {
   id: string;
   name: string;
   address: string;
+  latitude?: number | null;
+  longitude?: number | null;
   houseRules?: string | null;
   coverImageUrl?: string | null;
   status: BackendPropertyStatus;
@@ -96,6 +102,8 @@ export interface PublicPropertyDetailResponse {
   id: string;
   name: string;
   address: string;
+  latitude?: number | null;
+  longitude?: number | null;
   houseRules?: string | null;
   coverImageUrl?: string | null;
   landlord: PublicLandlordProfileDTO;

@@ -1,70 +1,90 @@
 import React from 'react';
 
-import meterElectricitySvg from '@/assets/contract-detail/meter-electricity.svg';
-import meterWaterSvg from '@/assets/contract-detail/meter-water.svg';
-import sectionMetersSvg from '@/assets/contract-detail/section-meters.svg';
-
 import { formatMeterIndex } from '../utils/validation';
 import type { ContractHandoverMetersSectionProps } from '../types';
 
 export const ContractHandoverMetersSection: React.FC<ContractHandoverMetersSectionProps> = ({
   handoverMeters,
+  handoverPhotos,
 }) => {
   return (
     <section
       aria-labelledby="handover-meters-heading"
-      className="bg-surface-card border border-border-subtle rounded-lg p-5 sm:p-6 shadow-soft-xs flex flex-col gap-4"
+      className="rounded-xl border border-zinc-200 bg-white p-5 sm:p-6 flex flex-col gap-3"
     >
-      <div className="border-b border-border-subtle pb-4 flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-sm bg-brand-50 flex items-center justify-center shrink-0">
-          <img src={sectionMetersSvg} alt="" aria-hidden="true" className="shrink-0" />
-        </div>
-        <h2 id="handover-meters-heading" className="text-base font-semibold text-text-primary">
-          Chỉ số điện nước đầu kỳ (Bàn giao)
-        </h2>
-      </div>
+      <h2
+        id="handover-meters-heading"
+        className="text-base font-bold tracking-tight text-ink"
+      >
+        Chỉ số bàn giao ban đầu
+      </h2>
 
       {!handoverMeters ? (
-        <p className="text-sm text-text-muted leading-relaxed py-2">
-          Chỉ số điện nước đầu kỳ sẽ được cập nhật ngay khi hai bên hoàn tất biên bản bàn giao phòng.
+        <p className="text-sm text-muted">
+          Sẽ được cập nhật khi hai bên hoàn tất biên bản bàn giao phòng.
         </p>
       ) : (
         <>
-          <dl className="flex flex-col divide-y divide-border-subtle/70">
+          <dl className="divide-y divide-zinc-200 border-t border-zinc-200 text-sm">
             <div className="py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <dt className="inline-flex items-center gap-2 text-sm sm:text-base text-text-secondary">
-                <img src={meterElectricitySvg} alt="" aria-hidden="true" className="shrink-0" />
-                <span>Điện đầu kỳ (E0)</span>
-              </dt>
-              <dd className="inline-flex flex-wrap items-baseline gap-2 text-sm sm:text-base">
-                <span className="font-semibold text-text-primary">
+              <dt className="text-muted">Điện ban đầu</dt>
+              <dd className="tabular-nums">
+                <strong className="font-semibold text-ink">
                   {formatMeterIndex(handoverMeters.electricityInitialKwh)} kWh
-                </span>
-                <span className="text-text-muted">
-                  (Ngày ghi nhận: {handoverMeters.recordedDate})
+                </strong>
+                <span className="ml-2 text-xs text-muted">
+                  ({handoverMeters.recordedDate})
                 </span>
               </dd>
             </div>
 
             <div className="py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <dt className="inline-flex items-center gap-2 text-sm sm:text-base text-text-secondary">
-                <img src={meterWaterSvg} alt="" aria-hidden="true" className="shrink-0" />
-                <span>Nước đầu kỳ (W0)</span>
-              </dt>
-              <dd className="inline-flex flex-wrap items-baseline gap-2 text-sm sm:text-base">
-                <span className="font-semibold text-text-primary">
+              <dt className="text-muted">Nước ban đầu</dt>
+              <dd className="tabular-nums">
+                <strong className="font-semibold text-ink">
                   {formatMeterIndex(handoverMeters.waterInitialM3)} m³
-                </span>
-                <span className="text-text-muted">
-                  (Ngày ghi nhận: {handoverMeters.recordedDate})
+                </strong>
+                <span className="ml-2 text-xs text-muted">
+                  ({handoverMeters.recordedDate})
                 </span>
               </dd>
             </div>
           </dl>
 
-          <p className="text-sm sm:text-base text-text-muted leading-relaxed pt-1">
-            {handoverMeters.note}
-          </p>
+          {handoverPhotos && (
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <a
+                href={handoverPhotos.electricPhotoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group overflow-hidden rounded-lg border border-zinc-200 bg-[#FAFAFA]"
+              >
+                <img
+                  src={handoverPhotos.electricPhotoUrl}
+                  alt="Ảnh công tơ điện ban đầu"
+                  className="h-28 w-full object-cover transition group-hover:scale-[1.02]"
+                />
+                <span className="block px-2.5 py-1.5 text-xs text-muted">
+                  Ảnh công tơ điện
+                </span>
+              </a>
+              <a
+                href={handoverPhotos.waterPhotoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group overflow-hidden rounded-lg border border-zinc-200 bg-[#FAFAFA]"
+              >
+                <img
+                  src={handoverPhotos.waterPhotoUrl}
+                  alt="Ảnh đồng hồ nước ban đầu"
+                  className="h-28 w-full object-cover transition group-hover:scale-[1.02]"
+                />
+                <span className="block px-2.5 py-1.5 text-xs text-muted">
+                  Ảnh đồng hồ nước
+                </span>
+              </a>
+            </div>
+          )}
         </>
       )}
     </section>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 
-import { Button, EmptyState, Loading } from '@/components/ui';
+import { Button, EmptyState, Loading, useToast } from '@/components/ui';
 import {
   useMyRoommateProfileApi,
   useRoommateProfileMutations,
@@ -36,9 +36,7 @@ export function RoommateProfileFeature() {
   const [hometown, setHometown] = useState('');
   const [bio, setBio] = useState('');
   const [status, setStatus] = useState<RoommateProfileStatus>('SEARCHING');
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(
-    null,
-  );
+  const toast = useToast();
 
   useEffect(() => {
     const p = profileQuery.data;
@@ -63,31 +61,26 @@ export function RoommateProfileFeature() {
     if (!profileQuery.data) return;
     const nextStatus: RoommateProfileStatus =
       status === 'SEARCHING' ? 'PAUSED' : 'SEARCHING';
-    setFeedback(null);
     try {
       await updateVisibility.mutateAsync({ status: nextStatus });
       setStatus(nextStatus);
-      setFeedback({
-        tone: 'success',
-        message:
-          nextStatus === 'SEARCHING'
-            ? 'Hồ sơ đã bật hiển thị tìm bạn ở ghép.'
-            : 'Đã tạm ẩn hồ sơ khỏi kết quả tìm kiếm.',
-      });
+      toast.success(
+        nextStatus === 'SEARCHING'
+          ? 'Hồ sơ đã bật hiển thị tìm bạn ở ghép.'
+          : 'Đã tạm ẩn hồ sơ khỏi kết quả tìm kiếm.',
+      );
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể đổi trạng thái hiển thị.',
-      });
+      toast.error(
+        error instanceof Error ? error.message : 'Không thể đổi trạng thái hiển thị.',
+      );
     }
   };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFeedback(null);
     const budget = Number(maxBudget);
     if (!Number.isFinite(budget) || budget <= 0) {
-      setFeedback({ tone: 'error', message: 'Ngân sách tối đa phải lớn hơn 0.' });
+      toast.error('Ngân sách tối đa phải lớn hơn 0.');
       return;
     }
     try {
@@ -107,12 +100,9 @@ export function RoommateProfileFeature() {
         bio: bio.trim() || null,
         status,
       });
-      setFeedback({ tone: 'success', message: 'Đã lưu hồ sơ ở ghép thành công.' });
+      toast.success('Đã lưu hồ sơ ở ghép thành công.');
     } catch (error) {
-      setFeedback({
-        tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thể lưu hồ sơ ở ghép.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Không thể lưu hồ sơ ở ghép.');
     }
   };
 
@@ -166,19 +156,6 @@ export function RoommateProfileFeature() {
           )}
         </div>
       </div>
-
-      {feedback && (
-        <div
-          role={feedback.tone === 'error' ? 'alert' : 'status'}
-          className={`rounded-xl border px-4 py-3 text-xs font-semibold ${
-            feedback.tone === 'error'
-              ? 'border-danger-border bg-danger-soft text-danger'
-              : 'border-success-border bg-success-soft text-secondary-700'
-          }`}
-        >
-          {feedback.message}
-        </div>
-      )}
 
       <form
         onSubmit={handleSubmit}

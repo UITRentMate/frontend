@@ -6,12 +6,6 @@ export type LandingPolicyTitle =
   | 'Chính sách bảo mật'
   | 'Điều khoản sử dụng';
 
-export interface LandingFeature {
-  icon: string;
-  title: string;
-  description: string;
-}
-
 export interface LandingStep {
   title: string;
   text: string;
@@ -36,11 +30,6 @@ export interface LandingHeadingProps {
   className?: string;
 }
 
-export interface LandingFeatureListProps {
-  items: LandingFeature[];
-  grid?: boolean;
-}
-
 export interface HeroSectionProps {
   room?: Room;
 }
@@ -57,4 +46,16 @@ export type FeaturedRoomsState =
 export interface FeaturedRoomsSectionProps {
   state: FeaturedRoomsState;
   onRetry: () => void;
+}
+
+export type TenantTabId = 'invoices' | 'meters' | 'incidents' | 'contract';
+
+export interface TenantTabItem {
+  id: TenantTabId;
+  label: string;
+  summary: string;
+}
+
+export interface TenantPreviewProps {
+  activeTab: TenantTabId;
 }

@@ -55,8 +55,8 @@ function AdminUserActionForm({
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       {mode === 'lock' && (
         <p className="rounded-xl border border-warning-border bg-warning-soft/70 px-3.5 py-2.5 text-xs text-warning-text">
-          Hệ thống sẽ chuyển trạng thái tài khoản sang <strong>LOCKED</strong> và thu hồi toàn bộ
-          phiên đăng nhập (refresh sessions) đang hoạt động.
+          Hệ thống sẽ chuyển trạng thái tài khoản sang <strong>Đã khóa</strong> và đăng xuất toàn bộ
+          thiết bị đang đăng nhập.
         </p>
       )}
 
@@ -147,7 +147,7 @@ export function AdminUserActionModal({
     mode === 'lock'
       ? `Mã tài khoản ${user.accountCode}. Nhập lý do khóa để ghi vào nhật ký kiểm toán bất biến.`
       : mode === 'unlock'
-        ? `Tài khoản ${user.accountCode} sẽ được khôi phục quyền truy cập (accountStatus = ACTIVE). Cờ hiển thị phòng (visibilityStatus/adminLocked) không tự động thay đổi.`
+        ? `Tài khoản ${user.accountCode} sẽ được khôi phục quyền truy cập. Trạng thái hiển thị phòng không tự động thay đổi.`
         : `Gửi thông báo nhắc nhở trực tiếp tới ${user.email} và lưu lịch sử vi phạm.`;
 
   return (

@@ -16,6 +16,7 @@ import { fetchAllPages } from '@/features/properties/utils/propertyManagementMap
 import { useAuth } from '@/hooks/useAuth';
 
 import Button from '@/components/ui/Button';
+import { useToast } from '@/components/ui/ToastProvider';
 
 import type {
   AdjustmentItemFormRow,
@@ -41,6 +42,7 @@ const ADJUSTABLE_STATUSES = new Set(['ISSUED', 'PARTIALLY_PAID', 'OVERDUE', 'PAI
 
 export const LiveAdjustmentsTab: React.FC = () => {
   const { user } = useAuth();
+  const toast = useToast();
   const userId = user?.id ?? 'anonymous';
   const queryClient = useQueryClient();
 
@@ -141,7 +143,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
     },
     onSuccess: async (_result, vars) => {
       if (activeDraftIdRef.current === vars.draftId) {
-        setFeedback({ kind: 'ok', text: 'Đã cập nhật khoản mục hóa đơn nháp thành công.' });
+        toast.success('Đã cập nhật khoản mục hóa đơn nháp thành công.');
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: metersInvoicesKeys.invoices(userId) }),
@@ -174,7 +176,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
       });
     },
     onSuccess: async (_result, vars) => {
-      setFeedback({ kind: 'ok', text: 'Đã tạo hóa đơn điều chỉnh (bản nháp).' });
+      toast.success('Đã tạo hóa đơn điều chỉnh (bản nháp).');
       setReason('');
       setEvidenceUrl('');
       setAdjItems([{ key: nextRowKey('adj'), description: '', quantity: '1', unitPrice: '' }]);
@@ -206,7 +208,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               : 'bg-slate-100 text-text-secondary hover:bg-slate-200'
           }`}
         >
-          Chỉnh sửa hóa đơn nháp (DRAFT)
+          Chỉnh sửa hóa đơn nháp
         </button>
         <button
           type="button"
@@ -225,14 +227,10 @@ export const LiveAdjustmentsTab: React.FC = () => {
         </button>
       </div>
 
-      {feedback && (
+      {feedback && feedback.kind === 'err' && (
         <p
-          role={feedback.kind === 'err' ? 'alert' : 'status'}
-          className={`rounded-xl border p-3 text-xs font-medium ${
-            feedback.kind === 'ok'
-              ? 'border-success-border bg-success-soft text-success-text'
-              : 'border-danger-border bg-danger-soft text-danger'
-          }`}
+          role="alert"
+          className="rounded-xl border border-danger-border bg-danger-soft p-3 text-xs font-medium text-danger"
         >
           {feedback.text}
         </p>
@@ -257,7 +255,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               <option value="">
                 {draftsQuery.isLoading
                   ? 'Đang tải danh sách hóa đơn nháp...'
-                  : '-- Chọn hóa đơn DRAFT --'}
+                  : '-- Chọn hóa đơn nháp --'}
               </option>
               {draftInvoices.map((inv) => (
                 <option key={inv.id} value={inv.id}>
@@ -278,7 +276,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               </p>
             )}
             {!draftsQuery.isLoading && !draftsQuery.isError && draftInvoices.length === 0 && (
-              <p className="text-xs text-text-muted">Chưa có hóa đơn nháp (DRAFT) nào để chỉnh sửa.</p>
+              <p className="text-xs text-text-muted">Chưa có hóa đơn nháp nào để chỉnh sửa.</p>
             )}
           </div>
 

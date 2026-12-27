@@ -7,8 +7,10 @@ import { complaintsManagementKeys } from '@/features/complaints-management/hooks
 import type { ComplaintReasonCode } from '@/features/complaints-management/types';
 import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { getContractStatusLabelVi } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { repairTicketsApi } from '@/features/repair-tickets/api/repairTicketsApi';
 import { repairTicketKeys } from '@/features/repair-tickets/hooks/repairTicketKeys';
+import { getRepairStatusLabelVi } from '@/features/repair-tickets/utils/pr4bOpsMappers';
 import {
   getComplaintReasonLabelVi,
   parseRoomIdFromInput,
@@ -196,7 +198,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
 
     const parsedRoomId = targetMode === 'room' ? parseRoomIdFromInput(roomInput) : null;
     if (targetMode === 'room' && !parsedRoomId) {
-      setFormError('Vui lòng nhập UUID hoặc đường dẫn /rooms/<uuid> hợp lệ.');
+      setFormError('Vui lòng nhập mã phòng hoặc đường dẫn phòng hợp lệ.');
       return;
     }
 
@@ -307,7 +309,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
                 .filter((c) => c.status !== 'DRAFT')
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    Phòng {c.room.roomCode} · {c.room.property.name} ({c.status})
+                    Phòng {c.room.roomCode} · {c.room.property.name} ({getContractStatusLabelVi(c.status)})
                   </option>
                 ))}
             </select>
@@ -334,7 +336,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
                 )}
               {(ticketsQuery.data?.items ?? []).map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.title} ({t.status})
+                  {t.title} ({getRepairStatusLabelVi(t.status)})
                 </option>
               ))}
             </select>
@@ -347,7 +349,7 @@ export const CreateComplaintModal: React.FC<CreateComplaintModalProps> = ({
         {targetMode === 'room' && (
           <div className="space-y-1">
             <label className="block text-xs font-semibold text-text-primary">
-              Đường dẫn hoặc UUID phòng trọ
+              Đường dẫn hoặc mã phòng trọ
             </label>
             <input
               type="text"

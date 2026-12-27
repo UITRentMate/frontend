@@ -26,6 +26,7 @@ const LandlordVerificationPage = lazy(
 );
 const RentalRequestPage = lazy(() => import('@/pages/rental-request/RentalRequestPage'));
 const ScheduleTourPage = lazy(() => import('@/pages/schedule-tour/ScheduleTourPage'));
+const MyRequestsPage = lazy(() => import('@/pages/my-requests/MyRequestsPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'));
 const AdminUserDetailPage = lazy(() => import('@/pages/admin/AdminUserDetailPage'));
@@ -410,6 +411,46 @@ export const router = createBrowserRouter([
             element: (
               <Suspense fallback={routeFallback}>
                 <ScheduleTourPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'my-requests',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MyRequestsPage defaultTab="viewings" />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'viewing-appointments',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MyRequestsPage defaultTab="viewings" />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'viewing-appointments/:id',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MyRequestsPage defaultTab="viewings" />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rental-requests',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MyRequestsPage defaultTab="rentals" />
+              </Suspense>
+            ),
+          },
+          {
+            path: 'rental-requests/:id',
+            element: (
+              <Suspense fallback={routeFallback}>
+                <MyRequestsPage defaultTab="rentals" />
               </Suspense>
             ),
           },

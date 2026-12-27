@@ -97,7 +97,7 @@ export const AddResidentModal: React.FC<LiveAddResidentModalProps> = ({
 
         {contracts.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-text-secondary">
-            Khu trọ này chưa có hợp đồng ACTIVE nào để gửi lời mời ở cùng.
+            Khu trọ này chưa có hợp đồng đang hiệu lực nào để gửi lời mời ở cùng.
           </div>
         ) : (
           <>

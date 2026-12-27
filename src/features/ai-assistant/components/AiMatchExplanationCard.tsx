@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Sparkles } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
 
 import { Button } from '@/components/ui';
 import { useAuth } from '@/hooks/useAuth';
@@ -75,80 +75,117 @@ export function AiMatchExplanationCard({
   };
 
   return (
-    <section className="rounded-xl border border-brand-200 bg-brand-50/40 p-5 space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-brand-500" />
-          <h2 className="text-sm font-bold text-text-primary">
-            Phân tích độ phù hợp bằng AI
-          </h2>
+    <section className="overflow-hidden rounded-xl border border-zinc-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-[#FAFAFA] px-5 py-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-sm border border-brand-200 bg-brand-50 text-brand-600">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="font-heading text-base font-bold text-text-primary">
+              Phân tích độ phù hợp bằng AI
+            </h2>
+            <p className="text-xs sm:text-sm text-text-muted">
+              Tổng hợp điểm tương đồng và những điểm hai bạn nên trao đổi trước khi ở ghép.
+            </p>
+          </div>
         </div>
         <Button
           type="button"
           variant="primary"
-          size="sm"
+          size="md"
           isLoading={explainMutation.isPending}
           disabled={isCoolingDown}
           onClick={() => {
             void handleAnalyze();
           }}
         >
-          {isCoolingDown ? `Chờ ${cooldownSeconds}s` : 'Phân tích bằng AI'}
+          {isCoolingDown
+            ? `Chờ ${cooldownSeconds}s`
+            : result
+              ? 'Phân tích lại'
+              : 'Phân tích bằng AI'}
         </Button>
       </div>
 
-      {errorMessage && (
-        <p role="alert" className="text-xs font-medium text-danger">
-          {errorMessage}
-        </p>
-      )}
+      <div className="px-5 py-5 sm:px-6">
+        {errorMessage && (
+          <p role="alert" className="text-sm font-medium text-danger">
+            {errorMessage}
+          </p>
+        )}
 
-      {!result && !errorMessage && (
-        <p className="text-xs text-text-muted">
-          Nhấn nút &ldquo;Phân tích bằng AI&rdquo; để nhận giải thích chi tiết điểm tương đồng và lưu ý khi ở ghép (chỉ gọi API khi bạn bấm để tiết kiệm lượt dùng).
-        </p>
-      )}
+        {!result && !errorMessage && (
+          <p className="text-sm leading-6 text-text-muted">
+            Nhấn nút <strong className="font-semibold text-text-primary">Phân tích bằng AI</strong> để nhận tóm tắt dễ đọc về mức độ hợp nếp sống giữa hai bạn.
+          </p>
+        )}
 
-      {result && (
-        <div className="space-y-3 text-xs">
-          {isAiDegradedResponse(result) && (
-            <div
-              role="status"
-              className="flex items-center gap-2 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-warning-text"
-            >
-              <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span>
-                {result.fallbackNotice ||
-                  'Hệ thống AI đang ở chế độ dự phòng — kết quả dựa trên điểm tương thích trực tiếp.'}
-              </span>
-            </div>
-          )}
+        {result && (
+          <div className="space-y-5">
+            {isAiDegradedResponse(result) && (
+              <div
+                role="status"
+                className="flex items-start gap-2.5 rounded-lg border border-warning-border bg-warning-soft px-4 py-3 text-sm text-warning-text"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {result.fallbackNotice ||
+                    'Hệ thống AI đang ở chế độ dự phòng — kết quả dựa trên điểm tương thích trực tiếp.'}
+                </span>
+              </div>
+            )}
 
-          <p className="leading-relaxed text-text-primary">{result.summary}</p>
+            <p className="border-l-2 border-brand-500 pl-4 text-sm leading-6 text-text-primary sm:text-[15px] sm:leading-7">
+              {result.summary}
+            </p>
 
-          {result.highlights.length > 0 && (
-            <div>
-              <p className="font-semibold text-secondary-700">Điểm tương đồng nổi bật</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-text-secondary">
-                {result.highlights.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+            {(result.highlights.length > 0 || result.considerations.length > 0) && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {result.highlights.length > 0 && (
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50/40 p-4">
+                    <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-secondary-700">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Điểm tương đồng nổi bật
+                    </p>
+                    <ul className="space-y-2.5 text-sm leading-6 text-text-primary">
+                      {result.highlights.map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 size-1.5 shrink-0 rounded-full bg-secondary-500"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-          {result.considerations.length > 0 && (
-            <div>
-              <p className="font-semibold text-warning-text">Điểm cần trao đổi thêm</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-text-secondary">
-                {result.considerations.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
+                {result.considerations.length > 0 && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50/40 p-4">
+                    <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-warning-text">
+                      <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      Điểm cần trao đổi thêm
+                    </p>
+                    <ul className="space-y-2.5 text-sm leading-6 text-text-primary">
+                      {result.considerations.map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="mt-2 size-1.5 shrink-0 rounded-full bg-warning"
+                          />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }
