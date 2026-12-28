@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { FileText, Trash2, Upload, X } from 'lucide-react';
+import { Calendar, FileText, Trash2, Upload, User, X } from 'lucide-react';
 
 import { repairTicketsApi } from '@/features/repair-tickets/api/repairTicketsApi';
 import { repairTicketKeys } from '@/features/repair-tickets/hooks/repairTicketKeys';
@@ -35,7 +35,7 @@ import type {
 const STATUS_BADGE_CLASSES: Readonly<Record<RepairTicketStatus, string>> = {
   OPEN: 'border-warning-border bg-warning-soft text-warning-text',
   IN_PROGRESS: 'border-brand-200 bg-brand-50 text-brand-700',
-  AWAITING_CONFIRMATION: 'border-indigo-200 bg-indigo-50 text-brand-700',
+  AWAITING_CONFIRMATION: 'border-brand-200 bg-brand-50 text-brand-700',
   CLOSED: 'border-border-subtle bg-surface-muted text-text-secondary',
 };
 
@@ -226,9 +226,9 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/40 p-4"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl space-y-5">
+      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[12px] border border-border-subtle bg-white p-6 shadow-soft-lg space-y-5 [&_h3]:mb-2.5 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
           <div>
             <h2 className="font-heading text-lg font-bold text-text-primary">
@@ -246,7 +246,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
             disabled={isBusy}
             onClick={onClose}
             aria-label="Đóng cửa sổ"
-            className="rounded-lg p-1.5 text-text-muted hover:bg-slate-100 cursor-pointer disabled:opacity-40"
+            className="rounded-lg p-1.5 text-text-muted hover:bg-canvas cursor-pointer disabled:opacity-40"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -272,18 +272,40 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
 
         {ticket && (
           <>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className={`rounded-pill border px-2.5 py-0.5 font-semibold ${STATUS_BADGE_CLASSES[ticket.status]}`}>
-                {getRepairStatusLabelVi(ticket.status)}
-              </span>
-              <span className="text-text-muted">Người báo: {ticket.createdBy.fullName}</span>
-              <span className="text-text-muted">· {formatIctDateTime(ticket.createdAt)}</span>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <p className="text-[11px] text-text-muted">Trạng thái</p>
+                <span className={`mt-1 inline-block rounded-pill border px-2.5 py-0.5 font-semibold ${STATUS_BADGE_CLASSES[ticket.status]}`}>
+                  {getRepairStatusLabelVi(ticket.status)}
+                </span>
+              </div>
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <p className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <User className="size-3.5 shrink-0" aria-hidden="true" />
+                  Người báo
+                </p>
+                <p className="mt-1 font-semibold text-text-primary">{ticket.createdBy.fullName}</p>
+              </div>
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <p className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
+                  Ngày gửi
+                </p>
+                <p className="mt-1 font-semibold tabular-nums text-text-primary">
+                  {formatIctDateTime(ticket.createdAt)}
+                </p>
+              </div>
             </div>
 
-            <p className="text-sm text-text-secondary whitespace-pre-line">{ticket.description}</p>
+            <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-3">
+              <p className="text-[11px] text-text-muted">Mô tả sự cố</p>
+              <p className="mt-1 text-sm leading-relaxed text-text-secondary whitespace-pre-line">
+                {ticket.description}
+              </p>
+            </div>
 
             {ticket.billedInvoiceId && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-brand-200 bg-brand-50 p-3 text-xs">
                 <span className="flex items-center gap-1.5 font-medium text-text-primary">
                   <FileText className="h-4 w-4 text-brand-600" aria-hidden="true" />
                   Đã đưa vào hóa đơn tháng.

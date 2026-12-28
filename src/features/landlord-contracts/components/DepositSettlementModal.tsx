@@ -314,7 +314,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
       ariaLabel={`Thanh lý và quyết toán cọc phòng ${roomCode}`}
       bodyClassName="p-0"
     >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-6 py-5">
+      <div className="flex items-start justify-between gap-4 border-b border-border-subtle bg-white px-6 py-5">
         <div>
           <h2 className="font-heading text-lg font-bold text-text-primary">
             Thanh lý &amp; Quyết toán cọc — Phòng {roomCode} ({formatContractCode(contract.id)})
@@ -330,17 +330,17 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
           disabled={isBusy}
           onClick={onClose}
           aria-label="Đóng hộp thoại"
-          className="rounded-xl p-1.5 text-text-muted hover:bg-slate-100 hover:text-text-primary cursor-pointer"
+          className="rounded-xl p-1.5 text-text-muted hover:bg-canvas hover:text-text-primary cursor-pointer"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="max-h-[72vh] overflow-y-auto p-6 space-y-5 text-xs">
+      <div className="max-h-[72vh] overflow-y-auto bg-white p-6 space-y-5 text-xs [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
         {localError && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 font-medium text-rose-700"
+            className="rounded-xl border border-danger-border bg-danger-soft px-4 py-2.5 font-medium text-danger"
           >
             {localError}
           </div>
@@ -351,7 +351,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
         {liqQuery.isError && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 space-y-2.5"
+            className="rounded-xl border border-danger-border bg-danger-soft p-4 text-xs text-danger space-y-2.5"
           >
             <p>
               Không thể tải thông tin thanh lý hiện tại:{' '}
@@ -369,12 +369,12 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
         )}
 
         {!liqQuery.isLoading && !liqQuery.isError && liquidation && (
-          <section className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
+          <section className="rounded-[12px] border border-border-subtle bg-canvas/60 p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-heading text-sm font-bold text-text-primary">
                 Bảng thanh lý hiện tại
               </span>
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold border border-slate-200">
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold border border-border-subtle">
                 {getLiquidationStatusLabelVi(liquidation.status)}
               </span>
             </div>
@@ -387,11 +387,11 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
               </p>
               <p>
                 {actions.refundToTenantAmount > 0 ? (
-                  <span className="font-bold text-emerald-700">
+                  <span className="font-bold text-secondary-700">
                     Hoàn khách: {formatCurrency(actions.refundToTenantAmount)}
                   </span>
                 ) : actions.tenantOwesAmount > 0 ? (
-                  <span className="font-bold text-rose-600">
+                  <span className="font-bold text-danger">
                     Khách đóng bù: {formatCurrency(actions.tenantOwesAmount)}
                   </span>
                 ) : (
@@ -408,12 +408,12 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
               </p>
             </div>
             {liquidation.disputeReason && (
-              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-700">
+              <div className="rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-danger">
                 <strong>Lý do tranh chấp của khách:</strong> {liquidation.disputeReason}
               </div>
             )}
             {liquidation.status === 'AWAITING_PAYMENT' && actions.tenantOwesAmount > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning-border bg-warning-soft px-3 py-2 text-warning-text">
                 <span>
                   Khách cần đóng bù{' '}
                   <strong>{formatCurrency(actions.tenantOwesAmount)}</strong>. Luồng đối soát biên
@@ -434,8 +434,8 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
         )}
 
         {!liqQuery.isLoading && !liqQuery.isError && actions.canUploadRefundProof && (
-          <section className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
-            <h3 className="font-heading text-sm font-bold text-emerald-900">
+          <section className="rounded-[12px] border border-success-border bg-success-soft p-4 space-y-3">
+            <h3 className="font-heading text-sm font-bold text-secondary-700">
               Tải chứng từ hoàn tiền cọc ({formatCurrency(actions.refundToTenantAmount)})
             </h3>
             <input
@@ -459,7 +459,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
               <img
                 src={refundPreview}
                 alt="Xem trước chứng từ hoàn cọc"
-                className="h-36 rounded-lg border border-emerald-200 object-cover"
+                className="h-36 rounded-lg border border-success-border object-cover"
               />
             )}
             <div>
@@ -470,7 +470,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                 isLoading={refundProofMutation.isPending}
                 disabled={isBusy || !refundProofFile}
                 onClick={() => refundProofMutation.mutate()}
-                className="bg-emerald-600 hover:bg-emerald-700"
+                className="bg-secondary-500 hover:bg-secondary-600"
               >
                 <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                 Gửi chứng từ hoàn tiền
@@ -510,7 +510,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                   type="date"
                   value={actualMoveout}
                   onChange={(event) => setActualMoveout(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-semibold"
+                  className="h-9 w-full rounded-lg border border-border-subtle px-2.5 text-xs font-semibold"
                 />
               </div>
               <div>
@@ -526,7 +526,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                   onChange={(event) =>
                     setTargetRoomStatus(event.target.value as LiquidationTargetRoomStatus)
                   }
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold"
+                  className="h-9 w-full rounded-lg border border-border-subtle bg-white px-2.5 text-xs font-semibold"
                 >
                   <option value="VACANT">Trống sẵn sàng cho thuê (VACANT)</option>
                   <option value="MAINTENANCE">Bảo trì sửa chữa (MAINTENANCE)</option>
@@ -535,7 +535,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-slate-200 p-3 space-y-2">
+              <div className="rounded-xl border border-border-subtle p-3 space-y-2">
                 <label
                   htmlFor="liq-final-elec"
                   className="block font-semibold text-text-primary"
@@ -549,7 +549,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                   step="any"
                   value={finalElectricity}
                   onChange={(event) => setFinalElectricity(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-bold tabular-nums"
+                  className="h-9 w-full rounded-lg border border-border-subtle px-2.5 text-xs font-bold tabular-nums"
                 />
                 <input
                   type="file"
@@ -573,12 +573,12 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                   <img
                     src={electricPreview}
                     alt="Xem trước công tơ điện cuối kỳ"
-                    className="h-24 w-full rounded-lg object-cover border border-slate-200"
+                    className="h-24 w-full rounded-lg object-cover border border-border-subtle"
                   />
                 )}
               </div>
 
-              <div className="rounded-xl border border-slate-200 p-3 space-y-2">
+              <div className="rounded-xl border border-border-subtle p-3 space-y-2">
                 <label
                   htmlFor="liq-final-water"
                   className="block font-semibold text-text-primary"
@@ -592,7 +592,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                   step="any"
                   value={finalWater}
                   onChange={(event) => setFinalWater(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-bold tabular-nums"
+                  className="h-9 w-full rounded-lg border border-border-subtle px-2.5 text-xs font-bold tabular-nums"
                 />
                 <input
                   type="file"
@@ -616,7 +616,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                   <img
                     src={waterPreview}
                     alt="Xem trước đồng hồ nước cuối kỳ"
-                    className="h-24 w-full rounded-lg object-cover border border-slate-200"
+                    className="h-24 w-full rounded-lg object-cover border border-border-subtle"
                   />
                 )}
               </div>
@@ -639,7 +639,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
               {deductions.map((row, idx) => (
                 <div
                   key={row.uid}
-                  className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2"
+                  className="rounded-xl border border-border-subtle bg-canvas/50 p-3 space-y-2"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <select
@@ -657,7 +657,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                           ),
                         )
                       }
-                      className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs"
+                      className="h-8 rounded-lg border border-border-subtle bg-white px-2 text-xs"
                     >
                       <option value="DAMAGE">Hư hại (DAMAGE)</option>
                       <option value="PENALTY">Phạt vi phạm (PENALTY)</option>
@@ -675,7 +675,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                           ),
                         )
                       }
-                      className="h-8 flex-1 min-w-[180px] rounded-lg border border-slate-200 bg-white px-2.5 text-xs"
+                      className="h-8 flex-1 min-w-[180px] rounded-lg border border-border-subtle bg-white px-2.5 text-xs"
                     />
                     <input
                       type="number"
@@ -689,7 +689,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                           ),
                         )
                       }
-                      className="h-8 w-28 rounded-lg border border-slate-200 bg-white px-2.5 text-right text-xs tabular-nums"
+                      className="h-8 w-28 rounded-lg border border-border-subtle bg-white px-2.5 text-right text-xs tabular-nums"
                     />
                     <button
                       type="button"
@@ -697,7 +697,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
                         setDeductions((prev) => prev.filter((item) => item.uid !== row.uid))
                       }
                       aria-label={`Xóa khoản khấu trừ ${idx + 1}`}
-                      className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                      className="p-1 text-danger hover:bg-danger-soft rounded cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -748,7 +748,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
       {(liqQuery.isLoading ||
         liqQuery.isError ||
         (!actions.canCreateLiquidation && !actions.canUpdateDisputed)) && (
-        <div className="flex justify-end border-t border-slate-100 bg-white px-6 py-3.5">
+        <div className="flex justify-end border-t border-border-subtle bg-white px-6 py-3.5">
           <Button type="button" variant="ghost" disabled={isBusy} onClick={onClose}>
             Đóng
           </Button>

@@ -13,144 +13,110 @@ export function AppointmentsKpiStrip({
   onSelectCompletedTours,
 }: AppointmentsKpiStripProps) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <button
         type="button"
         onClick={onSelectAppointmentsTab}
-        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
-          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
-          shadow-soft-xs transition hover:border-warning-border hover:shadow-soft-sm
+        className="flex min-h-[120px] cursor-pointer items-center justify-between gap-2
+          rounded-[12px] border border-border-subtle bg-surface-card p-[17px] text-left
+          shadow-soft-sm transition hover:border-brand-200 hover:shadow-soft-md
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
-        <div className="flex flex-col gap-1">
-          <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">
+        <div>
+          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Lịch hẹn chờ xác nhận
-          </span>
-          <div className="flex items-baseline gap-2.5 pt-1">
-            <strong className="font-heading text-[36px]/[44px] font-bold tracking-[-0.72px] text-text-primary">
-              {padTwoDigits(pendingAppointmentsCount)}
-            </strong>
-            <span className="rounded-pill bg-warning-soft px-2 py-0.5 font-sans text-[11px]/[14px] font-bold tracking-[0.44px] text-warning">
-              Cần xử lý
-            </span>
-          </div>
+          </h2>
+          <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-warning">
+            {padTwoDigits(pendingAppointmentsCount)}
+          </strong>
+          <small className="block text-[11px] text-text-muted">Cần xử lý</small>
         </div>
-        <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-warning-soft">
+        <span className="grid shrink-0 place-items-center rounded-sm border border-warning-border bg-warning-soft p-3">
           <img
             src={landlordAppointmentAssets.kpiPendingAppointmentsIcon}
             alt=""
             className="h-[22px] w-[23px]"
           />
         </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -bottom-8 size-24 rounded-pill bg-warning/5"
-        />
       </button>
 
       <button
         type="button"
         onClick={onSelectRequestsTab}
-        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
-          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
-          shadow-soft-xs transition hover:border-brand-200 hover:shadow-soft-sm focus-visible:outline-2
-          focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="flex min-h-[120px] cursor-pointer items-center justify-between gap-2
+          rounded-[12px] border border-border-subtle bg-surface-card p-[17px] text-left
+          shadow-soft-sm transition hover:border-brand-200 hover:shadow-soft-md
+          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
-        <div className="flex flex-col gap-1">
-          <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">
+        <div>
+          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Yêu cầu thuê chờ duyệt
-          </span>
-          <div className="flex items-baseline gap-2.5 pt-1">
-            <strong className="font-heading text-[36px]/[44px] font-bold tracking-[-0.72px] text-text-primary">
-              {padTwoDigits(pendingRequestsCount)}
-            </strong>
-            <span className="rounded-pill bg-brand-50 px-2 py-0.5 font-sans text-[11px]/[14px] font-bold tracking-[0.44px] text-brand-500">
-              Thẩm định
-            </span>
-          </div>
+          </h2>
+          <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-text-primary">
+            {padTwoDigits(pendingRequestsCount)}
+          </strong>
+          <small className="block text-[11px] text-text-muted">Cần thẩm định</small>
         </div>
-        <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-brand-50">
+        <span className="grid shrink-0 place-items-center rounded-sm border border-brand-100 bg-brand-50 p-3">
           <img
             src={landlordAppointmentAssets.kpiPendingRequestsIcon}
             alt=""
             className="h-[22px] w-[22px]"
           />
         </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -bottom-8 size-24 rounded-pill bg-brand-500/5"
-        />
       </button>
 
       <button
         type="button"
         onClick={onSelectRequestsTab}
-        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
-          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
-          shadow-soft-xs transition hover:border-warning-border hover:shadow-soft-sm
+        className="flex min-h-[120px] cursor-pointer items-center justify-between gap-2
+          rounded-[12px] border border-border-subtle bg-surface-card p-[17px] text-left
+          shadow-soft-sm transition hover:border-brand-200 hover:shadow-soft-md
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
-        <div className="flex flex-col gap-1">
-          <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">
+        <div>
+          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Đang chờ cọc 24h
-          </span>
-          <div className="flex items-baseline gap-2.5 pt-1">
-            <strong className="font-heading text-[36px]/[44px] font-bold tracking-[-0.72px] text-text-primary">
-              {padTwoDigits(awaitingDepositCount)}
-            </strong>
-            <span className="rounded-pill bg-warning-soft px-2 py-0.5 font-sans text-[11px]/[14px] font-bold tracking-[0.44px] text-warning">
-              Đếm ngược
-            </span>
-          </div>
+          </h2>
+          <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-warning">
+            {padTwoDigits(awaitingDepositCount)}
+          </strong>
+          <small className="block text-[11px] text-text-muted">Đang giữ chỗ</small>
         </div>
-        <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-warning-soft">
+        <span className="grid shrink-0 place-items-center rounded-sm border border-warning-border bg-warning-soft p-3">
           <img
             src={landlordAppointmentAssets.kpiDepositHoldIcon}
             alt=""
             className="h-[22px] w-[18px]"
           />
         </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -bottom-8 size-24 rounded-pill bg-warning/5"
-        />
       </button>
 
       <button
         type="button"
         onClick={onSelectCompletedTours}
-        className="group relative flex min-h-[114px] cursor-pointer items-start justify-between
-          overflow-hidden rounded-[16px] border border-border-subtle bg-surface-card p-[21px] text-left
-          shadow-soft-xs transition hover:border-success-border hover:shadow-soft-sm
+        className="flex min-h-[120px] cursor-pointer items-center justify-between gap-2
+          rounded-[12px] border border-border-subtle bg-surface-card p-[17px] text-left
+          shadow-soft-sm transition hover:border-brand-200 hover:shadow-soft-md
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
-        <div className="flex flex-col gap-1">
-          <span className="font-sans text-[12px]/[16px] font-semibold tracking-[0.6px] text-text-muted uppercase">
+        <div>
+          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Khảo sát tuần này
-          </span>
-          <div className="flex items-baseline gap-2 pt-1">
-            <strong className="font-heading text-[36px]/[44px] font-bold tracking-[-0.72px] text-text-primary">
-              {padTwoDigits(weeklyCompletedCount)}
-            </strong>
-            <span className="font-heading text-[15px]/[22px] font-semibold text-text-muted">
-              lượt
-            </span>
-            <span className="rounded-pill bg-success-soft px-2 py-0.5 font-sans text-[11px]/[14px] font-bold tracking-[0.44px] text-secondary-500">
-              Tốt
-            </span>
-          </div>
+          </h2>
+          <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-secondary-600">
+            {padTwoDigits(weeklyCompletedCount)}
+            <small className="ml-1 inline font-sans text-xs font-normal text-text-muted">lượt</small>
+          </strong>
+          <small className="block text-[11px] text-secondary-600">Hoàn tất xem phòng</small>
         </div>
-        <span className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-success-soft">
+        <span className="grid shrink-0 place-items-center rounded-sm border border-success-border bg-success-soft p-3">
           <img
             src={landlordAppointmentAssets.kpiCompletedToursIcon}
             alt=""
             className="h-[22px] w-[22px]"
           />
         </span>
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -bottom-8 size-24 rounded-pill bg-success/5"
-        />
       </button>
     </div>
   );

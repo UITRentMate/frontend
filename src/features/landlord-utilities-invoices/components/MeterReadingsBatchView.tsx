@@ -13,6 +13,7 @@ import {
 
 import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { useToast } from '@/components/ui/ToastProvider';
 import { getCurrentIctBillingMonth } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
@@ -299,7 +300,7 @@ export const MeterReadingsBatchView: React.FC = () => {
 
   if (live.properties.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-text-muted">
+      <div className="rounded-[12px] border border-border-subtle bg-surface-card p-10 text-center text-xs text-text-muted shadow-soft-sm">
         Bạn chưa có khu trọ nào để ghi nhận chỉ số điện nước.
       </div>
     );
@@ -309,29 +310,24 @@ export const MeterReadingsBatchView: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft-sm lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
             <label htmlFor="meters-property" className="text-xs font-semibold text-text-secondary">
               Khu trọ:
             </label>
-            <select
+            <SelectDropdown
               id="meters-property"
               value={selectedPropertyId ?? ''}
-              onChange={(event) => {
-                setSelectedPropertyId(event.target.value);
+              options={live.properties.map((prop) => ({ value: prop.id, label: prop.name }))}
+              onChange={(nextValue) => {
+                setSelectedPropertyId(nextValue);
                 setDrafts({});
                 setRoomErrors({});
                 setErrorMsg('');
               }}
-              className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-text-primary focus:border-brand-500 focus:outline-none"
-            >
-              {live.properties.map((prop) => (
-                <option key={prop.id} value={prop.id}>
-                  {prop.name}
-                </option>
-              ))}
-            </select>
+              className="min-w-[220px]"
+            />
           </div>
 
           <div className="flex items-center gap-2">
@@ -409,15 +405,15 @@ export const MeterReadingsBatchView: React.FC = () => {
           {live.roomsQuery.error?.message || live.activeContractsQuery.error?.message}
         </div>
       ) : filteredRows.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-xs text-text-muted">
+        <div className="rounded-[12px] border border-border-subtle bg-surface-card p-10 text-center text-xs text-text-muted shadow-soft-sm">
           Không có phòng nào có hợp đồng đang hiệu lực trong khu trọ này.
         </div>
       ) : (
-        <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm">
+        <section className="overflow-hidden rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1040px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                <tr className="border-b border-border-subtle bg-canvas text-xs font-semibold text-text-muted">
                   <th className="px-4 py-3">Phòng &amp; Khách thuê</th>
                   <th className="px-4 py-3">
                     <span className="inline-flex items-center gap-1">

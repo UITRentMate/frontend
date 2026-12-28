@@ -17,6 +17,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 
 import Button from '@/components/ui/Button';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 
 import { LiveInvoiceDetailModal } from './LiveInvoiceDetailModal';
 
@@ -78,7 +79,7 @@ export const LiveInvoicesDashboardTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm">
         <input
           type="search"
           value={searchInput}
@@ -87,35 +88,37 @@ export const LiveInvoicesDashboardTab: React.FC = () => {
           maxLength={100}
           className="rounded-lg border border-border-subtle px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
         />
-        <select
+        <SelectDropdown
+          ariaLabel="Lọc trạng thái hóa đơn"
           value={statusFilter}
-          onChange={(e) => {
-            setStatusFilter(e.target.value as 'ALL' | InvoiceStatus);
+          options={[
+            { value: 'ALL', label: 'Tất cả trạng thái' },
+            { value: 'DRAFT', label: 'Bản nháp' },
+            { value: 'ISSUED', label: 'Chờ thanh toán' },
+            { value: 'PARTIALLY_PAID', label: 'Đã trả một phần' },
+            { value: 'OVERDUE', label: 'Quá hạn' },
+            { value: 'PAID', label: 'Đã thanh toán' },
+            { value: 'CANCELLED', label: 'Đã hủy' },
+          ]}
+          onChange={(nextValue) => {
+            setStatusFilter(nextValue as 'ALL' | InvoiceStatus);
             setPage(1);
           }}
-          className="rounded-lg border border-border-subtle px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
-        >
-          <option value="ALL">Tất cả trạng thái</option>
-          <option value="DRAFT">Bản nháp</option>
-          <option value="ISSUED">Chờ thanh toán</option>
-          <option value="PARTIALLY_PAID">Đã trả một phần</option>
-          <option value="OVERDUE">Quá hạn</option>
-          <option value="PAID">Đã thanh toán</option>
-          <option value="CANCELLED">Đã hủy</option>
-        </select>
-        <select
+        />
+        <SelectDropdown
+          ariaLabel="Lọc loại hóa đơn"
           value={typeFilter}
-          onChange={(e) => {
-            setTypeFilter(e.target.value as 'ALL' | InvoiceType);
+          options={[
+            { value: 'ALL', label: 'Tất cả loại hóa đơn' },
+            { value: 'MONTHLY', label: 'Hàng tháng' },
+            { value: 'ADJUSTMENT', label: 'Điều chỉnh' },
+            { value: 'LIQUIDATION', label: 'Thanh lý' },
+          ]}
+          onChange={(nextValue) => {
+            setTypeFilter(nextValue as 'ALL' | InvoiceType);
             setPage(1);
           }}
-          className="rounded-lg border border-border-subtle px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500"
-        >
-          <option value="ALL">Tất cả loại hóa đơn</option>
-          <option value="MONTHLY">Hàng tháng</option>
-          <option value="ADJUSTMENT">Điều chỉnh</option>
-          <option value="LIQUIDATION">Thanh lý</option>
-        </select>
+        />
         <input
           type="month"
           value={billingMonth}
@@ -139,7 +142,7 @@ export const LiveInvoicesDashboardTab: React.FC = () => {
         </div>
       )}
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm overflow-hidden">
+      <section className="rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm overflow-hidden">
         {listQuery.isLoading && !data ? (
           <p className="p-8 text-center text-sm text-text-muted">Đang tải danh sách hóa đơn...</p>
         ) : listQuery.isError && !data ? (

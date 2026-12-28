@@ -227,9 +227,9 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
           onClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/40 p-4"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl space-y-5">
+      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[12px] border border-border-subtle bg-white p-6 shadow-soft-lg space-y-5 [&_h3]:mb-2.5 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
           <div>
             <h2 className="font-heading text-lg font-bold text-text-primary">
@@ -248,7 +248,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
             disabled={isAnyMutating}
             onClick={onClose}
             aria-label="Đóng cửa sổ"
-            className="rounded-lg p-1.5 text-text-muted hover:bg-slate-100 cursor-pointer disabled:opacity-40"
+            className="rounded-lg p-1.5 text-text-muted hover:bg-canvas cursor-pointer disabled:opacity-40"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -279,24 +279,34 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
 
         {invoice && breakdown && (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-surface-muted/60 p-4 text-xs">
-              <div>
-                <p className="text-text-muted">Hạn thanh toán</p>
-                <p className="font-semibold text-text-primary">{formatVnDate(invoice.dueAt)}</p>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 text-xs">
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <p className="text-[11px] text-text-muted">Hạn thanh toán</p>
+                <p className="mt-1 font-heading font-bold tabular-nums text-text-primary">
+                  {formatVnDate(invoice.dueAt)}
+                </p>
               </div>
-              <div>
-                <p className="text-text-muted">Tổng gốc + Nợ cũ</p>
-                <p className="font-semibold text-text-primary">{formatVnd(invoice.totalAmount)}</p>
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <p className="text-[11px] text-text-muted">Tổng gốc + Nợ cũ</p>
+                <p className="mt-1 font-heading font-bold tabular-nums text-text-primary">
+                  {formatVnd(invoice.totalAmount)}
+                </p>
               </div>
-              <div>
-                <p className="text-text-muted">Phạt quá hạn</p>
-                <p className={`font-semibold ${breakdown.lateFee > 0 ? 'text-danger' : 'text-text-primary'}`}>
+              <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
+                <p className="text-[11px] text-text-muted">Phạt quá hạn</p>
+                <p
+                  className={`mt-1 font-heading font-bold tabular-nums ${
+                    breakdown.lateFee > 0 ? 'text-danger' : 'text-text-primary'
+                  }`}
+                >
                   {formatVnd(breakdown.lateFee)}
                 </p>
               </div>
-              <div>
-                <p className="text-text-muted">Còn lại</p>
-                <p className="font-bold text-brand-700">{formatVnd(breakdown.remainingAmount)}</p>
+              <div className="rounded-xl border border-brand-200 bg-brand-50/50 px-3.5 py-2.5">
+                <p className="text-[11px] text-brand-600">Còn lại</p>
+                <p className="mt-1 font-heading font-bold tabular-nums text-brand-600">
+                  {formatVnd(breakdown.remainingAmount)}
+                </p>
               </div>
             </div>
 

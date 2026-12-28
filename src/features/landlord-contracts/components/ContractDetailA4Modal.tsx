@@ -217,14 +217,14 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
       ariaLabel="Chi tiết và xử lý hợp đồng thuê phòng"
       bodyClassName="p-0"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-white px-6 py-4">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-600">
+            <span className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-600">
               {contract ? formatContractCode(contract.id) : 'Hợp đồng'}
             </span>
             {contract && (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
+              <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
                 {getContractStatusLabelVi(contract.status)}
               </span>
             )}
@@ -241,7 +241,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-text-primary hover:bg-slate-50 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border-subtle bg-white px-3 text-xs font-semibold text-text-primary hover:bg-canvas cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
               In / PDF
@@ -252,20 +252,20 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             onClick={requestClose}
             disabled={isPending}
             aria-label="Đóng hộp thoại"
-            className="rounded-xl p-1.5 text-text-muted hover:bg-slate-100 hover:text-text-primary cursor-pointer"
+            className="rounded-xl p-1.5 text-text-muted hover:bg-canvas hover:text-text-primary cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <div className="max-h-[72vh] overflow-y-auto bg-slate-50/50 p-6 space-y-5">
+      <div className="max-h-[72vh] overflow-y-auto bg-white p-6 space-y-5 [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
         {isLoading && !contract && (
           <Loading message="Đang tải chi tiết hợp đồng từ máy chủ..." />
         )}
 
         {loadError && !contract && (
-          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 space-y-3">
+          <div role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-4 text-xs text-danger space-y-3">
             <p>{loadError}</p>
             <Button type="button" variant="outline" size="sm" onClick={onRetryLoad}>
               Thử lại
@@ -278,7 +278,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             {loadError && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-border bg-warning-soft px-4 py-2.5 text-xs font-medium text-warning-text"
               >
                 <span>Không thể làm mới chi tiết hợp đồng: {loadError}</span>
                 <Button type="button" variant="outline" size="sm" onClick={onRetryLoad}>
@@ -289,7 +289,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             {notice && (
               <div
                 role="status"
-                className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800"
+                className="rounded-xl border border-success-border bg-success-soft px-4 py-2.5 text-xs font-medium text-secondary-700"
               >
                 {notice}
               </div>
@@ -298,26 +298,26 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             {displayError && (
               <div
                 role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700"
+                className="rounded-xl border border-danger-border bg-danger-soft px-4 py-2.5 text-xs font-medium text-danger"
               >
                 {displayError}
               </div>
             )}
 
             {contract.tenantNote && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              <div className="rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs text-warning-text">
                 <strong>Yêu cầu chỉnh sửa từ người thuê:</strong> {contract.tenantNote}
               </div>
             )}
 
             {contract.cancellationReason && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+              <div className="rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-xs text-danger">
                 <strong>Lý do hủy / đóng giữ chỗ:</strong> {contract.cancellationReason}
               </div>
             )}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2 text-xs">
+              <section className="rounded-[12px] border border-border-subtle bg-white p-4 space-y-2 text-xs">
                 <h3 className="font-heading text-sm font-bold text-text-primary">
                   Thông tin người thuê &amp; đơn giá đóng băng
                 </h3>
@@ -349,13 +349,13 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                   </p>
                 )}
                 {contract.depositDeadlineAt && (
-                  <p className="text-amber-700 font-medium">
+                  <p className="text-warning-text font-medium">
                     Hạn nộp cọc: {new Date(contract.depositDeadlineAt).toLocaleString('vi-VN')}
                   </p>
                 )}
               </section>
 
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+              <section className="rounded-[12px] border border-border-subtle bg-white p-4 space-y-3 text-xs">
                 <h3 className="font-heading text-sm font-bold text-text-primary">
                   Thời hạn hợp đồng &amp; Phí dịch vụ
                 </h3>
@@ -377,7 +377,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                           onChange={(event) => {
                             setStartDate(event.target.value);
                           }}
-                          className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-text-primary"
+                          className="h-9 w-full rounded-lg border border-border-subtle px-2.5 text-xs font-semibold text-text-primary"
                         />
                       </div>
                       <div>
@@ -394,7 +394,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                           onChange={(event) => {
                             setEndDate(event.target.value);
                           }}
-                          className="h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-text-primary"
+                          className="h-9 w-full rounded-lg border border-border-subtle px-2.5 text-xs font-semibold text-text-primary"
                         />
                       </div>
                     </div>
@@ -423,7 +423,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                             onChange={(event) =>
                               handleFeeChange(fee.uid, 'feeName', event.target.value)
                             }
-                            className="h-8 flex-1 rounded-lg border border-slate-200 px-2.5 text-xs"
+                            className="h-8 flex-1 rounded-lg border border-border-subtle px-2.5 text-xs"
                           />
                           <input
                             type="number"
@@ -433,13 +433,13 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                             onChange={(event) =>
                               handleFeeChange(fee.uid, 'monthlyAmount', event.target.value)
                             }
-                            className="h-8 w-28 rounded-lg border border-slate-200 px-2.5 text-right text-xs tabular-nums"
+                            className="h-8 w-28 rounded-lg border border-border-subtle px-2.5 text-right text-xs tabular-nums"
                           />
                           <button
                             type="button"
                             onClick={() => handleRemoveFee(fee.uid)}
                             aria-label={`Xóa khoản phí ${idx + 1}`}
-                            className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                            className="p-1 text-danger hover:bg-danger-soft rounded cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -475,7 +475,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             </div>
 
             {contract.handoverRecord && (
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+              <section className="rounded-[12px] border border-border-subtle bg-white p-4 space-y-3 text-xs">
                 <h3 className="font-heading text-sm font-bold text-text-primary">
                   Biên bản bàn giao đầu kỳ (E0 / W0)
                 </h3>
@@ -484,7 +484,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                     href={contract.handoverRecord.electricPhotoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                    className="overflow-hidden rounded-xl border border-border-subtle bg-canvas"
                   >
                     <img
                       src={contract.handoverRecord.electricPhotoUrl}
@@ -499,7 +499,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                     href={contract.handoverRecord.waterPhotoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+                    className="overflow-hidden rounded-xl border border-border-subtle bg-canvas"
                   >
                     <img
                       src={contract.handoverRecord.waterPhotoUrl}
@@ -538,12 +538,12 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             {canCancelHold && showCancelForm && (
               <form
                 onSubmit={handleSubmitCancelHold}
-                className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-2 text-xs"
+                className="rounded-[12px] border border-danger-border bg-danger-soft p-4 space-y-2 text-xs"
                 noValidate
               >
                 <label
                   htmlFor="lc-cancel-hold-reason"
-                  className="block font-semibold text-rose-800"
+                  className="block font-semibold text-danger"
                 >
                   Lý do hủy giữ chỗ (10–500 ký tự)
                 </label>
@@ -552,7 +552,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                   rows={2}
                   value={cancelReason}
                   onChange={(event) => setCancelReason(event.target.value)}
-                  className="w-full rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs"
+                  className="w-full rounded-lg border border-danger-border bg-white px-3 py-2 text-xs"
                 />
                 <div className="flex justify-end gap-2">
                   <Button
@@ -572,7 +572,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                     size="sm"
                     isLoading={activeAction === 'cancel-hold'}
                     disabled={isPending}
-                    className="bg-rose-600 hover:bg-rose-700"
+                    className="bg-danger hover:opacity-90"
                   >
                     Xác nhận hủy giữ chỗ
                   </Button>
@@ -583,7 +583,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
             {(contract.status === 'ACTIVE' ||
               contract.status === 'EXPIRED' ||
               contract.status === 'LIQUIDATING') && (
-              <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
+              <section className="rounded-[12px] border border-border-subtle bg-canvas p-4 space-y-2 text-xs">
                 <h3 className="font-heading text-sm font-bold text-text-primary">
                   Nghiệp vụ sau khi kích hoạt
                 </h3>
@@ -614,7 +614,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                     size="sm"
                     disabled={isPending}
                     onClick={() => onOpenUnilateral(contract)}
-                    className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                    className="border-danger-border text-danger hover:bg-danger-soft"
                   >
                     Đơn phương chấm dứt
                   </Button>
@@ -625,11 +625,11 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
         )}
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-slate-200 bg-white px-6 py-4">
+      <div className="flex flex-col gap-2 border-t border-border-subtle bg-white px-6 py-4">
         {confirmDiscardOpen && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-warning-border bg-warning-soft px-3.5 py-2.5 text-xs text-warning-text"
           >
             <span className="font-medium">
               Bạn có thay đổi bản nháp chưa lưu. Xác nhận đóng và bỏ thay đổi?
@@ -651,7 +651,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                   setConfirmDiscardOpen(false);
                   onClose();
                 }}
-                className="bg-rose-600 hover:bg-rose-700"
+                className="bg-danger hover:opacity-90"
               >
                 Đóng &amp; bỏ thay đổi
               </Button>
@@ -659,12 +659,12 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
           </div>
         )}
         {contract && isDraft && isDirty && (
-          <p className="text-right text-[11px] font-medium text-amber-700">
+          <p className="text-right text-[11px] font-medium text-warning-text">
             Vui lòng lưu bản nháp trước khi gửi cho người thuê xác nhận.
           </p>
         )}
         {contract && canCancelHold && pendingReceipt && (
-          <p className="text-left text-[11px] font-medium text-amber-700">
+          <p className="text-left text-[11px] font-medium text-warning-text">
             Cần duyệt hoặc từ chối biên nhận cọc đang chờ trước khi hủy giữ chỗ.
           </p>
         )}
@@ -680,7 +680,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                   setShowCancelForm(true);
                   setLocalError('');
                 }}
-                className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                className="border-danger-border text-danger hover:bg-danger-soft"
               >
                 Hủy giữ chỗ
               </Button>
@@ -740,7 +740,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                   isLoading={activeAction === 'activate'}
                   disabled={isPending}
                   onClick={() => onActivate(contract.id)}
-                  className="bg-emerald-600 hover:bg-emerald-700"
+                  className="bg-secondary-500 hover:bg-secondary-600"
                 >
                   <PlayCircle className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   Kích hoạt hợp đồng

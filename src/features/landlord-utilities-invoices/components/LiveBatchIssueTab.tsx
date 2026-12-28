@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { isValidBillingMonth } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 
 import { useLiveMeterReadings } from '../hooks/useLiveMeterReadings';
 import type { BatchIssueResultEntry } from '../types';
@@ -176,28 +177,24 @@ export const LiveBatchIssueTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-soft-sm">
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm">
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <label className="block text-[11px] font-semibold text-text-muted">Khu trọ</label>
-            <select
+            <SelectDropdown
+              ariaLabel="Chọn khu trọ"
               value={selectedPropertyId ?? ''}
               disabled={Boolean(runningMode)}
-              onChange={(e) => {
-                setSelectedPropertyId(e.target.value || null);
+              placeholder={propertiesQuery.isLoading ? 'Đang tải...' : 'Chọn khu trọ'}
+              options={properties.map((p) => ({ value: p.id, label: p.name }))}
+              onChange={(nextValue) => {
+                setSelectedPropertyId(nextValue || null);
                 setSelectedContractIds({});
                 setWaterEstimateOverrides({});
                 setResults([]);
               }}
-              className="rounded-lg border border-border-subtle px-3 py-2 text-xs min-w-[200px] disabled:opacity-60"
-            >
-              {propertiesQuery.isLoading && <option value="">Đang tải...</option>}
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              className="min-w-[220px]"
+            />
           </div>
           <div className="space-y-1">
             <label className="block text-[11px] font-semibold text-text-muted">Kỳ hóa đơn</label>
@@ -251,7 +248,7 @@ export const LiveBatchIssueTab: React.FC = () => {
         </p>
       )}
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white shadow-soft-sm overflow-hidden">
+      <section className="rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm overflow-hidden">
         {upstreamLoading ? (
           <p className="p-8 text-center text-sm text-text-muted">
             Đang tải danh sách phòng, hợp đồng và hóa đơn...
@@ -397,7 +394,7 @@ export const LiveBatchIssueTab: React.FC = () => {
       </section>
 
       {results.length > 0 && (
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-4 space-y-2 shadow-soft-sm">
+        <section className="rounded-[12px] border border-border-subtle bg-surface-card p-4 space-y-2 shadow-soft-sm">
           <h3 className="text-sm font-bold text-text-primary">Kết quả xử lý từng phòng</h3>
           <ul className="space-y-1.5 text-xs">
             {results.map((r) => (

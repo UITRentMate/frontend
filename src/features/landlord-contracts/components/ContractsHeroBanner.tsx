@@ -12,34 +12,36 @@ export const ContractsHeroBanner: React.FC<ContractsHeroBannerLiveProps> = ({
   exportDisabled = false,
 }) => {
   return (
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-heading text-2xl sm:text-[28px] font-bold tracking-tight text-text-primary">
+    <header
+      className="flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-border-subtle
+        bg-surface-card p-[17px] shadow-soft-sm"
+    >
+      <div className="space-y-1">
+        <h1 className="font-heading text-lg font-bold tracking-tight text-text-primary sm:text-xl">
           Quản lý Hợp đồng thuê
         </h1>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-brand-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-brand-500" aria-hidden="true" />
-          Dữ liệu thời gian thực
-        </span>
+        <p className="text-xs text-text-muted">
+          Theo dõi bản nháp, duyệt tiền cọc, bàn giao chỉ số E0/W0, gia hạn và thanh lý hợp đồng.
+        </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant="outline"
           disabled={exportDisabled}
           onClick={onExportReport}
-          className="h-10 rounded-xl border-slate-200 bg-white px-4 text-sm font-semibold text-text-primary hover:bg-slate-50 shadow-soft-sm"
+          className="h-10 gap-1.5 border-border-subtle! px-3.5 text-xs font-semibold whitespace-nowrap text-text-primary hover:border-brand-300! hover:bg-canvas hover:text-brand-500"
         >
-          <Download className="mr-2 h-4 w-4 text-slate-600" aria-hidden="true" />
-          Xuất CSV trang hiện tại
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Xuất CSV
         </Button>
         <Link
           to={ROUTES.LANDLORD_APPOINTMENTS}
-          className="inline-flex h-10 items-center rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white hover:bg-brand-600 shadow-soft-md transition-colors"
+          className="inline-flex h-10 items-center gap-1.5 rounded-sm bg-brand-500 px-4 text-xs font-semibold whitespace-nowrap text-white shadow-soft-sm transition-colors hover:bg-brand-600"
         >
           <span>Duyệt yêu cầu thuê</span>
-          <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
     </header>

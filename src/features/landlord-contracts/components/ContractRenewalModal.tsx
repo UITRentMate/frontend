@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, RefreshCw, X, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, FileText, RefreshCw, Wallet, XCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
@@ -157,42 +157,35 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
       onClose={() => {
         if (!isBusy) onClose();
       }}
+      title={`Gia Hạn Hợp Đồng — Phòng ${roomCode}`}
+      description={`${formatContractCode(contract.id)} · ${contract.startDate} → ${contract.endDate} · Giá ${formatCurrency(Number(contract.rentSnapshot))} · Cọc ${formatCurrency(Number(contract.depositSnapshot))}`}
       size="2xl"
-      showCloseButton={false}
-      ariaLabel={`Gia hạn hợp đồng phòng ${roomCode}`}
-      bodyClassName="p-0"
-    >
-      <div className="flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-6 py-5">
-        <div>
-          <h2 className="font-heading text-lg font-bold text-text-primary">
-            Gia hạn hợp đồng — Phòng {roomCode} ({formatContractCode(contract.id)})
-          </h2>
-          <p className="mt-1 text-xs text-text-muted">
-            Thời hạn hiện tại: <strong>{contract.startDate}</strong> →{' '}
-            <strong>{contract.endDate}</strong> • Giá thuê:{' '}
-            <strong>{formatCurrency(Number(contract.rentSnapshot))}</strong> • Cọc chuyển tiếp:{' '}
-            <strong>{formatCurrency(Number(contract.depositSnapshot))}</strong>
-          </p>
+      bodyClassName="p-5 max-h-none"
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-end gap-2">
+          <Button type="button" variant="outline" disabled={isBusy} onClick={onClose}>
+            Đóng
+          </Button>
+          {state.canCreate && (
+            <Button
+              type="submit"
+              form="lc-renewal-create-form"
+              variant="primary"
+              isLoading={createMutation.isPending}
+              className="gap-1.5"
+            >
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Gửi đề xuất gia hạn
+            </Button>
+          )}
         </div>
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={onClose}
-          aria-label="Đóng hộp thoại"
-          className="rounded-xl p-1.5 text-text-muted hover:bg-slate-100 hover:text-text-primary cursor-pointer"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="max-h-[70vh] overflow-y-auto p-6 space-y-5 text-xs">
+      }
+    >
+      <div className="flex flex-col gap-4 text-xs [&_section+section]:border-t [&_section+section]:border-border-subtle [&_section+section]:pt-3.5 [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
         {localError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 font-medium text-rose-700"
-          >
+          <p role="alert" className="text-xs font-medium text-danger">
             {localError}
-          </div>
+          </p>
         )}
 
         {renewalsQuery.isLoading && <Loading message="Đang tải lịch sử đề xuất gia hạn..." />}
@@ -200,7 +193,7 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
         {renewalsQuery.isError && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-rose-700"
+            className="flex items-center justify-between gap-2 rounded-sm border border-danger-border bg-danger-soft px-3.5 py-2.5 text-danger"
           >
             <span>{renewalsQuery.error?.message || 'Không thể tải danh sách gia hạn.'}</span>
             <Button
@@ -215,10 +208,8 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
         )}
 
         {renewals.length > 0 && (
-          <section className="space-y-2.5">
-            <h3 className="font-heading text-sm font-bold text-text-primary">
-              Lịch sử đề xuất gia hạn
-            </h3>
+          <section>
+            <h3>Lịch sử đề xuất gia hạn</h3>
             <ul className="space-y-2.5">
               {renewals.map((item) => {
                 const canRespond = state.canRespondRenewalId === item.id;
@@ -226,19 +217,19 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
                 return (
                   <li
                     key={item.id}
-                    className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2"
+                    className="space-y-2 rounded-sm border border-border-subtle bg-canvas/40 p-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-text-primary">
+                      <span className="font-semibold text-text-primary">
                         Gia hạn đến: {item.proposedEndDate}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-text-secondary">
+                      <span className="rounded-pill border border-border-subtle bg-white px-2.5 py-0.5 text-[11px] font-medium text-text-secondary">
                         {getRenewalStatusLabelVi(item.status)}
                       </span>
                     </div>
                     <p className="text-text-muted">
                       Giá thuê đề xuất:{' '}
-                      <strong className="text-text-primary">
+                      <strong className="tabular-nums text-text-primary">
                         {item.proposedRent !== null
                           ? formatCurrency(Number(item.proposedRent))
                           : 'Giữ nguyên giá hiện tại'}
@@ -250,10 +241,10 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
                     )}
 
                     {canRespond && (
-                      <div className="space-y-2 border-t border-slate-100 pt-2.5">
+                      <div className="space-y-2 border-t border-border-subtle pt-2.5">
                         <label
                           htmlFor={`renewal-response-${item.id}`}
-                          className="block text-[11px] font-semibold text-text-muted"
+                          className="block text-xs font-semibold text-text-primary"
                         >
                           Ghi chú phản hồi (tùy chọn)
                         </label>
@@ -262,8 +253,8 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
                           type="text"
                           value={responseNote}
                           onChange={(event) => setResponseNote(event.target.value)}
-                          placeholder="Ví dụ: Đồng ý gia hạn, giữ nguyên giá thuê..."
-                          className="h-9 w-full rounded-lg border border-slate-200 px-3 text-xs"
+                          placeholder="VD: Đồng ý gia hạn, giữ nguyên giá thuê..."
+                          className="h-9 w-full rounded-sm border border-border-subtle bg-white px-3 text-xs focus:border-brand-500 focus:outline-none"
                         />
                         <div className="flex flex-wrap items-center gap-2">
                           <Button
@@ -275,7 +266,7 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
                             onClick={() =>
                               respondMutation.mutate({ renewalId: item.id, decision: 'ACCEPTED' })
                             }
-                            className="bg-emerald-600 hover:bg-emerald-700"
+                            className="bg-secondary-500 hover:bg-secondary-600"
                           >
                             <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                             Chấp thuận gia hạn
@@ -288,7 +279,7 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
                             onClick={() =>
                               respondMutation.mutate({ renewalId: item.id, decision: 'REJECTED' })
                             }
-                            className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                            className="border-danger-border! text-danger hover:bg-danger-soft"
                           >
                             <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                             Từ chối
@@ -306,7 +297,7 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
                           isLoading={cancelMutation.isPending}
                           disabled={isBusy}
                           onClick={() => cancelMutation.mutate(item.id)}
-                          className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                          className="border-danger-border! text-danger hover:bg-danger-soft"
                         >
                           Hủy đề xuất của tôi
                         </Button>
@@ -320,83 +311,83 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
         )}
 
         {state.canCreate && (
-          <form
-            onSubmit={handleSubmitCreate}
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
-            noValidate
-          >
-            <h3 className="flex items-center gap-1.5 font-heading text-sm font-bold text-text-primary">
-              <RefreshCw className="h-4 w-4 text-brand-500" aria-hidden="true" />
-              Gửi đề xuất gia hạn mới tới người thuê
-            </h3>
-            <p className="text-[11px] text-text-muted">
-              Chỉ hợp lệ trong vòng 30 ngày trước khi hết hạn hợp đồng và không có hóa đơn quá hạn.
-            </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="lc-renewal-end-date"
-                  className="mb-1 block text-[11px] font-semibold text-text-muted"
-                >
-                  Ngày kết thúc mới *
-                </label>
-                <input
-                  id="lc-renewal-end-date"
-                  type="date"
-                  value={proposedEndDate}
-                  onChange={(event) => setProposedEndDate(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold"
-                />
+          <section>
+            <h3>Gửi đề xuất gia hạn mới</h3>
+            <form
+              id="lc-renewal-create-form"
+              onSubmit={handleSubmitCreate}
+              className="space-y-3"
+              noValidate
+            >
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="lc-renewal-end-date"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-text-primary"
+                  >
+                    <Calendar className="size-3.5 text-text-muted" aria-hidden="true" />
+                    Ngày kết thúc mới *
+                  </label>
+                  <input
+                    id="lc-renewal-end-date"
+                    type="date"
+                    value={proposedEndDate}
+                    onChange={(event) => setProposedEndDate(event.target.value)}
+                    className="h-11 w-full rounded-xl border border-border-subtle bg-canvas/70 px-3.5 text-xs font-semibold text-text-primary transition focus:border-brand-500 focus:bg-white focus:ring-3 focus:ring-brand-500/15 focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="lc-renewal-rent"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-text-primary"
+                  >
+                    <Wallet className="size-3.5 text-text-muted" aria-hidden="true" />
+                    Giá thuê đề xuất (bỏ trống = giữ nguyên)
+                  </label>
+                  <div
+                    className="flex h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas/70 px-3.5
+                      transition focus-within:border-brand-500 focus-within:bg-white focus-within:ring-3
+                      focus-within:ring-brand-500/15"
+                  >
+                    <input
+                      id="lc-renewal-rent"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={15}
+                      value={formatVndInput(proposedRentInput)}
+                      onChange={(event) =>
+                        setProposedRentInput(sanitizeVndDigits(event.target.value))
+                      }
+                      placeholder={formatVndInput(Number(contract.rentSnapshot))}
+                      className="min-w-0 flex-1 bg-transparent font-heading text-sm font-bold tabular-nums text-text-primary placeholder:text-text-disabled focus:outline-none"
+                    />
+                    <span className="shrink-0 text-xs font-medium text-text-muted">đ/tháng</span>
+                  </div>
+                </div>
               </div>
-              <div>
+              <div className="space-y-1">
                 <label
-                  htmlFor="lc-renewal-rent"
-                  className="mb-1 block text-[11px] font-semibold text-text-muted"
+                  htmlFor="lc-renewal-note"
+                  className="flex items-center gap-1.5 text-xs font-semibold text-text-primary"
                 >
-                  Giá thuê đề xuất (bỏ trống = giữ nguyên)
+                  <FileText className="size-3.5 text-text-muted" aria-hidden="true" />
+                  Ghi chú gửi người thuê (không bắt buộc)
                 </label>
-                <input
-                  id="lc-renewal-rent"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={15}
-                  value={formatVndInput(proposedRentInput)}
-                  onChange={(event) =>
-                    setProposedRentInput(sanitizeVndDigits(event.target.value))
-                  }
-                  placeholder={formatVndInput(Number(contract.rentSnapshot))}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs tabular-nums"
+                <textarea
+                  id="lc-renewal-note"
+                  rows={2}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="VD: Giữ nguyên tiền cọc và điều khoản hiện tại..."
+                  className="w-full rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5 text-xs text-text-primary placeholder:text-text-disabled transition focus:border-brand-500 focus:bg-white focus:ring-3 focus:ring-brand-500/15 focus:outline-none"
                 />
+                <p className="text-[11px] text-text-muted">
+                  Chỉ hợp lệ trong vòng 30 ngày trước khi hết hạn hợp đồng và không có hóa đơn quá hạn.
+                </p>
               </div>
-            </div>
-            <div>
-              <label
-                htmlFor="lc-renewal-note"
-                className="mb-1 block text-[11px] font-semibold text-text-muted"
-              >
-                Ghi chú gửi người thuê
-              </label>
-              <textarea
-                id="lc-renewal-note"
-                rows={2}
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
-              />
-            </div>
-            <div className="flex justify-end">
-              <Button type="submit" variant="primary" size="sm" isLoading={createMutation.isPending}>
-                Gửi đề xuất gia hạn
-              </Button>
-            </div>
-          </form>
+            </form>
+          </section>
         )}
-      </div>
-
-      <div className="flex justify-end border-t border-slate-100 bg-white px-6 py-3.5">
-        <Button type="button" variant="ghost" disabled={isBusy} onClick={onClose}>
-          Đóng
-        </Button>
       </div>
     </Modal>
   );
