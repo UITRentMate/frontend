@@ -16,6 +16,7 @@ import { fetchAllPages } from '@/features/properties/utils/propertyManagementMap
 import { useAuth } from '@/hooks/useAuth';
 
 import Button from '@/components/ui/Button';
+import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { useToast } from '@/components/ui/ToastProvider';
 
 import type {
@@ -194,7 +195,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-soft-sm">
+      <div className="flex flex-wrap gap-2 rounded-[12px] border border-border-subtle bg-surface-card p-3 shadow-soft-sm">
         <button
           type="button"
           disabled={isAnyMutating}
@@ -237,32 +238,39 @@ export const LiveAdjustmentsTab: React.FC = () => {
       )}
 
       {mode === 'edit-draft' ? (
-        <fieldset disabled={isAnyMutating} className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
+        <fieldset disabled={isAnyMutating} className="rounded-[12px] border border-border-subtle bg-surface-card p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
           <div className="space-y-1">
             <label className="block text-xs font-semibold text-text-primary">
               Chọn hóa đơn nháp cần thêm phụ phí / chỉnh sửa
             </label>
-            <select
+            <SelectDropdown
+              ariaLabel="Chọn hóa đơn nháp"
               value={selectedDraftId}
               disabled={isAnyMutating || draftsQuery.isLoading}
-              onChange={(e) => {
-                setSelectedDraftId(e.target.value);
+              placeholder={
+                draftsQuery.isLoading
+                  ? 'Đang tải danh sách hóa đơn nháp...'
+                  : 'Chọn hóa đơn nháp'
+              }
+              options={[
+                {
+                  value: '',
+                  label: draftsQuery.isLoading
+                    ? 'Đang tải danh sách hóa đơn nháp...'
+                    : 'Chọn hóa đơn nháp',
+                },
+                ...draftInvoices.map((inv) => ({
+                  value: inv.id,
+                  label: `Phòng ${inv.room?.roomCode ?? '—'} · Kỳ ${formatBillingMonthVi(inv.billingMonth)}`,
+                })),
+              ]}
+              onChange={(nextValue) => {
+                setSelectedDraftId(nextValue);
                 setDraftItems([]);
                 setFeedback(null);
               }}
-              className="w-full max-w-md rounded-lg border border-border-subtle px-3 py-2 text-xs"
-            >
-              <option value="">
-                {draftsQuery.isLoading
-                  ? 'Đang tải danh sách hóa đơn nháp...'
-                  : '-- Chọn hóa đơn nháp --'}
-              </option>
-              {draftInvoices.map((inv) => (
-                <option key={inv.id} value={inv.id}>
-                  Phòng {inv.room?.roomCode ?? '—'} · Kỳ {formatBillingMonthVi(inv.billingMonth)}
-                </option>
-              ))}
-            </select>
+              className="w-full max-w-md"
+            />
             {draftsQuery.isError && (
               <p role="alert" className="text-xs text-danger">
                 {(draftsQuery.error as Error)?.message ?? 'Không thể tải danh sách hóa đơn nháp.'}{' '}
@@ -294,22 +302,18 @@ export const LiveAdjustmentsTab: React.FC = () => {
             <div className="space-y-3">
               {draftItems.map((row, idx) => (
                 <div key={row.key} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                  <select
+                  <SelectDropdown
+                    ariaLabel="Loại khoản mục"
                     value={row.itemType}
-                    onChange={(e) => {
-                      const val = e.target.value as EditableInvoiceItemType;
+                    options={EDITABLE_TYPES.map((t) => ({ value: t.value, label: t.label }))}
+                    onChange={(nextValue) => {
+                      const val = nextValue as EditableInvoiceItemType;
                       setDraftItems((prev) =>
                         prev.map((item, i) => (i === idx ? { ...item, itemType: val } : item)),
                       );
                     }}
-                    className="sm:col-span-3 rounded-lg border border-border-subtle px-2 py-1.5 text-xs"
-                  >
-                    {EDITABLE_TYPES.map((t) => (
-                      <option key={t.value} value={t.value}>
-                        {t.label}
-                      </option>
-                    ))}
-                  </select>
+                    className="sm:col-span-3"
+                  />
                   <input
                     type="text"
                     value={row.description}
@@ -414,28 +418,34 @@ export const LiveAdjustmentsTab: React.FC = () => {
           )}
         </fieldset>
       ) : (
-        <fieldset disabled={isAnyMutating} className="rounded-2xl border border-slate-200/80 bg-white p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
+        <fieldset disabled={isAnyMutating} className="rounded-[12px] border border-border-subtle bg-surface-card p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="block text-xs font-semibold text-text-primary">Hóa đơn gốc</label>
-              <select
+              <SelectDropdown
+                ariaLabel="Chọn hóa đơn gốc"
                 value={targetInvoiceId}
                 disabled={isAnyMutating || adjustableListQuery.isLoading}
-                onChange={(e) => setTargetInvoiceId(e.target.value)}
-                className="w-full rounded-lg border border-border-subtle px-3 py-2 text-xs"
-              >
-                <option value="">
-                  {adjustableListQuery.isLoading
+                placeholder={
+                  adjustableListQuery.isLoading
                     ? 'Đang tải danh sách hóa đơn gốc...'
-                    : '-- Chọn hóa đơn đã phát hành --'}
-                </option>
-                {adjustableInvoices.map((inv) => (
-                  <option key={inv.id} value={inv.id}>
-                    Phòng {inv.room?.roomCode ?? '—'} · Kỳ {formatBillingMonthVi(inv.billingMonth)} (
-                    {getInvoiceStatusLabelVi(inv.status)})
-                  </option>
-                ))}
-              </select>
+                    : 'Chọn hóa đơn đã phát hành'
+                }
+                options={[
+                  {
+                    value: '',
+                    label: adjustableListQuery.isLoading
+                      ? 'Đang tải danh sách hóa đơn gốc...'
+                      : 'Chọn hóa đơn đã phát hành',
+                  },
+                  ...adjustableInvoices.map((inv) => ({
+                    value: inv.id,
+                    label: `Phòng ${inv.room?.roomCode ?? '—'} · Kỳ ${formatBillingMonthVi(inv.billingMonth)} (${getInvoiceStatusLabelVi(inv.status)})`,
+                  })),
+                ]}
+                onChange={(nextValue) => setTargetInvoiceId(nextValue)}
+                className="w-full"
+              />
               {adjustableListQuery.isError && (
                 <p role="alert" className="text-xs text-danger">
                   {(adjustableListQuery.error as Error)?.message ?? 'Không thể tải danh sách hóa đơn gốc.'}{' '}

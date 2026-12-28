@@ -35,22 +35,22 @@ export const LandlordContractsWorkspace: React.FC = () => {
 
   if (query.isLoading && !query.data) {
     return (
-      <div className="space-y-5 p-4 sm:p-6">
-        <div className="h-12 w-72 animate-pulse rounded-2xl bg-slate-200" />
-        <div className="h-14 animate-pulse rounded-2xl bg-white shadow-soft-sm" />
-        <div className="h-96 animate-pulse rounded-2xl bg-white shadow-soft-sm" />
+      <div className="flex flex-col gap-5 text-[13px]">
+        <div className="h-20 animate-pulse rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm" />
+        <div className="h-24 animate-pulse rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm" />
+        <div className="h-96 animate-pulse rounded-[12px] border border-border-subtle bg-surface-card shadow-soft-sm" />
       </div>
     );
   }
 
   if (query.isError && !query.data) {
     return (
-      <div className="p-4 sm:p-6">
+      <div className="flex flex-col gap-5 text-[13px]">
         <div
           role="alert"
-          className="mx-auto max-w-xl rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-soft-sm"
+          className="mx-auto max-w-xl rounded-[12px] border border-danger-border bg-surface-card p-8 text-center shadow-soft-sm"
         >
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-600">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-sm bg-danger-soft text-danger">
             <AlertCircle className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="mt-4 font-heading text-lg font-bold text-text-primary">
@@ -72,7 +72,7 @@ export const LandlordContractsWorkspace: React.FC = () => {
   }
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
+    <div className="flex flex-col gap-5 text-[13px]">
       <ContractsHeroBanner
         onExportReport={vm.handleExportCsv}
         exportDisabled={vm.items.length === 0}
@@ -81,7 +81,7 @@ export const LandlordContractsWorkspace: React.FC = () => {
       {query.isError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-danger-border bg-danger-soft px-4 py-3 text-xs font-medium text-danger"
         >
           <span>Không thể làm mới danh sách hợp đồng: {query.error?.message}</span>
           <Button
@@ -95,7 +95,7 @@ export const LandlordContractsWorkspace: React.FC = () => {
         </div>
       )}
 
-      <section className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-soft-sm space-y-3">
+      <section className="space-y-3 rounded-[12px] border border-border-subtle bg-surface-card p-4 shadow-soft-sm">
         <div className="flex flex-wrap items-center gap-1.5">
           {STATUS_TABS.map((tab) => {
             const isActive = vm.activeTab === tab.key;
@@ -105,10 +105,10 @@ export const LandlordContractsWorkspace: React.FC = () => {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => vm.handleTabChange(tab.key)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition cursor-pointer ${
+                className={`cursor-pointer rounded-pill border px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition ${
                   isActive
-                    ? 'bg-brand-500 text-white shadow-soft-sm'
-                    : 'bg-slate-50 text-text-secondary hover:bg-slate-100'
+                    ? 'border-brand-500 bg-brand-500 text-white'
+                    : 'border-border-subtle bg-white text-text-secondary hover:bg-canvas hover:text-text-primary'
                 }`}
               >
                 {tab.label}
@@ -117,9 +117,9 @@ export const LandlordContractsWorkspace: React.FC = () => {
           })}
         </div>
 
-        <div className="relative max-w-md">
+        <div className="relative max-w-md border-t border-border-subtle pt-3">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute top-[calc(50%+6px)] left-3 h-4 w-4 -translate-y-1/2 text-text-muted"
             aria-hidden="true"
           />
           <input
@@ -128,7 +128,7 @@ export const LandlordContractsWorkspace: React.FC = () => {
             onChange={(event) => vm.setSearchInput(event.target.value)}
             placeholder="Tìm mã phòng, tên khu trọ hoặc tên khách thuê..."
             aria-label="Tìm kiếm hợp đồng"
-            className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-text-primary placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none"
+            className="h-10 w-full rounded-sm border border-border-subtle bg-canvas pr-3 pl-9 text-xs text-text-primary placeholder:text-text-muted focus:border-brand-500 focus:bg-white focus:outline-none"
           />
         </div>
       </section>

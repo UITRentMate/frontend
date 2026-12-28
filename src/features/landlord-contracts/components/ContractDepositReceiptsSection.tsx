@@ -23,7 +23,7 @@ export const ContractDepositReceiptsSection: React.FC<ContractDepositReceiptsSec
   const pendingReceipt = contract.depositReceipts.find((r) => r.status === 'PENDING') ?? null;
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3 text-xs">
+    <section className="rounded-[12px] border border-border-subtle bg-white p-4 space-y-3 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-heading text-sm font-bold text-text-primary">
           Lịch sử biên nhận tiền đặt cọc
@@ -45,7 +45,7 @@ export const ContractDepositReceiptsSection: React.FC<ContractDepositReceiptsSec
       {contract.depositReceipts.length === 0 ? (
         <p className="text-text-muted">Chưa có biên nhận chuyển khoản nào.</p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-border-subtle">
           {contract.depositReceipts.map((receipt) => (
             <li
               key={receipt.id}
@@ -59,13 +59,13 @@ export const ContractDepositReceiptsSection: React.FC<ContractDepositReceiptsSec
                   Gửi lúc: {new Date(receipt.submittedAt).toLocaleString('vi-VN')}
                 </p>
                 {receipt.rejectionReason && (
-                  <p className="text-[11px] font-medium text-rose-700">
+                  <p className="text-[11px] font-medium text-danger">
                     Lý do từ chối: {receipt.rejectionReason}
                   </p>
                 )}
               </div>
               <div className="flex flex-col items-end gap-1.5">
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span className="rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold">
                   {getDepositReceiptStatusLabelVi(receipt.status)}
                 </span>
                 <a
@@ -84,7 +84,7 @@ export const ContractDepositReceiptsSection: React.FC<ContractDepositReceiptsSec
                       size="sm"
                       disabled={isPending}
                       onClick={() => onConfirmReceipt(receipt.id, contract.id)}
-                      className="bg-emerald-600 hover:bg-emerald-700"
+                      className="bg-secondary-500 hover:bg-secondary-600"
                     >
                       <CheckCircle2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                       Xác nhận cọc
@@ -95,7 +95,7 @@ export const ContractDepositReceiptsSection: React.FC<ContractDepositReceiptsSec
                       size="sm"
                       disabled={isPending}
                       onClick={() => onSelectRejectReceipt(receipt.id)}
-                      className="border-rose-200 text-rose-600 hover:bg-rose-50"
+                      className="border-danger-border! text-danger hover:bg-danger-soft"
                     >
                       <XCircle className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                       Từ chối
@@ -111,12 +111,12 @@ export const ContractDepositReceiptsSection: React.FC<ContractDepositReceiptsSec
       {rejectReceiptId && pendingReceipt && (
         <form
           onSubmit={onSubmitReject}
-          className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2"
+          className="rounded-xl border border-warning-border bg-warning-soft p-3 space-y-2"
           noValidate
         >
           <label
             htmlFor="lc-reject-receipt-reason"
-            className="block font-semibold text-amber-900"
+            className="block font-semibold text-warning-text"
           >
             Lý do từ chối biên nhận (10–1000 ký tự)
           </label>
@@ -125,7 +125,7 @@ export const ContractDepositReceiptsSection: React.FC<ContractDepositReceiptsSec
             rows={2}
             value={rejectReason}
             onChange={(event) => onRejectReasonChange(event.target.value)}
-            className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs"
+            className="w-full rounded-lg border border-warning-border bg-white px-3 py-2 text-xs"
           />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={onCancelReject}>
