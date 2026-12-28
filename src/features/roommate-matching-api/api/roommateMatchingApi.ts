@@ -47,12 +47,12 @@ import {
 
 const ROOMMATE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   UNAUTHORIZED: 'Vui lòng đăng nhập để sử dụng tính năng ở ghép.',
-  FORBIDDEN: 'Chỉ tài khoản Người thuê (TENANT) mới được sử dụng tính năng ở ghép.',
+  FORBIDDEN: 'Chỉ tài khoản Người thuê mới được sử dụng tính năng ở ghép.',
   ACCOUNT_LOCKED: 'Tài khoản đã bị khóa hoặc chưa kích hoạt.',
   ROOMMATE_PROFILE_NOT_FOUND: 'Bạn chưa tạo hồ sơ ở ghép.',
   ROOMMATE_PROFILE_REQUIRED: 'Vui lòng tạo hồ sơ ở ghép trước khi thực hiện thao tác này.',
   ROOMMATE_PROFILE_INCOMPLETE: 'Hồ sơ chưa đủ thông tin tối thiểu (ngân sách và khu vực).',
-  ROOMMATE_PROFILE_PAUSED: 'Vui lòng bật trạng thái đang tìm bạn (SEARCHING) trước khi gửi lời mời.',
+  ROOMMATE_PROFILE_PAUSED: 'Vui lòng bật trạng thái đang tìm bạn trước khi gửi lời mời.',
   ROOMMATE_CANDIDATE_NOT_FOUND: 'Hồ sơ ứng viên không tồn tại hoặc không khả dụng.',
   ROOMMATE_HARD_FILTER_MISMATCH: 'Hồ sơ của bạn và ứng viên không khớp tiêu chí lọc cứng 2 chiều.',
   ROOMMATE_CONNECTION_NOT_FOUND: 'Kết nối ở ghép không tồn tại.',

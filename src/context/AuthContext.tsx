@@ -7,6 +7,7 @@ import {
 } from '../features/realtime-socket';
 import {
   API_BASE_URL,
+  refreshAccessTokenShared,
   setActiveSessionExpectedUser,
   setTokenRefreshedHandler,
   setUnauthorizedHandler,
@@ -30,6 +31,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const sessionVersionRef = useRef<number>(0);
   const connectedTokenRef = useRef<string | null>(null);
   const activeUserRef = useRef<User | null>(null);
+  const socketRefreshInFlightRef = useRef<boolean>(false);
+  const lastSocketRefreshTokenRef = useRef<string | null>(null);
+  const socketRefreshAttemptsRef = useRef<number>(0);
   activeUserRef.current = user;
 
   const disconnectRealtimeSocket = useCallback(() => {
@@ -70,6 +74,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     (options?: { preserveSharedStorage?: boolean }) => {
       sessionVersionRef.current += 1;
       activeUserRef.current = null;
+      socketRefreshInFlightRef.current = false;
+      lastSocketRefreshTokenRef.current = null;
+      socketRefreshAttemptsRef.current = 0;
       setActiveSessionExpectedUser(null);
       disconnectRealtimeSocket();
       if (options?.preserveSharedStorage) {
@@ -111,7 +118,30 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       clearLocalSession({ preserveSharedStorage: reason === 'session_conflict' });
     });
     setTokenRefreshedHandler((nextAccessToken) => {
+      if (nextAccessToken === lastSocketRefreshTokenRef.current) return;
       connectRealtimeSocket(nextAccessToken, true);
+    });
+    const unsubscribeSocketConnect = realtimeSocketManager.onConnect(() => {
+      lastSocketRefreshTokenRef.current = null;
+      socketRefreshAttemptsRef.current = 0;
+    });
+    const unsubscribeSocketError = realtimeSocketManager.onConnectError((error) => {
+      const msg = error instanceof Error ? error.message : String(error ?? '');
+      if (msg !== 'UNAUTHORIZED') return;
+      const currentToken = tokenStorage.getAccessToken();
+      if (!currentToken || socketRefreshInFlightRef.current) return;
+      if (lastSocketRefreshTokenRef.current === currentToken) return;
+      if (socketRefreshAttemptsRef.current >= 2) return;
+      socketRefreshInFlightRef.current = true;
+      lastSocketRefreshTokenRef.current = currentToken;
+      socketRefreshAttemptsRef.current += 1;
+      void refreshAccessTokenShared()
+        .catch(() => {
+          // refreshAccessTokenShared tự xử lý xóa phiên nếu refresh bị từ chối
+        })
+        .finally(() => {
+          socketRefreshInFlightRef.current = false;
+        });
     });
     const unsubscribeSync = subscribeAuthEvents((event) => {
       const current = activeUserRef.current;
@@ -121,10 +151,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         clearLocalSession({ preserveSharedStorage: true });
         return;
       }
-      if (
-        event.type === 'login' &&
-        (event.userId !== current.id || event.role !== current.role)
-      ) {
+      if (event.type === 'login' && event.userId !== current.id) {
         setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
         clearLocalSession({ preserveSharedStorage: true });
       }
@@ -138,7 +165,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
       try {
         const nextStored = JSON.parse(storageEvent.newValue) as Partial<User>;
-        if (nextStored.id !== current.id || nextStored.role !== current.role) {
+        if (nextStored.id !== current.id) {
           setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
           clearLocalSession({ preserveSharedStorage: true });
         }
@@ -149,6 +176,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     window.addEventListener('storage', handleStorage);
     return () => {
       window.removeEventListener('storage', handleStorage);
+      unsubscribeSocketConnect();
+      unsubscribeSocketError();
       unsubscribeSync();
       setUnauthorizedHandler(null);
       setTokenRefreshedHandler(null);
@@ -185,20 +214,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (mountSessionVersion !== sessionVersionRef.current) return;
         const activeToken = tokenStorage.getAccessToken();
         if (!activeToken) return;
-        if (
-          storedUser &&
-          (freshUser.id !== storedUser.id || freshUser.role !== storedUser.role)
-        ) {
+        if (storedUser && freshUser.id !== storedUser.id) {
           setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
           clearLocalSession({ preserveSharedStorage: true });
           return;
         }
+        const roleChanged = Boolean(storedUser && freshUser.role !== storedUser.role);
         tokenStorage.setUser(freshUser, tokenStorage.isRemembered());
         queryClient.setQueryData(authKeys.currentUser(), freshUser);
         activeUserRef.current = freshUser;
         setActiveSessionExpectedUser({ id: freshUser.id, role: freshUser.role });
         setUserState(freshUser);
-        connectRealtimeSocket(activeToken);
+        connectRealtimeSocket(activeToken, roleChanged);
       })
       .finally(() => {
         if (isMounted) {

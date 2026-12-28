@@ -274,7 +274,7 @@ export function AdminUsersView({
                                 {user.fullName}
                               </button>
                               {user.isReported && (
-                                <span className="whitespace-nowrap rounded-md border border-danger-border bg-danger-soft px-1.5 py-0.5 text-[10px] font-bold text-danger">
+                                <span className="whitespace-nowrap rounded-md border border-danger-border bg-danger-soft px-1.5 py-0.5 text-[10px] font-semibold text-danger">
                                   Bị báo cáo
                                 </span>
                               )}

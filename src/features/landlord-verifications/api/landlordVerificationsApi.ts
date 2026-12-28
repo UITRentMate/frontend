@@ -27,7 +27,7 @@ function mapVerificationError(error: unknown, fallback: string): Error {
     return new Error('Hồ sơ xác minh đã được xử lý trước đó.');
   }
   if (code === 'APPLICANT_NOT_ELIGIBLE') {
-    return new Error('Tài khoản người nộp không còn ở trạng thái TENANT ACTIVE.');
+    return new Error('Tài khoản người nộp không đủ điều kiện xác minh (cần tài khoản người thuê đang hoạt động).');
   }
   if (code === 'FILE_TOO_LARGE' || apiErr?.statusCode === 413) {
     return new Error('Dung lượng mỗi file ảnh không được vượt quá 5MB.');

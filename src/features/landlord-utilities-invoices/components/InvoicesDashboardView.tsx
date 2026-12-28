@@ -242,7 +242,7 @@ export const InvoicesDashboardView: React.FC<InvoicesDashboardViewProps> = ({
             <span className="font-heading text-2xl sm:text-[26px] font-bold tabular-nums text-amber-500">
               {String(summary.pendingApprovalCount).padStart(2, '0')} hóa đơn
             </span>
-            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+            <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800">
               Cần duyệt sao kê
             </span>
           </div>
@@ -301,7 +301,7 @@ export const InvoicesDashboardView: React.FC<InvoicesDashboardViewProps> = ({
                 )}
                 <span>{tab.label}</span>
                 <span
-                  className={`rounded-md px-1.5 py-0.5 text-[11px] font-bold tabular-nums ${
+                  className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                     isActive ? 'bg-white/20 text-white' : 'bg-white text-text-muted'
                   }`}
                 >
@@ -425,7 +425,7 @@ export const InvoicesDashboardView: React.FC<InvoicesDashboardViewProps> = ({
                         {invoice.invoiceCode}
                       </button>
                       <div>
-                        <span className="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-600">
+                        <span className="inline-flex items-center rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-600">
                           {invoice.roomCode} ({invoice.floorLabel})
                         </span>
                       </div>

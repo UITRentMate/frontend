@@ -7,6 +7,7 @@ import Loading from '@/components/ui/Loading';
 import { AlertCircleIcon } from '@/components/ui/icons';
 import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { isoDateToDmy } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
 import { findActiveHoldContract } from '@/features/viewing-appointments/utils/pr3a1Mappers';
@@ -193,12 +194,12 @@ export const BookingDetailFeature: React.FC = () => {
           <h2 className="font-heading text-sm font-bold text-text-primary">Thông tin giữ chỗ</h2>
           <p>Giá thuê: <strong>{formatVnd(holdContract.rentSnapshot)}/tháng</strong></p>
           <p>Tiền cọc: <strong className="text-brand-600">{formatVnd(holdContract.depositSnapshot)}</strong></p>
-          <p>Thời hạn: <strong>{holdContract.startDate} → {holdContract.endDate}</strong></p>
+          <p>Thời hạn: <strong className="tabular-nums">{isoDateToDmy(holdContract.startDate)} → {isoDateToDmy(holdContract.endDate)}</strong></p>
           <p>
             Hạn giữ chỗ:{' '}
             <strong>
               {holdContract.holdExpiresAt
-                ? new Date(holdContract.holdExpiresAt).toLocaleString('vi-VN')
+                ? new Date(holdContract.holdExpiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                 : '—'}
             </strong>
           </p>
@@ -206,7 +207,7 @@ export const BookingDetailFeature: React.FC = () => {
             Hạn đóng cọc:{' '}
             <strong>
               {holdContract.depositDeadlineAt
-                ? new Date(holdContract.depositDeadlineAt).toLocaleString('vi-VN')
+                ? new Date(holdContract.depositDeadlineAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                 : '—'}
             </strong>
           </p>
@@ -239,7 +240,7 @@ export const BookingDetailFeature: React.FC = () => {
                     </span>
                   </div>
                   <p className="text-text-muted">
-                    {new Date(receipt.submittedAt).toLocaleString('vi-VN')}
+                    {new Date(receipt.submittedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}
                   </p>
                   {receipt.rejectionReason && (
                     <p className="text-danger">Lý do từ chối: {receipt.rejectionReason}</p>
@@ -257,7 +258,7 @@ export const BookingDetailFeature: React.FC = () => {
             Xác nhận điều khoản hợp đồng
           </Button>
         )}
-        {holdContract.status === 'AWAITING_DEPOSIT' && (
+        {holdContract.status === 'AWAITING_DEPOSIT' && Number(holdContract.depositSnapshot) > 0 && (
           <Button type="button" size="sm" onClick={() => navigate(depositUrl)}>
             Nộp biên nhận tiền cọc
           </Button>

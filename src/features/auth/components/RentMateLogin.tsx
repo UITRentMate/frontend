@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/icons';
 import { useLogin } from '../hooks/useLogin';
 import { useAuth } from '@/hooks/useAuth';
+import { isSafeInternalPath } from '@/features/ai-assistant/utils/uiHelpers';
 import { consumeSessionConflictNotice } from '@/utils/authSessionSync';
 import AuthHeader from './AuthHeader';
 import AuthFooter from './AuthFooter';
@@ -48,7 +49,7 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
 
     // Validation cơ bản phía client
     if (!email.trim()) {
-      setErrorMessage('Vui lòng nhập địa chỉ email của bạn.');
+      setErrorMessage('Vui lòng nhập email hoặc số điện thoại của bạn.');
       return;
     }
     if (!password) {
@@ -66,24 +67,50 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
       // Cập nhật AuthContext toàn cục
       setUser(response.user);
 
-      // Phân quyền điều hướng theo Use Case UC-02
-      let targetRoute: string = ROUTES.ROOMS;
+      // Phân quyền điều hướng mặc định theo Use Case UC-02
+      let defaultRoute: string = ROUTES.ROOMS;
       if (response.user.role === 'admin') {
-        targetRoute = ROUTES.ADMIN_DASHBOARD;
+        defaultRoute = ROUTES.ADMIN_DASHBOARD;
       } else if (response.user.role === 'landlord') {
-        targetRoute = ROUTES.LANDLORD_DASHBOARD;
+        defaultRoute = ROUTES.LANDLORD_DASHBOARD;
       }
+
+      // Ưu tiên quay lại trang trước đó (`location.state.from`) nếu đường dẫn nội bộ hợp lệ và phù hợp vai trò
+      const rawFrom = (location.state as { from?: unknown } | null)?.from;
+      const candidateFrom =
+        typeof rawFrom === 'string'
+          ? rawFrom
+          : rawFrom && typeof rawFrom === 'object' && 'pathname' in rawFrom
+            ? `${String((rawFrom as { pathname?: unknown }).pathname ?? '')}${String((rawFrom as { search?: unknown }).search ?? '')}${String((rawFrom as { hash?: unknown }).hash ?? '')}`
+            : '';
+      const authPaths = new Set<string>([
+        ROUTES.LOGIN,
+        ROUTES.REGISTER,
+        ROUTES.FORGOT_PASSWORD,
+        ROUTES.RESET_PASSWORD,
+      ]);
+      const baseFromPath =
+        (candidateFrom.split(/[?#]/)[0] || '/').toLowerCase().replace(/\/+$/, '') || '/';
+      const isForbiddenForRole =
+        (baseFromPath.startsWith('/admin') && response.user.role !== 'admin') ||
+        (baseFromPath.startsWith('/landlord') && response.user.role !== 'landlord');
+      const targetRoute =
+        isSafeInternalPath(candidateFrom) &&
+        !authPaths.has(baseFromPath) &&
+        !isForbiddenForRole
+          ? candidateFrom
+          : defaultRoute;
 
       if (onSuccess) {
         onSuccess(targetRoute);
       } else {
-        navigate(targetRoute);
+        navigate(targetRoute, { replace: true });
       }
     } catch (err: unknown) {
       const errMessage =
         err instanceof Error
           ? err.message
-          : 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!';
+          : 'Email, số điện thoại hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại!';
       setErrorMessage(errMessage);
     }
   };
@@ -149,15 +176,15 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
 
               {/* Form Controls */}
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                {/* Trường Email */}
+                {/* Trường Email hoặc số điện thoại */}
                 <div>
                   <label htmlFor="login-email" className="text-sm font-medium text-[#091540] mb-1.5 block">
-                    Email <span className="text-red-500">*</span>
+                    Email hoặc số điện thoại <span className="text-red-500">*</span>
                   </label>
                   <input
                     id="login-email"
-                    type="email"
-                    autoComplete="email"
+                    type="text"
+                    autoComplete="username"
                     required
                     disabled={isLoading}
                     value={email}
@@ -165,7 +192,7 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
                       setEmail(e.target.value);
                       if (errorMessage) setErrorMessage(null);
                     }}
-                    placeholder="name@example.com"
+                    placeholder="name@example.com hoặc 0901234567"
                     className="w-full px-4 py-2.5 rounded-lg border border-[#D8ECFA] text-sm text-[#091540] placeholder:text-[#6E7DB4]/60 focus:outline-none focus:border-[#1B2CC1] focus:ring-2 focus:ring-[#1B2CC1]/20 transition disabled:bg-slate-50 disabled:cursor-not-allowed"
                   />
                 </div>

@@ -8,7 +8,10 @@ import { ROUTES } from '@/routes/paths';
 import type { RoomBuildingSectionProps } from '../types';
 
 export function RoomBuildingSection({ building }: RoomBuildingSectionProps) {
-  const districtUrl = `${ROUTES.ROOMS}?district=${encodeURIComponent(building.district)}`;
+  const trimmedDistrict = building.district.trim();
+  const districtUrl = trimmedDistrict
+    ? `${ROUTES.ROOMS}?district=${encodeURIComponent(trimmedDistrict)}`
+    : ROUTES.ROOMS;
 
   return (
     <section className="rounded-xl border border-zinc-200 bg-white p-6">

@@ -30,7 +30,7 @@ export function HomeFooter() {
 
   return (
     <footer className="border-t border-line-strong/60 bg-white">
-      <div className="shell pt-12 pb-8 lg:pt-14 lg:pb-10">
+      <div className="shell pt-12 pb-24 lg:pt-14 lg:pb-24">
         <div className="grid grid-cols-2 gap-x-6 gap-y-7 lg:grid-cols-12 lg:gap-10">
           <div className="col-span-2 lg:col-span-4">
             <HomeLogo footer />

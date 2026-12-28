@@ -168,7 +168,7 @@ export const InvoiceDetailView: React.FC<InvoiceDetailViewProps> = ({
           <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-600">
+                <span className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-600">
                   PHÒNG {invoice.roomCode} • {invoice.floorLabel.toUpperCase()}
                 </span>
                 <span className="text-xs text-text-muted">

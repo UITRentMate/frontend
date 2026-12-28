@@ -216,16 +216,6 @@ function FeaturedRoomCard({ room }: FeaturedRoomCardProps) {
           </span>
           {formatAddress(room.address)}
         </p>
-        <ul className="flex flex-wrap gap-1.5">
-          {room.roomAmenities.map((a) => (
-            <li
-              key={a.id}
-              className="rounded-md border border-line bg-wash px-2.5 py-0.5 text-[11px] font-medium leading-[16.5px] text-muted"
-            >
-              {a.label}
-            </li>
-          ))}
-        </ul>
       </div>
       <div className="p-5 pt-2">
         <Link

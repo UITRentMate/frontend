@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { MULTIPART_UPLOAD_TIMEOUT_MS, apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
   isValidIsoDateTimeWithOffset,
@@ -42,11 +42,11 @@ const INVOICE_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'Chỉ số đồng hồ mới không được nhỏ hơn chỉ số kỳ trước.',
   INVALID_BILLING_MONTH: 'Kỳ hóa đơn không hợp lệ.',
   WATER_READING_REQUIRED:
-    'Cần ghi chỉ số nước hoặc bật chế độ tạm tính nước (useWaterEstimate).',
+    'Cần ghi chỉ số nước hoặc bật chế độ tạm tính nước.',
   ELECTRICITY_READING_REQUIRED:
     'Cần ghi chỉ số điện trước khi phát hành hóa đơn.',
   INVALID_INVOICE_TOTAL: 'Tổng tiền hóa đơn không hợp lệ để phát hành.',
-  INVOICE_NOT_EDITABLE: 'Chỉ có thể chỉnh sửa hóa đơn đang ở trạng thái DRAFT.',
+  INVOICE_NOT_EDITABLE: 'Chỉ có thể chỉnh sửa hóa đơn đang ở bản nháp.',
   INVALID_INVOICE_STATUS:
     'Trạng thái hóa đơn hiện tại không cho phép thực hiện thao tác này.',
   INVOICE_HAS_PAYMENTS:
@@ -77,7 +77,10 @@ export const metersInvoicesApi = {
         const response = await apiClient.post<RecordMeterReadingResponse>(
           ENDPOINTS.METERS_INVOICES.RECORD_METER_READING(id),
           formData,
-          { headers: { 'Content-Type': undefined } },
+          {
+            headers: { 'Content-Type': undefined },
+            timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+          },
         );
         return response.data;
       }
@@ -241,7 +244,7 @@ export const metersInvoicesApi = {
   ): Promise<InvoiceDetailDTO> {
     const id = assertUuid(invoiceId, 'Mã hóa đơn');
     if (payload?.dueAt && !isValidIsoDateTimeWithOffset(payload.dueAt)) {
-      throw new Error('Hạn thanh toán (dueAt) phải đúng định dạng ISO 8601 có múi giờ.');
+      throw new Error('Hạn thanh toán phải đúng định dạng ngày giờ hợp lệ.');
     }
     try {
       const response = await apiClient.patch<InvoiceDetailDTO>(

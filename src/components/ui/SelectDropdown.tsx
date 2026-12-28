@@ -17,6 +17,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
   const generatedId = useId();
   const listboxId = `${id ?? generatedId}-listbox`;
   const containerRef = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<Array<HTMLLIElement | null>>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
 
@@ -25,28 +26,39 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
     [options, value],
   );
   const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null;
+  const activeOptionId =
+    isOpen && highlightedIndex >= 0 && options[highlightedIndex]
+      ? `${listboxId}-option-${highlightedIndex}`
+      : undefined;
 
   useEffect(() => {
     if (!isOpen) return;
     setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
 
-    const handlePointerDown = (event: MouseEvent) => {
+    const handlePointerDown = (event: PointerEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown, true);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isOpen, selectedIndex]);
+
+  useEffect(() => {
+    if (!isOpen || highlightedIndex < 0) return;
+    optionRefs.current[highlightedIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [isOpen, highlightedIndex]);
 
   const handleSelect = (nextValue: string) => {
     onChange(nextValue);
@@ -55,6 +67,16 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
 
   const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
+    if (event.key === 'Tab' && isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    if (event.key === 'Escape' && isOpen) {
+      event.preventDefault();
+      event.stopPropagation();
+      setIsOpen(false);
+      return;
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (!isOpen) {
@@ -99,6 +121,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-controls={isOpen ? listboxId : undefined}
+        aria-activedescendant={activeOptionId}
         onClick={() => {
           if (!disabled) setIsOpen((prev) => !prev);
         }}
@@ -139,10 +162,14 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
               return (
                 <li
                   key={option.value}
+                  id={`${listboxId}-option-${index}`}
+                  ref={(element) => {
+                    optionRefs.current[index] = element;
+                  }}
                   role="option"
                   aria-selected={isSelected}
                   onMouseEnter={() => setHighlightedIndex(index)}
-                  onMouseDown={(event) => {
+                  onPointerDown={(event) => {
                     event.preventDefault();
                     handleSelect(option.value);
                   }}

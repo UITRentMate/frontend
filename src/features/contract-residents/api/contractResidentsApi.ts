@@ -28,9 +28,9 @@ const RESIDENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   INVITEE_NOT_FOUND:
     'Không tìm thấy tài khoản RentMate tương ứng với email hoặc số điện thoại này.',
   INVITEE_NOT_ELIGIBLE:
-    'Tài khoản được mời phải là người thuê (TENANT) đang hoạt động.',
+    'Tài khoản được mời phải là tài khoản người thuê đang hoạt động.',
   CONTRACT_NOT_ACTIVE:
-    'Chỉ có thể thực hiện thao tác khi hợp đồng đang ở trạng thái ACTIVE.',
+    'Chỉ có thể thực hiện thao tác khi hợp đồng đang hiệu lực.',
   ALREADY_PRIMARY_TENANT:
     'Không thể mời chính chủ hợp đồng của phòng này.',
   ALREADY_RESIDENT:
@@ -39,7 +39,7 @@ const RESIDENT_ERROR_MESSAGES: Readonly<Record<string, string>> = {
     'Người dùng này đã có một lời mời ở cùng đang chờ phản hồi.',
   INVITATION_EXPIRED: 'Lời mời ở cùng đã hết hạn sau 72 giờ.',
   INVITATION_NOT_PENDING:
-    'Lời mời không còn ở trạng thái chờ phản hồi (PENDING).',
+    'Lời mời không còn ở trạng thái chờ phản hồi.',
   ROOM_CAPACITY_EXCEEDED:
     'Phòng đã đạt số lượng người ở tối đa theo quy định.',
   CANNOT_REMOVE_PRIMARY_TENANT:

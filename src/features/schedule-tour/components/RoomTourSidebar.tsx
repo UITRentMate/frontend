@@ -44,10 +44,12 @@ export const RoomTourSidebar: React.FC<RoomTourSidebarProps> = ({ room, onContac
         </div>
 
         {/* Photos Count Badge */}
-        <div className="absolute bottom-2.5 right-2.5 bg-text-primary/75 text-white text-[11px] font-medium px-2 py-0.5 rounded-xs flex items-center gap-1">
-          <ImageIcon className="w-3 h-3" />
-          <span>{room.photosCount || 8} ảnh</span>
-        </div>
+        {room.photosCount > 0 && (
+          <div className="absolute bottom-2.5 right-2.5 bg-text-primary/75 text-white text-[11px] font-medium px-2 py-0.5 rounded-xs flex items-center gap-1">
+            <ImageIcon className="w-3 h-3" />
+            <span>{room.photosCount} ảnh</span>
+          </div>
+        )}
       </div>
 
       {/* Room Details */}
@@ -163,25 +165,32 @@ export const RoomTourSidebar: React.FC<RoomTourSidebarProps> = ({ room, onContac
         </div>
 
         {/* Stats */}
-        <div className="bg-surface-card border border-border-subtle rounded-md p-2 flex items-center justify-between text-xs">
-          <span className="text-text-muted">
-            Chấp thuận:{' '}
-            <strong className="text-text-primary">
-              {room.landlord.approvalRate}%
-            </strong>
-          </span>
-          <span className="text-text-muted">
-            Phản hồi:{' '}
-            <strong className="text-secondary-600">
-              {room.landlord.responseTime}
-            </strong>
-          </span>
-        </div>
+        {(room.landlord.approvalRate > 0 ||
+          (room.landlord.responseTime && room.landlord.responseTime !== 'Chưa cập nhật')) && (
+          <div className="bg-surface-card border border-border-subtle rounded-md p-2 flex items-center justify-between text-xs">
+            {room.landlord.approvalRate > 0 && (
+              <span className="text-text-muted">
+                Chấp thuận:{' '}
+                <strong className="text-text-primary">
+                  {room.landlord.approvalRate}%
+                </strong>
+              </span>
+            )}
+            {room.landlord.responseTime && room.landlord.responseTime !== 'Chưa cập nhật' && (
+              <span className="text-text-muted">
+                Phản hồi:{' '}
+                <strong className="text-secondary-600">
+                  {room.landlord.responseTime}
+                </strong>
+              </span>
+            )}
+          </div>
+        )}
 
         <button
           type="button"
           onClick={handleMessageClick}
-          className="w-full h-9 bg-surface-card hover:bg-surface-muted border border-border-subtle rounded-md text-xs font-bold text-text-primary flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          className="w-full h-9 bg-surface-card hover:bg-surface-muted border border-border-subtle rounded-md text-xs font-semibold text-text-primary flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <MessageSquareIcon className="w-3.5 h-3.5 text-brand-500" />
           <span>Nhắn tin hỏi trước khi đến</span>

@@ -62,7 +62,7 @@ export function LandingFooter() {
       </div>
 
       <div className="border-t border-line">
-        <div className="shell flex flex-wrap justify-between gap-2 py-4 text-[13px] text-soft">
+        <div className="shell flex flex-wrap justify-between gap-2 pt-4 pb-24 text-[13px] text-soft">
           <p>© 2025 RentMate PropTech Platform. Toàn bộ bản quyền được bảo lưu.</p>
           <p>Hệ sinh thái thuê trọ chuẩn mực &amp; số hóa tại Việt Nam</p>
         </div>

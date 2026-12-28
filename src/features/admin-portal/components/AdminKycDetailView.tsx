@@ -258,7 +258,7 @@ export function AdminKycDetailView({
                   </span>
                   {tab.subLabel && (
                     <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         isActive ? 'bg-white/20 text-white' : 'bg-canvas text-text-muted'
                       }`}
                     >
@@ -344,7 +344,7 @@ export function AdminKycDetailView({
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-[10px] font-bold text-secondary-700">
+              <span className="inline-flex items-center gap-1 rounded-full border border-success-border bg-success-soft px-2 py-0.5 text-[10px] font-semibold text-secondary-700">
                 <ShieldCheck className="h-3 w-3" />
                 {application.otpVerifiedLabel}
               </span>
@@ -398,7 +398,7 @@ export function AdminKycDetailView({
               <h3 className="font-heading text-sm font-bold text-text-primary">
                 Đối chiếu Dữ liệu
               </h3>
-              <span className="rounded-full bg-secondary-50 px-2.5 py-0.5 text-[11px] font-bold text-secondary-700">
+              <span className="rounded-full bg-secondary-50 px-2.5 py-0.5 text-[11px] font-semibold text-secondary-700">
                 {matchedChecksCount}/{application.crossChecks.length} đạt chuẩn
               </span>
             </div>
@@ -418,7 +418,7 @@ export function AdminKycDetailView({
                     </p>
                   </div>
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                       check.matched
                         ? 'border-success-border bg-success-soft text-secondary-700'
                         : 'border-danger-border bg-danger-soft text-danger'
@@ -466,7 +466,7 @@ export function AdminKycDetailView({
         </div>
 
         {isReadOnly ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-3.5 py-1.5 text-xs font-bold text-secondary-700">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-soft px-3.5 py-1.5 text-xs font-semibold text-secondary-700">
             <CheckCircle2 className="h-4 w-4" />
             Đã phê duyệt &amp; cấp quyền Chủ trọ
           </span>

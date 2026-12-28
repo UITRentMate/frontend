@@ -11,6 +11,7 @@ import {
   isoDateToDmy,
   toIctDateIso,
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import { metersInvoicesApi } from '@/features/meters-invoices/api/metersInvoicesApi';
 import { useAuth } from '@/hooks/useAuth';
 import { isValidUuid } from '@/utils/contractValidators';
 
@@ -24,9 +25,15 @@ export function useContractRenewalContext(contractId: string) {
   return useQuery<ContractRenewalContext, Error>({
     queryKey: contractRenewalKeys.detail(trimmedId, user?.id ?? 'anonymous'),
     queryFn: async ({ signal }) => {
-      const [contract, renewalsRes] = await Promise.all([
+      const [contract, renewalsRes, overdueRes] = await Promise.all([
         contractsDepositsApi.getDetail(trimmedId, signal),
         contractRenewalsApi.list(trimmedId, signal),
+        metersInvoicesApi
+          .listInvoices(
+            { contractId: trimmedId, status: 'OVERDUE', page: 1, limit: 1 },
+            signal,
+          )
+          .catch(() => null),
       ]);
 
       const viewerRole = resolveContractViewerRole(contract, user?.id, user?.role);
@@ -41,15 +48,18 @@ export function useContractRenewalContext(contractId: string) {
             requestedById: activeRenewalDto.requestedById,
             status: activeRenewalDto.status,
             proposedEndDate: isoDateToDmy(activeRenewalDto.proposedEndDate),
+            proposedRent: activeRenewalDto.proposedRent,
             estimatedDurationLabel: `${calculateDurationMonths(contract.endDate, activeRenewalDto.proposedEndDate)} tháng gia hạn`,
             note: activeRenewalDto.note,
-            submittedAt: new Date(activeRenewalDto.createdAt).toLocaleString('vi-VN'),
+            submittedAt: new Date(activeRenewalDto.createdAt).toLocaleString('vi-VN', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+            }),
           }
         : null;
 
       const endMs = Date.parse(`${contract.endDate}T23:59:59+07:00`);
       const daysRemaining = Number.isFinite(endMs)
-        ? Math.max(0, Math.ceil((endMs - Date.now()) / 86_400_000))
+        ? Math.ceil((endMs - Date.now()) / 86_400_000)
         : null;
 
       const roomCode = contract.room?.roomCode ?? contract.roomId.slice(0, 8);
@@ -63,7 +73,7 @@ export function useContractRenewalContext(contractId: string) {
         daysRemaining,
         renewalWindowDays: 30,
         pendingMoveout: contract.pendingMoveout,
-        hasOverdueInvoices: false,
+        hasOverdueInvoices: Boolean(overdueRes && overdueRes.pagination.totalItems > 0),
         room: {
           id: contract.roomId,
           roomCode,
@@ -75,8 +85,8 @@ export function useContractRenewalContext(contractId: string) {
           name: contract.tenant?.fullName ?? 'Người thuê RentMate',
         },
         landlord: {
-          id: 'landlord',
-          name: 'Chủ trọ RentMate',
+          id: contract.landlord?.id ?? 'landlord',
+          name: contract.landlord?.fullName ?? 'Chủ trọ RentMate',
         },
         startDate: isoDateToDmy(contract.startDate),
         endDate: isoDateToDmy(contract.endDate),

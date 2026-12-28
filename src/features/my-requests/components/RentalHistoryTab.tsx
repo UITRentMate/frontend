@@ -86,12 +86,14 @@ export function RentalHistoryTab({ highlightId = '' }: RentalHistoryTabProps) {
         )}
       </div>
 
-      {highlightId && detailQuery.isError && (
+      {highlightId && (!isValidUuid(highlightId) || detailQuery.isError) && (
         <p
           role="alert"
           className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800"
         >
-          Không tìm thấy yêu cầu thuê được liên kết hoặc bạn không có quyền xem.
+          {!isValidUuid(highlightId)
+            ? 'Mã yêu cầu thuê trong đường dẫn không hợp lệ.'
+            : 'Không tìm thấy yêu cầu thuê được liên kết hoặc bạn không có quyền xem.'}
         </p>
       )}
 
@@ -216,8 +218,8 @@ export function RentalHistoryTab({ highlightId = '' }: RentalHistoryTabProps) {
 
                   {item.status === 'APPROVED' && (
                     <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-800">
-                      Yêu cầu đã được chủ trọ duyệt. Phòng đang được giữ chỗ trong 48 giờ để hoàn
-                      tất cọc và xác nhận hợp đồng.
+                      Yêu cầu đã được chủ trọ duyệt. Vui lòng kiểm tra mục Hợp đồng để xác nhận
+                      điều khoản và hoàn tất tiền cọc trong thời hạn giữ chỗ.
                     </p>
                   )}
 

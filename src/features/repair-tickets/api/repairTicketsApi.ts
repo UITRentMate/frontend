@@ -1,5 +1,5 @@
 import { ENDPOINTS } from '@/api/endpoints';
-import { apiClient } from '@/lib/apiClient';
+import { MULTIPART_UPLOAD_TIMEOUT_MS, apiClient } from '@/lib/apiClient';
 import {
   assertUuid,
   mapContractApiError,
@@ -66,7 +66,10 @@ export const repairTicketsApi = {
       const response = await apiClient.post<RepairTicketDetailDTO>(
         ENDPOINTS.REPAIR_TICKETS.CREATE,
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {
@@ -150,7 +153,10 @@ export const repairTicketsApi = {
       const response = await apiClient.patch<RepairTicketDetailDTO>(
         ENDPOINTS.REPAIR_TICKETS.COMPLETE(id),
         formData,
-        { headers: { 'Content-Type': undefined } },
+        {
+          headers: { 'Content-Type': undefined },
+          timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+        },
       );
       return response.data;
     } catch (error) {
@@ -191,7 +197,10 @@ export const repairTicketsApi = {
         const response = await apiClient.patch<RepairTicketDetailDTO>(
           ENDPOINTS.REPAIR_TICKETS.REJECT_COMPLETION(id),
           formData,
-          { headers: { 'Content-Type': undefined } },
+          {
+            headers: { 'Content-Type': undefined },
+            timeout: MULTIPART_UPLOAD_TIMEOUT_MS,
+          },
         );
         return response.data;
       }

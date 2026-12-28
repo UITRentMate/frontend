@@ -1,146 +1,117 @@
 import React from 'react';
 
-import locationPinIcon from '@/assets/contracts/a8e47.svg';
-import brandArrowIcon from '@/assets/contracts/0fe49.svg';
-import neutralChevronIcon from '@/assets/contracts/9aa7d.svg';
-import confirmCheckIcon from '@/assets/contracts/0d390.svg';
+import { isoDateToDmy } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import { formatCurrency } from '@/utils';
 
-import { CONTRACT_STATUS_META, CONTRACT_VIEWER_ROLE_META } from '../constants';
+import { CONTRACT_STATUS_META } from '../constants';
 import { requiresContractTenantReview, resolveContractDepositMode } from '../utils/validation';
 import type { ContractCardProps } from '../types';
 
 export const ContractCard: React.FC<ContractCardProps> = ({ contract, onSelectContract }) => {
   const statusMeta = CONTRACT_STATUS_META[contract.status];
-  const roleMeta = CONTRACT_VIEWER_ROLE_META[contract.viewerRole];
   const requiresReview = requiresContractTenantReview(contract);
   const depositMode = resolveContractDepositMode(contract);
+  const isCoResident = contract.viewerRole === 'CO_RESIDENT';
+  const startDmy = /^\d{4}-\d{2}-\d{2}$/.test(contract.startDate)
+    ? isoDateToDmy(contract.startDate)
+    : contract.startDate;
+  const endDmy = /^\d{4}-\d{2}-\d{2}$/.test(contract.endDate)
+    ? isoDateToDmy(contract.endDate)
+    : contract.endDate;
 
-  const cardSurfaceClass = requiresReview
-    ? 'bg-surface-card border-2 border-brand-200'
+  const depositSummary = (() => {
+    switch (depositMode) {
+      case 'PRESERVED_ACTIVE':
+      case 'PRESERVED_PENDING_SIGN':
+        return `Cọc ${formatCurrency(contract.depositAmount)}`;
+      case 'EXPECTED_CONFIRMATION':
+        return `Cọc dự kiến ${formatCurrency(contract.depositAmount)}`;
+      case 'CO_RESIDENT_NOTE':
+        return 'Cọc theo chủ hợp đồng';
+      case 'SETTLED_NOTE':
+        return 'Đã đối soát cọc';
+      case 'REFUNDED_CANCELLED_NOTE':
+        return 'Đã xử lý hoàn hủy';
+      case 'CLOSED_NO_DEPOSIT':
+      default:
+        return contract.status === 'TERMINATED'
+          ? 'Đã kết thúc hợp đồng'
+          : 'Chưa ghi nhận cọc';
+    }
+  })();
+
+  const rowSurfaceClass = requiresReview
+    ? 'border-l-2 border-l-brand-500 bg-brand-50/20 hover:bg-brand-50/35'
     : contract.status === 'CANCELLED'
-      ? 'bg-surface-card border border-border-subtle opacity-85'
-      : 'bg-surface-card border border-border-subtle';
+      ? 'opacity-75 hover:bg-zinc-50/70'
+      : 'hover:bg-zinc-50/70';
 
   return (
     <article
-      className={`${cardSurfaceClass} rounded-lg p-5 shadow-soft-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5 transition-shadow hover:shadow-soft-sm`}
+      className={`${rowSurfaceClass} px-5 py-4 transition-colors grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1.8fr)_minmax(190px,1fr)_minmax(130px,0.75fr)_minmax(230px,1fr)] lg:items-center lg:gap-4`}
     >
-      <div className="flex-1 min-w-0 flex flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-text-muted">
-            Mã HĐ:{' '}
-            <strong className="font-semibold text-text-secondary">{contract.contractCode}</strong>
-          </span>
-          <span className={`px-2 py-0.5 rounded-xs text-[11px] font-semibold ${roleMeta.badgeClassName}`}>
-            {roleMeta.label}
-          </span>
-          {requiresReview && (
-            <span className="px-2 py-0.5 rounded-xs bg-warning-soft border border-warning-border text-warning-text text-[11px] font-medium">
-              Chờ kiểm tra thông tin
-            </span>
+      <div className="min-w-0 space-y-0.5">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <h2 className="font-heading text-[15px] font-semibold tracking-tight text-text-primary">
+            {contract.roomTitle}
+          </h2>
+          {isCoResident && (
+            <span className="text-xs font-medium text-text-muted">· Người ở cùng</span>
           )}
         </div>
-
-        <h2 className="text-base sm:text-lg font-heading font-bold text-text-primary leading-snug">
-          {contract.roomTitle}
-        </h2>
-
-        <div className="flex items-start gap-1.5 text-sm text-text-muted">
-          <img src={locationPinIcon} alt="" aria-hidden="true" className="mt-1 shrink-0" />
-          <span className="leading-snug">{contract.address}</span>
-        </div>
-
-        <div className="pt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
-          <span>
-            Chủ trọ: <strong className="font-medium text-text-primary">{contract.landlordName}</strong>
-          </span>
-          <span aria-hidden="true" className="text-text-disabled">
-            •
-          </span>
-          {depositMode === 'PRESERVED_ACTIVE' && (
-            <span>
-              Tiền cọc bảo lưu:{' '}
-              <strong className="font-semibold text-secondary-700">{formatCurrency(contract.depositAmount)}</strong>
-            </span>
-          )}
-          {depositMode === 'PRESERVED_PENDING_SIGN' && (
-            <span>
-              Tiền cọc bảo lưu:{' '}
-              <strong className="font-semibold text-warning-text">{formatCurrency(contract.depositAmount)}</strong>
-            </span>
-          )}
-          {depositMode === 'EXPECTED_CONFIRMATION' && (
-            <span className="w-full sm:w-auto">
-              Tiền cọc dự kiến:{' '}
-              <strong className="font-semibold text-text-primary">{formatCurrency(contract.depositAmount)}</strong>{' '}
-              <span className="text-text-muted">(Chờ xác nhận)</span>
-            </span>
-          )}
-          {depositMode === 'CO_RESIDENT_NOTE' && <span>Tiền cọc: Theo hồ sơ chủ hợp đồng</span>}
-          {depositMode === 'SETTLED_NOTE' && <span>Tiền cọc: Đã hoàn tất đối soát</span>}
-          {depositMode === 'REFUNDED_CANCELLED_NOTE' && <span>Tiền cọc: Đã xử lý hoàn hủy</span>}
-          {depositMode === 'CLOSED_NO_DEPOSIT' && <span>Tiền cọc: Chưa ghi nhận thu cọc</span>}
-        </div>
+        <p className="truncate text-[13px] text-text-muted">{contract.address}</p>
+        <p className="truncate text-xs text-text-secondary">
+          Chủ trọ: {contract.landlordName} ·{' '}
+          <span className="tabular-nums">{depositSummary}</span>
+        </p>
       </div>
 
-      <div className="pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-border-subtle lg:pl-5 flex flex-col sm:flex-row lg:items-center gap-4 lg:gap-5 shrink-0">
-        <div className="flex flex-col gap-0.5 lg:min-w-[235px]">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-text-muted">THỜI HẠN THUÊ</span>
-          <span className="text-sm font-semibold text-text-primary">
-            {contract.startDate} – {contract.endDate}{' '}
-            <span className="font-normal text-text-muted">({contract.durationMonths} tháng)</span>
-          </span>
-        </div>
+      <div className="flex flex-col gap-0.5 text-sm">
+        <span className="text-xs text-text-muted lg:hidden">Thời hạn thuê</span>
+        <span className="font-medium text-text-primary tabular-nums whitespace-nowrap">
+          {startDmy} – {endDmy}
+        </span>
+        <span className="text-xs text-text-muted tabular-nums">
+          {contract.durationMonths} tháng
+        </span>
+      </div>
 
-        <div className="sm:border-l sm:border-border-subtle sm:pl-5 flex flex-col gap-0.5 lg:min-w-[145px]">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-text-muted">GIÁ THUÊ CƠ BẢN</span>
-          <div className="flex items-baseline gap-1">
-            <strong className="text-base font-heading font-bold text-text-primary">{formatCurrency(contract.monthlyRent)}</strong>
-            <span className="text-xs text-text-muted">/tháng</span>
-          </div>
-        </div>
+      <div className="flex items-baseline justify-between gap-2 lg:flex-col lg:items-end lg:gap-0.5">
+        <span className="text-xs text-text-muted lg:hidden">Giá thuê / tháng</span>
+        <strong className="font-heading text-sm font-semibold text-text-primary tabular-nums whitespace-nowrap">
+          {formatCurrency(contract.monthlyRent)}
+        </strong>
+        <span className="hidden text-xs text-text-muted lg:inline">/tháng</span>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 lg:min-w-[245px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-100 lg:border-t-0 lg:pt-0 lg:justify-end">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary whitespace-nowrap">
           <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-pill text-xs font-semibold ${statusMeta.pillClassName}`}
-          >
-            <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-pill ${statusMeta.dotClassName}`} />
-            <span>{statusMeta.label}</span>
-          </span>
+            aria-hidden="true"
+            className={`size-1.5 shrink-0 rounded-full ${statusMeta.dotClassName}`}
+          />
+          <span>{statusMeta.label}</span>
+        </span>
 
-          {requiresReview ? (
-            <button
-              type="button"
-              aria-label={`Kiểm tra và xác nhận hợp đồng ${contract.contractCode}`}
-              onClick={() => onSelectContract(contract)}
-              className="px-3.5 py-2 rounded-sm bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold inline-flex items-center gap-1.5 shadow-soft-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-            >
-              <span>Kiểm tra &amp; Xác nhận</span>
-              <img src={confirmCheckIcon} alt="" aria-hidden="true" className="shrink-0" />
-            </button>
-          ) : contract.status === 'ACTIVE' ? (
-            <button
-              type="button"
-              aria-label={`Xem chi tiết hợp đồng ${contract.contractCode}`}
-              onClick={() => onSelectContract(contract)}
-              className="px-3.5 py-2 rounded-sm border border-brand-500 bg-surface-card hover:bg-brand-50 text-brand-500 text-sm font-semibold inline-flex items-center gap-1.5 shadow-soft-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-            >
-              <span>Xem chi tiết</span>
-              <img src={brandArrowIcon} alt="" aria-hidden="true" className="shrink-0" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              aria-label={`Xem chi tiết hợp đồng ${contract.contractCode}`}
-              onClick={() => onSelectContract(contract)}
-              className="px-3.5 py-2 rounded-sm border border-border-subtle bg-surface-card hover:bg-canvas text-text-secondary text-sm font-semibold inline-flex items-center gap-1.5 shadow-soft-xs cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-            >
-              <span>Xem chi tiết</span>
-              <img src={neutralChevronIcon} alt="" aria-hidden="true" className="shrink-0" />
-            </button>
-          )}
-        </div>
+        {requiresReview ? (
+          <button
+            type="button"
+            aria-label={`Kiểm tra và xác nhận hợp đồng ${contract.contractCode}`}
+            onClick={() => onSelectContract(contract)}
+            className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-brand-500 px-3 text-xs font-medium text-white transition-colors hover:bg-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 whitespace-nowrap"
+          >
+            Xác nhận
+          </button>
+        ) : (
+          <button
+            type="button"
+            aria-label={`Xem chi tiết hợp đồng ${contract.contractCode}`}
+            onClick={() => onSelectContract(contract)}
+            className="inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-text-primary transition-colors hover:border-brand-300 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 whitespace-nowrap"
+          >
+            Xem chi tiết
+          </button>
+        )}
       </div>
     </article>
   );

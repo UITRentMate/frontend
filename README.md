@@ -1,113 +1,195 @@
 # RentMate — Frontend
 
-Hệ thống quản lý và cho thuê phòng trọ thông minh — Phân hệ Giao diện Người dùng (Frontend Web Application).
+> Ứng dụng web giao diện người dùng cho **RentMate** — nền tảng quản lý và cho thuê phòng trọ thông minh dành cho **Người thuê**, **Chủ trọ** và **Quản trị viên**.
+
+- **Môn học:** SE100 — Phát triển phần mềm hướng đối tượng (Trường Đại học Công nghệ Thông tin — UIT, ĐHQG TP.HCM)
+- **Nhóm thực hiện:** Nhóm 15 (3 Frontend, 2 Backend)
+- **Repo đồng hành:** [UITRentMate/backend](https://github.com/UITRentMate/backend)
+- **Figma Prototype:** [RentMate UI Design](https://www.figma.com/design/aDrOkzbnQFP94a7EEBeq6u/RentMate)
 
 ---
 
-## 1. Giới thiệu dự án
+## Mục lục
 
-**RentMate** là nền tảng hỗ trợ toàn diện vòng đời thuê và quản lý phòng trọ: từ tìm kiếm phòng, đặt lịch xem, tạo yêu cầu thuê, giữ chỗ, ký hợp đồng điện tử, quản lý cư trú, ghi nhận chỉ số điện nước, lập hóa đơn, thanh toán từng phần, quản lý công nợ, báo cáo sự cố, giải quyết khiếu nại, cho đến tìm kiếm người ở ghép và đối soát thanh lý hợp đồng.
-
-- **Môn học:** SE100 — Phát triển phần mềm hướng đối tượng
-- **Đơn vị:** Trường Đại học Công nghệ Thông tin (UIT) — ĐHQG TP.HCM
-- **Nhóm thực hiện:** Nhóm 15 (5 thành viên: 3 Frontend, 2 Backend)
-- **Thời hạn dự kiến hoàn thành đồ án:** 27/12/2026
-- **Trạng thái hiện tại:** Đã hoàn thành giai đoạn Base Project (Minimal Runnable Bootstrap). Chuẩn bị bước vào Phase 1 phát triển nghiệp vụ. Chưa hoàn thành chức năng nghiệp vụ cụ thể.
-- **Tình trạng API Contract:** Hiện đang trong quá trình xây dựng và thống nhất giữa đội Frontend và Backend (chưa chốt chính thức).
-
----
-
-## 2. Công nghệ sử dụng (Tech Stack)
-
-Mã nguồn Frontend được xây dựng dựa trên các công nghệ thực tế sau:
-
-| Thành phần | Công nghệ / Thư viện | Phiên bản thực tế | Ghi chú |
-| :--- | :--- | :---: | :--- |
-| **Thư viện UI** | [React](https://react.dev/) | `^19.0.0` | Thư viện xây dựng giao diện người dùng |
-| **Ngôn ngữ** | [TypeScript](https://www.typescriptlang.org/) | `~5.8.0` | Ngôn ngữ tĩnh kiểu nghiêm ngặt |
-| **Build Tool / Bundler** | [Vite](https://vite.dev/) | `^8.0.0` | Công cụ build và dev server tốc độ cao |
-| **Styling** | [Tailwind CSS v4](https://tailwindcss.com/) | `^4.0.0` | Utility-first CSS framework via `@tailwindcss/vite` |
-| **Môi trường chạy** | [Node.js](https://nodejs.org/) | `>= 24.x` | Runtime JavaScript chuẩn |
-| **Package Manager** | [npm](https://www.npmjs.com/) | `>= 10.x` | Quản lý gói phụ thuộc qua `package-lock.json` |
+1. [Tổng quan](#1-tổng-quan)
+2. [Tính năng chính](#2-tính-năng-chính)
+3. [Công nghệ sử dụng](#3-công-nghệ-sử-dụng)
+4. [Bắt đầu nhanh (Getting Started)](#4-bắt-đầu-nhanh-getting-started)
+5. [Cách sử dụng & Scripts](#5-cách-sử-dụng--scripts)
+6. [Cấu trúc thư mục](#6-cấu-trúc-thư-mục)
+7. [Kiểm thử (Testing)](#7-kiểm-thử-testing)
+8. [Định hướng phát triển (Roadmap)](#8-định-hướng-phát-triển-roadmap)
+9. [Quy tắc đóng góp](#9-quy-tắc-đóng-góp)
+10. [Giấy phép & Bản quyền](#10-giấy-phép--bản-quyền)
 
 ---
 
-## 3. Thiết kế & Prototype Figma
+## 1. Tổng quan
 
-Toàn bộ giao diện người dùng của RentMate được thiết kế và bám sát theo Prototype chính thức trên Figma:
+**RentMate Frontend** số hóa toàn bộ vòng đời thuê trọ — từ tìm kiếm phòng trên bản đồ, đặt lịch xem, gửi yêu cầu thuê, ký/xác nhận hợp đồng, nộp biên nhận cọc, theo dõi chỉ số điện nước & hóa đơn hàng tháng, báo cáo sự cố, khiếu nại, cho tới kết nối bạn ở ghép và trò chuyện realtime.
 
-- **Link Figma Prototype:** [RentMate UI Design](https://www.figma.com/design/aDrOkzbnQFP94a7EEBeq6u/RentMate)
-- **Các phân hệ chính trong bản thiết kế:**
-  - **Khách thuê / Người tìm trọ (Customer):** Tìm kiếm phòng trọ, xem chi tiết, đặt lịch xem, gửi yêu cầu thuê, thanh toán cọc, xem hợp đồng, theo dõi hóa đơn, báo cáo sự cố và hồ sơ ở ghép.
-  - **Chủ trọ & Quản trị viên (Owner / Admin):** Quản lý khu trọ, cấu hình phòng, xét duyệt lịch hẹn, quản lý hợp đồng, ghi nhận chỉ số điện nước, lập hóa đơn, đối soát công nợ, xử lý sự cố, giải quyết khiếu nại và bảng điều khiển tổng quan.
+Ứng dụng hoạt động hoàn toàn với dữ liệu trực tiếp từ [RentMate Backend](https://github.com/UITRentMate/backend) (không dùng mock fallback) và được thiết kế theo hướng tối giản, rõ ràng cho người dùng không chuyên kỹ thuật.
 
----
-
-## 4. Yêu cầu môi trường & Cài đặt
-
-### 4.1. Điều kiện tiên quyết
-- **Node.js:** Phiên bản `>= 24.0.0` (khuyến nghị Node.js v24.x LTS).
-- **npm:** Phiên bản `>= 10.0.0`.
-
-### 4.2. Cài đặt dependencies
-Mở terminal tại thư mục `frontend/` và thực hiện:
-
-- **Khuyến nghị (Clean Install):** Sử dụng `npm ci` để cài đặt phiên bản đồng nhất và chuẩn xác 100% theo file [package-lock.json](package-lock.json):
-  ```bash
-  npm ci
-  ```
-- **Tùy chọn:** Sử dụng `npm install` khi cần cập nhật hoặc bổ sung các package mới theo quy trình đã thống nhất:
-  ```bash
-  npm install
-  ```
+> **Ảnh chụp màn hình / Demo:** *(Bổ sung GIF hoặc ảnh chụp màn hình bản release tại đây sau khi nghiệm thu.)*
 
 ---
 
-## 5. Các lệnh chạy dự án (Scripts)
+## 2. Tính năng chính
 
-Các lệnh phát triển được định nghĩa trong [package.json](package.json):
+### Người thuê & Khách tìm phòng
+- Khám phá phòng trọ theo danh sách và **bản đồ tương tác OpenStreetMap** (lọc theo quận, giá, diện tích, tiện ích, khu vực trên bản đồ).
+- Lưu phòng quan tâm bền vững qua `localStorage` tách theo từng tài khoản và đồng bộ giữa các tab.
+- Đặt lịch xem phòng (modal trực tiếp), gửi yêu cầu thuê, xem lịch sử và hủy yêu cầu.
+- Quản lý vòng đời hợp đồng điện tử: xác nhận điều khoản, nộp biên nhận tiền cọc, gia hạn, trả phòng & theo dõi thanh lý hoàn cọc.
+- Theo dõi chỉ số điện nước, hóa đơn (chờ thanh toán, đã trả một phần, quá hạn, điều chỉnh), tải chứng từ thanh toán và xem lịch sử đối soát.
+- Quản lý người ở cùng, nhận/gửi lời mời ở cùng, báo cáo sự cố kèm ảnh và gửi khiếu nại.
+- **Tìm bạn ở ghép & Nhóm ở ghép:** chấm điểm tương thích, gửi/duyệt lời mời kết nối, lập nhóm tìm phòng.
+- **Trò chuyện realtime** (Socket.IO), **thông báo tức thời** và **Trợ lý AI** (tìm phòng bằng ngôn ngữ tự nhiên, SSE streaming, lưu lịch sử hội thoại).
 
-| Lệnh | Cú pháp | Mục đích |
+### Chủ trọ
+- Dashboard tổng quan công việc ưu tiên, quản lý khu trọ & phòng (ảnh, tiện ích, tọa độ, giá).
+- Duyệt lịch xem phòng, yêu cầu thuê, xác nhận biên nhận cọc, bàn giao chỉ số đầu kỳ (E0/W0).
+- Quản lý cư dân & xuất biểu mẫu **CT01** (ExcelJS phía backend).
+- Ghi chỉ số điện nước hàng loạt, lập/phát hành hóa đơn, điều chỉnh, theo dõi công nợ và nhắc thanh toán.
+- Tiếp nhận & hoàn tất xử lý sự cố sửa chữa, phản hồi yêu cầu gia hạn / trả phòng / thanh lý.
+
+### Quản trị viên
+- Tổng quan hệ thống, duyệt hồ sơ xác minh chủ trọ (KYC), quản lý tài khoản, khóa/mở tin đăng phòng.
+- Tiếp nhận, yêu cầu bổ sung bằng chứng và giải quyết khiếu nại.
+- Tra cứu nhật ký kiểm toán bất biến (Audit Logs).
+
+---
+
+## 3. Công nghệ sử dụng
+
+| Thành phần | Công nghệ / Thư viện | Phiên bản (`package.json`) |
+| :--- | :--- | :---: |
+| **UI Library** | [React](https://react.dev/) & React DOM | `^19.0.0` |
+| **Ngôn ngữ** | [TypeScript](https://www.typescriptlang.org/) | `~5.8.0` |
+| **Bundler / Dev Server** | [Vite](https://vite.dev/) | `^8.0.0` |
+| **Styling & Font** | [Tailwind CSS v4](https://tailwindcss.com/) · Plus Jakarta Sans | `^4.0.0` |
+| **Routing & State** | React Router DOM · TanStack React Query | `^7.18.5` · `^5.105.3` |
+| **HTTP & Realtime** | Axios · Socket.IO Client | `^1.21.0` · `^4.8.4` |
+| **Bản đồ & Animation** | Leaflet / React-Leaflet / Supercluster · GSAP | `^1.9.4` · `^3.15.1` |
+| **Icons** | Lucide React | `^1.89.0` |
+
+---
+
+## 4. Bắt đầu nhanh (Getting Started)
+
+### Điều kiện tiên quyết
+- **Node.js** `>= 20.19.0` (khuyến nghị Node.js v24.x LTS) và **npm** `>= 10.0.0`.
+- Máy chủ [RentMate Backend](https://github.com/UITRentMate/backend) đang chạy (mặc định `http://localhost:5000`).
+
+### Các bước cài đặt
+
+```bash
+# 1. Clone mã nguồn
+git clone https://github.com/UITRentMate/frontend.git
+cd frontend
+
+# 2. Cài đặt dependencies đúng phiên bản lockfile
+npm ci
+
+# 3. Tạo file biến môi trường cục bộ
+cp .env.example .env.local
+# Windows PowerShell:
+# Copy-Item .env.example .env.local
+
+# 4. Khởi chạy development server
+npm run dev
+```
+
+### Biến môi trường (`.env.local`)
+
+Tham khảo mẫu tại [.env.example](.env.example):
+
+| Biến | Giá trị mẫu | Mô tả |
 | :--- | :--- | :--- |
-| **Chạy Development Server** | `npm run dev` | Khởi chạy máy chủ phát triển Vite tại `http://localhost:5173` với tính năng Hot Module Replacement (HMR). |
-| **Kiểm tra TypeScript (Typecheck)** | `npm run typecheck` | Chạy `tsc -b` kiểm tra kiểu tĩnh toàn bộ source code và cấu hình Vite mà không sinh file xuất. |
-| **Biên dịch Production (Build)** | `npm run build` | Thực hiện typecheck (`tsc -b`) và biên dịch bundle tối ưu hóa bằng Vite vào thư mục `dist/`. |
-| **Xem trước bản Build (Preview)** | `npm run preview` | Khởi chạy máy chủ cục bộ để xem trước bản build từ thư mục `dist/`. |
+| `VITE_API_BASE_URL` | `http://localhost:5000/api/v1` | URL gốc REST API của Backend |
+| `VITE_SOCKET_URL` | `http://localhost:5000` | Origin máy chủ Socket.IO *(tùy chọn)* |
+| `VITE_SOCKET_PATH` | `/socket.io` | Đường dẫn bắt tay Socket.IO *(mặc định `/socket.io`)* |
+
+> **Lưu ý bảo mật:** Không đặt khóa bí mật (API key, JWT secret, mật khẩu DB) vào biến `VITE_*` hoặc commit file `.env.local` lên Git.
+
+Ứng dụng khởi chạy mặc định tại **`http://localhost:5173`**.
 
 ---
 
-## 6. Cấu trúc thư mục mã nguồn
+## 5. Cách sử dụng & Scripts
 
-Frontend áp dụng kiến trúc **Hybrid (Page-Based Routing + Feature-Based Modules)** nhằm phục vụ hiệu quả cho đội hình 3 lập trình viên Frontend phát triển song song:
+| Lệnh | Mục đích |
+| :--- | :--- |
+| `npm run dev` | Khởi chạy Vite dev server tại `http://localhost:5173` (HMR) |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript (`tsc -b`) |
+| `npm run build` | Typecheck và build bản production vào `dist/` (`tsc -b && vite build`) |
+| `npm run preview` | Xem trước bản build production tại máy cục bộ |
+| `npm test` | Chạy bộ unit test (`node --test tests/*.test.mjs`) |
 
-```
+---
+
+## 6. Cấu trúc thư mục
+
+Áp dụng kiến trúc **Hybrid (Page-Based Routing + Feature-Based Modules)**:
+
+```text
 frontend/
-├── public/                 # Tài nguyên tĩnh phục vụ trực tiếp (favicon, assets độc lập)
+├── public/                 # Tài nguyên tĩnh (favicon, icons)
 ├── src/
-│   ├── app/                # Root component, router chính (App.tsx), global providers
-│   ├── assets/             # Hình ảnh, biểu tượng tĩnh được đóng gói qua Vite
-│   ├── components/         # UI components dùng chung toàn dự án (Buttons, Modals, Inputs...)
-│   ├── features/           # Các module nghiệp vụ tự đóng gói (auth, rooms, contracts...)
-│   ├── hooks/              # Custom React hooks dùng chung (useDebounce, useMediaQuery...)
-│   ├── lib/                # Cấu hình thư viện ngoài, tiện ích hỗ trợ, API client
-│   ├── pages/              # Các trang giao diện hoàn chỉnh ánh xạ theo routes
-│   ├── styles/             # Cấu hình style toàn cục (index.css tích hợp Tailwind v4)
-│   ├── types/              # Kiểu dữ liệu TypeScript dùng chung toàn hệ thống
-│   ├── main.tsx            # Điểm khởi đầu của ứng dụng React (DOM root render)
-│   └── vite-env.d.ts       # Khai báo kiểu môi trường client của Vite
-├── index.html              # Trang HTML gốc
-├── package.json            # Thông tin dependencies và scripts
-├── tsconfig.json           # Cấu hình TypeScript gốc (Project References)
-├── tsconfig.app.json       # Cấu hình TypeScript cho mã nguồn ứng dụng (`src/`)
-├── tsconfig.node.json      # Cấu hình TypeScript cho file cấu hình Vite
-└── vite.config.ts          # Cấu hình Vite bundler và plugin Tailwind CSS
+│   ├── api/                # Định nghĩa endpoint REST API tập trung
+│   ├── assets/             # Hình ảnh, SVG tĩnh bundle qua Vite
+│   ├── components/         # UI components dùng chung (Button, Modal, Toast...)
+│   ├── context/            # React context toàn cục (AuthContext)
+│   ├── features/           # Các module nghiệp vụ tự đóng gói (rooms, contracts, roommates...)
+│   ├── hooks/              # Custom hooks dùng chung
+│   ├── layouts/            # Layout header/footer (Navbar, Footer)
+│   ├── lib/                # Cấu hình Axios, React Query, format, GSAP
+│   ├── pages/              # Các trang ánh xạ trực tiếp với routes
+│   ├── routes/             # Định tuyến và guard theo vai trò (`AppRoutes.tsx`, `paths.ts`)
+│   ├── styles/             # Global CSS & design tokens Tailwind v4 (`index.css`)
+│   ├── types/              # Định nghĩa TypeScript dùng chung
+│   ├── utils/              # Hàm tiện ích thuần (validation, storage, session sync)
+│   └── main.tsx            # Điểm khởi chạy ứng dụng React
+├── tests/                  # Unit tests cho validators, mappers, helpers
+├── docs/                   # Tài liệu kiến trúc & hợp đồng dữ liệu
+├── .env.example            # Mẫu cấu hình môi trường
+├── package.json            # Dependencies và npm scripts
+└── vite.config.ts          # Cấu hình Vite & Tailwind CSS plugin
 ```
 
-> Chi tiết quy tắc phân chia thành phần, quy chuẩn đặt tên và hướng dẫn chống Circular Dependency xem tại: [docs/folder_structure.md](docs/folder_structure.md).
+Chi tiết quy chuẩn kiến trúc xem tại [docs/folder_structure.md](docs/folder_structure.md).
 
 ---
 
-## 7. Quy tắc đóng góp & Hướng dẫn dành cho AI Agents
+## 7. Kiểm thử (Testing)
 
-- Hướng dẫn quy trình làm việc nhóm, phân chia nhánh, mở Pull Request và checklist review: xem tại [CONTRIBUTING.md](CONTRIBUTING.md).
-- Hướng dẫn và quy tắc an toàn dành cho AI Coding Assistants (Antigravity, Cursor, Copilot...): xem tại [AGENT.md](AGENT.md).
+Chạy kiểm tra toàn diện trước khi mở Pull Request:
+
+```bash
+npm run typecheck
+npm run build
+npm test
+```
+
+Hiện tại bộ test tự động bao gồm **113 unit test** cho validators, mappers (hợp đồng, hóa đơn, thanh lý, sự cố, ở ghép, admin), helpers định dạng, session sync và `localStorage` phòng đã lưu.
+
+---
+
+## 8. Định hướng phát triển (Roadmap)
+
+- Đồng bộ danh sách phòng đã lưu (favorites) lên cơ sở dữ liệu Backend cho đa thiết bị.
+- Bổ sung liên kết hợp đồng mới (`newContractId`) trên màn hình gia hạn sau khi tải lại trang.
+- Mở rộng bộ kiểm thử E2E tự động (Playwright) cho các luồng quan trọng của cả 3 vai trò.
+
+---
+
+## 9. Quy tắc đóng góp
+
+- Quy trình nhánh, Pull Request và review checklist: xem [CONTRIBUTING.md](CONTRIBUTING.md).
+- Quy tắc làm việc cho AI Coding Assistants: xem [AGENT.md](AGENT.md).
+
+---
+
+## 10. Giấy phép & Bản quyền
+
+Dự án phục vụ mục đích học tập cho môn **SE100 — Phát triển phần mềm hướng đối tượng** (UIT — ĐHQG TP.HCM), **Nhóm 15**. Vui lòng liên hệ nhóm trước khi sử dụng cho mục đích thương mại.

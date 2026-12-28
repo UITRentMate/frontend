@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 
 import { AiChatbotWidget } from '@/features/ai-assistant/components/AiChatbotWidget';
+import { RealtimeNotificationHost } from '@/features/in-app-notifications/components/RealtimeNotificationHost';
 import Navbar from '@/layouts/Navbar';
 
 import { HomeFooter } from './HomeFooter';
@@ -10,6 +11,7 @@ export function HomeLayout() {
   return (
     <div className="flex min-h-dvh flex-col bg-page">
       <Navbar />
+      <RealtimeNotificationHost />
       <main className="flex-1">
         <Outlet />
       </main>

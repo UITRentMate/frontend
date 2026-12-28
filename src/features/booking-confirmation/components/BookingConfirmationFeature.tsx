@@ -8,6 +8,7 @@ import { AlertCircleIcon } from '@/components/ui/icons';
 import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { useAcceptContractTerms } from '@/features/contracts-deposits/hooks/useContractsDeposits';
+import { isoDateToDmy } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
 import { rentalRequestsApi } from '@/features/rental-requests/api/rentalRequestsApi';
@@ -197,12 +198,13 @@ export const BookingConfirmationFeature: React.FC = () => {
     holdContract.status,
   );
 
+  const isZeroDeposit = Number(holdContract.depositSnapshot) === 0;
   const handleAcceptNow = () => {
     setErrorMessage(null);
     acceptMutation.mutate(holdContract.id, {
-      onSuccess: async () => {
+      onSuccess: async (updated) => {
         await queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) });
-        navigate(depositUrl);
+        navigate(isZeroDeposit || updated?.status === 'DEPOSIT_CONFIRMED' ? detailUrl : depositUrl);
       },
       onError: (err) => {
         setErrorMessage(err.message);
@@ -246,8 +248,8 @@ export const BookingConfirmationFeature: React.FC = () => {
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs border-t border-border-subtle pt-4">
           <div>
             <dt className="text-text-muted">Thời hạn thuê</dt>
-            <dd className="font-semibold text-text-primary">
-              {holdContract.startDate} → {holdContract.endDate}
+            <dd className="font-semibold text-text-primary tabular-nums">
+              {isoDateToDmy(holdContract.startDate)} → {isoDateToDmy(holdContract.endDate)}
             </dd>
           </div>
           <div>
@@ -262,9 +264,9 @@ export const BookingConfirmationFeature: React.FC = () => {
             <dt className="text-text-muted">Hạn giữ chỗ / đóng cọc</dt>
             <dd className="font-semibold text-text-primary">
               {holdContract.depositDeadlineAt
-                ? new Date(holdContract.depositDeadlineAt).toLocaleString('vi-VN')
+                ? new Date(holdContract.depositDeadlineAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                 : holdContract.holdExpiresAt
-                  ? new Date(holdContract.holdExpiresAt).toLocaleString('vi-VN')
+                  ? new Date(holdContract.holdExpiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
                   : 'Chưa xác định'}
             </dd>
           </div>
@@ -283,14 +285,19 @@ export const BookingConfirmationFeature: React.FC = () => {
                 isLoading={acceptMutation.isPending}
                 onClick={handleAcceptNow}
               >
-                Đồng ý ngay &amp; nộp cọc
+                {isZeroDeposit ? 'Đồng ý ngay' : 'Đồng ý ngay & nộp cọc'}
               </Button>
             </>
           )}
-          {holdContract.status === 'AWAITING_DEPOSIT' && (
+          {holdContract.status === 'AWAITING_DEPOSIT' && !isZeroDeposit && (
             <Button type="button" size="sm" onClick={() => navigate(depositUrl)}>
               Đi tới nộp biên nhận tiền cọc
             </Button>
+          )}
+          {holdContract.status === 'AWAITING_DEPOSIT' && isZeroDeposit && (
+            <p className="w-full rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+              Hợp đồng không yêu cầu đặt cọc — bạn có thể xem chi tiết hợp đồng và chờ chủ trọ bàn giao.
+            </p>
           )}
           <Button type="button" variant="outline" size="sm" onClick={() => navigate(detailUrl)}>
             Xem chi tiết hợp đồng

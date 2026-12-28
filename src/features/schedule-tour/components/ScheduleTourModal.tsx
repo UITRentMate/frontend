@@ -62,12 +62,41 @@ export function ScheduleTourModal({
     }
   }, [user?.phoneNumber]);
 
+  const { mutate: bookTour, isPending: isBooking } = useBookRoomTour();
+  const isBookingRef = useRef(false);
+  useEffect(() => {
+    isBookingRef.current = isBooking;
+  }, [isBooking]);
+
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        if (!isBookingRef.current) {
+          onClose();
+        }
+        return;
+      }
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+        if (event.shiftKey) {
+          if (active === first || active === dialogRef.current || !dialogRef.current.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialogRef.current.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -82,7 +111,6 @@ export function ScheduleTourModal({
     roomId,
     selectedDate,
   );
-  const { mutate: bookTour, isPending: isBooking } = useBookRoomTour();
 
   const handleSelectQuickDate = (dateValue: string) => {
     setSelectedDate(dateValue);
@@ -285,7 +313,7 @@ export function ScheduleTourModal({
                   onBlur={() => setDateError(validateTourDate(customDate))}
                   placeholder="DD/MM/YYYY"
                   aria-label="Nhập ngày xem phòng (DD/MM/YYYY)"
-                  className={`h-10 w-full rounded-xl border bg-white px-3 text-sm text-ink focus:border-brand focus:outline-none ${
+                  className={`h-10 w-full rounded-xl border bg-white px-3 text-sm tabular-nums text-ink focus:border-brand focus:outline-none ${
                     dateError ? 'border-danger' : 'border-zinc-200'
                   }`}
                 />
@@ -395,7 +423,7 @@ export function ScheduleTourModal({
                   setPhoneError(null);
                 }}
                 placeholder="VD: 0912345678"
-                className={`h-10 w-full rounded-xl border bg-white px-3 text-sm text-ink placeholder:text-zinc-400 focus:border-brand focus:outline-none disabled:bg-zinc-100 ${
+                className={`h-10 w-full rounded-xl border bg-white px-3 text-sm tabular-nums text-ink placeholder:text-zinc-400 focus:border-brand focus:outline-none disabled:bg-zinc-100 ${
                   phoneError ? 'border-danger' : 'border-zinc-200'
                 }`}
               />

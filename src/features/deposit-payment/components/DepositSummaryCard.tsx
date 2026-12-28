@@ -57,7 +57,7 @@ export const DepositSummaryCard: React.FC<DepositSummaryCardProps> = ({
             <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
               KHOẢN TIỀN CỌC GIỮ PHÒNG
             </span>
-            <span className="bg-brand-100 text-brand-500 text-xs font-bold px-2.5 py-0.5 rounded-pill">
+            <span className="bg-brand-100 text-brand-500 text-xs font-semibold px-2.5 py-0.5 rounded-pill">
               Thanh toán một lần
             </span>
           </div>

@@ -51,7 +51,7 @@ export const IncidentDetailSidebar = ({ ticket }: IncidentTicketProps) => {
         <h2 className={heading}><ShieldCheck className="size-4 text-brand-500" aria-hidden="true" /> Quy định &amp; Quyền lợi</h2>
         <ul className="space-y-3 text-xs leading-relaxed">
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 rounded-pill bg-brand-50 px-1.5 py-0.5 font-bold text-brand-600" aria-hidden="true">72h</span>
+            <span className="mt-0.5 rounded-pill bg-brand-50 px-1.5 py-0.5 font-semibold tabular-nums text-brand-600" aria-hidden="true">72h</span>
             <div>
               <p className="font-bold">Quy tắc tiếp nhận 72 giờ</p>
               <p className="text-text-secondary">Người thuê có thể gửi khiếu nại nếu sự cố vẫn ở trạng thái Mới sau 72 giờ.</p>
@@ -59,7 +59,7 @@ export const IncidentDetailSidebar = ({ ticket }: IncidentTicketProps) => {
             </div>
           </li>
           <li className="flex items-start gap-2.5">
-            <span className="mt-0.5 rounded-pill bg-warning-border px-1.5 py-0.5 font-bold text-warning-text" aria-hidden="true">5d</span>
+            <span className="mt-0.5 rounded-pill bg-warning-border px-1.5 py-0.5 font-semibold tabular-nums text-warning-text" aria-hidden="true">5d</span>
             <div>
               <p className="font-bold">Quy tắc nghiệm thu 5 ngày</p>
               <p className="text-text-secondary">

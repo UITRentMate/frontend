@@ -66,6 +66,7 @@ export function decodeJwtIdentity(token: string): { sub: string; role: string } 
 
 /**
  * Kiểm tra access token mới refresh có khớp với tài khoản hiện tại trên tab này hay không.
+ * Chỉ đối chiếu `sub` (ID người dùng) để không đăng xuất nhầm khi tài khoản được nâng cấp vai trò (vd: duyệt Chủ trọ).
  */
 export function isJwtMatchingUser(
   token: string,
@@ -74,10 +75,7 @@ export function isJwtMatchingUser(
   if (!expectedUser) return true;
   const claims = decodeJwtIdentity(token);
   if (!claims) return true;
-  return (
-    claims.sub === expectedUser.id.trim() &&
-    claims.role === expectedUser.role.trim().toLowerCase()
-  );
+  return claims.sub === expectedUser.id.trim();
 }
 
 export function setSessionConflictNotice(message: string): void {
