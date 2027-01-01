@@ -111,7 +111,7 @@ export function AdminUserDocumentsWorkspace() {
     );
   }
 
-  if (Boolean(resolvedAppId) && appDetailQuery.isError) {
+  if (Boolean(resolvedAppId) && appDetailQuery.isError && !appDetailQuery.data) {
     return (
       <div className="space-y-4">
         <Link

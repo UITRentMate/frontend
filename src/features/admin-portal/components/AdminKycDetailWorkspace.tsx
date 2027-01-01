@@ -50,7 +50,7 @@ export function AdminKycDetailWorkspace() {
     return <Loading message="Đang tải chi tiết hồ sơ xác minh..." />;
   }
 
-  if (detailQuery.isError || !detailQuery.data) {
+  if (!detailQuery.data) {
     return (
       <EmptyState
         title="Không thể tải hồ sơ xác minh"

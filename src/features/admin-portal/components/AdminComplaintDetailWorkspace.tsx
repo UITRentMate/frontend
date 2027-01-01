@@ -82,7 +82,7 @@ export function AdminComplaintDetailWorkspace() {
     return <Loading message="Đang tải chi tiết khiếu nại..." />;
   }
 
-  if (detailQuery.isError || !detailQuery.data) {
+  if (!detailQuery.data) {
     return (
       <EmptyState
         title="Không tìm thấy khiếu nại"

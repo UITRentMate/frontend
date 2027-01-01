@@ -51,7 +51,7 @@ export function AdminListingDetailWorkspace() {
     return <Loading message="Đang tải chi tiết phòng kiểm duyệt..." />;
   }
 
-  if (detailQuery.isError || !detailQuery.data) {
+  if (!detailQuery.data) {
     return (
       <EmptyState
         title="Không tìm thấy phòng trọ"
