@@ -343,7 +343,7 @@ export const TenantWaterReadingCard: React.FC<TenantWaterReadingCardProps> = ({ 
                   <a
                     href={item.photoUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="font-semibold text-brand-500 hover:underline"
                   >
                     Xem ảnh

@@ -419,8 +419,25 @@ export const RentMateRegister: React.FC<RentMateRegisterProps> = ({
                   className="mt-0.5 w-4 h-4 rounded border-[#D8ECFA] text-[#1B2CC1] accent-[#1B2CC1] cursor-pointer"
                 />
                 <span>
-                  Tôi đồng ý với điều khoản dịch vụ và chính sách bảo mật của RentMate.{' '}
-                  <span className="text-red-500">*</span>
+                  Tôi đồng ý với{' '}
+                  <Link
+                    to={ROUTES.TERMS}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#1B2CC1] font-medium hover:underline"
+                  >
+                    điều khoản dịch vụ
+                  </Link>{' '}
+                  và{' '}
+                  <Link
+                    to={ROUTES.PRIVACY}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#1B2CC1] font-medium hover:underline"
+                  >
+                    chính sách bảo mật
+                  </Link>{' '}
+                  của RentMate. <span className="text-red-500">*</span>
                 </span>
               </label>
               {acceptedTermsError && (

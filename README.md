@@ -18,9 +18,10 @@
 5. [Cách sử dụng & Scripts](#5-cách-sử-dụng--scripts)
 6. [Cấu trúc thư mục](#6-cấu-trúc-thư-mục)
 7. [Kiểm thử (Testing)](#7-kiểm-thử-testing)
-8. [Định hướng phát triển (Roadmap)](#8-định-hướng-phát-triển-roadmap)
-9. [Quy tắc đóng góp](#9-quy-tắc-đóng-góp)
-10. [Giấy phép & Bản quyền](#10-giấy-phép--bản-quyền)
+8. [HTTP Security Headers khi triển khai Production](#8-http-security-headers-khi-triển-khai-production)
+9. [Định hướng phát triển (Roadmap)](#9-định-hướng-phát-triển-roadmap)
+10. [Quy tắc đóng góp](#10-quy-tắc-đóng-góp)
+11. [Giấy phép & Bản quyền](#11-giấy-phép--bản-quyền)
 
 ---
 
@@ -171,11 +172,41 @@ npm run build
 npm test
 ```
 
-Hiện tại bộ test tự động bao gồm **113 unit test** cho validators, mappers (hợp đồng, hóa đơn, thanh lý, sự cố, ở ghép, admin), helpers định dạng, session sync và `localStorage` phòng đã lưu.
+Hiện tại bộ test tự động bao gồm **127 unit test** cho validators, mappers (hợp đồng, hóa đơn, thanh lý, sự cố, ở ghép, admin), helpers định dạng, session sync và `localStorage` phòng đã lưu.
 
 ---
 
-## 8. Định hướng phát triển (Roadmap)
+## 8. HTTP Security Headers khi triển khai Production
+
+Frontend đã khai báo `<meta name="referrer" content="no-referrer" />` trong `index.html` làm lớp dự phòng. Khi triển khai bản production sau reverse proxy hoặc nền tảng static hosting (Nginx, Cloudflare, Vercel, Netlify...), nên cấu hình bổ sung các HTTP response headers sau:
+
+| Header | Giá trị khuyến nghị | Mục đích |
+| :--- | :--- | :--- |
+| `Content-Security-Policy` | Xem mẫu bên dưới | Giới hạn nguồn script, style, font, ảnh và kết nối API/WebSocket |
+| `X-Frame-Options` | `DENY` | Ngăn nhúng ứng dụng vào iframe (chống clickjacking) |
+| `Referrer-Policy` | `no-referrer` | Không gửi header `Referer` (bảo vệ signed URL, đường dẫn chứa ID/PII) |
+| `X-Content-Type-Options` | `nosniff` | Ngăn trình duyệt tự đoán MIME type |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | Bắt buộc kết nối qua HTTPS (bật sau khi xác nhận TLS ổn định) |
+
+Ví dụ cấu hình `Content-Security-Policy` tham khảo (thay `<api-origin>` và `<ws-origin>` bằng domain backend thực tế):
+
+```text
+default-src 'self';
+script-src 'self';
+style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+font-src 'self' https://fonts.gstatic.com;
+img-src 'self' data: blob: https://res.cloudinary.com https://api.cloudinary.com https://tile.openstreetmap.org https://images.unsplash.com;
+connect-src 'self' <api-origin> <ws-origin> https://api.cloudinary.com https://nominatim.openstreetmap.org;
+frame-ancestors 'none';
+base-uri 'self';
+form-action 'self';
+```
+
+> **Lưu ý:** Cần giữ Cloudinary (`api.cloudinary.com`, `res.cloudinary.com`) và OpenStreetMap tile hosts (`tile.openstreetmap.org`) trong `img-src` để ảnh giấy tờ/phòng trọ và bản đồ hoạt động bình thường. Nếu triển khai subdomain tile khác của OpenStreetMap, bổ sung host tương ứng (ví dụ `https://*.tile.openstreetmap.org`).
+
+---
+
+## 9. Định hướng phát triển (Roadmap)
 
 - Đồng bộ danh sách phòng đã lưu (favorites) lên cơ sở dữ liệu Backend cho đa thiết bị.
 - Bổ sung liên kết hợp đồng mới (`newContractId`) trên màn hình gia hạn sau khi tải lại trang.
@@ -183,13 +214,13 @@ Hiện tại bộ test tự động bao gồm **113 unit test** cho validators, 
 
 ---
 
-## 9. Quy tắc đóng góp
+## 10. Quy tắc đóng góp
 
 - Quy trình nhánh, Pull Request và review checklist: xem [CONTRIBUTING.md](CONTRIBUTING.md).
 - Quy tắc làm việc cho AI Coding Assistants: xem [AGENT.md](AGENT.md).
 
 ---
 
-## 10. Giấy phép & Bản quyền
+## 11. Giấy phép & Bản quyền
 
 Dự án phục vụ mục đích học tập cho môn **SE100 — Phát triển phần mềm hướng đối tượng** (UIT — ĐHQG TP.HCM), **Nhóm 15**. Vui lòng liên hệ nhóm trước khi sử dụng cho mục đích thương mại.

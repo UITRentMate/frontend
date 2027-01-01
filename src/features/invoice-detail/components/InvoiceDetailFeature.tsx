@@ -275,7 +275,7 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
                           <a
                             href={item.evidenceUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="text-[11px] text-brand-600 hover:underline mt-0.5 inline-block"
                           >
                             Xem bằng chứng đính kèm
@@ -333,7 +333,7 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
                       <a
                         href={reading.photoUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="inline-block text-brand-600 font-semibold hover:underline"
                       >
                         Xem ảnh đồng hồ
@@ -395,7 +395,7 @@ export const InvoiceDetailFeature: React.FC<InvoiceDetailFeatureProps> = ({ invo
                       <a
                         href={proof.proofUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-brand-600 font-semibold hover:underline shrink-0"
                       >
                         Xem ảnh biên nhận

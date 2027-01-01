@@ -512,7 +512,7 @@ export const InvoicePaymentFeature: React.FC<InvoicePaymentFeatureProps> = ({ in
                       <a
                         href={proof.proofUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-brand-600 font-semibold hover:underline"
                       >
                         Mở ảnh

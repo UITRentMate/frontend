@@ -47,10 +47,9 @@ export const authApi = {
         buildLoginRequest(credentials),
       );
       const { user: loginUser, accessToken, expiresIn } = response.data;
-      const rememberMe = Boolean(credentials.rememberMe);
 
-      // Tạm lưu accessToken để gọi GET /users/me lấy đầy đủ hồ sơ cá nhân
-      tokenStorage.setAccessToken(accessToken, rememberMe);
+      // Tạm lưu accessToken trong RAM để gọi GET /users/me lấy đầy đủ hồ sơ cá nhân
+      tokenStorage.setAccessToken(accessToken);
 
       let hydratedUser: User = {
         id: loginUser.userId,

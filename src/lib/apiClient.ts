@@ -47,9 +47,24 @@ interface BackendErrorBody {
   errors?: Record<string, string[]>;
 }
 
-interface FailedQueueItem {
-  resolve: (token: string) => void;
-  reject: (reason: unknown) => void;
+interface RefreshSuccessOutcome {
+  ok: true;
+  accessToken: string;
+}
+
+interface RefreshFailureOutcome {
+  ok: false;
+  error: ApiError;
+  isAuthFailure: boolean;
+  isSessionConflict: boolean;
+  shouldClearAuth: boolean;
+  notified: boolean;
+}
+
+type RefreshOutcome = RefreshSuccessOutcome | RefreshFailureOutcome;
+
+export interface RefreshAccessTokenOptions {
+  silentOnAuthFailure?: boolean;
 }
 
 type UnauthorizedHandler = (reason?: 'expired' | 'session_conflict') => void;
@@ -64,8 +79,7 @@ export const apiClient = axios.create({
   },
 });
 
-let isRefreshing = false;
-let failedQueue: FailedQueueItem[] = [];
+let refreshPromise: Promise<RefreshOutcome> | null = null;
 let unauthorizedHandler: UnauthorizedHandler | null = null;
 let tokenRefreshedHandler: TokenRefreshedHandler | null = null;
 let activeSessionExpectedUser: ExpectedSessionUser | null = null;
@@ -87,18 +101,6 @@ function clearAuthAndNotify(reason: 'expired' | 'session_conflict' = 'expired'):
     tokenStorage.clearAuth();
   }
   unauthorizedHandler?.(reason);
-}
-
-function processQueue(error: ApiError | null, nextToken: string | null): void {
-  const queue = failedQueue;
-  failedQueue = [];
-  for (const item of queue) {
-    if (error || !nextToken) {
-      item.reject(error);
-    } else {
-      item.resolve(nextToken);
-    }
-  }
 }
 
 function shouldSkipRefresh(config?: AxiosRequestConfig): boolean {
@@ -134,15 +136,7 @@ apiClient.interceptors.request.use(
   (error: unknown) => Promise.reject(error),
 );
 
-export async function refreshAccessTokenShared(): Promise<string> {
-  if (isRefreshing) {
-    return new Promise<string>((resolve, reject) => {
-      failedQueue.push({ resolve, reject });
-    });
-  }
-
-  isRefreshing = true;
-  let authHandled = false;
+async function runRefresh(): Promise<RefreshOutcome> {
   try {
     const refreshResponse = await axios.post<RefreshResponseBody>(
       `${API_BASE_URL}${ENDPOINTS.AUTH.REFRESH}`,
@@ -160,11 +154,14 @@ export async function refreshAccessTokenShared(): Promise<string> {
         message: 'Phiên đăng nhập đã hết hạn.',
         timestamp: new Date().toISOString(),
       };
-      authHandled = true;
-      isRefreshing = false;
-      processQueue(missingTokenError, null);
-      clearAuthAndNotify('expired');
-      throw missingTokenError;
+      return {
+        ok: false,
+        error: missingTokenError,
+        isAuthFailure: true,
+        isSessionConflict: false,
+        shouldClearAuth: true,
+        notified: false,
+      };
     }
     if (!isJwtMatchingUser(newAccessToken, activeSessionExpectedUser)) {
       const conflictError: ApiError = {
@@ -173,24 +170,25 @@ export async function refreshAccessTokenShared(): Promise<string> {
         message: SESSION_ENDED_OTHER_TAB_MESSAGE,
         timestamp: new Date().toISOString(),
       };
-      authHandled = true;
-      isRefreshing = false;
       setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
-      processQueue(conflictError, null);
       clearAuthAndNotify('session_conflict');
-      throw conflictError;
+      return {
+        ok: false,
+        error: conflictError,
+        isAuthFailure: true,
+        isSessionConflict: true,
+        shouldClearAuth: false,
+        notified: true,
+      };
     }
-    tokenStorage.setAccessToken(newAccessToken, tokenStorage.isRemembered());
-    isRefreshing = false;
-    processQueue(null, newAccessToken);
+    tokenStorage.setAccessToken(newAccessToken);
     try {
       tokenRefreshedHandler?.(newAccessToken);
     } catch {
       // ignore secondary callback error
     }
-    return newAccessToken;
+    return { ok: true, accessToken: newAccessToken };
   } catch (refreshError) {
-    isRefreshing = false;
     const isAxiosRefreshErr = axios.isAxiosError<BackendErrorBody>(refreshError);
     const hasHttpResponse = isAxiosRefreshErr && Boolean(refreshError.response);
     const isAuthFailure =
@@ -214,16 +212,56 @@ export async function refreshAccessTokenShared(): Promise<string> {
                   : 'Phiên đăng nhập đã hết hạn.',
               timestamp: new Date().toISOString(),
             };
-    if (!authHandled) {
-      processQueue(formatted, null);
-      if (isAuthFailure && (!isAxiosRefreshErr || hasHttpResponse)) {
-        clearAuthAndNotify('expired');
-      }
-    }
-    throw formatted;
-  } finally {
-    isRefreshing = false;
+    return {
+      ok: false,
+      error: formatted,
+      isAuthFailure,
+      isSessionConflict: false,
+      shouldClearAuth: isAuthFailure && (!isAxiosRefreshErr || hasHttpResponse),
+      notified: false,
+    };
   }
+}
+
+export function refreshAccessTokenShared(options: {
+  silentOnAuthFailure: true;
+}): Promise<string | null>;
+export function refreshAccessTokenShared(options?: {
+  silentOnAuthFailure?: false;
+}): Promise<string>;
+export function refreshAccessTokenShared(
+  options?: RefreshAccessTokenOptions,
+): Promise<string | null>;
+export async function refreshAccessTokenShared(
+  options?: RefreshAccessTokenOptions,
+): Promise<string | null> {
+  const silentOnAuthFailure = Boolean(options?.silentOnAuthFailure);
+  const callerTokenAtStart = tokenStorage.getAccessToken();
+  if (!refreshPromise) {
+    refreshPromise = runRefresh().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  const outcome = await refreshPromise;
+  if (outcome.ok) {
+    return outcome.accessToken;
+  }
+  if (outcome.isSessionConflict) {
+    throw outcome.error;
+  }
+  if (outcome.isAuthFailure && outcome.shouldClearAuth) {
+    if (silentOnAuthFailure) {
+      if (!outcome.notified && tokenStorage.getAccessToken() === callerTokenAtStart) {
+        tokenStorage.clearAuth();
+      }
+      return null;
+    }
+    if (!outcome.notified) {
+      outcome.notified = true;
+      clearAuthAndNotify('expired');
+    }
+  }
+  throw outcome.error;
 }
 
 // Response Interceptor: Silent refresh token qua HttpOnly cookie + chuẩn hóa lỗi

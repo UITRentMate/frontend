@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@/components/ui/ToastProvider';
 import type { ResidenceReportItemDTO } from '@/features/residence-reports/types';
 import { useAuth } from '@/hooks/useAuth';
+import { matchesIdCardQuery } from '@/utils/maskPii';
 
 import { useLandlordResidentsMutations } from './useLandlordResidentsMutations';
 import {
@@ -96,7 +97,8 @@ export function useLandlordResidents() {
   );
 
   const filteredResidents = useMemo(() => {
-    const keyword = searchQuery.trim().toLowerCase();
+    const rawKeyword = searchQuery.trim();
+    const keyword = rawKeyword.toLowerCase();
     return allResidents.filter((item) => {
       if (activeTab === 'contract_holder' && item.residentRole !== 'CONTRACT_HOLDER') {
         return false;
@@ -112,7 +114,7 @@ export function useLandlordResidents() {
         item.fullName.toLowerCase().includes(keyword) ||
         item.phone.toLowerCase().includes(keyword) ||
         item.roomCode.toLowerCase().includes(keyword) ||
-        (item.idCardNumber ?? '').toLowerCase().includes(keyword)
+        matchesIdCardQuery(item.idCardNumber, rawKeyword)
       );
     });
   }, [allResidents, activeTab, searchQuery]);

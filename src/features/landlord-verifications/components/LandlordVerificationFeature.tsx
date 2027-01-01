@@ -24,7 +24,7 @@ import type {
   VerificationImageField,
   VerificationUploadSlotProps,
 } from '../types';
-import { validateVerificationFile } from '../utils/validation';
+import { validateKycConsent, validateVerificationFile } from '../utils/validation';
 
 function formatSubmittedAt(iso: string | null): string {
   if (!iso) return '—';
@@ -156,6 +156,8 @@ export function LandlordVerificationFeature() {
     cccdBack: null,
     ownershipProof: null,
   });
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const frontRef = useRef<HTMLInputElement | null>(null);
@@ -237,13 +239,19 @@ export function LandlordVerificationFeature() {
       files.ownershipProof,
       'Giấy tờ quyền sở hữu / cho thuê',
     );
+    const nextConsentError = validateKycConsent(privacyConsent);
     setFieldErrors({
       cccdFront: frontErr,
       cccdBack: backErr,
       ownershipProof: proofErr,
     });
+    setConsentError(nextConsentError);
     if (frontErr || backErr || proofErr || !files.cccdFront || !files.cccdBack || !files.ownershipProof) {
       setFormError('Vui lòng tải lên đầy đủ 3 ảnh giấy tờ hợp lệ.');
+      return;
+    }
+    if (nextConsentError) {
+      setFormError(nextConsentError);
       return;
     }
 
@@ -256,6 +264,8 @@ export function LandlordVerificationFeature() {
       clearSlot('cccdFront');
       clearSlot('cccdBack');
       clearSlot('ownershipProof');
+      setPrivacyConsent(false);
+      setConsentError(null);
       toast.success('Đã nộp hồ sơ xác minh Chủ trọ thành công. Vui lòng chờ quản trị viên xét duyệt.');
     } catch (error) {
       const message =
@@ -367,6 +377,55 @@ export function LandlordVerificationFeature() {
           />
         </div>
 
+        <div className="rounded-xl border border-border-subtle bg-white p-4">
+          <label
+            htmlFor="kyc-privacy-consent"
+            className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-text-secondary select-none"
+          >
+            <input
+              id="kyc-privacy-consent"
+              type="checkbox"
+              checked={privacyConsent}
+              disabled={formDisabled}
+              aria-invalid={consentError ? true : undefined}
+              aria-describedby={consentError ? 'kyc-privacy-consent-error' : undefined}
+              onChange={(event) => {
+                const checked = event.target.checked;
+                setPrivacyConsent(checked);
+                if (checked) {
+                  setConsentError(null);
+                  setFormError((prev) =>
+                    prev === validateKycConsent(false) ? null : prev,
+                  );
+                }
+              }}
+              className="mt-1 h-4 w-4 shrink-0 rounded border-border-subtle text-brand-500 accent-brand-500 cursor-pointer disabled:cursor-not-allowed"
+            />
+            <span>
+              Tôi đồng ý để RentMate lưu trữ và xử lý hình ảnh CCCD/giấy tờ sở hữu nhằm xác
+              minh tài khoản Chủ trọ theo{' '}
+              <Link
+                to={ROUTES.PRIVACY}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-brand-600 hover:underline"
+              >
+                Chính sách bảo mật
+              </Link>
+              . <span className="text-danger">*</span>
+            </span>
+          </label>
+          {consentError && (
+            <p
+              id="kyc-privacy-consent-error"
+              role="alert"
+              className="mt-1.5 pl-6.5 text-xs font-medium text-danger"
+            >
+              {consentError}
+            </p>
+          )}
+        </div>
+
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border-subtle pt-4">
           <Button
             type="button"
@@ -376,6 +435,8 @@ export function LandlordVerificationFeature() {
               clearSlot('cccdFront');
               clearSlot('cccdBack');
               clearSlot('ownershipProof');
+              setPrivacyConsent(false);
+              setConsentError(null);
               setFormError(null);
             }}
           >

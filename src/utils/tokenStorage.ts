@@ -2,61 +2,73 @@ const ACCESS_TOKEN_KEY = 'rentmate_access_token';
 const USER_DATA_KEY = 'rentmate_user_data';
 const REMEMBER_ME_KEY = 'rentmate_remember_me';
 
+const LEGACY_STORAGE_KEYS = [
+  ACCESS_TOKEN_KEY,
+  USER_DATA_KEY,
+  REMEMBER_ME_KEY,
+] as const;
+
+let inMemoryAccessToken: string | null = null;
+
+function scrubStorage(getStorage: () => Storage | undefined): void {
+  try {
+    const storage = getStorage();
+    if (!storage) return;
+    for (const key of LEGACY_STORAGE_KEYS) {
+      storage.removeItem(key);
+    }
+  } catch {
+    // Ignore blocked or unavailable Web Storage
+  }
+}
+
+function clearLegacyWebStorage(): void {
+  scrubStorage(() => {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage;
+    }
+    return typeof localStorage !== 'undefined' ? localStorage : undefined;
+  });
+  scrubStorage(() => {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      return window.sessionStorage;
+    }
+    return typeof sessionStorage !== 'undefined' ? sessionStorage : undefined;
+  });
+}
+
+if (typeof window !== 'undefined') {
+  clearLegacyWebStorage();
+}
+
 /**
- * An toàn quản lý Token & User session qua localStorage (nếu rememberMe) hoặc sessionStorage
+ * In-memory access token holder; never persists JWTs or user PII in Web Storage.
  */
 export const tokenStorage = {
   getAccessToken: (): string | null => {
-    return localStorage.getItem(ACCESS_TOKEN_KEY) || sessionStorage.getItem(ACCESS_TOKEN_KEY);
+    return inMemoryAccessToken;
   },
 
-  setAccessToken: (token: string, rememberMe: boolean = false): void => {
-    if (rememberMe) {
-      localStorage.setItem(ACCESS_TOKEN_KEY, token);
-      localStorage.setItem(REMEMBER_ME_KEY, 'true');
-      sessionStorage.removeItem(ACCESS_TOKEN_KEY);
-    } else {
-      sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
-      localStorage.removeItem(ACCESS_TOKEN_KEY);
-      localStorage.removeItem(REMEMBER_ME_KEY);
-    }
+  setAccessToken: (token: string, _rememberMe?: boolean): void => {
+    inMemoryAccessToken = token;
+    clearLegacyWebStorage();
   },
 
   getUser: <T = unknown>(): T | null => {
-    const raw = localStorage.getItem(USER_DATA_KEY) || sessionStorage.getItem(USER_DATA_KEY);
-    if (!raw) return null;
-    try {
-      return JSON.parse(raw) as T;
-    } catch {
-      return null;
-    }
+    return null;
   },
 
-  setUser: <T = unknown>(user: T, rememberMe: boolean = false): void => {
-    try {
-      const serialized = JSON.stringify(user);
-      if (rememberMe) {
-        localStorage.setItem(USER_DATA_KEY, serialized);
-        sessionStorage.removeItem(USER_DATA_KEY);
-      } else {
-        sessionStorage.setItem(USER_DATA_KEY, serialized);
-        localStorage.removeItem(USER_DATA_KEY);
-      }
-    } catch {
-      // Bỏ qua lỗi QuotaExceededError hoặc storage bị khóa để không làm gián đoạn phiên làm việc
-    }
+  setUser: <T = unknown>(_user: T, _rememberMe?: boolean): void => {
+    // No-op: user profile PII lives only in React state and TanStack Query memory cache.
   },
 
   isRemembered: (): boolean => {
-    return localStorage.getItem(REMEMBER_ME_KEY) === 'true';
+    return false;
   },
 
   clearAuth: (): void => {
-    localStorage.removeItem(ACCESS_TOKEN_KEY);
-    localStorage.removeItem(USER_DATA_KEY);
-    localStorage.removeItem(REMEMBER_ME_KEY);
-    sessionStorage.removeItem(ACCESS_TOKEN_KEY);
-    sessionStorage.removeItem(USER_DATA_KEY);
+    inMemoryAccessToken = null;
+    clearLegacyWebStorage();
   },
 };
 

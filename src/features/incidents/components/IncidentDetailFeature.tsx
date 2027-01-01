@@ -51,7 +51,7 @@ function renderGallery(items: readonly RepairAttachmentItemDTO[], emptyText: str
           key={att.id}
           href={att.fileUrl}
           target="_blank"
-          rel="noreferrer"
+          rel="noopener noreferrer"
           className="block rounded-lg border border-border-subtle overflow-hidden bg-surface-muted hover:opacity-90"
         >
           <img src={att.fileUrl} alt={att.reason ?? 'Ảnh sự cố'} className="h-28 w-full object-cover" />

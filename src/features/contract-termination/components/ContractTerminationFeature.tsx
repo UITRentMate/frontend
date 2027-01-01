@@ -464,7 +464,7 @@ export const ContractTerminationFeature: React.FC = () => {
                 <a
                   href={liquidation.refundProofUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="font-semibold text-brand-500 hover:underline"
                 >
                   Xem ảnh hoàn tiền cọc
@@ -503,7 +503,7 @@ export const ContractTerminationFeature: React.FC = () => {
                           <a
                             href={item.evidenceUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="font-semibold text-brand-500 hover:underline"
                           >
                             Xem ảnh
@@ -556,7 +556,7 @@ export const ContractTerminationFeature: React.FC = () => {
                 <a
                   href={liquidation.disputeEvidenceUrl}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   className="ml-2 underline font-semibold"
                 >
                   Xem ảnh bằng chứng

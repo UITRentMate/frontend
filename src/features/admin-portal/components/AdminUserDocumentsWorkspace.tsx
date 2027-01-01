@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Maximize2, ShieldCheck } from 'lucide-react';
 
-import { Badge, buttonClassName, EmptyState, Loading } from '@/components/ui';
+import { Badge, Button, buttonClassName, EmptyState, Loading } from '@/components/ui';
 import { useAdminOperationsUserDetail } from '@/features/admin-api/hooks/useAdminApi';
 import {
   useAdminLandlordVerificationDetail,
@@ -39,10 +39,12 @@ export function AdminUserDocumentsWorkspace() {
   const resolvedAppId =
     linkedAppId || (shouldFallbackLookup ? fallbackListQuery.data?.items[0]?.id ?? '' : '');
   const appDetailQuery = useAdminLandlordVerificationDetail(resolvedAppId);
-  const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
+  const [zoomTarget, setZoomTarget] = useState<string | null>(null);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
 
   useEffect(() => {
     setZoomTarget(null);
+    setFailedUrls([]);
   }, [userId]);
 
   const userDetailUrl = ROUTES.ADMIN_USER_DETAIL.replace(
@@ -109,7 +111,7 @@ export function AdminUserDocumentsWorkspace() {
     );
   }
 
-  if (Boolean(resolvedAppId) && appDetailQuery.isError) {
+  if (Boolean(resolvedAppId) && appDetailQuery.isError && !appDetailQuery.data) {
     return (
       <div className="space-y-4">
         <Link
@@ -160,6 +162,9 @@ export function AdminUserDocumentsWorkspace() {
     { id: 'back', title: 'CCCD mặt sau', url: app.cccdBackUrl },
     { id: 'proof', title: 'Giấy tờ sở hữu / cho thuê', url: app.ownershipProofUrl },
   ];
+  const activeZoomDoc = zoomTarget ? docs.find((doc) => doc.id === zoomTarget) ?? null : null;
+  const activeZoomUrl =
+    activeZoomDoc && isSafeHttpUrl(activeZoomDoc.url) ? activeZoomDoc.url : null;
 
   return (
     <div className="space-y-5">
@@ -201,6 +206,7 @@ export function AdminUserDocumentsWorkspace() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {docs.map((doc) => {
           const safeUrl = isSafeHttpUrl(doc.url) ? doc.url : null;
+          const isFailed = Boolean(safeUrl && failedUrls.includes(safeUrl));
           return (
             <article
               key={doc.id}
@@ -208,10 +214,10 @@ export function AdminUserDocumentsWorkspace() {
             >
               <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
                 <h2 className="text-sm font-bold text-text-primary">{doc.title}</h2>
-                {safeUrl && (
+                {safeUrl && !isFailed && (
                   <button
                     type="button"
-                    onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                    onClick={() => setZoomTarget(doc.id)}
                     aria-label={`Phóng to ${doc.title}`}
                     className="rounded-lg p-1.5 text-text-muted hover:bg-canvas hover:text-brand-600"
                   >
@@ -221,12 +227,39 @@ export function AdminUserDocumentsWorkspace() {
               </div>
               <div className="flex flex-1 items-center justify-center bg-canvas/50 p-3">
                 {safeUrl ? (
-                  <img
-                    src={safeUrl}
-                    alt={doc.title}
-                    onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
-                    className="h-64 w-full cursor-zoom-in rounded-lg object-contain bg-white"
-                  />
+                  isFailed ? (
+                    <div className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-subtle bg-white px-4 text-center">
+                      <p className="text-xs font-medium text-text-secondary">
+                        Liên kết ảnh đã hết hạn — bấm tải lại để xem
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        isLoading={appDetailQuery.isFetching}
+                        onClick={() => {
+                          void appDetailQuery.refetch().then((result) => {
+                            if (!result.isError) {
+                              setFailedUrls((prev) => prev.filter((url) => url !== safeUrl));
+                            }
+                          });
+                        }}
+                      >
+                        Tải lại
+                      </Button>
+                    </div>
+                  ) : (
+                    <img
+                      src={safeUrl}
+                      alt={doc.title}
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setFailedUrls((prev) => (prev.includes(safeUrl) ? prev : [...prev, safeUrl]))
+                      }
+                      onClick={() => setZoomTarget(doc.id)}
+                      className="h-64 w-full cursor-zoom-in rounded-lg object-contain bg-white"
+                    />
+                  )
                 ) : (
                   <p className="py-16 text-xs text-text-muted">Không có ảnh hợp lệ</p>
                 )}
@@ -237,9 +270,21 @@ export function AdminUserDocumentsWorkspace() {
       </div>
 
       <AdminImageViewerModal
-        isOpen={Boolean(zoomTarget)}
-        title={zoomTarget?.title ?? ''}
-        imageUrl={zoomTarget?.url ?? null}
+        isOpen={Boolean(activeZoomDoc)}
+        title={activeZoomDoc?.title ?? ''}
+        imageUrl={activeZoomUrl}
+        isRetrying={appDetailQuery.isFetching}
+        onRetry={async () => {
+          const result = await appDetailQuery.refetch();
+          if (result.isError) {
+            throw result.error instanceof Error
+              ? result.error
+              : new Error('Không thể tải lại ảnh.');
+          }
+          if (activeZoomUrl) {
+            setFailedUrls((prev) => prev.filter((url) => url !== activeZoomUrl));
+          }
+        }}
         onClose={() => setZoomTarget(null)}
       />
     </div>

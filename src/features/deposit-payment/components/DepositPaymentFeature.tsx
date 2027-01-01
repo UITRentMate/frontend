@@ -288,7 +288,7 @@ export const DepositPaymentFeature: React.FC = () => {
                       <a
                         href={receipt.proofUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="text-xs font-semibold text-brand-500 hover:underline"
                       >
                         Xem ảnh biên nhận

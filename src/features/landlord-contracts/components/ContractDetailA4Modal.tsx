@@ -483,7 +483,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                   <a
                     href={contract.handoverRecord.electricPhotoUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="overflow-hidden rounded-xl border border-border-subtle bg-canvas"
                   >
                     <img
@@ -498,7 +498,7 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                   <a
                     href={contract.handoverRecord.waterPhotoUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="overflow-hidden rounded-xl border border-border-subtle bg-canvas"
                   >
                     <img

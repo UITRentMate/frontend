@@ -53,6 +53,8 @@ export const ROUTES = {
   LANDLORD_DEBT_LEDGER: '/landlord/debt-ledger',
   LANDLORD_INCIDENTS: '/landlord/incidents',
   NOT_FOUND: '*',
+  TERMS: '/terms',
+  PRIVACY: '/privacy',
   CONTRACT_CONFIRMATION: '/contract-confirmation',
   CONTRACT_CONFIRMATION_BY_ID: '/contracts/:id/confirm',
   CONTRACT_RENEWAL: '/contract-renewal',
