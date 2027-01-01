@@ -86,9 +86,15 @@ export const Footer: React.FC = () => {
         {/* Bottom copyright */}
         <div className="pt-6 border-t border-border-subtle flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-text-muted">
           <p>© 2026 RentMate. Phát triển vì cộng đồng sinh viên UIT & ĐHQG-HCM.</p>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link to={ROUTES.ROOMS} className="hover:underline">
               Tìm phòng
+            </Link>
+            <Link to={ROUTES.TERMS} className="hover:underline">
+              Điều khoản
+            </Link>
+            <Link to={ROUTES.PRIVACY} className="hover:underline">
+              Bảo mật
             </Link>
             <a href="mailto:support@rentmate.vn" className="hover:underline">
               Liên hệ

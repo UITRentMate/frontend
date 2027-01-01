@@ -91,6 +91,8 @@ const RoommatesPage = lazy(() => import('@/pages/roommates/RoommatesPage'));
 const RoommateDetailPage = lazy(() => import('@/pages/roommates/RoommateDetailPage'));
 const RoommateProfilePage = lazy(() => import('@/pages/roommates/RoommateProfilePage'));
 const RoommateGroupsPage = lazy(() => import('@/pages/roommates/RoommateGroupsPage'));
+const TermsPage = lazy(() => import('@/features/legal/components/TermsPage'));
+const PrivacyPolicyPage = lazy(() => import('@/features/legal/components/PrivacyPolicyPage'));
 
 const routeFallback = <Loading message="Đang tải trang..." fullScreen />;
 
@@ -357,6 +359,22 @@ export const router = createBrowserRouter([
         path: ROUTES.HOME,
         element: <MainLayout />,
         children: [
+          {
+            path: ROUTES.TERMS,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <TermsPage />
+              </Suspense>
+            ),
+          },
+          {
+            path: ROUTES.PRIVACY,
+            element: (
+              <Suspense fallback={routeFallback}>
+                <PrivacyPolicyPage />
+              </Suspense>
+            ),
+          },
           // Tuyến bảo vệ yêu cầu đăng nhập (Protected Routes)
       {
         element: <ProtectedRoutes />,

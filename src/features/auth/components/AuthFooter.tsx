@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { ROUTES } from '@/routes/paths';
 import type { AuthFooterProps } from '../types';
 
 export const AuthFooter: React.FC<AuthFooterProps> = ({ className = '' }) => {
@@ -14,11 +15,11 @@ export const AuthFooter: React.FC<AuthFooterProps> = ({ className = '' }) => {
 
       {/* Cụm bên phải: Quy chế • Bảo mật • Liên hệ căn phải bên phần Đăng nhập */}
       <div className="flex items-center gap-3">
-        <Link to="#" className="hover:text-[#091540] transition">
+        <Link to={ROUTES.TERMS} className="hover:text-[#091540] transition">
           Quy chế
         </Link>
         <span className="text-slate-300">•</span>
-        <Link to="#" className="hover:text-[#091540] transition">
+        <Link to={ROUTES.PRIVACY} className="hover:text-[#091540] transition">
           Bảo mật
         </Link>
         <span className="text-slate-300">•</span>

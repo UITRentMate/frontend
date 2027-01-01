@@ -172,7 +172,7 @@ npm run build
 npm test
 ```
 
-Hiện tại bộ test tự động bao gồm **113 unit test** cho validators, mappers (hợp đồng, hóa đơn, thanh lý, sự cố, ở ghép, admin), helpers định dạng, session sync và `localStorage` phòng đã lưu.
+Hiện tại bộ test tự động bao gồm **127 unit test** cho validators, mappers (hợp đồng, hóa đơn, thanh lý, sự cố, ở ghép, admin), helpers định dạng, session sync và `localStorage` phòng đã lưu.
 
 ---
 

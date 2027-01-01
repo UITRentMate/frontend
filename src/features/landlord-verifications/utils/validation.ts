@@ -41,3 +41,10 @@ export function validateRejectReason(reason: string): string | null {
   }
   return null;
 }
+
+export function validateKycConsent(accepted: boolean): string | null {
+  if (!accepted) {
+    return 'Vui lòng đồng ý với Chính sách bảo mật trước khi gửi hồ sơ xác minh';
+  }
+  return null;
+}
