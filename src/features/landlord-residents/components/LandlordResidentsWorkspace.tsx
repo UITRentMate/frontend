@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   BellRing,
   Building2,
   Download,
   Eye,
+  EyeOff,
   FileSpreadsheet,
   FileText,
   RefreshCw,
@@ -15,6 +16,7 @@ import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
 import { SelectDropdown } from '@/components/ui/SelectDropdown';
 import { formatResidenceMissingFieldLabel } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import { maskIdCardNumber } from '@/utils/maskPii';
 
 import { useLandlordResidents, type LiveResidentTab } from '../hooks/useLandlordResidents';
 import { AddResidentModal } from './AddResidentModal';
@@ -30,6 +32,19 @@ const TABS: ReadonlyArray<{ key: LiveResidentTab; label: string }> = [
 
 export const LandlordResidentsWorkspace: React.FC = () => {
   const vm = useLandlordResidents();
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
+
+  const toggleIdCardReveal = (rowKey: string) => {
+    setRevealedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(rowKey)) {
+        next.delete(rowKey);
+      } else {
+        next.add(rowKey);
+      }
+      return next;
+    });
+  };
 
   if (vm.propertiesQuery.isLoading) {
     return <Loading message="Đang tải danh sách khu trọ..." />;
@@ -256,7 +271,7 @@ export const LandlordResidentsWorkspace: React.FC = () => {
             type="search"
             value={vm.searchQuery}
             onChange={(event) => vm.setSearchQuery(event.target.value)}
-            placeholder="Tìm họ tên, phòng, SĐT, CCCD..."
+            placeholder="Tìm họ tên, phòng, SĐT, 4 số cuối/đủ CCCD..."
             className="h-9 w-full rounded-sm border border-border-subtle bg-canvas pr-3 pl-8 text-xs text-text-primary placeholder:text-text-muted focus:border-brand-500 focus:bg-white focus:outline-none"
           />
         </div>
@@ -293,6 +308,8 @@ export const LandlordResidentsWorkspace: React.FC = () => {
                 {vm.filteredResidents.map((row) => {
                   const rowKey = `${row.contractId}:${row.userId}`;
                   const checked = vm.selectedUserIds.includes(row.userId);
+                  const hasIdCard = Boolean(row.idCardNumber?.trim());
+                  const isIdCardRevealed = revealedIds.has(rowKey);
                   return (
                     <tr key={rowKey} className="hover:bg-canvas/50">
                       <td className="px-4 py-3 text-center">
@@ -321,8 +338,32 @@ export const LandlordResidentsWorkspace: React.FC = () => {
                         </div>
                       </td>
                       <td className="px-4 py-3 space-y-0.5">
-                        <div className="font-mono font-semibold text-text-primary">
-                          {row.idCardNumber || 'Chưa cập nhật CCCD'}
+                        <div className="flex items-center gap-1.5 font-mono font-semibold tabular-nums text-text-primary">
+                          <span>
+                            {hasIdCard
+                              ? isIdCardRevealed
+                                ? row.idCardNumber
+                                : maskIdCardNumber(row.idCardNumber)
+                              : 'Chưa cập nhật CCCD'}
+                          </span>
+                          {hasIdCard && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                toggleIdCardReveal(rowKey);
+                              }}
+                              aria-label={isIdCardRevealed ? 'Ẩn số CCCD' : 'Hiện số CCCD'}
+                              aria-pressed={isIdCardRevealed}
+                              className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-text-muted hover:bg-canvas hover:text-text-primary"
+                            >
+                              {isIdCardRevealed ? (
+                                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                              ) : (
+                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                              )}
+                            </button>
+                          )}
                         </div>
                         <div className="text-[11px] text-text-muted">
                           {row.address || 'Chưa cập nhật địa chỉ thường trú'}

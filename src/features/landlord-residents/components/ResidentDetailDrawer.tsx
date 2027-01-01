@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { BellRing, Building2, Calendar, CalendarCheck2, CalendarDays, CreditCard, FileText, MapPin, UserMinus, X } from 'lucide-react';
+import { BellRing, Building2, Calendar, CalendarCheck2, CalendarDays, CreditCard, Eye, EyeOff, FileText, MapPin, UserMinus, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import {
   formatResidenceMissingFieldLabel,
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import { maskIdCardNumber } from '@/utils/maskPii';
 
 import type { LiveResidentDetailDrawerProps } from '../types';
 
@@ -18,9 +19,11 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
   onRemoveCoResident,
 }) => {
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [isIdCardRevealed, setIsIdCardRevealed] = useState(false);
 
   useEffect(() => {
     setConfirmRemove(false);
+    setIsIdCardRevealed(false);
   }, [resident?.userId, resident?.contractId]);
 
   if (!resident) {
@@ -28,6 +31,7 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
   }
 
   const isContractHolder = resident.residentRole === 'CONTRACT_HOLDER';
+  const hasIdCard = Boolean(resident.idCardNumber?.trim());
 
   return (
     <div
@@ -107,8 +111,29 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
                   <CreditCard className="size-3.5 shrink-0" aria-hidden="true" />
                   Số CCCD
                 </dt>
-                <dd className="mt-1 font-mono font-bold text-text-primary">
-                  {resident.idCardNumber || 'Chưa cập nhật'}
+                <dd className="mt-1 flex items-center justify-between gap-2 font-mono font-bold tabular-nums text-text-primary">
+                  <span>
+                    {hasIdCard
+                      ? isIdCardRevealed
+                        ? resident.idCardNumber
+                        : maskIdCardNumber(resident.idCardNumber)
+                      : 'Chưa cập nhật'}
+                  </span>
+                  {hasIdCard && (
+                    <button
+                      type="button"
+                      onClick={() => setIsIdCardRevealed((prev) => !prev)}
+                      aria-label={isIdCardRevealed ? 'Ẩn số CCCD' : 'Hiện số CCCD'}
+                      aria-pressed={isIdCardRevealed}
+                      className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-sm text-text-muted hover:bg-white hover:text-text-primary"
+                    >
+                      {isIdCardRevealed ? (
+                        <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
                 </dd>
               </div>
               <div className="rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-2.5">
