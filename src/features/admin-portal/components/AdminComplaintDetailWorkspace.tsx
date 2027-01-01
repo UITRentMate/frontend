@@ -42,6 +42,11 @@ import {
   AdminStatusBanner,
 } from './AdminLiveShared';
 
+type ComplaintZoomTarget =
+  | { kind: 'initial'; title: string }
+  | { kind: 'extra'; title: string }
+  | { kind: 'history'; index: number; createdAt: string; title: string };
+
 export function AdminComplaintDetailWorkspace() {
   const { complaintId = '' } = useParams<{ complaintId: string }>();
   const navigate = useNavigate();
@@ -62,7 +67,7 @@ export function AdminComplaintDetailWorkspace() {
     targetLabel: string;
   } | null>(null);
   const [modalError, setModalError] = useState('');
-  const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
+  const [zoomTarget, setZoomTarget] = useState<ComplaintZoomTarget | null>(null);
   const toast = useToast();
 
   useEffect(() => {
@@ -89,6 +94,20 @@ export function AdminComplaintDetailWorkspace() {
   }
 
   const item = detailQuery.data;
+  const activeZoomUrl = (() => {
+    if (!zoomTarget) return null;
+    if (zoomTarget.kind === 'initial') {
+      return isSafeHttpUrl(item.evidenceUrl) ? item.evidenceUrl : null;
+    }
+    if (zoomTarget.kind === 'extra') {
+      return isSafeHttpUrl(item.extraEvidenceUrl) ? item.extraEvidenceUrl : null;
+    }
+    const entry =
+      item.evidenceHistory[zoomTarget.index]?.createdAt === zoomTarget.createdAt
+        ? item.evidenceHistory[zoomTarget.index]
+        : item.evidenceHistory.find((historyItem) => historyItem.createdAt === zoomTarget.createdAt);
+    return entry && isSafeHttpUrl(entry.evidenceUrl) ? entry.evidenceUrl : null;
+  })();
   const isClosed = item.status === 'RESOLVED' || item.status === 'REJECTED';
   const isMutating =
     investigateMutation.isPending ||
@@ -277,7 +296,7 @@ export function AdminComplaintDetailWorkspace() {
                   <button
                     type="button"
                     onClick={() =>
-                      setZoomTarget({ title: 'Bằng chứng ban đầu', url: item.evidenceUrl! })
+                      setZoomTarget({ kind: 'initial', title: 'Bằng chứng ban đầu' })
                     }
                     className="overflow-hidden rounded-xl border border-border-subtle bg-canvas"
                   >
@@ -292,7 +311,7 @@ export function AdminComplaintDetailWorkspace() {
                   <button
                     type="button"
                     onClick={() =>
-                      setZoomTarget({ title: 'Bằng chứng bổ sung', url: item.extraEvidenceUrl! })
+                      setZoomTarget({ kind: 'extra', title: 'Bằng chứng bổ sung' })
                     }
                     className="overflow-hidden rounded-xl border border-border-subtle bg-canvas"
                   >
@@ -341,8 +360,10 @@ export function AdminComplaintDetailWorkspace() {
                             type="button"
                             onClick={() =>
                               setZoomTarget({
+                                kind: 'history',
+                                index: idx,
+                                createdAt: entry.createdAt,
                                 title: 'Ảnh bằng chứng bổ sung',
-                                url: safeEvidenceUrl,
                               })
                             }
                             className="overflow-hidden rounded-lg border border-border-subtle bg-white"
@@ -535,7 +556,16 @@ export function AdminComplaintDetailWorkspace() {
       <AdminImageViewerModal
         isOpen={Boolean(zoomTarget)}
         title={zoomTarget?.title ?? ''}
-        imageUrl={zoomTarget?.url ?? null}
+        imageUrl={activeZoomUrl}
+        isRetrying={detailQuery.isFetching}
+        onRetry={async () => {
+          const result = await detailQuery.refetch();
+          if (result.isError) {
+            throw result.error instanceof Error
+              ? result.error
+              : new Error('Không thể tải lại ảnh.');
+          }
+        }}
         onClose={() => setZoomTarget(null)}
       />
     </div>

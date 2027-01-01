@@ -249,14 +249,35 @@ export function AdminImageViewerModal({
   title,
   imageUrl,
   onClose,
+  onRetry,
+  isRetrying = false,
 }: AdminImageViewerModalProps) {
   const safeUrl = isSafeHttpUrl(imageUrl) ? imageUrl : null;
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [isRetryRunning, setIsRetryRunning] = useState(false);
   const isImageFailed = Boolean(safeUrl && failedUrl === safeUrl);
+  const retryBusy = Boolean(isRetrying || isRetryRunning);
 
   const handleClose = () => {
     setFailedUrl(null);
     onClose();
+  };
+
+  const handleRetry = async () => {
+    const targetUrl = safeUrl;
+    if (!onRetry) {
+      setFailedUrl((current) => (current === targetUrl ? null : current));
+      return;
+    }
+    setIsRetryRunning(true);
+    try {
+      await onRetry();
+      setFailedUrl((current) => (current === targetUrl ? null : current));
+    } catch {
+      // Keep fallback visible when retry/refetch fails.
+    } finally {
+      setIsRetryRunning(false);
+    }
   };
 
   return (
@@ -272,7 +293,11 @@ export function AdminImageViewerModal({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setFailedUrl(null)}
+                isLoading={retryBusy}
+                disabled={retryBusy}
+                onClick={() => {
+                  void handleRetry();
+                }}
               >
                 Tải lại
               </Button>

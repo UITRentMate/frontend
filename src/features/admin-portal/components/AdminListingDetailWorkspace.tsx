@@ -38,13 +38,13 @@ export function AdminListingDetailWorkspace() {
 
   const [modalKind, setModalKind] = useState<AdminReasonModalKind | null>(null);
   const [modalError, setModalError] = useState('');
-  const [zoomUrl, setZoomUrl] = useState<string | null>(null);
+  const [zoomImageId, setZoomImageId] = useState<string | null>(null);
   const toast = useToast();
 
   useEffect(() => {
     setModalKind(null);
     setModalError('');
-    setZoomUrl(null);
+    setZoomImageId(null);
   }, [listingId]);
 
   if (detailQuery.isLoading && !detailQuery.data) {
@@ -63,6 +63,13 @@ export function AdminListingDetailWorkspace() {
   }
 
   const room = detailQuery.data;
+  const activeZoomImage = zoomImageId
+    ? room.images.find((img) => img.id === zoomImageId) ?? null
+    : null;
+  const activeZoomUrl =
+    activeZoomImage && isSafeHttpUrl(activeZoomImage.imageUrl)
+      ? activeZoomImage.imageUrl
+      : null;
   const isMutating = lockMutation.isPending || unlockMutation.isPending;
 
   const handleSubmitModal = async (value: string) => {
@@ -164,7 +171,7 @@ export function AdminListingDetailWorkspace() {
                   <button
                     key={img.id}
                     type="button"
-                    onClick={() => setZoomUrl(safeUrl)}
+                    onClick={() => setZoomImageId(img.id)}
                     className="group relative overflow-hidden rounded-xl border border-border-subtle bg-canvas"
                   >
                     <img
@@ -232,10 +239,19 @@ export function AdminListingDetailWorkspace() {
       </div>
 
       <AdminImageViewerModal
-        isOpen={Boolean(zoomUrl)}
+        isOpen={Boolean(activeZoomImage)}
         title={`Ảnh phòng ${room.roomCode}`}
-        imageUrl={zoomUrl}
-        onClose={() => setZoomUrl(null)}
+        imageUrl={activeZoomUrl}
+        isRetrying={detailQuery.isFetching}
+        onRetry={async () => {
+          const result = await detailQuery.refetch();
+          if (result.isError) {
+            throw result.error instanceof Error
+              ? result.error
+              : new Error('Không thể tải lại ảnh.');
+          }
+        }}
+        onClose={() => setZoomImageId(null)}
       />
 
       {modalKind && (

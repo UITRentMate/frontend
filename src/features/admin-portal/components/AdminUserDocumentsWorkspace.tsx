@@ -39,7 +39,7 @@ export function AdminUserDocumentsWorkspace() {
   const resolvedAppId =
     linkedAppId || (shouldFallbackLookup ? fallbackListQuery.data?.items[0]?.id ?? '' : '');
   const appDetailQuery = useAdminLandlordVerificationDetail(resolvedAppId);
-  const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
+  const [zoomTarget, setZoomTarget] = useState<string | null>(null);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
 
   useEffect(() => {
@@ -162,6 +162,9 @@ export function AdminUserDocumentsWorkspace() {
     { id: 'back', title: 'CCCD mặt sau', url: app.cccdBackUrl },
     { id: 'proof', title: 'Giấy tờ sở hữu / cho thuê', url: app.ownershipProofUrl },
   ];
+  const activeZoomDoc = zoomTarget ? docs.find((doc) => doc.id === zoomTarget) ?? null : null;
+  const activeZoomUrl =
+    activeZoomDoc && isSafeHttpUrl(activeZoomDoc.url) ? activeZoomDoc.url : null;
 
   return (
     <div className="space-y-5">
@@ -214,7 +217,7 @@ export function AdminUserDocumentsWorkspace() {
                 {safeUrl && !isFailed && (
                   <button
                     type="button"
-                    onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                    onClick={() => setZoomTarget(doc.id)}
                     aria-label={`Phóng to ${doc.title}`}
                     className="rounded-lg p-1.5 text-text-muted hover:bg-canvas hover:text-brand-600"
                   >
@@ -253,7 +256,7 @@ export function AdminUserDocumentsWorkspace() {
                       onError={() =>
                         setFailedUrls((prev) => (prev.includes(safeUrl) ? prev : [...prev, safeUrl]))
                       }
-                      onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                      onClick={() => setZoomTarget(doc.id)}
                       className="h-64 w-full cursor-zoom-in rounded-lg object-contain bg-white"
                     />
                   )
@@ -267,9 +270,21 @@ export function AdminUserDocumentsWorkspace() {
       </div>
 
       <AdminImageViewerModal
-        isOpen={Boolean(zoomTarget)}
-        title={zoomTarget?.title ?? ''}
-        imageUrl={zoomTarget?.url ?? null}
+        isOpen={Boolean(activeZoomDoc)}
+        title={activeZoomDoc?.title ?? ''}
+        imageUrl={activeZoomUrl}
+        isRetrying={appDetailQuery.isFetching}
+        onRetry={async () => {
+          const result = await appDetailQuery.refetch();
+          if (result.isError) {
+            throw result.error instanceof Error
+              ? result.error
+              : new Error('Không thể tải lại ảnh.');
+          }
+          if (activeZoomUrl) {
+            setFailedUrls((prev) => prev.filter((url) => url !== activeZoomUrl));
+          }
+        }}
         onClose={() => setZoomTarget(null)}
       />
     </div>

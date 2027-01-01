@@ -29,7 +29,7 @@ export function AdminKycDetailWorkspace() {
   const approveMutation = useApproveLandlordVerification();
   const rejectMutation = useRejectLandlordVerification();
 
-  const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
+  const [zoomTarget, setZoomTarget] = useState<string | null>(null);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [isApproveConfirmOpen, setIsApproveConfirmOpen] = useState(false);
   const [isRejectOpen, setIsRejectOpen] = useState(false);
@@ -74,6 +74,9 @@ export function AdminKycDetailWorkspace() {
     { id: 'back', title: 'CCCD mặt sau', url: app.cccdBackUrl },
     { id: 'proof', title: 'Giấy tờ sở hữu / cho thuê', url: app.ownershipProofUrl },
   ];
+  const activeZoomDoc = zoomTarget ? docs.find((doc) => doc.id === zoomTarget) ?? null : null;
+  const activeZoomUrl =
+    activeZoomDoc && isSafeHttpUrl(activeZoomDoc.url) ? activeZoomDoc.url : null;
 
   const handleApprove = async () => {
     try {
@@ -250,7 +253,7 @@ export function AdminKycDetailWorkspace() {
                 {safeUrl && !isFailed && (
                   <button
                     type="button"
-                    onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                    onClick={() => setZoomTarget(doc.id)}
                     aria-label={`Phóng to ${doc.title}`}
                     className="rounded-lg p-1.5 text-text-muted hover:bg-canvas hover:text-brand-600"
                   >
@@ -289,7 +292,7 @@ export function AdminKycDetailWorkspace() {
                       onError={() =>
                         setFailedUrls((prev) => (prev.includes(safeUrl) ? prev : [...prev, safeUrl]))
                       }
-                      onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                      onClick={() => setZoomTarget(doc.id)}
                       className="h-64 w-full cursor-zoom-in rounded-lg object-contain bg-white"
                     />
                   )
@@ -303,9 +306,21 @@ export function AdminKycDetailWorkspace() {
       </div>
 
       <AdminImageViewerModal
-        isOpen={Boolean(zoomTarget)}
-        title={zoomTarget?.title ?? ''}
-        imageUrl={zoomTarget?.url ?? null}
+        isOpen={Boolean(activeZoomDoc)}
+        title={activeZoomDoc?.title ?? ''}
+        imageUrl={activeZoomUrl}
+        isRetrying={detailQuery.isFetching}
+        onRetry={async () => {
+          const result = await detailQuery.refetch();
+          if (result.isError) {
+            throw result.error instanceof Error
+              ? result.error
+              : new Error('Không thể tải lại ảnh.');
+          }
+          if (activeZoomUrl) {
+            setFailedUrls((prev) => prev.filter((url) => url !== activeZoomUrl));
+          }
+        }}
         onClose={() => setZoomTarget(null)}
       />
 

@@ -34,6 +34,8 @@ export interface AdminImageViewerModalProps {
   title: string;
   imageUrl: string | null;
   onClose: () => void;
+  onRetry?: () => void | Promise<unknown>;
+  isRetrying?: boolean;
 }
 
 export interface AdminEvidenceRequestModalProps {
