@@ -326,7 +326,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                   {ticket.attachmentsByStage.INITIAL.filter(
                     (att) => Boolean(att.fileUrl) && isValidHttpUrl(att.fileUrl),
                   ).map((att) => (
-                    <a key={att.id} href={att.fileUrl} target="_blank" rel="noreferrer">
+                    <a key={att.id} href={att.fileUrl} target="_blank" rel="noopener noreferrer">
                       <img src={att.fileUrl} alt="Ảnh sự cố" className="h-24 w-full rounded-lg border border-border-subtle object-cover" />
                     </a>
                   ))}
@@ -508,7 +508,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                     {ticket.attachmentsByStage.COMPLETION.filter(
                       (att) => Boolean(att.fileUrl) && isValidHttpUrl(att.fileUrl),
                     ).map((att) => (
-                      <a key={att.id} href={att.fileUrl} target="_blank" rel="noreferrer">
+                      <a key={att.id} href={att.fileUrl} target="_blank" rel="noopener noreferrer">
                         <img src={att.fileUrl} alt="Ảnh hoàn tất" className="h-24 w-full rounded-lg border border-border-subtle object-cover" />
                       </a>
                     ))}

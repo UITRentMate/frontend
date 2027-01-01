@@ -355,7 +355,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
                           <a
                             href={proof.proofUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="font-semibold text-brand-600 hover:underline"
                           >
                             Xem ảnh biên nhận

@@ -251,26 +251,51 @@ export function AdminImageViewerModal({
   onClose,
 }: AdminImageViewerModalProps) {
   const safeUrl = isSafeHttpUrl(imageUrl) ? imageUrl : null;
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const isImageFailed = Boolean(safeUrl && failedUrl === safeUrl);
+
+  const handleClose = () => {
+    setFailedUrl(null);
+    onClose();
+  };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} size="xl">
+    <Modal isOpen={isOpen} onClose={handleClose} title={title} size="xl">
       <div className="flex max-h-[75vh] flex-col items-center justify-center gap-3 overflow-auto rounded-xl bg-canvas p-4">
         {safeUrl ? (
-          <>
-            <img
-              src={safeUrl}
-              alt={title}
-              className="max-h-[65vh] w-auto rounded-lg object-contain bg-white shadow-soft-xs"
-            />
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs font-semibold text-brand-600 hover:underline"
-            >
-              Mở ảnh gốc trong tab mới
-            </a>
-          </>
+          isImageFailed ? (
+            <div className="flex w-full flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border-subtle bg-white px-6 py-12 text-center">
+              <p className="text-sm font-medium text-text-secondary">
+                Liên kết ảnh đã hết hạn — bấm tải lại để xem
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setFailedUrl(null)}
+              >
+                Tải lại
+              </Button>
+            </div>
+          ) : (
+            <>
+              <img
+                src={safeUrl}
+                alt={title}
+                referrerPolicy="no-referrer"
+                onError={() => setFailedUrl(safeUrl)}
+                className="max-h-[65vh] w-auto rounded-lg object-contain bg-white shadow-soft-xs"
+              />
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-xs font-semibold text-brand-600 hover:underline"
+              >
+                Mở ảnh gốc trong tab mới
+              </a>
+            </>
+          )
         ) : (
           <p className="text-sm text-text-muted">Đường dẫn ảnh không hợp lệ hoặc chưa sẵn sàng.</p>
         )}

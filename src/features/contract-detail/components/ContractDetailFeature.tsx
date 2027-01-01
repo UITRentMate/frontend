@@ -343,7 +343,7 @@ export const ContractDetailFeature: React.FC = () => {
                       <a
                         href={receipt.proofUrl}
                         target="_blank"
-                        rel="noreferrer"
+                        rel="noopener noreferrer"
                         className="font-semibold text-brand-500 hover:underline"
                       >
                         Xem ảnh chuyển khoản

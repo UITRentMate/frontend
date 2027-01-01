@@ -30,6 +30,7 @@ export function AdminKycDetailWorkspace() {
   const rejectMutation = useRejectLandlordVerification();
 
   const [zoomTarget, setZoomTarget] = useState<{ title: string; url: string } | null>(null);
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
   const [isApproveConfirmOpen, setIsApproveConfirmOpen] = useState(false);
   const [isRejectOpen, setIsRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
@@ -42,6 +43,7 @@ export function AdminKycDetailWorkspace() {
     setRejectReason('');
     setRejectError('');
     setZoomTarget(null);
+    setFailedUrls([]);
   }, [kycId]);
 
   if (detailQuery.isLoading && !detailQuery.data) {
@@ -237,6 +239,7 @@ export function AdminKycDetailWorkspace() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {docs.map((doc) => {
           const safeUrl = isSafeHttpUrl(doc.url) ? doc.url : null;
+          const isFailed = Boolean(safeUrl && failedUrls.includes(safeUrl));
           return (
             <article
               key={doc.id}
@@ -244,7 +247,7 @@ export function AdminKycDetailWorkspace() {
             >
               <div className="flex items-center justify-between border-b border-border-subtle px-4 py-3">
                 <h2 className="text-sm font-bold text-text-primary">{doc.title}</h2>
-                {safeUrl && (
+                {safeUrl && !isFailed && (
                   <button
                     type="button"
                     onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
@@ -257,12 +260,39 @@ export function AdminKycDetailWorkspace() {
               </div>
               <div className="flex flex-1 items-center justify-center bg-canvas/50 p-3">
                 {safeUrl ? (
-                  <img
-                    src={safeUrl}
-                    alt={doc.title}
-                    onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
-                    className="h-64 w-full cursor-zoom-in rounded-lg object-contain bg-white"
-                  />
+                  isFailed ? (
+                    <div className="flex h-64 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-border-subtle bg-white px-4 text-center">
+                      <p className="text-xs font-medium text-text-secondary">
+                        Liên kết ảnh đã hết hạn — bấm tải lại để xem
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        isLoading={detailQuery.isFetching}
+                        onClick={() => {
+                          void detailQuery.refetch().then((result) => {
+                            if (!result.isError) {
+                              setFailedUrls((prev) => prev.filter((url) => url !== safeUrl));
+                            }
+                          });
+                        }}
+                      >
+                        Tải lại
+                      </Button>
+                    </div>
+                  ) : (
+                    <img
+                      src={safeUrl}
+                      alt={doc.title}
+                      referrerPolicy="no-referrer"
+                      onError={() =>
+                        setFailedUrls((prev) => (prev.includes(safeUrl) ? prev : [...prev, safeUrl]))
+                      }
+                      onClick={() => setZoomTarget({ title: doc.title, url: safeUrl })}
+                      className="h-64 w-full cursor-zoom-in rounded-lg object-contain bg-white"
+                    />
+                  )
                 ) : (
                   <p className="py-16 text-xs text-text-muted">Không có ảnh hợp lệ</p>
                 )}

@@ -54,7 +54,7 @@ export function HomeFooter() {
                 aria-label="Chia sẻ RentMate qua Facebook"
                 href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl())}`}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="grid size-10 place-items-center rounded-full hover:bg-chip"
               >
                 <Icon file="07f10.svg" />

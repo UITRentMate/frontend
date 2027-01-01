@@ -219,7 +219,7 @@ export const PaymentHistoryFeature: React.FC = () => {
                         <a
                           href={item.proofUrl}
                           target="_blank"
-                          rel="noreferrer"
+                          rel="noopener noreferrer"
                           className="text-xs font-semibold text-brand-600 hover:underline"
                         >
                           Ảnh biên nhận

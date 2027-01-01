@@ -356,7 +356,7 @@ export function AdminComplaintDetailWorkspace() {
                           <a
                             href={safeEvidenceUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="text-xs font-semibold text-brand-600 hover:underline"
                           >
                             Mở ảnh bằng chứng

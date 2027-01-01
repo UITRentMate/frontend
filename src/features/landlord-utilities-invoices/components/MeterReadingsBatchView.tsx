@@ -492,7 +492,7 @@ export const MeterReadingsBatchView: React.FC = () => {
                           <a
                             href={row.currentElectric.photoUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-block text-[11px] font-semibold text-brand-500 hover:underline"
                           >
                             Xem ảnh điện đã lưu
@@ -540,7 +540,7 @@ export const MeterReadingsBatchView: React.FC = () => {
                           <a
                             href={row.currentWater.photoUrl}
                             target="_blank"
-                            rel="noreferrer"
+                            rel="noopener noreferrer"
                             className="inline-block text-[11px] font-semibold text-brand-500 hover:underline"
                           >
                             Xem ảnh nước đã lưu

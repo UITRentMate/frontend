@@ -458,7 +458,7 @@ export function MessageDetailFeature({ id }: LiveMessageDetailProps) {
                   }`}
                 >
                   {attachUrl && (
-                    <a href={attachUrl} target="_blank" rel="noreferrer" className="mb-2 block">
+                    <a href={attachUrl} target="_blank" rel="noopener noreferrer" className="mb-2 block">
                       <img
                         src={attachUrl}
                         alt={msg.attachment?.name || 'Ảnh đính kèm'}

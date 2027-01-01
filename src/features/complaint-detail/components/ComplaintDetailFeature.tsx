@@ -234,7 +234,7 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
         <section className="rounded-xl border border-border-subtle bg-surface-card p-5 shadow-soft-xs space-y-2">
           <h2 className="text-sm font-bold text-text-primary">Bằng chứng ban đầu</h2>
           {isSafeHttpUrl(complaint.evidenceUrl) ? (
-            <a href={complaint.evidenceUrl} target="_blank" rel="noreferrer" className="block">
+            <a href={complaint.evidenceUrl} target="_blank" rel="noopener noreferrer" className="block">
               <img
                 src={complaint.evidenceUrl}
                 alt="Bằng chứng ban đầu"
@@ -249,7 +249,7 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
         <section className="rounded-xl border border-border-subtle bg-surface-card p-5 shadow-soft-xs space-y-2">
           <h2 className="text-sm font-bold text-text-primary">Bằng chứng bổ sung mới nhất</h2>
           {isSafeHttpUrl(complaint.extraEvidenceUrl) ? (
-            <a href={complaint.extraEvidenceUrl} target="_blank" rel="noreferrer" className="block">
+            <a href={complaint.extraEvidenceUrl} target="_blank" rel="noopener noreferrer" className="block">
               <img
                 src={complaint.extraEvidenceUrl}
                 alt="Bằng chứng bổ sung"
@@ -371,7 +371,7 @@ export const ComplaintDetailFeature: React.FC<ComplaintDetailFeatureProps> = ({ 
                   <a
                     href={entry.evidenceUrl}
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="inline-block font-semibold text-brand-600 hover:underline"
                   >
                     Xem ảnh đã gửi
