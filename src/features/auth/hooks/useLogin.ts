@@ -9,11 +9,9 @@ export function useLogin() {
 
   return useMutation<LoginResponseData, Error, LoginCredentials>({
     mutationFn: (credentials: LoginCredentials) => authApi.login(credentials),
-    onSuccess: (data, variables) => {
-      // Lưu trữ phiên đăng nhập vào tokenStorage
-      const rememberMe = Boolean(variables.rememberMe);
-      tokenStorage.setAccessToken(data.tokens.accessToken, rememberMe);
-      tokenStorage.setUser(data.user, rememberMe);
+    onSuccess: (data) => {
+      // Chỉ giữ accessToken trong RAM; thông tin user nằm ở React state và Query cache
+      tokenStorage.setAccessToken(data.tokens.accessToken);
 
       // Dọn sạch cache phiên cũ trước khi lưu thông tin người dùng mới
       queryClient.clear();

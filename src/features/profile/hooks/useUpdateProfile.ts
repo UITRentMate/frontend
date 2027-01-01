@@ -9,8 +9,6 @@ import { profileApi, type PartialProfileUpdateError } from '../services/profileA
 import type { UpdateProfilePayload, UpdateProfileResponse } from '../types';
 import { profileKeys } from './profileKeys';
 
-const MAX_STORAGE_DATA_URL_LENGTH = 256 * 1024; // Tránh vượt quota ~5MB của Web Storage
-
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
   const { user, setUser } = useAuth();
@@ -26,21 +24,10 @@ export function useUpdateProfile() {
       return profileApi.updateProfile(payload, user);
     },
     onSuccess: (data) => {
-      // 1. Đồng bộ AuthContext
+      // 1. Đồng bộ AuthContext (chỉ giữ trong RAM / React state)
       setUser(data.user);
 
-      // 2. Lưu vào tokenStorage an toàn (bỏ qua data URL quá lớn để không chạm QuotaExceededError)
-      const isOversizedDataUrl =
-        typeof data.user.avatarUrl === 'string' &&
-        data.user.avatarUrl.startsWith('data:') &&
-        data.user.avatarUrl.length > MAX_STORAGE_DATA_URL_LENGTH;
-
-      const userForStorage = isOversizedDataUrl
-        ? { ...data.user, avatarUrl: user?.avatarUrl }
-        : data.user;
-      tokenStorage.setUser(userForStorage, tokenStorage.isRemembered());
-
-      // 3. Cập nhật cache Auth bằng dữ liệu mới nhất và invalidate cache profile
+      // 2. Cập nhật cache Auth bằng dữ liệu mới nhất và invalidate cache profile
       queryClient.setQueryData(authKeys.currentUser(), data.user);
       queryClient.invalidateQueries({ queryKey: profileKeys.all });
     },
@@ -49,7 +36,6 @@ export function useUpdateProfile() {
       const savedUser = (error as PartialProfileUpdateError | null)?.savedUser;
       if (savedUser && tokenStorage.getAccessToken()) {
         setUser(savedUser);
-        tokenStorage.setUser(savedUser, tokenStorage.isRemembered());
         queryClient.setQueryData(authKeys.currentUser(), savedUser);
         queryClient.invalidateQueries({ queryKey: profileKeys.all });
       }

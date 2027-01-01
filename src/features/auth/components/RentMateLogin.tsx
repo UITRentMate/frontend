@@ -35,7 +35,6 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [rememberMe, setRememberMe] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Loading state kết hợp từ mutation
@@ -61,7 +60,6 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
       const response = await loginMutation.mutateAsync({
         email: email.trim(),
         password,
-        rememberMe,
       });
 
       // Cập nhật AuthContext toàn cục
@@ -240,24 +238,6 @@ export const RentMateLogin: React.FC<RentMateLoginProps> = ({ onSuccess, classNa
                       )}
                     </button>
                   </div>
-                </div>
-
-                {/* Hàng ghi nhớ (Remember me) */}
-                <div className="flex items-center gap-2 pt-1">
-                  <input
-                    id="remember-me"
-                    type="checkbox"
-                    checked={rememberMe}
-                    disabled={isLoading}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-[#1B2CC1] focus:ring-[#1B2CC1]/30 accent-[#1B2CC1] cursor-pointer"
-                  />
-                  <label
-                    htmlFor="remember-me"
-                    className="text-sm text-[#091540] select-none cursor-pointer"
-                  >
-                    Ghi nhớ đăng nhập
-                  </label>
                 </div>
 
                 {/* Nút hành động chính */}

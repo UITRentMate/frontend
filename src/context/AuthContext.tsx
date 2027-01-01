@@ -70,26 +70,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     [disconnectRealtimeSocket],
   );
 
-  const clearLocalSession = useCallback(
-    (options?: { preserveSharedStorage?: boolean }) => {
-      sessionVersionRef.current += 1;
-      activeUserRef.current = null;
-      socketRefreshInFlightRef.current = false;
-      lastSocketRefreshTokenRef.current = null;
-      socketRefreshAttemptsRef.current = 0;
-      setActiveSessionExpectedUser(null);
-      disconnectRealtimeSocket();
-      if (options?.preserveSharedStorage) {
-        sessionStorage.removeItem('rentmate_access_token');
-        sessionStorage.removeItem('rentmate_user_data');
-      } else {
-        tokenStorage.clearAuth();
-      }
-      queryClient.clear();
-      setUserState(null);
-    },
-    [disconnectRealtimeSocket],
-  );
+  const clearLocalSession = useCallback(() => {
+    sessionVersionRef.current += 1;
+    activeUserRef.current = null;
+    socketRefreshInFlightRef.current = false;
+    lastSocketRefreshTokenRef.current = null;
+    socketRefreshAttemptsRef.current = 0;
+    setActiveSessionExpectedUser(null);
+    disconnectRealtimeSocket();
+    tokenStorage.clearAuth();
+    queryClient.clear();
+    setUserState(null);
+  }, [disconnectRealtimeSocket]);
 
   const setUser = useCallback(
     (nextUser: User | null) => {
@@ -114,8 +106,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   );
 
   useEffect(() => {
-    setUnauthorizedHandler((reason) => {
-      clearLocalSession({ preserveSharedStorage: reason === 'session_conflict' });
+    setUnauthorizedHandler(() => {
+      clearLocalSession();
     });
     setTokenRefreshedHandler((nextAccessToken) => {
       if (nextAccessToken === lastSocketRefreshTokenRef.current) return;
@@ -148,34 +140,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (!current) return;
       if (event.type === 'logout') {
         setSessionConflictNotice(SESSION_LOGGED_OUT_OTHER_TAB_MESSAGE);
-        clearLocalSession({ preserveSharedStorage: true });
+        clearLocalSession();
         return;
       }
       if (event.type === 'login' && event.userId !== current.id) {
         setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
-        clearLocalSession({ preserveSharedStorage: true });
+        clearLocalSession();
       }
     });
-    const handleStorage = (storageEvent: StorageEvent) => {
-      if (storageEvent.key !== 'rentmate_user_data') return;
-      const current = activeUserRef.current;
-      if (!current) return;
-      if (!storageEvent.newValue) {
-        return;
-      }
-      try {
-        const nextStored = JSON.parse(storageEvent.newValue) as Partial<User>;
-        if (nextStored.id !== current.id) {
-          setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
-          clearLocalSession({ preserveSharedStorage: true });
-        }
-      } catch {
-        // Bỏ qua payload storage không hợp lệ
-      }
-    };
-    window.addEventListener('storage', handleStorage);
     return () => {
-      window.removeEventListener('storage', handleStorage);
       unsubscribeSocketConnect();
       unsubscribeSocketError();
       unsubscribeSync();
@@ -187,56 +160,62 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   useEffect(() => {
     let isMounted = true;
-    const storedUser = tokenStorage.getUser<User>();
-    const token = tokenStorage.getAccessToken();
-
-    if (storedUser && token) {
-      activeUserRef.current = storedUser;
-      setActiveSessionExpectedUser({ id: storedUser.id, role: storedUser.role });
-      setUserState(storedUser);
-    }
-
-    if (!token) {
-      disconnectRealtimeSocket();
-      setIsLoading(false);
-      return () => {
-        isMounted = false;
-      };
-    }
-
-    connectRealtimeSocket(token);
     const mountSessionVersion = sessionVersionRef.current;
 
-    void authApi
-      .getCurrentUser()
-      .then((freshUser) => {
-        if (!isMounted || !freshUser) return;
-        if (mountSessionVersion !== sessionVersionRef.current) return;
-        const activeToken = tokenStorage.getAccessToken();
-        if (!activeToken) return;
-        if (storedUser && freshUser.id !== storedUser.id) {
-          setSessionConflictNotice(SESSION_ENDED_OTHER_TAB_MESSAGE);
-          clearLocalSession({ preserveSharedStorage: true });
+    const hydrateUserFromToken = async (activeToken: string) => {
+      connectRealtimeSocket(activeToken);
+      const freshUser = await authApi.getCurrentUser();
+      if (!isMounted || mountSessionVersion !== sessionVersionRef.current) return;
+      if (!freshUser) {
+        disconnectRealtimeSocket();
+        return;
+      }
+      const currentToken = tokenStorage.getAccessToken();
+      if (!currentToken) {
+        disconnectRealtimeSocket();
+        return;
+      }
+      queryClient.setQueryData(authKeys.currentUser(), freshUser);
+      activeUserRef.current = freshUser;
+      setActiveSessionExpectedUser({ id: freshUser.id, role: freshUser.role });
+      setUserState(freshUser);
+      connectRealtimeSocket(currentToken);
+    };
+
+    const runBootstrap = async () => {
+      try {
+        const existingToken = tokenStorage.getAccessToken();
+        if (existingToken) {
+          await hydrateUserFromToken(existingToken);
           return;
         }
-        const roleChanged = Boolean(storedUser && freshUser.role !== storedUser.role);
-        tokenStorage.setUser(freshUser, tokenStorage.isRemembered());
-        queryClient.setQueryData(authKeys.currentUser(), freshUser);
-        activeUserRef.current = freshUser;
-        setActiveSessionExpectedUser({ id: freshUser.id, role: freshUser.role });
-        setUserState(freshUser);
-        connectRealtimeSocket(activeToken, roleChanged);
-      })
-      .finally(() => {
+
+        const refreshedToken = await refreshAccessTokenShared({
+          silentOnAuthFailure: true,
+        });
+        if (!isMounted || mountSessionVersion !== sessionVersionRef.current) return;
+        if (!refreshedToken) {
+          disconnectRealtimeSocket();
+          return;
+        }
+        await hydrateUserFromToken(refreshedToken);
+      } catch {
+        if (isMounted && mountSessionVersion === sessionVersionRef.current) {
+          disconnectRealtimeSocket();
+        }
+      } finally {
         if (isMounted) {
           setIsLoading(false);
         }
-      });
+      }
+    };
+
+    void runBootstrap();
 
     return () => {
       isMounted = false;
     };
-  }, [clearLocalSession, connectRealtimeSocket, disconnectRealtimeSocket]);
+  }, [connectRealtimeSocket, disconnectRealtimeSocket]);
 
   const logout = useCallback(async (): Promise<void> => {
     try {
