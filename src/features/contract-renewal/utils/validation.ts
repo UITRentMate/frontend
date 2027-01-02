@@ -165,7 +165,7 @@ export function getRenewalIneligibleReason(contract: ContractRenewalContext): st
     return 'Hợp đồng đang có thông báo trả phòng nên không thể gửi yêu cầu gia hạn mới.';
   }
   if (contract.hasOverdueInvoices) {
-    return 'Vui lòng hoàn tất thanh toán các hóa đơn quá hạn trước khi gửi yêu cầu gia hạn.';
+    return 'Vui lòng hoàn tất thanh toán các hóa đơn chưa thanh toán trước khi gửi yêu cầu gia hạn.';
   }
   if (
     contract.daysRemaining !== null &&

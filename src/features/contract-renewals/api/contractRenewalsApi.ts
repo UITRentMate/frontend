@@ -25,7 +25,9 @@ const RENEWAL_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   RENEWAL_WINDOW_NOT_OPEN:
     'Chỉ được đề xuất gia hạn trong vòng 30 ngày trước khi hợp đồng hết hạn.',
   OVERDUE_INVOICE_BLOCKS_RENEWAL:
-    'Không thể gia hạn khi hợp đồng đang có hóa đơn quá hạn.',
+    'Hợp đồng cũ còn hóa đơn chưa thanh toán, vui lòng thanh toán hết trước khi gia hạn.',
+  ROOM_UNAVAILABLE_FOR_RENEWAL:
+    'Phòng hoặc khu trọ hiện không khả dụng để gia hạn hợp đồng.',
   INVALID_RENEWAL_STATUS:
     'Đề xuất gia hạn không còn ở trạng thái PENDING.',
   CONTRACT_RENEWAL_CONFLICT:

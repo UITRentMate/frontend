@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, CheckCircle2, FileText, RefreshCw, Wallet, XCircle } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import Loading from '@/components/ui/Loading';
 import { Modal } from '@/components/ui/Modal';
+import { contractDetailKeys } from '@/features/contract-detail/hooks/contractDetailKeys';
 import { contractRenewalsApi } from '@/features/contract-renewals/api/contractRenewalsApi';
 import { contractRenewalKeys } from '@/features/contract-renewals/hooks/contractRenewalKeys';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
+import { contractKeys } from '@/features/contracts/hooks/contractKeys';
 import { formatContractCode } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import {
   getRenewalActionState,
@@ -35,6 +37,14 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
   const [responseNote, setResponseNote] = useState('');
   const [localError, setLocalError] = useState('');
 
+  useEffect(() => {
+    setProposedEndDate('');
+    setProposedRentInput('');
+    setNote('');
+    setResponseNote('');
+    setLocalError('');
+  }, [contract?.id]);
+
   const renewalsQuery = useQuery({
     queryKey: contractRenewalKeys.list(userId, contract?.id ?? ''),
     queryFn: ({ signal }) => contractRenewalsApi.list(contract!.id, signal),
@@ -48,6 +58,8 @@ export const ContractRenewalModal: React.FC<ContractRenewalModalLiveProps> = ({
       queryClient.invalidateQueries({ queryKey: contractRenewalKeys.list(userId, contractId) }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.lists(userId) }),
       queryClient.invalidateQueries({ queryKey: contractsDepositsKeys.detail(userId, contractId) }),
+      queryClient.invalidateQueries({ queryKey: contractKeys.all }),
+      queryClient.invalidateQueries({ queryKey: contractDetailKeys.all }),
     ]);
   };
 

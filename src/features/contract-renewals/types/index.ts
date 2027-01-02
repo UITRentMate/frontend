@@ -21,6 +21,7 @@ export interface RenewalRequestDTO {
   acceptedAt: string | null;
   respondedAt: string | null;
   createdAt: string;
+  newContractId: string | null;
 }
 
 export interface RenewedContractDTO extends ContractDTO {

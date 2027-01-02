@@ -77,8 +77,9 @@ export const ContractRenewalFeature: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: contractKeys.all }),
         queryClient.invalidateQueries({ queryKey: contractDetailKeys.all }),
       ]);
-      if (vars.decision === 'ACCEPTED' && res.newContract?.id) {
-        setNewContractId(res.newContract.id);
+      const acceptedNewContractId = res.newContract?.id ?? res.renewal.newContractId ?? null;
+      if (vars.decision === 'ACCEPTED' && acceptedNewContractId) {
+        setNewContractId(acceptedNewContractId);
       }
       setErrorMessage(null);
       setActionNotice(
@@ -380,7 +381,7 @@ export const ContractRenewalFeature: React.FC = () => {
         <ContractRenewalSuccessView
           renewal={blockingRenewal}
           contract={data}
-          newContractId={newContractId}
+          newContractId={blockingRenewal.newContractId ?? newContractId}
           isCancelling={isCancelling}
           canCancel={Boolean(
             data.viewerRole === 'PRIMARY_TENANT' &&

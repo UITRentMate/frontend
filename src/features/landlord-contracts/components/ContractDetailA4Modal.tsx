@@ -582,7 +582,8 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
 
             {(contract.status === 'ACTIVE' ||
               contract.status === 'EXPIRED' ||
-              contract.status === 'LIQUIDATING') && (
+              contract.status === 'LIQUIDATING' ||
+              contract.status === 'TERMINATED') && (
               <section className="rounded-[12px] border border-border-subtle bg-canvas p-4 space-y-2 text-xs">
                 <h3 className="font-heading text-sm font-bold text-text-primary">
                   Nghiệp vụ sau khi kích hoạt
@@ -606,18 +607,22 @@ export const ContractDetailA4Modal: React.FC<ContractDetailA4ModalLiveProps> = (
                     disabled={isPending}
                     onClick={() => onOpenSettlement(contract)}
                   >
-                    Thanh lý / Tất toán cọc
+                    {contract.status === 'TERMINATED'
+                      ? 'Thanh lý / Hoàn cọc'
+                      : 'Thanh lý / Tất toán cọc'}
                   </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={isPending}
-                    onClick={() => onOpenUnilateral(contract)}
-                    className="border-danger-border text-danger hover:bg-danger-soft"
-                  >
-                    Đơn phương chấm dứt
-                  </Button>
+                  {contract.status !== 'TERMINATED' && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => onOpenUnilateral(contract)}
+                      className="border-danger-border text-danger hover:bg-danger-soft"
+                    >
+                      Đơn phương chấm dứt
+                    </Button>
+                  )}
                 </div>
               </section>
             )}

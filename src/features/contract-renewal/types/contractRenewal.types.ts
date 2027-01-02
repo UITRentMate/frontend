@@ -42,6 +42,7 @@ export interface ExistingRenewalProposal {
   estimatedDurationLabel: string;
   note: string | null;
   submittedAt: string;
+  newContractId?: string | null;
 }
 
 export interface ContractRenewalContext {
