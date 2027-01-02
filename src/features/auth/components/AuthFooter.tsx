@@ -23,9 +23,9 @@ export const AuthFooter: React.FC<AuthFooterProps> = ({ className = '' }) => {
           Bảo mật
         </Link>
         <span className="text-slate-300">•</span>
-        <Link to="#" className="hover:text-[#091540] transition">
+        <a href="mailto:support@rentmate.vn" className="hover:text-[#091540] transition">
           Liên hệ
-        </Link>
+        </a>
       </div>
     </footer>
   );

@@ -8,6 +8,7 @@ import { AlertCircleIcon } from '@/components/ui/icons';
 import { contractsDepositsApi } from '@/features/contracts-deposits/api/contractsDepositsApi';
 import { contractsDepositsKeys } from '@/features/contracts-deposits/hooks/contractsDepositsKeys';
 import { useAcceptContractTerms } from '@/features/contracts-deposits/hooks/useContractsDeposits';
+import { getContractStatusLabelVi } from '@/features/contracts-deposits/utils/pr3a2Mappers';
 import { isoDateToDmy } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
 import type { ContractDetailDTO } from '@/features/contracts-deposits/types';
 import { fetchAllPages } from '@/features/properties/utils/propertyManagementMappers';
@@ -18,19 +19,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { formatVnd } from '@/lib/format';
 import { ROUTES } from '@/routes/paths';
 import { isValidUuid } from '@/utils/contractValidators';
-
-const CONTRACT_STATUS_LABELS: Readonly<Record<string, string>> = {
-  DRAFT: 'Hợp đồng nháp',
-  PENDING_TENANT_CONFIRMATION: 'Chờ bạn xác nhận điều khoản',
-  AWAITING_DEPOSIT: 'Chờ nộp tiền đặt cọc',
-  DEPOSIT_CONFIRMED: 'Đã xác nhận tiền cọc',
-  ACTIVE: 'Đang có hiệu lực',
-  RENEWED: 'Đã gia hạn',
-  LIQUIDATING: 'Đang thanh lý',
-  TERMINATED: 'Đã chấm dứt',
-  CANCELLED: 'Đã hủy',
-  EXPIRED: 'Đã hết hạn',
-};
 
 export const BookingConfirmationFeature: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -241,7 +229,9 @@ export const BookingConfirmationFeature: React.FC = () => {
             </h2>
           </div>
           <span className="rounded-pill border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-600">
-            {CONTRACT_STATUS_LABELS[holdContract.status] ?? holdContract.status}
+            {holdContract.status === 'PENDING_TENANT_CONFIRMATION'
+              ? 'Chờ bạn xác nhận điều khoản'
+              : getContractStatusLabelVi(holdContract.status)}
           </span>
         </div>
 

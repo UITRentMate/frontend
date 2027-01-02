@@ -40,7 +40,9 @@ export function useLandlordResidents() {
 
   useEffect(() => {
     if (!selectedPropertyId && properties.length > 0) {
-      setSelectedPropertyId(properties[0].id);
+      const defaultProperty =
+        properties.find((property) => property.status === 'ACTIVE') ?? properties[0];
+      setSelectedPropertyId(defaultProperty.id);
     }
   }, [properties, selectedPropertyId]);
 

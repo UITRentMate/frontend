@@ -46,7 +46,7 @@ export function AppointmentsSegmentedToolbar({
               text-[14px]/[20px] transition focus-visible:outline-2 focus-visible:outline-offset-2
               focus-visible:outline-brand-500 ${
                 isRequestsActive
-                  ? 'bg-brand-500 font-bold text-white shadow-soft-xs'
+                  ? 'bg-brand-500 font-semibold text-white shadow-soft-xs'
                   : 'font-semibold text-text-muted hover:text-text-primary'
               }`}
           >
@@ -61,7 +61,7 @@ export function AppointmentsSegmentedToolbar({
             />
             <span>Yêu cầu thuê &amp; Giữ chỗ cọc</span>
             <span
-              className={`rounded-pill px-1.5 py-0.5 text-[11px]/[14px] font-bold tracking-[0.44px] ${
+              className={`rounded-pill px-1.5 py-0.5 text-[11px]/[14px] font-semibold tracking-[0.44px] ${
                 isRequestsActive
                   ? 'bg-white/20 text-white'
                   : 'bg-surface-muted text-text-muted'
@@ -80,7 +80,7 @@ export function AppointmentsSegmentedToolbar({
               text-[14px]/[20px] transition focus-visible:outline-2 focus-visible:outline-offset-2
               focus-visible:outline-brand-500 ${
                 !isRequestsActive
-                  ? 'bg-brand-500 font-bold text-white shadow-soft-xs'
+                  ? 'bg-brand-500 font-semibold text-white shadow-soft-xs'
                   : 'font-semibold text-text-muted hover:text-text-primary'
               }`}
           >
@@ -95,7 +95,7 @@ export function AppointmentsSegmentedToolbar({
             />
             <span>Lịch hẹn xem phòng</span>
             <span
-              className={`rounded-pill px-1.5 py-0.5 text-[11px]/[14px] font-bold tracking-[0.44px] ${
+              className={`rounded-pill px-1.5 py-0.5 text-[11px]/[14px] font-semibold tracking-[0.44px] ${
                 !isRequestsActive
                   ? 'bg-white/20 text-white'
                   : 'bg-surface-muted text-text-muted'

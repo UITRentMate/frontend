@@ -40,7 +40,9 @@ export const LiveBatchIssueTab: React.FC = () => {
 
   useEffect(() => {
     if (!selectedPropertyId && properties.length > 0) {
-      setSelectedPropertyId(properties[0].id);
+      const defaultProperty =
+        properties.find((property) => property.status === 'ACTIVE') ?? properties[0];
+      setSelectedPropertyId(defaultProperty.id);
     }
   }, [properties, selectedPropertyId]);
 
@@ -333,7 +335,7 @@ export const LiveBatchIssueTab: React.FC = () => {
                         ) : row.readingsError ? (
                           <span className="text-danger">{row.readingsError}</span>
                         ) : hasElectric ? (
-                          <span className="font-semibold text-success-text">
+                          <span className="font-semibold tabular-nums text-success-text">
                             Đã chốt ({row.currentElectric?.currentValue})
                           </span>
                         ) : (
@@ -346,7 +348,7 @@ export const LiveBatchIssueTab: React.FC = () => {
                         ) : row.readingsError ? (
                           <span className="text-danger">{row.readingsError}</span>
                         ) : hasWater ? (
-                          <span className="font-semibold text-success-text">
+                          <span className="font-semibold tabular-nums text-success-text">
                             Đã chốt ({row.currentWater?.currentValue})
                           </span>
                         ) : (
