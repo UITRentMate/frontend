@@ -336,7 +336,7 @@ export const DepositSettlementModal: React.FC<DepositSettlementModalLiveProps> =
         </button>
       </div>
 
-      <div className="max-h-[72vh] overflow-y-auto bg-white p-6 space-y-5 text-xs [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
+      <div className="modal-section-heading max-h-[72vh] overflow-y-auto bg-white p-6 space-y-5 text-xs">
         {localError && (
           <div
             role="alert"

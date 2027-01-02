@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 
@@ -48,6 +48,10 @@ export const LiveAdjustmentsTab: React.FC = () => {
   const queryClient = useQueryClient();
 
   const [mode, setMode] = useState<AdjustmentTabMode>('edit-draft');
+  const draftSelectId = useId();
+  const targetInvoiceSelectId = useId();
+  const evidenceUrlId = useId();
+  const adjustmentReasonId = useId();
   const [selectedDraftId, setSelectedDraftId] = useState('');
   const [draftItems, setDraftItems] = useState<DraftItemFormRow[]>([]);
   const [targetInvoiceId, setTargetInvoiceId] = useState('');
@@ -240,10 +244,11 @@ export const LiveAdjustmentsTab: React.FC = () => {
       {mode === 'edit-draft' ? (
         <fieldset disabled={isAnyMutating} className="rounded-[12px] border border-border-subtle bg-surface-card p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
           <div className="space-y-1">
-            <label className="block text-xs font-semibold text-text-primary">
+            <label htmlFor={draftSelectId} className="block text-xs font-semibold text-text-primary">
               Chọn hóa đơn nháp cần thêm phụ phí / chỉnh sửa
             </label>
             <SelectDropdown
+              id={draftSelectId}
               ariaLabel="Chọn hóa đơn nháp"
               value={selectedDraftId}
               disabled={isAnyMutating || draftsQuery.isLoading}
@@ -421,8 +426,9 @@ export const LiveAdjustmentsTab: React.FC = () => {
         <fieldset disabled={isAnyMutating} className="rounded-[12px] border border-border-subtle bg-surface-card p-5 space-y-4 shadow-soft-sm disabled:opacity-70">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="block text-xs font-semibold text-text-primary">Hóa đơn gốc</label>
+              <label htmlFor={targetInvoiceSelectId} className="block text-xs font-semibold text-text-primary">Hóa đơn gốc</label>
               <SelectDropdown
+                id={targetInvoiceSelectId}
                 ariaLabel="Chọn hóa đơn gốc"
                 value={targetInvoiceId}
                 disabled={isAnyMutating || adjustableListQuery.isLoading}
@@ -463,10 +469,11 @@ export const LiveAdjustmentsTab: React.FC = () => {
               )}
             </div>
             <div className="space-y-1">
-              <label className="block text-xs font-semibold text-text-primary">
+              <label htmlFor={evidenceUrlId} className="block text-xs font-semibold text-text-primary">
                 Link bằng chứng (tùy chọn)
               </label>
               <input
+                id={evidenceUrlId}
                 type="url"
                 value={evidenceUrl}
                 onChange={(e) => setEvidenceUrl(e.target.value)}
@@ -477,8 +484,9 @@ export const LiveAdjustmentsTab: React.FC = () => {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-xs font-semibold text-text-primary">Lý do điều chỉnh</label>
+            <label htmlFor={adjustmentReasonId} className="block text-xs font-semibold text-text-primary">Lý do điều chỉnh</label>
             <textarea
+              id={adjustmentReasonId}
               rows={2}
               value={reason}
               onChange={(e) => setReason(e.target.value)}

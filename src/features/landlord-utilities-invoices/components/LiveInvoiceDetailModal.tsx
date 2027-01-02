@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 
@@ -22,6 +22,7 @@ import {
 import { residenceReportKeys } from '@/features/residence-reports/hooks/residenceReportKeys';
 import { terminationLiquidationKeys } from '@/features/termination-liquidation/hooks/terminationLiquidationKeys';
 import { useAuth } from '@/hooks/useAuth';
+import { useDialogA11y } from '@/hooks/useDialogA11y';
 import { isValidHttpUrl } from '@/utils/contractValidators';
 
 import Button from '@/components/ui/Button';
@@ -195,16 +196,16 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     issueMutation.isPending ||
     cancelMutation.isPending;
 
-  useEffect(() => {
-    if (!invoiceId) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isAnyMutating) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [invoiceId, isAnyMutating, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
+  useDialogA11y(
+    Boolean(invoiceId),
+    () => {
+      if (!isAnyMutating) onClose();
+    },
+    dialogRef,
+  );
 
   if (!invoiceId) return null;
 
@@ -221,7 +222,7 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Chi tiết & đối soát hóa đơn"
+      aria-labelledby={titleId}
       onClick={(event) => {
         if (event.target === event.currentTarget && !isAnyMutating) {
           onClose();
@@ -229,10 +230,14 @@ export const LiveInvoiceDetailModal: React.FC<LiveInvoiceDetailModalProps> = ({
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/40 p-4"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[12px] border border-border-subtle bg-white p-6 shadow-soft-lg space-y-5 [&_h3]:mb-2.5 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="modal-section-heading w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[12px] border border-border-subtle bg-white p-6 shadow-soft-lg space-y-5 outline-none"
+      >
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
           <div>
-            <h2 className="font-heading text-lg font-bold text-text-primary">
+            <h2 id={titleId} className="font-heading text-lg font-bold text-text-primary">
               Chi tiết &amp; đối soát hóa đơn
             </h2>
             {invoice && (

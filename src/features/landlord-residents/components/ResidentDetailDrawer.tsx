@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { BellRing, Building2, Calendar, CalendarCheck2, CalendarDays, CreditCard, Eye, EyeOff, FileText, MapPin, UserMinus, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button';
 import {
   formatResidenceMissingFieldLabel,
 } from '@/features/contracts-deposits/utils/pr3bLifecycleMappers';
+import { useDialogA11y } from '@/hooks/useDialogA11y';
 import { maskIdCardNumber } from '@/utils/maskPii';
 
 import type { LiveResidentDetailDrawerProps } from '../types';
@@ -20,6 +21,16 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
 }) => {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [isIdCardRevealed, setIsIdCardRevealed] = useState(false);
+  const drawerRef = useRef<HTMLElement>(null);
+  const titleId = useId();
+
+  useDialogA11y(
+    Boolean(resident),
+    () => {
+      if (!isPending) onClose();
+    },
+    drawerRef,
+  );
 
   useEffect(() => {
     setConfirmRemove(false);
@@ -37,7 +48,7 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Chi tiết cư dân ${resident.fullName}`}
+      aria-labelledby={titleId}
       className="fixed inset-0 z-50 flex justify-end"
     >
       <div
@@ -48,10 +59,14 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
         aria-hidden="true"
       />
 
-      <aside className="relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-border-subtle bg-white shadow-soft-lg">
+      <aside
+        ref={drawerRef}
+        tabIndex={-1}
+        className="relative z-10 flex h-full w-full max-w-[460px] flex-col border-l border-border-subtle bg-white shadow-soft-lg outline-none"
+      >
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle px-6 py-4">
           <div className="space-y-0.5">
-            <h2 className="font-heading text-lg font-bold text-text-primary">
+            <h2 id={titleId} className="font-heading text-lg font-bold text-text-primary">
               {resident.fullName}
             </h2>
             <p className="text-xs text-text-muted">
@@ -70,7 +85,7 @@ export const ResidentDetailDrawer: React.FC<LiveResidentDetailDrawerProps> = ({
           </button>
         </div>
 
-        <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 text-xs [&_section+section]:border-t [&_section+section]:border-border-subtle [&_section+section]:pt-3.5 [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
+        <div className="modal-section-stack modal-section-heading flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-5 text-xs">
           <section>
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="!mb-0">Thông tin khai báo tạm trú</h3>

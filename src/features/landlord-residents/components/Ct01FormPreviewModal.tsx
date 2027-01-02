@@ -44,7 +44,7 @@ export const Ct01FormPreviewModal: React.FC<LiveCt01FormPreviewModalProps> = ({
         </div>
       }
     >
-      <div className="flex flex-col gap-4 text-xs [&_section+section]:border-t [&_section+section]:border-border-subtle [&_section+section]:pt-3.5 [&_h3]:mb-3 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
+      <div className="modal-section-stack modal-section-heading flex flex-col gap-4 text-xs">
         {!ct01.isComplete && (
           <p className="rounded-sm border border-warning-border bg-warning-soft px-3.5 py-2.5 font-medium text-warning-text">
             Hồ sơ còn thiếu: <strong>{ct01.missingLabels.join(', ')}</strong>. Nhắc cư dân cập nhật

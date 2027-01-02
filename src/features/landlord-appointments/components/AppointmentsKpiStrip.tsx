@@ -23,9 +23,9 @@ export function AppointmentsKpiStrip({
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div>
-          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
+          <span className="block font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Lịch hẹn chờ xác nhận
-          </h2>
+          </span>
           <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-warning">
             {padTwoDigits(pendingAppointmentsCount)}
           </strong>
@@ -49,9 +49,9 @@ export function AppointmentsKpiStrip({
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div>
-          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
+          <span className="block font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Yêu cầu thuê chờ duyệt
-          </h2>
+          </span>
           <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-text-primary">
             {padTwoDigits(pendingRequestsCount)}
           </strong>
@@ -75,9 +75,9 @@ export function AppointmentsKpiStrip({
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div>
-          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
+          <span className="block font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Đang chờ cọc 24h
-          </h2>
+          </span>
           <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-warning">
             {padTwoDigits(awaitingDepositCount)}
           </strong>
@@ -101,9 +101,9 @@ export function AppointmentsKpiStrip({
           focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
       >
         <div>
-          <h2 className="font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
+          <span className="block font-sans text-[10px]/[17px] font-bold tracking-[.4px] text-text-muted uppercase">
             Khảo sát tuần này
-          </h2>
+          </span>
           <strong className="my-[5px] block font-heading text-[clamp(20px,1.7vw,28px)] leading-[1.4] font-bold tabular-nums text-secondary-600">
             {padTwoDigits(weeklyCompletedCount)}
             <small className="ml-1 inline font-sans text-xs font-normal text-text-muted">lượt</small>
