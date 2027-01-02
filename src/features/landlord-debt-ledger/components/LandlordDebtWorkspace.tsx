@@ -215,13 +215,13 @@ export const LandlordDebtWorkspace: React.FC = () => {
                           {badge.label}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-right font-semibold text-text-primary">
+                      <td className="py-3 px-3 text-right font-semibold tabular-nums text-text-primary">
                         {debt.overdueDays > 0 ? `${debt.overdueDays} ngày` : '—'}
                       </td>
-                      <td className="py-3 px-3 text-right text-danger">
+                      <td className="py-3 px-3 text-right tabular-nums text-danger">
                         {debt.lateFee > 0 ? formatVnd(debt.lateFee) : '—'}
                       </td>
-                      <td className="py-3 px-3 text-right font-bold text-text-primary">
+                      <td className="py-3 px-3 text-right font-bold tabular-nums text-text-primary">
                         {formatVnd(debt.remainingAmount)}
                       </td>
                       <td className="py-3 px-3 text-text-muted whitespace-nowrap">

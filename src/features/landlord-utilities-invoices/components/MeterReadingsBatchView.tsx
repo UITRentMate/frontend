@@ -114,7 +114,9 @@ export const MeterReadingsBatchView: React.FC = () => {
 
   useEffect(() => {
     if (!selectedPropertyId && live.properties.length > 0) {
-      setSelectedPropertyId(live.properties[0].id);
+      const defaultProperty =
+        live.properties.find((property) => property.status === 'ACTIVE') ?? live.properties[0];
+      setSelectedPropertyId(defaultProperty.id);
     }
   }, [live.properties, selectedPropertyId]);
 

@@ -77,7 +77,7 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
             type="button"
             disabled={isActionPending}
             onClick={() => onOpenHandover(contract)}
-            className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-brand-500 px-3 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-sm bg-brand-500 px-3 text-xs font-semibold text-white hover:bg-brand-600 disabled:opacity-50 cursor-pointer"
           >
             <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Bàn giao E0/W0
@@ -89,7 +89,7 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
             type="button"
             disabled={isActionPending}
             onClick={() => onActivateContract(contract.id)}
-            className="inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-sm bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
           >
             <PlayCircle className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             Kích hoạt HĐ
@@ -101,7 +101,7 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
             type="button"
             disabled={isActionPending}
             onClick={() => onOpenRenewal(contract)}
-            className="inline-flex h-8 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-text-primary hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
+            className="inline-flex h-8 items-center whitespace-nowrap rounded-sm border border-slate-200 bg-white px-2.5 text-xs font-semibold text-text-primary hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
             Gia hạn
           </button>

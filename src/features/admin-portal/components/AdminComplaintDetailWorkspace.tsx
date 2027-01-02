@@ -32,6 +32,7 @@ import {
   formatAdminDateTime,
   getAdminComplaintReasonLabel,
   getAdminComplaintStatusLabel,
+  getAdminRoleLabel,
   isSafeHttpUrl,
 } from '../utils/liveFormatters';
 import {
@@ -401,7 +402,7 @@ export function AdminComplaintDetailWorkspace() {
                 to={ROUTES.ADMIN_USER_DETAIL.replace(':userId', encodeURIComponent(item.reporter.id))}
                 className="font-semibold text-brand-600 hover:underline"
               >
-                {item.reporter.fullName} ({item.reporter.role})
+                {item.reporter.fullName} ({getAdminRoleLabel(item.reporter.role)})
               </Link>
             </div>
             {item.targetUser && (
@@ -414,7 +415,7 @@ export function AdminComplaintDetailWorkspace() {
                   )}
                   className="font-semibold text-brand-600 hover:underline"
                 >
-                  {item.targetUser.fullName} ({item.targetUser.role})
+                  {item.targetUser.fullName} ({getAdminRoleLabel(item.targetUser.role)})
                 </Link>
               </div>
             )}

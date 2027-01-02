@@ -27,7 +27,7 @@ import type {
 
 const EDITABLE_TYPES: ReadonlyArray<{ value: EditableInvoiceItemType; label: string }> = [
   { value: 'RENT', label: 'Tiền phòng' },
-  { value: 'PRORATED_RENT', label: 'Tiền phòng prorate' },
+  { value: 'PRORATED_RENT', label: 'Tiền phòng theo ngày ở' },
   { value: 'ELECTRICITY', label: 'Tiền điện' },
   { value: 'WATER', label: 'Tiền nước' },
   { value: 'WATER_ESTIMATED', label: 'Nước tạm tính' },
@@ -224,7 +224,7 @@ export const LiveAdjustmentsTab: React.FC = () => {
               : 'bg-slate-100 text-text-secondary hover:bg-slate-200'
           }`}
         >
-          Lập hóa đơn điều chỉnh (ADJUSTMENT)
+          Lập hóa đơn điều chỉnh
         </button>
       </div>
 

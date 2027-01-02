@@ -13,6 +13,7 @@ import {
   formatAdminDateTime,
   getAdminComplaintReasonLabel,
   getAdminComplaintStatusLabel,
+  getAdminRoleLabel,
 } from '../utils/liveFormatters';
 import { AdminPaginationBar, AdminStatusBanner } from './AdminLiveShared';
 
@@ -171,13 +172,15 @@ export function AdminComplaintsWorkspace() {
                       </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-text-primary">{item.reporter.fullName}</p>
-                        <p className="text-[11px] text-text-muted">{item.reporter.role}</p>
+                        <p className="text-[11px] text-text-muted">
+                          {getAdminRoleLabel(item.reporter.role)}
+                        </p>
                       </td>
                       <td className="px-4 py-3 text-text-secondary">
                         {item.targetRoom
                           ? `Phòng ${item.targetRoom.roomCode} (${item.targetRoom.property.name})`
                           : item.targetUser
-                            ? `${item.targetUser.fullName} (${item.targetUser.role})`
+                            ? `${item.targetUser.fullName} (${getAdminRoleLabel(item.targetUser.role)})`
                             : '—'}
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">

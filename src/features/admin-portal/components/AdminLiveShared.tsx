@@ -24,6 +24,7 @@ import {
   DANGER_BUTTON_CLASS,
   formatAdminDateTime,
   formatJsonPretty,
+  getAdminRoleLabel,
   isSafeHttpUrl,
 } from '../utils/liveFormatters';
 
@@ -552,7 +553,7 @@ export function AdminAuditDiffModal({ logId, onClose }: AdminAuditDiffModalProps
               <dt className="text-text-muted">Người thực hiện</dt>
               <dd className="font-semibold text-text-primary">
                 {detailQuery.data.actor
-                  ? `${detailQuery.data.actor.fullName} (${detailQuery.data.actor.role})`
+                  ? `${detailQuery.data.actor.fullName} (${getAdminRoleLabel(detailQuery.data.actor.role)})`
                   : 'Hệ thống'}
               </dd>
             </div>

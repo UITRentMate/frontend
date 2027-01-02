@@ -192,13 +192,13 @@ export const LiveInvoicesDashboardTab: React.FC = () => {
                         {getInvoiceStatusLabelVi(inv.status)}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-right text-text-secondary">
+                    <td className="py-3 px-3 text-right tabular-nums text-text-secondary">
                       {formatVnd(inv.totalAmount)}
                     </td>
-                    <td className="py-3 px-3 text-right text-danger">
+                    <td className="py-3 px-3 text-right tabular-nums text-danger">
                       {inv.lateFee > 0 ? formatVnd(inv.lateFee) : '—'}
                     </td>
-                    <td className="py-3 px-3 text-right font-bold text-text-primary">
+                    <td className="py-3 px-3 text-right font-bold tabular-nums text-text-primary">
                       {formatVnd(inv.remainingAmount)}
                     </td>
                     <td className="py-3 px-3 text-text-muted">{formatVnDate(inv.dueAt)}</td>

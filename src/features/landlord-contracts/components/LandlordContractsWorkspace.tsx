@@ -18,7 +18,7 @@ import { UnilateralTerminationModal } from './UnilateralTerminationModal';
 const STATUS_TABS: ReadonlyArray<{ key: LandlordContractStatusTab; label: string }> = [
   { key: 'ALL', label: 'Tất cả' },
   { key: 'DRAFT', label: 'Bản nháp' },
-  { key: 'PENDING_TENANT_CONFIRMATION', label: 'Chờ khách XN' },
+  { key: 'PENDING_TENANT_CONFIRMATION', label: 'Chờ khách xác nhận' },
   { key: 'AWAITING_DEPOSIT', label: 'Chờ nộp cọc' },
   { key: 'DEPOSIT_CONFIRMED', label: 'Đã xác nhận cọc' },
   { key: 'ACTIVE', label: 'Đang hiệu lực' },
