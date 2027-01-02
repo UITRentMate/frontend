@@ -161,14 +161,14 @@ export const LiveInvoicesDashboardTab: React.FC = () => {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-subtle bg-slate-50 text-left text-text-muted">
-                  <th className="py-3 px-4 font-semibold">Phòng / Kỳ</th>
-                  <th className="py-3 px-3 font-semibold">Loại</th>
-                  <th className="py-3 px-3 font-semibold">Trạng thái</th>
-                  <th className="py-3 px-3 text-right font-semibold">Tổng gốc</th>
-                  <th className="py-3 px-3 text-right font-semibold">Phạt</th>
-                  <th className="py-3 px-3 text-right font-semibold">Còn lại</th>
-                  <th className="py-3 px-3 font-semibold">Hạn đóng</th>
-                  <th className="py-3 px-4 text-right font-semibold">Thao tác</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Phòng / Kỳ</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Loại</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Trạng thái</th>
+                  <th scope="col" className="py-3 px-3 text-right font-semibold">Tổng gốc</th>
+                  <th scope="col" className="py-3 px-3 text-right font-semibold">Phạt</th>
+                  <th scope="col" className="py-3 px-3 text-right font-semibold">Còn lại</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Hạn đóng</th>
+                  <th scope="col" className="py-3 px-4 text-right font-semibold">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">

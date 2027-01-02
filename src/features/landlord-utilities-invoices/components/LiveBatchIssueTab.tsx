@@ -271,7 +271,7 @@ export const LiveBatchIssueTab: React.FC = () => {
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-border-subtle bg-slate-50 text-left text-text-muted">
-                  <th className="py-3 px-4 w-10">
+                  <th scope="col" className="py-3 px-4 w-10">
                     <input
                       type="checkbox"
                       disabled={Boolean(runningMode)}
@@ -290,10 +290,10 @@ export const LiveBatchIssueTab: React.FC = () => {
                       }}
                     />
                   </th>
-                  <th className="py-3 px-3 font-semibold">Phòng / Khách thuê</th>
-                  <th className="py-3 px-3 font-semibold">Chỉ số điện</th>
-                  <th className="py-3 px-3 font-semibold">Chỉ số nước / Ước tính</th>
-                  <th className="py-3 px-4 font-semibold">Trạng thái kỳ</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Phòng / Khách thuê</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Chỉ số điện</th>
+                  <th scope="col" className="py-3 px-3 font-semibold">Chỉ số nước / Ước tính</th>
+                  <th scope="col" className="py-3 px-4 font-semibold">Trạng thái kỳ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
@@ -310,6 +310,7 @@ export const LiveBatchIssueTab: React.FC = () => {
                       <td className="py-3 px-4">
                         <input
                           type="checkbox"
+                          aria-label={`Chọn hóa đơn phòng ${row.room.roomCode}`}
                           disabled={
                             isLocked ||
                             Boolean(runningMode) ||

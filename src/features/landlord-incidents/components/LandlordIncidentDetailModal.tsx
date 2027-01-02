@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, FileText, Trash2, Upload, User, X } from 'lucide-react';
@@ -20,6 +20,7 @@ import {
   validateSingleImageFile,
 } from '@/features/repair-tickets/utils/pr4bOpsMappers';
 import { useAuth } from '@/hooks/useAuth';
+import { useDialogA11y } from '@/hooks/useDialogA11y';
 import { ROUTES } from '@/routes/paths';
 import type { ApiError } from '@/types/api.types';
 import { isValidHttpUrl } from '@/utils/contractValidators';
@@ -172,17 +173,21 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
   });
 
   const isBusy = acceptMutation.isPending || completeMutation.isPending;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const resolutionPlanId = useId();
+  const scheduledLocalId = useId();
+  const repairCostId = useId();
+  const costBearerId = useId();
+  const completionFilesId = useId();
 
-  useEffect(() => {
-    if (!ticketId) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isBusy) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, [ticketId, isBusy, onClose]);
+  useDialogA11y(
+    Boolean(ticketId),
+    () => {
+      if (!isBusy) onClose();
+    },
+    dialogRef,
+  );
 
   if (!ticketId) return null;
 
@@ -220,7 +225,7 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Chi tiết & xử lý phiếu sự cố"
+      aria-labelledby={titleId}
       onClick={(e) => {
         if (e.target === e.currentTarget && !isBusy) {
           onClose();
@@ -228,10 +233,14 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
       }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-brand-900/40 p-4"
     >
-      <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[12px] border border-border-subtle bg-white p-6 shadow-soft-lg space-y-5 [&_h3]:mb-2.5 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-heading [&_h3]:text-xs/[18px] [&_h3]:font-bold [&_h3]:text-text-primary [&_h3]:uppercase [&_h3]:before:h-[15px] [&_h3]:before:w-1.5 [&_h3]:before:shrink-0 [&_h3]:before:rounded-pill [&_h3]:before:bg-brand-500 [&_h3]:before:content-['']">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="modal-section-heading w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[12px] border border-border-subtle bg-white p-6 shadow-soft-lg space-y-5 outline-none"
+      >
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
           <div>
-            <h2 className="font-heading text-lg font-bold text-text-primary">
+            <h2 id={titleId} className="font-heading text-lg font-bold text-text-primary">
               {ticket ? ticket.title : 'Chi tiết phiếu sự cố'}
             </h2>
             {ticket && (
@@ -344,10 +353,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
               <fieldset disabled={isBusy} className="space-y-3 border-t border-border-subtle pt-4 disabled:opacity-70">
                 <h3 className="text-sm font-bold text-text-primary">Tiếp nhận xử lý</h3>
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-text-primary">
+                  <label htmlFor={resolutionPlanId} className="block text-xs font-semibold text-text-primary">
                     Phương án xử lý (5–1000 ký tự)
                   </label>
                   <textarea
+                    id={resolutionPlanId}
                     rows={3}
                     maxLength={1000}
                     value={resolutionPlan}
@@ -357,10 +367,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-text-primary">
+                  <label htmlFor={scheduledLocalId} className="block text-xs font-semibold text-text-primary">
                     Thời gian dự kiến sửa chữa (giờ Việt Nam)
                   </label>
                   <input
+                    id={scheduledLocalId}
                     type="datetime-local"
                     value={scheduledLocal}
                     onChange={(e) => setScheduledLocal(e.target.value)}
@@ -398,10 +409,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-text-primary">
+                    <label htmlFor={repairCostId} className="block text-xs font-semibold text-text-primary">
                       Chi phí sửa chữa (tùy chọn, VNĐ)
                     </label>
                     <input
+                      id={repairCostId}
                       type="text"
                       inputMode="numeric"
                       maxLength={15}
@@ -412,10 +424,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-text-primary">
+                    <label htmlFor={costBearerId} className="block text-xs font-semibold text-text-primary">
                       Bên chịu chi phí (bắt buộc nếu có chi phí)
                     </label>
                     <select
+                      id={costBearerId}
                       value={costBearer}
                       onChange={(e) => setCostBearer(e.target.value as RepairCostBearer | '')}
                       className="w-full rounded-lg border border-border-subtle px-3 py-2 text-xs"
@@ -428,10 +441,11 @@ export const LandlordIncidentDetailModal: React.FC<LandlordIncidentDetailModalPr
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-text-primary">
+                  <label htmlFor={completionFilesId} className="block text-xs font-semibold text-text-primary">
                     Ảnh sau khi hoàn tất (bắt buộc 1–5 ảnh · JPEG/PNG/WebP · tối đa 5 MiB)
                   </label>
                   <input
+                    id={completionFilesId}
                     ref={fileInputRef}
                     type="file"
                     multiple
