@@ -25,9 +25,21 @@ export function useContractRenewalContext(contractId: string) {
   return useQuery<ContractRenewalContext, Error>({
     queryKey: contractRenewalKeys.detail(trimmedId, user?.id ?? 'anonymous'),
     queryFn: async ({ signal }) => {
-      const [contract, renewalsRes, overdueRes] = await Promise.all([
+      const [contract, renewalsRes, issuedRes, partiallyPaidRes, overdueRes] = await Promise.all([
         contractsDepositsApi.getDetail(trimmedId, signal),
         contractRenewalsApi.list(trimmedId, signal),
+        metersInvoicesApi
+          .listInvoices(
+            { contractId: trimmedId, status: 'ISSUED', page: 1, limit: 1 },
+            signal,
+          )
+          .catch(() => null),
+        metersInvoicesApi
+          .listInvoices(
+            { contractId: trimmedId, status: 'PARTIALLY_PAID', page: 1, limit: 1 },
+            signal,
+          )
+          .catch(() => null),
         metersInvoicesApi
           .listInvoices(
             { contractId: trimmedId, status: 'OVERDUE', page: 1, limit: 1 },
@@ -54,8 +66,15 @@ export function useContractRenewalContext(contractId: string) {
             submittedAt: new Date(activeRenewalDto.createdAt).toLocaleString('vi-VN', {
               timeZone: 'Asia/Ho_Chi_Minh',
             }),
+            newContractId: activeRenewalDto.newContractId ?? null,
           }
         : null;
+
+      const hasOpenInvoices = Boolean(
+        (issuedRes && issuedRes.pagination.totalItems > 0) ||
+          (partiallyPaidRes && partiallyPaidRes.pagination.totalItems > 0) ||
+          (overdueRes && overdueRes.pagination.totalItems > 0),
+      );
 
       const endMs = Date.parse(`${contract.endDate}T23:59:59+07:00`);
       const daysRemaining = Number.isFinite(endMs)
@@ -73,7 +92,7 @@ export function useContractRenewalContext(contractId: string) {
         daysRemaining,
         renewalWindowDays: 30,
         pendingMoveout: contract.pendingMoveout,
-        hasOverdueInvoices: Boolean(overdueRes && overdueRes.pagination.totalItems > 0),
+        hasOverdueInvoices: hasOpenInvoices,
         room: {
           id: contract.roomId,
           roomCode,

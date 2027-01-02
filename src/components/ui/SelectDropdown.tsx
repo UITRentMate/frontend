@@ -18,6 +18,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
   const listboxId = `${id ?? generatedId}-listbox`;
   const containerRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const wasOpenRef = useRef(false);
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
 
@@ -32,8 +33,15 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
       : undefined;
 
   useEffect(() => {
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (justOpened) {
+      setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
+    }
+  }, [isOpen, selectedIndex]);
+
+  useEffect(() => {
     if (!isOpen) return;
-    setHighlightedIndex(selectedIndex >= 0 ? selectedIndex : 0);
 
     const handlePointerDown = (event: PointerEvent) => {
       if (!containerRef.current?.contains(event.target as Node)) {
@@ -53,7 +61,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown, true);
     };
-  }, [isOpen, selectedIndex]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen || highlightedIndex < 0) return;
@@ -116,6 +124,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
       <button
         id={id}
         type="button"
+        role="combobox"
         disabled={disabled}
         aria-label={ariaLabel}
         aria-haspopup="listbox"
@@ -169,10 +178,8 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
                   role="option"
                   aria-selected={isSelected}
                   onMouseEnter={() => setHighlightedIndex(index)}
-                  onPointerDown={(event) => {
-                    event.preventDefault();
-                    handleSelect(option.value);
-                  }}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => handleSelect(option.value)}
                   className={`flex cursor-pointer items-center justify-between gap-2 rounded-sm px-3 py-2 text-xs transition ${
                     isSelected
                       ? 'bg-brand-50 font-semibold text-brand-600'

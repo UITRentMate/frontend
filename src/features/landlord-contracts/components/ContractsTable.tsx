@@ -109,14 +109,15 @@ export const ContractsTable: React.FC<ContractsTableLiveProps> = ({
 
         {(contract.status === 'ACTIVE' ||
           contract.status === 'EXPIRED' ||
-          contract.status === 'LIQUIDATING') && (
+          contract.status === 'LIQUIDATING' ||
+          contract.status === 'TERMINATED') && (
           <button
             type="button"
             disabled={isActionPending}
             onClick={() => onOpenSettlement(contract)}
             className="inline-flex h-8 cursor-pointer items-center whitespace-nowrap rounded-sm border border-border-subtle bg-white px-2.5 text-xs font-semibold text-text-secondary transition hover:bg-canvas hover:text-text-primary disabled:opacity-50"
           >
-            Thanh lý / Cọc
+            {contract.status === 'TERMINATED' ? 'Thanh lý / Hoàn cọc' : 'Thanh lý / Cọc'}
           </button>
         )}
 
